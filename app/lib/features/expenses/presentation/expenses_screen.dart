@@ -5,6 +5,7 @@ import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../../providers/expenses_provider.dart';
 import '../widgets/category_pie.dart';
+import '../widgets/expense_form.dart';
 
 class ExpensesScreen extends ConsumerWidget {
   const ExpensesScreen({super.key});
@@ -59,6 +60,10 @@ class ExpensesScreen extends ConsumerWidget {
             onPressed: () => _scanReceipt(context, ref),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => ExpenseFormSheet.show(context, month),
+        child: const Icon(Icons.add),
       ),
       body: expenses.when(
         loading: () => const Center(child: CircularProgressIndicator()),

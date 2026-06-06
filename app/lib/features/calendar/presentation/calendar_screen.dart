@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/calendar_provider.dart';
+import '../widgets/event_form.dart';
 
 class CalendarScreen extends ConsumerWidget {
   const CalendarScreen({super.key});
@@ -11,6 +12,10 @@ class CalendarScreen extends ConsumerWidget {
     final events = ref.watch(calendarEventsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('캘린더')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => EventFormSheet.show(context),
+        child: const Icon(Icons.add),
+      ),
       body: events.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('불러오기 실패: $e')),

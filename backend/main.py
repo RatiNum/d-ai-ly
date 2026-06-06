@@ -7,6 +7,7 @@ MVP(C:\\dev\\daily_backend)를 참고해 새로 작성한 정식 버전.
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from core.rate_limit import rate_limit
 from core.security import verify_api_key
 from routers import coach, nudge, ocr, parse
 
@@ -22,8 +23,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 보호 라우터: BACKEND_API_KEY 설정 시 x-api-key 요구(/health 는 공개).
-_secured = [Depends(verify_api_key)]
+# 보호 라우터: BACKEND_API_KEY 설정 시 x-api-key 요구 + 분당 한도(/health 는 공개).
+_secured = [Depends(verify_api_key), Depends(rate_limit)]
 app.include_router(parse.router, dependencies=_secured)
 app.include_router(coach.router, dependencies=_secured)
 app.include_router(nudge.router, dependencies=_secured)
