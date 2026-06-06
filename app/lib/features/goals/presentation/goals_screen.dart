@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
-import '../widgets/reschedule_sheet.dart';
+import '../widgets/goal_detail_sheet.dart';
 
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
@@ -20,76 +20,26 @@ class GoalsScreen extends ConsumerWidget {
             return const Center(child: Text('입력창에 목표를 말해보세요. 예: "3개월 안에 정처기 따기"'));
           }
           return ListView(
-            padding: const EdgeInsets.only(bottom: 120),
-            children: [for (final g in list) _GoalTile(goal: g)],
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 120),
+            children: [
+              for (final g in list)
+                Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: ListTile(
+                    title: Text(g['title'] as String? ?? ''),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: LinearProgressIndicator(
+                        value: ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
+                      ),
+                    ),
+                    trailing: Text('${(g['progress'] as num?)?.round() ?? 0}%'),
+                    onTap: () => GoalDetailSheet.show(context, g),
+                  ),
+                ),
+            ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _GoalTile extends ConsumerWidget {
-  const _GoalTile({required this.goal});
-
-  final Map<String, dynamic> goal;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final goalId = goal['id'] as int;
-    final tasks = ref.watch(tasksProvider(goalId));
-    final progress = (goal['progress'] as num?)?.round() ?? 0;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: ExpansionTile(
-        title: Text(goal['title'] as String? ?? ''),
-        subtitle: Text('${goal['status']} · $progress%'),
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              icon: const Icon(Icons.schedule, size: 18),
-              label: const Text('재조정'),
-              onPressed: () => RescheduleSheet.show(context, goal),
-            ),
-          ),
-          tasks.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.all(12),
-              child: LinearProgressIndicator(),
-            ),
-            error: (e, _) => ListTile(title: Text('태스크 오류: $e')),
-            data: (taskList) {
-              if (taskList.isEmpty) {
-                return const ListTile(title: Text('아직 확정된 태스크가 없어요.'));
-              }
-              return Column(
-                children: [
-                  for (final t in taskList)
-                    CheckboxListTile(
-                      dense: true,
-                      value: t['is_done'] == 1,
-                      title: Text(t['title'] as String? ?? ''),
-                      subtitle: Text([
-                        'W${t['week_number'] ?? '-'}',
-                        if (t['scheduled_date'] != null) t['scheduled_date'] as String,
-                      ].join(' · ')),
-                      onChanged: t['is_done'] == 1
-                          ? null
-                          : (_) async {
-                              await ref
-                                  .read(tasksRepositoryProvider)
-                                  .completeTask(t['id'] as int);
-                              ref.invalidate(tasksProvider(goalId));
-                              ref.invalidate(activeGoalsProvider);
-                              ref.invalidate(goalProgressProvider(goalId));
-                            },
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
       ),
     );
   }

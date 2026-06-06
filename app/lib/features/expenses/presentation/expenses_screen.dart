@@ -90,18 +90,86 @@ class ExpensesScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               Text('지출 내역', style: Theme.of(context).textTheme.titleMedium),
               if (expList.isEmpty) const ListTile(title: Text('이번 달 지출이 없어요.')),
-              for (final e in expList)
-                ListTile(
-                  dense: true,
-                  title: Text(e['merchant'] as String? ?? e['category'] as String? ?? '지출'),
-                  subtitle: Text(e['date'] as String? ?? ''),
-                  trailing: Text('-${((e['amount'] as num?)?.round() ?? 0)}원'),
-                ),
+              for (final e in expList) _ExpenseTile(expense: e, month: month),
             ],
           );
         },
       ),
     );
+  }
+}
+
+class _ExpenseTile extends ConsumerWidget {
+  const _ExpenseTile({required this.expense, required this.month});
+
+  final Map<String, dynamic> expense;
+  final String month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = expense['id'] as int;
+    return Dismissible(
+      key: ValueKey('exp_$id'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: Colors.red,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 16),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      onDismissed: (_) async {
+        await ref.read(expensesRepositoryProvider).deleteExpense(id);
+        ref.invalidate(expensesProvider(month));
+      },
+      child: ListTile(
+        dense: true,
+        title: Text(expense['merchant'] as String? ?? expense['category'] as String? ?? '지출'),
+        subtitle: Text(expense['date'] as String? ?? ''),
+        trailing: Text('-${(expense['amount'] as num?)?.round() ?? 0}원'),
+        onTap: () => _editDialog(context, ref),
+      ),
+    );
+  }
+
+  Future<void> _editDialog(BuildContext context, WidgetRef ref) async {
+    final amountCtrl =
+        TextEditingController(text: '${(expense['amount'] as num?)?.round() ?? 0}');
+    final merchantCtrl =
+        TextEditingController(text: expense['merchant'] as String? ?? '');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('지출 수정'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: amountCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: '금액'),
+            ),
+            TextField(
+              controller: merchantCtrl,
+              decoration: const InputDecoration(labelText: '사용처'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('저장')),
+        ],
+      ),
+    );
+    if (saved == true) {
+      await ref.read(expensesRepositoryProvider).updateExpense(
+            expense['id'] as int,
+            amount: double.tryParse(amountCtrl.text.trim()),
+            merchant: merchantCtrl.text.trim(),
+          );
+      ref.invalidate(expensesProvider(month));
+    }
+    amountCtrl.dispose();
+    merchantCtrl.dispose();
   }
 }
 

@@ -54,5 +54,25 @@ class ExpensesRepository {
         where: "date LIKE ?", whereArgs: ['$month%'], orderBy: 'date DESC');
   }
 
+  Future<void> updateExpense(
+    int id, {
+    double? amount,
+    String? category,
+    String? merchant,
+  }) async {
+    final db = await DatabaseHelper.database;
+    final values = <String, Object?>{};
+    if (amount != null) values['amount'] = amount;
+    if (category != null) values['category'] = category;
+    if (merchant != null) values['merchant'] = merchant;
+    if (values.isEmpty) return;
+    await db.update('expenses', values, where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> deleteExpense(int id) async {
+    final db = await DatabaseHelper.database;
+    await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
+  }
+
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
 }

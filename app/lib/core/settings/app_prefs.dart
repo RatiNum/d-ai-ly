@@ -20,8 +20,8 @@ class AppPrefs {
     return p.getBool(_kOnboarded) ?? false;
   }
 
-  Future<void> setOnboarded() async {
+  Future<void> setOnboarded([bool value = true]) async {
     final p = await SharedPreferences.getInstance();
-    await p.setBool(_kOnboarded, true);
+    await p.setBool(_kOnboarded, value);
   }
 }

@@ -28,4 +28,26 @@ class CalendarRepository {
     final db = await DatabaseHelper.database;
     return db.query('calendar', where: 'date = ?', whereArgs: [date], orderBy: 'time ASC');
   }
+
+  Future<void> updateEvent(
+    int id, {
+    String? title,
+    String? date,
+    String? time,
+    int? alarmYn,
+  }) async {
+    final db = await DatabaseHelper.database;
+    final values = <String, Object?>{};
+    if (title != null) values['title'] = title;
+    if (date != null) values['date'] = date;
+    if (time != null) values['time'] = time;
+    if (alarmYn != null) values['alarm_yn'] = alarmYn;
+    if (values.isEmpty) return;
+    await db.update('calendar', values, where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> deleteEvent(int id) async {
+    final db = await DatabaseHelper.database;
+    await db.delete('calendar', where: 'id = ?', whereArgs: [id]);
+  }
 }
