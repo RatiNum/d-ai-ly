@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/services/notification_service.dart';
 import 'features/nudge/data/nudge_runner.dart';
@@ -7,12 +8,17 @@ import 'features/goals/presentation/goals_screen.dart';
 import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
+import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'providers/settings_provider.dart';
 
-class DailyApp extends StatelessWidget {
+class DailyApp extends ConsumerWidget {
   const DailyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeChoice = ref.watch(themeControllerProvider);
+    final onboarded = ref.watch(onboardedProvider);
+
     return MaterialApp(
       title: 'D-AI-LY',
       debugShowCheckedModeBanner: false,
@@ -20,7 +26,19 @@ class DailyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
       ),
-      home: const MainScreen(),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      themeMode: resolveThemeMode(themeChoice),
+      home: onboarded.when(
+        loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        error: (_, _) => const MainScreen(),
+        data: (done) => done ? const MainScreen() : const OnboardingScreen(),
+      ),
     );
   }
 }

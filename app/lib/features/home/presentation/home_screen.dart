@@ -2,17 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
+import '../../../providers/settings_provider.dart';
 import '../../mood/widgets/mood_selector.dart';
+import '../widgets/overdue_banner.dart';
 import '../widgets/xp_card.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  Future<void> _pickTheme(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(themeControllerProvider);
+    final choice = await showDialog<ThemeChoice>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('테마'),
+        children: [
+          for (final c in ThemeChoice.values)
+            ListTile(
+              title: Text(switch (c) {
+                ThemeChoice.light => '라이트',
+                ThemeChoice.dark => '다크',
+                ThemeChoice.auto => '시간 자동',
+              }),
+              trailing: c == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.of(context).pop(c),
+            ),
+        ],
+      ),
+    );
+    if (choice != null) {
+      await ref.read(themeControllerProvider.notifier).set(choice);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(activeGoalsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('D-AI-LY')),
+      appBar: AppBar(
+        title: const Text('D-AI-LY'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.brightness_6),
+            tooltip: '테마',
+            onPressed: () => _pickTheme(context, ref),
+          ),
+        ],
+      ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('불러오기 실패: $e')),
@@ -20,6 +56,7 @@ class HomeScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
             children: [
+              const OverdueBanner(),
               const MoodSelector(),
               const SizedBox(height: 12),
               const XpCard(),

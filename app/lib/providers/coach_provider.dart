@@ -101,6 +101,31 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     }
   }
 
+  /// 템플릿(자격증 등)에서 가져온 태스크로 분해 상태를 채운다(백엔드 미사용).
+  void generateFromTemplate({
+    required String title,
+    required String type,
+    required String templateKey,
+    required List<GoalTask> tasks,
+    String? deadline,
+    double? targetValue,
+  }) {
+    var maxWeek = 0;
+    for (final t in tasks) {
+      if (t.weekNumber > maxWeek) maxWeek = t.weekNumber;
+    }
+    state = GoalPlanState(
+      totalWeeks: maxWeek,
+      tasks: tasks,
+      message: '템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.',
+      title: title,
+      type: type,
+      deadline: deadline,
+      targetValue: targetValue,
+      templateKey: templateKey,
+    );
+  }
+
   void toggle(int index) {
     final tasks = [...state.tasks];
     tasks[index] = tasks[index].copyWith(selected: !tasks[index].selected);

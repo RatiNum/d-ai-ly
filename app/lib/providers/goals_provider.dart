@@ -21,3 +21,9 @@ final goalProgressProvider =
     FutureProvider.family<GoalProgress, int>((ref, goalId) async {
   return ref.watch(goalsRepositoryProvider).getProgress(goalId);
 });
+
+/// 기한이 지난 미완료 태스크(홈 배너용).
+final overdueTasksProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(tasksRepositoryProvider).getOverdueTasks();
+});
