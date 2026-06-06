@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+
+import 'core/services/notification_service.dart';
+import 'features/nudge/data/nudge_runner.dart';
+import 'features/home/presentation/home_screen.dart';
+import 'features/goals/presentation/goals_screen.dart';
+import 'features/calendar/presentation/calendar_screen.dart';
+import 'features/expenses/presentation/expenses_screen.dart';
+import 'features/input/widgets/bottom_input_bar.dart';
+
+class DailyApp extends StatelessWidget {
+  const DailyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'D-AI-LY',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+        useMaterial3: true,
+      ),
+      home: const MainScreen(),
+    );
+  }
+}
+
+class MainScreen extends StatefulWidget {
+  const MainScreen({super.key});
+
+  @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // 알림 초기화 + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
+    NotificationService.init();
+    NudgeRunner().runDaily();
+  }
+
+  static const _screens = [
+    HomeScreen(),
+    GoalsScreen(),
+    CalendarScreen(),
+    ExpensesScreen(),
+  ];
+  static const _tabs = ['home', 'goals', 'calendar', 'expenses'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          IndexedStack(index: _currentIndex, children: _screens),
+          Positioned(
+            bottom: 8,
+            left: 0,
+            right: 0,
+            child: BottomInputBar(contextTab: _tabs[_currentIndex]),
+          ),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        type: BottomNavigationBarType.fixed,
+        onTap: (index) => setState(() => _currentIndex = index),
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: '홈'),
+          BottomNavigationBarItem(icon: Icon(Icons.flag), label: '목표'),
+          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: '캘린더'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.account_balance_wallet), label: '가계부'),
+        ],
+      ),
+    );
+  }
+}

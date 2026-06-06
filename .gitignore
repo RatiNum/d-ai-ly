@@ -1,0 +1,23 @@
+# Secrets
+**/.env
+
+# Python
+backend/venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Flutter / Dart (app/.gitignore 도 함께 적용됨)
+app/.dart_tool/
+app/build/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+**/.dart_tool/
+**/build/
+
+# Local agent / IDE / OS
+.claude/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db

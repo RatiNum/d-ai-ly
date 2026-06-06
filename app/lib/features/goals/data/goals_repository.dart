@@ -1,0 +1,134 @@
+import 'package:sqflite/sqflite.dart';
+
+import '../../../core/database/database_helper.dart';
+
+/// check_progress 결과 요약.
+class GoalProgress {
+  final int goalId;
+  final int total;
+  final int done;
+  final List<Map<String, dynamic>> remaining;
+
+  const GoalProgress({
+    required this.goalId,
+    required this.total,
+    required this.done,
+    this.remaining = const [],
+  });
+
+  double get percent => total == 0 ? 0 : (done / total * 100);
+}
+
+class GoalsRepository {
+  Future<List<Map<String, dynamic>>> getActiveGoals() async {
+    final db = await DatabaseHelper.database;
+    return db.query('goals',
+        where: "status != 'abandoned'", orderBy: 'created_at DESC');
+  }
+
+  Future<Map<String, dynamic>?> getGoal(int id) async {
+    final db = await DatabaseHelper.database;
+    final rows = await db.query('goals', where: 'id = ?', whereArgs: [id], limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<Map<String, dynamic>?> findGoalByHint(String hint) async {
+    final db = await DatabaseHelper.database;
+    final rows = await db.query('goals',
+        where: "status != 'abandoned' AND title LIKE ?",
+        whereArgs: ['%$hint%'],
+        orderBy: 'created_at DESC',
+        limit: 1);
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> abandonGoal(int id) async {
+    final db = await DatabaseHelper.database;
+    await db.update('goals', {'status': 'abandoned'}, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 태스크 완료/총수로 progress 를 다시 계산하고, 전부 완료면 completed 로.
+  Future<double> recomputeProgress(int goalId) async {
+    final db = await DatabaseHelper.database;
+    final total = Sqflite.firstIntValue(
+            await db.rawQuery('SELECT COUNT(*) FROM tasks WHERE goal_id = ?', [goalId])) ??
+        0;
+    final done = Sqflite.firstIntValue(await db.rawQuery(
+            'SELECT COUNT(*) FROM tasks WHERE goal_id = ? AND is_done = 1', [goalId])) ??
+        0;
+    final progress = total == 0 ? 0.0 : (done / total * 100);
+    final updates = <String, Object?>{'progress': progress};
+    if (total > 0 && done == total) {
+      updates['status'] = 'completed';
+    }
+    await db.update('goals', updates, where: 'id = ?', whereArgs: [goalId]);
+    return progress;
+  }
+
+  /// check_progress: 목표별 달성률·남은 태스크.
+  Future<GoalProgress> getProgress(int goalId) async {
+    final db = await DatabaseHelper.database;
+    final tasks = await db.query('tasks',
+        where: 'goal_id = ?', whereArgs: [goalId], orderBy: 'scheduled_date ASC');
+    final done = tasks.where((t) => t['is_done'] == 1).length;
+    final remaining = tasks.where((t) => t['is_done'] != 1).toList();
+    return GoalProgress(
+        goalId: goalId, total: tasks.length, done: done, remaining: remaining);
+  }
+
+  Future<GoalProgress?> getProgressByHint(String hint) async {
+    final goal = await findGoalByHint(hint);
+    if (goal == null) return null;
+    return getProgress(goal['id'] as int);
+  }
+}
+
+class TasksRepository {
+  Future<List<Map<String, dynamic>>> getTasksByGoal(int goalId) async {
+    final db = await DatabaseHelper.database;
+    return db.query('tasks',
+        where: 'goal_id = ?', whereArgs: [goalId], orderBy: 'week_number ASC, scheduled_date ASC');
+  }
+
+  /// 태스크 완료 처리 + 소속 목표 progress 갱신.
+  Future<void> completeTask(int taskId) async {
+    final db = await DatabaseHelper.database;
+    await db.update(
+      'tasks',
+      {'is_done': 1, 'completed_at': DateTime.now().toIso8601String()},
+      where: 'id = ?',
+      whereArgs: [taskId],
+    );
+    final rows = await db.query('tasks',
+        columns: ['goal_id'], where: 'id = ?', whereArgs: [taskId], limit: 1);
+    if (rows.isNotEmpty) {
+      await GoalsRepository().recomputeProgress(rows.first['goal_id'] as int);
+    }
+  }
+
+  /// complete_task: 자연어 hint 로 미완료 태스크 1건을 찾아 완료. 못 찾으면 null.
+  Future<Map<String, dynamic>?> completeTaskByHint(String hint) async {
+    final db = await DatabaseHelper.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT t.* FROM tasks t
+      JOIN goals g ON t.goal_id = g.id
+      WHERE t.is_done = 0 AND g.status != 'abandoned' AND t.title LIKE ?
+      ORDER BY t.scheduled_date ASC
+      LIMIT 1
+      ''',
+      ['%$hint%'],
+    );
+    if (rows.isEmpty) return null;
+    final task = rows.first;
+    await completeTask(task['id'] as int);
+    return task;
+  }
+
+  Future<List<Map<String, dynamic>>> getOverdueTasks() async {
+    final db = await DatabaseHelper.database;
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    return db.query('tasks',
+        where: 'scheduled_date < ? AND is_done = 0', whereArgs: [today]);
+  }
+}

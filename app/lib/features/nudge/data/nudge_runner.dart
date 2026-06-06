@@ -1,0 +1,85 @@
+import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../../../core/database/database_helper.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../core/services/nudge_api_service.dart';
+
+/// 일일 넛지 점검 흐름(앱/워커에서 호출):
+/// 로컬 SQLite 로 활성 목표의 무활동 일수 계산 → /nudge/check → /nudge/generate
+/// → nudge_log 기록 + 로컬 알림. 오프라인/실패는 조용히 무시.
+///
+/// 프로덕션 트리거는 workmanager(매일 오전) 권장. 현재는 앱 시작 시 1회 호출.
+class NudgeRunner {
+  final NudgeApiService _api;
+
+  NudgeRunner({NudgeApiService? api}) : _api = api ?? NudgeApiService();
+
+  Future<void> runDaily() async {
+    try {
+      final db = await DatabaseHelper.database;
+      final goals = await db.query('goals', where: "status = 'active'");
+      if (goals.isEmpty) return;
+
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      final activities = <Map<String, dynamic>>[];
+      for (final g in goals) {
+        final gid = g['id'] as int;
+        activities.add({
+          'goal_id': gid,
+          'title': g['title'],
+          'frequency': _frequencyFor(g['type'] as String?),
+          'days_inactive': await _daysInactive(db, gid, g['created_at'] as String?),
+        });
+      }
+
+      final alreadyToday = await _nudgedTodayIds(db, today);
+      final deviating = await _api.check(activities, alreadyNudgedToday: alreadyToday);
+
+      for (final d in deviating) {
+        final gid = d['goal_id'] as int;
+        final goal = goals.firstWhere((x) => x['id'] == gid);
+        final message = await _api.generate(
+          title: goal['title'] as String? ?? '',
+          type: goal['type'] as String? ?? 'project',
+          daysInactive: d['days_inactive'] as int? ?? 0,
+          progress: (goal['progress'] as num?)?.toDouble(),
+          deadline: goal['deadline'] as String?,
+        );
+        if (message == null || message.isEmpty) continue;
+
+        await db.insert('nudge_log', {
+          'goal_id': gid,
+          'message': message,
+          'sent_at': DateTime.now().toIso8601String(),
+          'is_read': 0,
+        });
+        await NotificationService.showNudge(id: gid, message: message);
+      }
+    } catch (e) {
+      debugPrint('nudge runner skipped: $e');
+    }
+  }
+
+  String? _frequencyFor(String? type) => type == 'habit' ? 'daily' : null;
+
+  Future<int> _daysInactive(Database db, int goalId, String? createdAt) async {
+    final lastDone = await db.rawQuery(
+      'SELECT MAX(completed_at) AS last FROM tasks WHERE goal_id = ? AND completed_at IS NOT NULL',
+      [goalId],
+    );
+    final last = lastDone.first['last'] as String? ?? createdAt;
+    if (last == null) return 0;
+    final lastDate = DateTime.tryParse(last);
+    if (lastDate == null) return 0;
+    return DateTime.now().difference(lastDate).inDays;
+  }
+
+  Future<List<int>> _nudgedTodayIds(Database db, String today) async {
+    final rows = await db.rawQuery(
+      'SELECT DISTINCT goal_id FROM nudge_log WHERE sent_at LIKE ?',
+      ['$today%'],
+    );
+    return rows.map((r) => r['goal_id'] as int).toList();
+  }
+}

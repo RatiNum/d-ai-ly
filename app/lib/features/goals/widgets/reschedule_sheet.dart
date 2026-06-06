@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../providers/coach_provider.dart';
+import '../../../providers/goals_provider.dart';
+import '../data/coach_models.dart';
+
+/// 목표의 남은 미완료 태스크를 mode(재분배/집중/연장)로 재조정하는 Bottom Sheet.
+/// 미리보기 → 확인(적용) 2단계.
+class RescheduleSheet extends ConsumerStatefulWidget {
+  const RescheduleSheet({super.key, required this.goal});
+
+  final Map<String, dynamic> goal;
+
+  static Future<void> show(BuildContext context, Map<String, dynamic> goal) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => RescheduleSheet(goal: goal),
+    );
+  }
+
+  @override
+  ConsumerState<RescheduleSheet> createState() => _RescheduleSheetState();
+}
+
+class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
+  static const _modes = [
+    ('redistribute', '재분배'),
+    ('sprint', '집중'),
+    ('extend', '연장'),
+  ];
+
+  String _mode = 'redistribute';
+  int _extendWeeks = 2;
+  bool _loading = false;
+  String? _error;
+  RescheduleResult? _proposed;
+
+  int get _goalId => widget.goal['id'] as int;
+  String? get _deadline => widget.goal['deadline'] as String?;
+
+  String? _newDeadline() {
+    if (_mode != 'extend') return null;
+    final base = _deadline != null
+        ? (DateTime.tryParse(_deadline!) ?? DateTime.now())
+        : DateTime.now();
+    return base.add(Duration(days: _extendWeeks * 7)).toIso8601String().substring(0, 10);
+  }
+
+  Future<void> _preview() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _proposed = null;
+    });
+    try {
+      final res = await ref.read(coachRepositoryProvider).rescheduleGoal(
+            goalId: _goalId,
+            title: widget.goal['title'] as String? ?? '',
+            type: widget.goal['type'] as String? ?? 'project',
+            mode: _mode,
+            deadline: _deadline,
+            newDeadline: _newDeadline(),
+          );
+      setState(() => _proposed = res);
+    } catch (e) {
+      setState(() => _error = '재조정 안을 받지 못했어요: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _apply() async {
+    final proposed = _proposed;
+    if (proposed == null) return;
+    setState(() => _loading = true);
+    try {
+      await ref.read(coachRepositoryProvider).applyReschedule(
+            goalId: _goalId,
+            tasks: proposed.tasks,
+            newDeadline: _newDeadline(),
+          );
+      ref.invalidate(tasksProvider(_goalId));
+      ref.invalidate(activeGoalsProvider);
+      ref.invalidate(goalProgressProvider(_goalId));
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      setState(() {
+        _error = '적용에 실패했어요: $e';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final proposed = _proposed;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('목표 재조정', style: Theme.of(context).textTheme.titleLarge),
+            Text(widget.goal['title'] as String? ?? '',
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final m in _modes)
+                  ChoiceChip(
+                    label: Text(m.$2),
+                    selected: _mode == m.$1,
+                    onSelected: (_) => setState(() => _mode = m.$1),
+                  ),
+              ],
+            ),
+            if (_mode == 'extend')
+              Row(
+                children: [
+                  const Text('연장: '),
+                  IconButton(
+                    icon: const Icon(Icons.remove),
+                    onPressed: _extendWeeks > 1
+                        ? () => setState(() => _extendWeeks--)
+                        : null,
+                  ),
+                  Text('$_extendWeeks주'),
+                  IconButton(
+                    icon: const Icon(Icons.add),
+                    onPressed: () => setState(() => _extendWeeks++),
+                  ),
+                ],
+              ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+              ),
+            if (proposed != null) ...[
+              const SizedBox(height: 8),
+              Text('재조정 안 (${proposed.tasks.length}개)',
+                  style: Theme.of(context).textTheme.titleMedium),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final t in proposed.tasks)
+                      ListTile(
+                        dense: true,
+                        title: Text(t.title),
+                        subtitle: Text([
+                          'W${t.weekNumber}',
+                          if (t.scheduledDate != null) t.scheduledDate!,
+                        ].join(' · ')),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: _loading ? null : () => Navigator.of(context).pop(),
+                  child: const Text('닫기'),
+                ),
+                const Spacer(),
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: SizedBox(
+                      width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                else if (proposed == null)
+                  FilledButton(onPressed: _preview, child: const Text('미리보기'))
+                else
+                  FilledButton(onPressed: _apply, child: const Text('적용')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

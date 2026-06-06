@@ -1,0 +1,128 @@
+import 'package:sqflite/sqflite.dart';
+import 'package:path/path.dart';
+
+/// SQLite 로컬 DB (8개 테이블). 개인 데이터는 이 기기 내부에만 저장된다.
+/// 스키마는 SOT('클로드 기록 정리') ERD 8테이블 기준.
+class DatabaseHelper {
+  DatabaseHelper._();
+
+  static Database? _database;
+
+  static Future<Database> get database async {
+    _database ??= await _initDatabase();
+    return _database!;
+  }
+
+  static Future<Database> _initDatabase() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, 'daily.db');
+    return openDatabase(path, version: 1, onCreate: _createTables);
+  }
+
+  static Future<void> _createTables(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE goals (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        title         TEXT NOT NULL,
+        type          TEXT NOT NULL,
+        status        TEXT NOT NULL DEFAULT 'not_started',
+        deadline      TEXT,
+        progress      REAL DEFAULT 0,
+        target_value  REAL,
+        current_value REAL DEFAULT 0,
+        template_key  TEXT,
+        blocked_dates TEXT,
+        created_at    TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE tasks (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        goal_id        INTEGER NOT NULL,
+        title          TEXT NOT NULL,
+        scheduled_date TEXT,
+        is_done        INTEGER DEFAULT 0,
+        week_number    INTEGER,
+        source         TEXT,
+        is_rescheduled INTEGER DEFAULT 0,
+        completed_at   TEXT,
+        FOREIGN KEY (goal_id) REFERENCES goals(id)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE calendar (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        title      TEXT NOT NULL,
+        date       TEXT NOT NULL,
+        time       TEXT,
+        alarm_yn   INTEGER DEFAULT 0,
+        memo       TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE expenses (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        amount     REAL NOT NULL,
+        category   TEXT,
+        merchant   TEXT,
+        date       TEXT NOT NULL,
+        memo       TEXT,
+        source     TEXT DEFAULT 'manual',
+        created_at TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE incomes (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        amount       REAL NOT NULL,
+        category     TEXT,
+        date         TEXT NOT NULL,
+        is_recurring INTEGER DEFAULT 0,
+        recur_day    INTEGER,
+        memo         TEXT,
+        created_at   TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE nudge_log (
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        goal_id INTEGER NOT NULL,
+        message TEXT NOT NULL,
+        sent_at TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        FOREIGN KEY (goal_id) REFERENCES goals(id)
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE mood_log (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        mood_level  INTEGER NOT NULL,
+        recorded_at TEXT NOT NULL,
+        note        TEXT
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE user_rewards (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        reward_type TEXT NOT NULL,
+        reward_key  TEXT NOT NULL,
+        is_unlocked INTEGER DEFAULT 0,
+        is_active   INTEGER DEFAULT 0,
+        unlocked_at TEXT
+      )
+    ''');
+
+    await db.execute('CREATE INDEX idx_tasks_goal_id ON tasks(goal_id, is_done)');
+    await db.execute('CREATE INDEX idx_tasks_scheduled_date ON tasks(scheduled_date)');
+    await db.execute('CREATE INDEX idx_expenses_date ON expenses(date)');
+    await db.execute('CREATE INDEX idx_nudge_log_goal_id ON nudge_log(goal_id, sent_at)');
+  }
+}

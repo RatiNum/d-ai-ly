@@ -1,0 +1,46 @@
+"""routers/parse.py — 자연어 입력 → PII 마스킹 → LLM Function Calling → 복원."""
+from fastapi import APIRouter
+
+from schemas.parse_schema import ParseRequest, ParseResponse
+from services.llm_service import LLMService
+from services.pii_masking import PIIMasking
+
+router = APIRouter()
+llm = LLMService()
+
+
+@router.post("/parse", response_model=ParseResponse)
+async def parse_input(req: ParseRequest) -> ParseResponse:
+    pii = PIIMasking()  # 요청마다 새 인스턴스(매핑 격리)
+    try:
+        # 1) PII 마스킹
+        masked_text = pii.mask(req.text)
+
+        # 2) LLM Function Calling
+        result = await llm.call_function(
+            text=masked_text,
+            context_tab=req.context_tab,
+            mode=req.mode,
+            offline=req.offline,
+        )
+
+        # 3) 함수 인자의 플레이스홀더 복원
+        for func_call in result["functions_called"]:
+            for key, value in func_call["arguments"].items():
+                if isinstance(value, str):
+                    func_call["arguments"][key] = pii.unmask(value)
+
+        return ParseResponse(success=True, **result)
+
+    except Exception as e:  # noqa: BLE001 — 사용자에겐 일반 메시지, 로그엔 상세
+        import traceback
+
+        print(f"❌ /parse error: {e}")
+        traceback.print_exc()
+        return ParseResponse(
+            success=False,
+            error_code="PARSE_FAILED",
+            message="입력을 이해하지 못했어요. 다시 입력해 주세요.",
+        )
+    finally:
+        pii.clear()

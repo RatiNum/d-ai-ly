@@ -1,0 +1,40 @@
+"""
+routers/ocr.py — 영수증 OCR 텍스트 → 구조화 지출/수입.
+
+  POST /ocr/parse — ML Kit 가 추출한 영수증 텍스트를 받아 add_expense/add_income 로 매핑.
+
+이미지는 받지 않는다(기기에서 OCR 후 즉시 삭제). PII 마스킹을 거친다.
+"""
+from fastapi import APIRouter
+
+from schemas.ocr_schema import OcrRequest, OcrResponse
+from services.ocr_service import OcrService
+from services.pii_masking import PIIMasking
+
+router = APIRouter(prefix="/ocr")
+ocr = OcrService()
+
+
+@router.post("/parse", response_model=OcrResponse)
+async def parse_receipt(req: OcrRequest) -> OcrResponse:
+    pii = PIIMasking()
+    try:
+        masked = pii.mask(req.text)
+        result = await ocr.parse_receipt(masked)
+        for func_call in result["functions_called"]:
+            for key, value in func_call["arguments"].items():
+                if isinstance(value, str):
+                    func_call["arguments"][key] = pii.unmask(value)
+        return OcrResponse(success=True, **result)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+
+        print(f"❌ /ocr/parse error: {e}")
+        traceback.print_exc()
+        return OcrResponse(
+            success=False,
+            error_code="OCR_FAILED",
+            message="영수증을 처리하지 못했어요. 다시 시도해 주세요.",
+        )
+    finally:
+        pii.clear()

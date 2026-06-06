@@ -1,0 +1,31 @@
+name: daily_app
+description: "D-AI-LY 정식 버전 Flutter 앱."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  flutter_riverpod: ^2.5.1
+  sqflite: ^2.3.2
+  path: ^1.9.0
+  dio: ^5.4.3+1
+  flutter_local_notifications: ^17.2.2
+  timezone: ^0.9.4
+  image_picker: ^1.1.2
+  google_mlkit_text_recognition: ^0.13.0
+  fl_chart: ^0.69.0
+  connectivity_plus: ^6.0.3
+  workmanager: ^0.5.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

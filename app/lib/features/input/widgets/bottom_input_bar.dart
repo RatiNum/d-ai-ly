@@ -1,0 +1,195 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/services/api_service.dart';
+import '../../../core/services/connectivity_service.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../core/services/on_device_llm.dart';
+import '../../../providers/calendar_provider.dart';
+import '../../../providers/expenses_provider.dart';
+import '../../../providers/goals_provider.dart';
+import '../../../providers/coach_provider.dart';
+import '../../goals/widgets/task_confirm_sheet.dart';
+
+/// 모든 탭 하단 고정 자연어 입력바. /parse 결과를 로컬 DB 와 COACH 흐름에 분배한다.
+class BottomInputBar extends ConsumerStatefulWidget {
+  const BottomInputBar({super.key, this.contextTab = 'home'});
+
+  final String contextTab;
+
+  @override
+  ConsumerState<BottomInputBar> createState() => _BottomInputBarState();
+}
+
+class _BottomInputBarState extends ConsumerState<BottomInputBar> {
+  final TextEditingController _controller = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onSubmit() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    setState(() => _isLoading = true);
+    try {
+      // 오프라인 폴백: 온디바이스(현재 스텁)로 BASIC 함수만 처리 시도.
+      if (!await ConnectivityService().isConnected()) {
+        _controller.clear();
+        final funcs = await const StubOnDeviceLlm().parse(text, basicOnly: true);
+        if (funcs.isEmpty) {
+          _snack('오프라인이에요. 온디바이스 처리는 준비 중 — 수동으로 입력해 주세요.', error: true);
+        } else {
+          for (final f in funcs) {
+            await _applyFunction(
+              f['name'] as String,
+              Map<String, dynamic>.from(f['arguments'] as Map),
+            );
+          }
+          _snack('오프라인으로 처리했어요.');
+        }
+        return;
+      }
+
+      final result = await ApiService().parse(
+        text: text,
+        contextTab: widget.contextTab,
+        mode: 'coach',
+      );
+      _controller.clear();
+
+      if (result['success'] == true) {
+        final funcs = (result['functions_called'] as List?) ?? const [];
+        for (final f in funcs) {
+          await _applyFunction(
+            f['name'] as String,
+            Map<String, dynamic>.from(f['arguments'] as Map),
+          );
+        }
+        _snack((result['message'] as String?) ?? '처리했어요!');
+      } else {
+        _snack((result['message'] as String?) ?? '처리에 실패했어요.', error: true);
+      }
+    } catch (e) {
+      debugPrint('parse error: $e');
+      _snack('오류가 발생했어요. 다시 시도해 주세요.', error: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _applyFunction(String name, Map<String, dynamic> args) async {
+    switch (name) {
+      case 'add_calendar':
+        await ref.read(calendarRepositoryProvider).insertEvent(
+              title: (args['title'] as String?) ?? '',
+              date: (args['date'] as String?) ?? _today(),
+              time: args['time'] as String?,
+              alarmYn: _asInt(args['alarm_yn']),
+            );
+        ref.invalidate(calendarEventsProvider);
+        break;
+      case 'add_expense':
+        await ref.read(expensesRepositoryProvider).insertExpense(
+              amount: _asDouble(args['amount']),
+              category: args['category'] as String?,
+              merchant: args['merchant'] as String?,
+              date: args['date'] as String?,
+            );
+        ref.invalidate(expensesProvider(_month()));
+        break;
+      case 'add_income':
+        await ref.read(expensesRepositoryProvider).insertIncome(
+              amount: _asDouble(args['amount']),
+              category: args['category'] as String?,
+              isRecurring: _asInt(args['is_recurring']),
+            );
+        ref.invalidate(incomesProvider(_month()));
+        break;
+      case 'create_goal':
+        await ref.read(goalPlanControllerProvider.notifier).generate(
+              title: (args['title'] as String?) ?? '',
+              type: (args['type'] as String?) ?? 'project',
+              deadline: args['deadline'] as String?,
+              targetValue:
+                  args['target_value'] == null ? null : _asDouble(args['target_value']),
+            );
+        if (mounted) await TaskConfirmSheet.show(context);
+        ref.invalidate(activeGoalsProvider);
+        break;
+      case 'complete_task':
+        final task = await ref
+            .read(tasksRepositoryProvider)
+            .completeTaskByHint((args['task_hint'] as String?) ?? '');
+        if (task != null) ref.invalidate(activeGoalsProvider);
+        break;
+      case 'set_alarm':
+        await NotificationService.scheduleAlarm(
+          id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+          label: (args['label'] as String?) ?? '알람',
+          time: (args['time'] as String?) ?? '08:00',
+          repeat: args['repeat'] as String?,
+        );
+        break;
+      // check_progress·reschedule_goal·request_clarification 은 상단 메시지/목표 탭에서 처리.
+    }
+  }
+
+  void _snack(String msg, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: error ? Colors.red : null,
+      ),
+    );
+  }
+
+  static int _asInt(Object? v) => v == null ? 0 : (v as num).toInt();
+  static double _asDouble(Object? v) => v == null ? 0 : (v as num).toDouble();
+  static String _today() => DateTime.now().toIso8601String().substring(0, 10);
+  static String _month() => DateTime.now().toIso8601String().substring(0, 7);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 4)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _controller,
+              decoration: const InputDecoration(
+                hintText: '무엇을 도와드릴까요?',
+                border: InputBorder.none,
+              ),
+              onSubmitted: (_) => _onSubmit(),
+              textInputAction: TextInputAction.send,
+            ),
+          ),
+          _isLoading
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : IconButton(
+                  icon: const Icon(Icons.send_rounded),
+                  onPressed: _onSubmit,
+                ),
+        ],
+      ),
+    );
+  }
+}
