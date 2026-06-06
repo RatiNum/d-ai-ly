@@ -16,7 +16,21 @@ class DatabaseHelper {
   static Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'daily.db');
-    return openDatabase(path, version: 1, onCreate: _createTables);
+    return openDatabase(
+      path,
+      version: 2,
+      onCreate: _createTables,
+      onUpgrade: _onUpgrade,
+    );
+  }
+
+  static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // 정기 일정: calendar 에 반복 규칙 컬럼 추가
+      await db.execute(
+        "ALTER TABLE calendar ADD COLUMN repeat TEXT DEFAULT 'none'",
+      );
+    }
   }
 
   static Future<void> _createTables(Database db, int version) async {
@@ -59,6 +73,7 @@ class DatabaseHelper {
         time       TEXT,
         alarm_yn   INTEGER DEFAULT 0,
         memo       TEXT,
+        repeat     TEXT DEFAULT 'none',
         created_at TEXT NOT NULL
       )
     ''');

@@ -55,15 +55,16 @@ class ExpensesScreen extends ConsumerWidget {
         title: Text('가계부 · $month'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: '지출 추가',
+            onPressed: () => ExpenseFormSheet.show(context, month),
+          ),
+          IconButton(
             icon: const Icon(Icons.document_scanner),
             tooltip: '영수증 스캔',
             onPressed: () => _scanReceipt(context, ref),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => ExpenseFormSheet.show(context, month),
-        child: const Icon(Icons.add),
       ),
       body: expenses.when(
         loading: () => const Center(child: CircularProgressIndicator()),

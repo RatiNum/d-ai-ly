@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/services/notification_service.dart';
 import 'features/nudge/data/nudge_runner.dart';
+import 'features/recurrence/recurrence_service.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/goals/presentation/goals_screen.dart';
 import 'features/calendar/presentation/calendar_screen.dart';
@@ -56,8 +57,9 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
-    // 알림 초기화 + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
+    // 알림 초기화 + 정기 일정/수입 생성 + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
     NotificationService.init();
+    RecurrenceService().run();
     NudgeRunner().runDaily();
   }
 

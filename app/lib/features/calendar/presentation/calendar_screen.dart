@@ -11,10 +11,15 @@ class CalendarScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(calendarEventsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('캘린더')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => EventFormSheet.show(context),
-        child: const Icon(Icons.add),
+      appBar: AppBar(
+        title: const Text('캘린더'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: '일정 추가',
+            onPressed: () => EventFormSheet.show(context),
+          ),
+        ],
       ),
       body: events.when(
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -7,6 +7,7 @@ class CalendarRepository {
     String? time,
     int alarmYn = 0,
     String? memo,
+    String repeat = 'none', // none / daily / weekly / monthly
   }) async {
     final db = await DatabaseHelper.database;
     return db.insert('calendar', {
@@ -15,8 +16,22 @@ class CalendarRepository {
       'time': time,
       'alarm_yn': alarmYn,
       'memo': memo,
+      'repeat': repeat,
       'created_at': DateTime.now().toIso8601String(),
     });
+  }
+
+  /// 반복 규칙이 있는 일정(정기 일정 템플릿).
+  Future<List<Map<String, dynamic>>> getRecurringTemplates() async {
+    final db = await DatabaseHelper.database;
+    return db.query('calendar', where: "repeat IS NOT NULL AND repeat != 'none'");
+  }
+
+  Future<bool> existsByTitleDate(String title, String date) async {
+    final db = await DatabaseHelper.database;
+    final rows = await db.query('calendar',
+        where: 'title = ? AND date = ?', whereArgs: [title, date], limit: 1);
+    return rows.isNotEmpty;
   }
 
   Future<List<Map<String, dynamic>>> getAllEvents() async {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
 import '../widgets/goal_detail_sheet.dart';
+import '../widgets/goal_form.dart';
 
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
@@ -11,7 +12,16 @@ class GoalsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(activeGoalsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('목표')),
+      appBar: AppBar(
+        title: const Text('목표'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: '목표 추가',
+            onPressed: () => GoalFormSheet.show(context),
+          ),
+        ],
+      ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('불러오기 실패: $e')),

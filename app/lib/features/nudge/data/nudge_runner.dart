@@ -15,7 +15,12 @@ class NudgeRunner {
 
   NudgeRunner({NudgeApiService? api}) : _api = api ?? NudgeApiService();
 
+  // 한 isolate 내 동시/중복 실행 방지(foreground initState 다중 호출 등).
+  static bool _running = false;
+
   Future<void> runDaily() async {
+    if (_running) return;
+    _running = true;
     try {
       final db = await DatabaseHelper.database;
       final goals = await db.query('goals', where: "status = 'active'");
@@ -58,6 +63,8 @@ class NudgeRunner {
       }
     } catch (e) {
       debugPrint('nudge runner skipped: $e');
+    } finally {
+      _running = false;
     }
   }
 

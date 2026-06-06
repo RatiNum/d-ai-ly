@@ -74,5 +74,21 @@ class ExpensesRepository {
     await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
   }
 
+  /// 정기 수입 템플릿(is_recurring=1, recur_day 보유).
+  Future<List<Map<String, dynamic>>> getRecurringIncomes() async {
+    final db = await DatabaseHelper.database;
+    return db.query('incomes',
+        where: 'is_recurring = 1 AND recur_day IS NOT NULL');
+  }
+
+  Future<bool> incomeExistsByDateCategory(String date, String? category) async {
+    final db = await DatabaseHelper.database;
+    final rows = await db.query('incomes',
+        where: 'date = ? AND IFNULL(category, "") = IFNULL(?, "")',
+        whereArgs: [date, category],
+        limit: 1);
+    return rows.isNotEmpty;
+  }
+
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
 }

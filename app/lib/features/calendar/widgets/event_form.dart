@@ -24,6 +24,14 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   final _title = TextEditingController();
   DateTime _date = DateTime.now();
   TimeOfDay? _time;
+  String _repeat = 'none';
+
+  static const _repeats = [
+    ('none', '반복 없음'),
+    ('daily', '매일'),
+    ('weekly', '매주'),
+    ('monthly', '매월'),
+  ];
 
   @override
   void dispose() {
@@ -64,6 +72,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
           title: title,
           date: _dateStr,
           time: _timeStr,
+          repeat: _repeat,
         );
     ref.invalidate(calendarEventsProvider);
     if (mounted) Navigator.of(context).pop();
@@ -101,6 +110,21 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
                   label: Text(_timeStr ?? '시간'),
                   onPressed: _pickTime,
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Text('반복: '),
+              const SizedBox(width: 8),
+              DropdownButton<String>(
+                value: _repeat,
+                items: [
+                  for (final r in _repeats)
+                    DropdownMenuItem(value: r.$1, child: Text(r.$2)),
+                ],
+                onChanged: (v) => setState(() => _repeat = v ?? 'none'),
               ),
             ],
           ),

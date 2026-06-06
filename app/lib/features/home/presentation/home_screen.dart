@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
 import '../../mood/widgets/mood_selector.dart';
+import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../widgets/overdue_banner.dart';
 import '../widgets/xp_card.dart';
@@ -17,6 +18,13 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('D-AI-LY'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: '검색',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SearchScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: '설정',

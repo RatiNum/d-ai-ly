@@ -20,10 +20,32 @@ class GoalProgress {
 }
 
 class GoalsRepository {
+  /// 진행 중(완료·포기 제외) 목표.
   Future<List<Map<String, dynamic>>> getActiveGoals() async {
     final db = await DatabaseHelper.database;
     return db.query('goals',
-        where: "status != 'abandoned'", orderBy: 'created_at DESC');
+        where: "status NOT IN ('completed', 'abandoned')",
+        orderBy: 'created_at DESC');
+  }
+
+  /// 수동 목표 생성(태스크 없이 not_started). 오프라인/직접 추가용.
+  Future<int> insertGoal({
+    required String title,
+    required String type,
+    String? deadline,
+    double? targetValue,
+  }) async {
+    final db = await DatabaseHelper.database;
+    return db.insert('goals', {
+      'title': title,
+      'type': type,
+      'status': 'not_started',
+      'deadline': deadline,
+      'progress': 0,
+      'target_value': targetValue,
+      'current_value': 0,
+      'created_at': DateTime.now().toIso8601String(),
+    });
   }
 
   Future<Map<String, dynamic>?> getGoal(int id) async {
