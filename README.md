@@ -79,7 +79,13 @@ python scripts\measure_coach.py   # 분해·재조정·넛지 지연/토큰/비�
 - **로컬 알림**(`notification_service.dart`): `set_alarm` → 시각/반복 예약, 넛지 즉시 표시
 - **OCR 진입**(`ocr_capture_service.dart`): 카메라/갤러리 → ML Kit 텍스트 추출(이미지 즉시 삭제) → `/ocr/parse` → 지출 자동 기록 (가계부 탭 스캔 버튼)
 - **게임화**(`rewards_service.dart`): 태스크/목표 기반 XP·레벨·배지, 홈 XP 카드
-- **넛지 러너**(`nudge_runner.dart`): 앱 시작 시 로컬 무활동 일수 계산 → `/nudge/check`·`/nudge/generate` → 알림+nudge_log (프로덕션은 workmanager 권장)
+- **무드 로깅**(`mood_selector.dart`): 홈 히어로에서 기분 1~5 기록(`mood_log`)
+- **가계부 차트**(`category_pie.dart`): fl_chart 카테고리별 지출 파이
+- **넛지 러너**(`nudge_runner.dart`): 무활동 일수 계산 → `/nudge/check`·`/nudge/generate` → 알림+nudge_log
+- **백그라운드 워커**(`background_worker.dart`): workmanager 매일 넛지 점검 등록(앱 시작 시)
+- **오프라인 폴백**(`connectivity_service.dart`·`on_device_llm.dart`): 미연결 시 온디바이스(FunctionGemma) 인터페이스 — 현재 스텁
+
+플랫폼: `flutter create`(android/ios), 권한(카메라·알림·인터넷·워커), applicationId `com.ratinum.daily`, core library desugaring 설정.
 
 ```powershell
 cd C:\D-AI-LY\app
