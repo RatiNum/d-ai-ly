@@ -1,0 +1,102 @@
+{
+  "info_processing_engineer": {
+    "label": "정보처리기사",
+    "category": "자격증",
+    "keywords": ["정보처리기사", "정처기", "정보처리"],
+    "weeks": 8,
+    "tasks": [
+      {"week": 1, "title": "1과목 소프트웨어 설계 개념 정리"},
+      {"week": 2, "title": "2과목 소프트웨어 개발 학습"},
+      {"week": 3, "title": "3과목 데이터베이스 구축 학습"},
+      {"week": 4, "title": "4과목 프로그래밍 언어 활용 학습"},
+      {"week": 5, "title": "5과목 정보시스템 구축관리 학습"},
+      {"week": 6, "title": "필기 기출 3개년 풀이"},
+      {"week": 7, "title": "실기 약술형 대비 + 오답 정리"},
+      {"week": 8, "title": "실기 모의고사 + 최종 점검"}
+    ]
+  },
+  "toeic": {
+    "label": "TOEIC",
+    "category": "어학",
+    "keywords": ["토익", "toeic"],
+    "weeks": 6,
+    "tasks": [
+      {"week": 1, "title": "기본 문법 + 파트5 패턴 학습"},
+      {"week": 2, "title": "LC 파트1·2 집중 + 단어 300개"},
+      {"week": 3, "title": "LC 파트3·4 집중 + 받아쓰기"},
+      {"week": 4, "title": "RC 파트6·7 독해 전략"},
+      {"week": 5, "title": "실전 모의고사 2회 + 오답"},
+      {"week": 6, "title": "실전 모의고사 2회 + 약점 보완"}
+    ]
+  },
+  "korean_history": {
+    "label": "한국사능력검정",
+    "category": "자격증",
+    "keywords": ["한국사", "한국사능력", "한능검"],
+    "weeks": 4,
+    "tasks": [
+      {"week": 1, "title": "선사~고대 흐름 정리"},
+      {"week": 2, "title": "고려~조선 흐름 정리"},
+      {"week": 3, "title": "근현대사 정리 + 기출"},
+      {"week": 4, "title": "기출 3회분 + 빈출 테마 암기"}
+    ]
+  },
+  "english_conversation": {
+    "label": "영어 회화",
+    "category": "어학",
+    "keywords": ["영어 회화", "영어회화", "회화", "스피킹"],
+    "weeks": 8,
+    "tasks": [
+      {"week": 1, "title": "기초 표현 50개 + 발음 교정"},
+      {"week": 2, "title": "일상 주제 섀도잉 매일 10분"},
+      {"week": 3, "title": "자기소개·취미 말하기 연습"},
+      {"week": 4, "title": "여행·식당 상황극 연습"},
+      {"week": 5, "title": "의견 말하기 + 연결어 익히기"},
+      {"week": 6, "title": "원어민 영상 받아쓰기"},
+      {"week": 7, "title": "프리토킹 10분 녹음·복기"},
+      {"week": 8, "title": "종합 회화 테스트 + 약점 보완"}
+    ]
+  },
+  "running_5k": {
+    "label": "5km 러닝",
+    "category": "운동",
+    "keywords": ["러닝", "달리기", "5km", "5킬로", "조깅"],
+    "weeks": 6,
+    "tasks": [
+      {"week": 1, "title": "걷기·달리기 반복 20분 x3회"},
+      {"week": 2, "title": "2km 연속 달리기 x3회"},
+      {"week": 3, "title": "3km 연속 달리기 x3회"},
+      {"week": 4, "title": "4km 페이스 유지 x2회"},
+      {"week": 5, "title": "5km 완주(천천히)"},
+      {"week": 6, "title": "5km 목표 페이스 달성"}
+    ]
+  },
+  "diet": {
+    "label": "다이어트",
+    "category": "운동",
+    "keywords": ["다이어트", "체중감량", "감량", "살빼기"],
+    "weeks": 8,
+    "tasks": [
+      {"week": 1, "title": "식단 기록 시작 + 목표 칼로리 설정"},
+      {"week": 2, "title": "주3회 유산소 30분"},
+      {"week": 3, "title": "간식 줄이기 + 물 2L"},
+      {"week": 4, "title": "근력운동 추가(주2회)"},
+      {"week": 5, "title": "중간 점검 + 식단 조정"},
+      {"week": 6, "title": "유산소·근력 병행 유지"},
+      {"week": 7, "title": "수면·스트레스 관리 점검"},
+      {"week": 8, "title": "최종 측정 + 습관 유지 계획"}
+    ]
+  },
+  "reading_habit": {
+    "label": "독서 습관",
+    "category": "독서",
+    "keywords": ["독서", "책 읽기", "책읽기", "독서습관"],
+    "weeks": 4,
+    "tasks": [
+      {"week": 1, "title": "매일 10쪽 읽기 + 책 1권 선정"},
+      {"week": 2, "title": "매일 20쪽 + 인상 깊은 문장 메모"},
+      {"week": 3, "title": "1권 완독 + 한 줄 서평"},
+      {"week": 4, "title": "다음 책 선정 + 독서 루틴 고정"}
+    ]
+  }
+}

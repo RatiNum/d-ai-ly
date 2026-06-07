@@ -155,14 +155,16 @@ CREATE_GOAL = types.FunctionDeclaration(
                 type=_Type.STRING,
                 description="목표 제목 (필수). 예: '6개월에 300만원 모으기'.",
             ),
-            # NOTE: goal type 어휘는 앱의 goals.type 모델과 일치해야 한다.
-            # 현재 잠정값(habit/saving/project) — 앱 모델 확정 시 동기화 필요.
+            # 2-층 설계(확정 2026.06): type 은 '행동/추적 방식'만 나타내는 작은 고정 enum.
+            # 자격증·운동 종류 같은 세부 영역은 type 으로 쪼개지 않고 앱의 template_key
+            # (assets/templates.json)로 무한 확장한다(예: 정처기 = type:project + template_key).
             "type": types.Schema(
                 type=_Type.STRING,
                 enum=["habit", "saving", "project"],
                 description=(
-                    "목표 유형 (필수). habit=반복 습관(예: 매일 운동), "
-                    "saving=저축·금전 목표, project=기한 내 달성하는 프로젝트."
+                    "목표 유형 (필수). habit=반복 습관(매일/주N회 추적), "
+                    "saving=저축·수치 목표(target_value 누적), "
+                    "project=기한 내 주차별 태스크로 달성(자격증·프로젝트 등 포함)."
                 ),
             ),
             "deadline": types.Schema(
