@@ -18,6 +18,7 @@ app/.flutter-plugins-dependencies
 # Local agent / IDE / OS
 .claude/
 .idea/
+.vs/
 *.iml
 .DS_Store
 Thumbs.db
