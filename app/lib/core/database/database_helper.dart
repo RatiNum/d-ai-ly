@@ -18,7 +18,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -35,6 +35,12 @@ class DatabaseHelper {
       // 저축 목표 우선순위(waterfall 배분 순서). 낮을수록 먼저 채움.
       await db.execute('ALTER TABLE goals ADD COLUMN priority INTEGER');
     }
+    if (oldVersion < 4) {
+      // 계층형 하위 목표 + 분배 방식
+      await db.execute('ALTER TABLE goals ADD COLUMN parent_id INTEGER');
+      await db.execute('ALTER TABLE goals ADD COLUMN alloc_strategy TEXT');
+      await db.execute('ALTER TABLE goals ADD COLUMN alloc_ratio REAL');
+    }
   }
 
   static Future<void> _createTables(Database db, int version) async {
@@ -48,10 +54,13 @@ class DatabaseHelper {
         progress      REAL DEFAULT 0,
         target_value  REAL,
         current_value REAL DEFAULT 0,
-        template_key  TEXT,
-        blocked_dates TEXT,
-        priority      INTEGER,
-        created_at    TEXT NOT NULL
+        template_key   TEXT,
+        blocked_dates  TEXT,
+        priority       INTEGER,
+        parent_id      INTEGER,
+        alloc_strategy TEXT,
+        alloc_ratio    REAL,
+        created_at     TEXT NOT NULL
       )
     ''');
 

@@ -7,9 +7,20 @@ final goalsRepositoryProvider = Provider((ref) => GoalsRepository());
 final tasksRepositoryProvider = Provider((ref) => TasksRepository());
 final savingServiceProvider = Provider((ref) => SavingService());
 
-/// 활성 저축 목표(우선순위 화면용).
+/// 최상위 활성 저축 목표(배분 설정 화면용).
 final savingGoalsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  return ref.watch(savingServiceProvider).activeSavingGoals();
+  return ref.watch(savingServiceProvider).topLevelSavingGoals();
+});
+
+/// 특정 목표의 하위 저축 목표.
+final subGoalsProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, int>((ref, parentId) async {
+  return ref.watch(savingServiceProvider).subGoals(parentId);
+});
+
+/// 최상위 저축 그룹의 분배 전략.
+final topSavingStrategyProvider = FutureProvider<String>((ref) async {
+  return ref.watch(savingServiceProvider).topStrategy();
 });
 
 final activeGoalsProvider =

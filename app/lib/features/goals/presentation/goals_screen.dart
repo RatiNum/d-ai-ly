@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/goals_provider.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/goal_form.dart';
-import 'saving_priority_screen.dart';
+import 'saving_allocation_screen.dart';
 
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
@@ -18,9 +18,9 @@ class GoalsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.savings),
-            tooltip: '저축 우선순위',
+            tooltip: '저축 배분',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SavingPriorityScreen()),
+              MaterialPageRoute(builder: (_) => const SavingAllocationScreen()),
             ),
           ),
           IconButton(
