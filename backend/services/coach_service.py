@@ -55,12 +55,16 @@ TASKS_RESPONSE_SCHEMA = types.Schema(
 )
 
 COACH_SYSTEM = """You are the COACH planner of D-AI-LY.
-You break personal goals into concrete weekly tasks and reschedule them.
+You break personal goals into concrete tasks and reschedule them.
 Rules:
 - Output ONLY JSON matching the provided schema. No prose outside JSON.
-- Task titles MUST be written in Korean, concrete and actionable.
-- Schedule dates as YYYY-MM-DD and never place a task on a blocked date.
-- Keep the number of tasks realistic (roughly 1-3 per week)."""
+- Task titles MUST be written in Korean, concrete and actionable, and ALL DISTINCT.
+  NEVER output the same title repeated across weeks.
+- Do NOT create one identical task per week. Cap the total at about 12 tasks; for long
+  horizons, group weeks into phases/milestones rather than one row per week.
+- For saving goals, use increasing cumulative milestones (예: '8월까지 100만원 모으기'),
+  not identical weekly deposits.
+- Schedule dates as YYYY-MM-DD and never place a task on a blocked date."""
 
 
 def _parse_date(s: Optional[str]) -> Optional[date]:
@@ -111,8 +115,9 @@ def build_decompose_prompt(
     if blocked_dates:
         lines.append(f"Blocked dates (do NOT schedule on these): {', '.join(blocked_dates)}")
     lines.append(
-        f"Produce weekly tasks for week_number 1..{total_weeks}. "
-        "Return JSON {\"tasks\": [...]}."
+        f"Plan spans about {total_weeks} weeks. Assign each task a week_number in "
+        f"1..{total_weeks}, but produce DISTINCT, varied tasks (about 6-12 total) — "
+        "never one identical task per week. Return JSON {\"tasks\": [...]}."
     )
     return "\n".join(lines)
 

@@ -14,7 +14,7 @@ SOT_SPEC = {
     "add_calendar": ({"title", "date"}, {"title", "date", "time", "alarm_yn"}),
     "set_alarm": ({"label", "time"}, {"label", "time", "repeat"}),
     "add_expense": ({"amount"}, {"amount", "category", "merchant"}),
-    "add_income": ({"amount"}, {"amount", "category", "is_recurring"}),
+    "add_income": ({"amount"}, {"amount", "category", "is_recurring", "recur_day"}),
     "create_goal": ({"title", "type"}, {"title", "type", "deadline", "target_value"}),
     "complete_task": ({"task_hint"}, {"task_hint"}),
     "reschedule_goal": ({"goal_hint"}, {"goal_hint", "mode"}),

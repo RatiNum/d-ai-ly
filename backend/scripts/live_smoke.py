@@ -1,0 +1,72 @@
+"""
+live_smoke.py — 실행 중인 백엔드(localhost:8000)에 실제 요청을 보내 LLM 경로를 점검.
+서버가 떠 있어야 한다. 결과/오류를 출력한다.
+"""
+import sys
+import time
+
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
+import requests
+
+BASE = "http://127.0.0.1:8000"
+
+
+def wait_health(timeout=30):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            r = requests.get(f"{BASE}/health", timeout=3)
+            if r.status_code == 200:
+                return True
+        except Exception:
+            pass
+        time.sleep(1)
+    return False
+
+
+def post(path, payload):
+    t0 = time.time()
+    try:
+        r = requests.post(f"{BASE}{path}", json=payload, timeout=60)
+        ms = (time.time() - t0) * 1000
+        print(f"\n### POST {path}  [{r.status_code}]  {ms:.0f}ms")
+        try:
+            print(r.json())
+        except Exception:
+            print(r.text[:500])
+    except Exception as e:
+        print(f"\n### POST {path}  ERROR: {e}")
+
+
+def main():
+    if not wait_health():
+        print("❌ 서버 헬스체크 실패(서버 미기동)")
+        sys.exit(1)
+    print("✅ /health OK")
+
+    # /parse — 기본 4함수
+    post("/parse", {"text": "내일 오후 3시 팀 미팅 잡아줘", "context_tab": "home", "mode": "coach"})
+    post("/parse", {"text": "스타벅스에서 커피 4500원 썼어", "context_tab": "expenses", "mode": "coach"})
+    post("/parse", {"text": "매월 25일 월급 300만원 들어와", "context_tab": "expenses", "mode": "coach"})
+    # COACH 함수
+    post("/parse", {"text": "3개월 안에 정보처리기사 따고 싶어", "context_tab": "goals", "mode": "coach"})
+    # 되묻기 유도(불완전 입력)
+    post("/parse", {"text": "회의 등록해줘", "context_tab": "home", "mode": "coach"})
+    # COACH 분해
+    post("/coach/decompose", {"title": "6개월에 300만원 모으기", "type": "saving",
+                              "deadline": "2026-12-06", "target_value": 3000000})
+    # 넛지
+    post("/nudge/generate", {"title": "매일 아침 영어 단어 30개", "type": "habit",
+                             "days_inactive": 3, "frequency": "daily", "progress": 40})
+    # OCR
+    post("/ocr/parse", {"text": "스타벅스 강남점\n아메리카노 4,500원\n합계 4,500원\n2026-06-07"})
+
+    print("\n— 스모크 완료 —")
+
+
+if __name__ == "__main__":
+    main()

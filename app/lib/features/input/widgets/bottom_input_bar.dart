@@ -108,6 +108,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
               amount: incomeAmount,
               category: args['category'] as String?,
               isRecurring: _asInt(args['is_recurring']),
+              recurDay: args['recur_day'] == null ? null : _asInt(args['recur_day']),
             );
         ref.invalidate(incomesProvider(_month()));
         // 저축 목표 자동 반영(단일/우선순위 설정 시).

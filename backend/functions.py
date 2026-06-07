@@ -136,6 +136,13 @@ ADD_INCOME = types.FunctionDeclaration(
                 type=_Type.INTEGER,
                 description="정기 수입 여부. 0=일회성, 1=정기. 정수 0 또는 1만 허용.",
             ),
+            "recur_day": types.Schema(
+                type=_Type.INTEGER,
+                description=(
+                    "정기 수입의 매월 반복일(1~31). is_recurring=1이고 '매월 N일'처럼 "
+                    "날짜가 언급될 때만 채운다."
+                ),
+            ),
         },
         required=["amount"],
     ),

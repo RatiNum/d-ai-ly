@@ -35,7 +35,7 @@ def test_decompose_prompt_contains_constraints():
         template_key="info_processing_engineer",
         frequency="3x_week",
     )
-    assert "week_number 1..13" in p
+    assert "1..13" in p
     assert "2026-07-01" in p and "do NOT schedule" in p
     assert "info_processing_engineer" in p
     assert "3x_week" in p
