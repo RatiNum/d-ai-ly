@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../../providers/expenses_provider.dart';
+import '../../../providers/goals_provider.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
 
@@ -28,10 +29,14 @@ class ExpensesScreen extends ConsumerWidget {
                   source: 'ocr',
                 );
           } else if (f['name'] == 'add_income') {
+            final inc = (args['amount'] as num?)?.toDouble() ?? 0;
             await ref.read(expensesRepositoryProvider).insertIncome(
-                  amount: (args['amount'] as num?)?.toDouble() ?? 0,
+                  amount: inc,
                   category: args['category'] as String?,
                 );
+            if (await ref.read(savingServiceProvider).allocateIncome(inc)) {
+              ref.invalidate(activeGoalsProvider);
+            }
           }
         }
         ref.invalidate(expensesProvider(DateTime.now().toIso8601String().substring(0, 7)));

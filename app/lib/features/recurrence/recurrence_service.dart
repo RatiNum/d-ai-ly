@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../calendar/data/calendar_repository.dart';
 import '../expenses/data/expenses_repository.dart';
+import '../goals/data/saving_service.dart';
 
 /// 정기 일정/수입 자동 생성. 앱 시작 시 호출하며, 중복 검사로 idempotent.
 /// - 정기 일정(daily/weekly/monthly): 향후 60일 occurrence 를 calendar 인스턴스로 생성.
@@ -45,12 +46,14 @@ class RecurrenceService {
         final dateStr = _ymd(DateTime(today.year, today.month, day));
         final category = inc['category'] as String?;
         if (!await _expenses.incomeExistsByDateCategory(dateStr, category)) {
+          final amount = (inc['amount'] as num?)?.toDouble() ?? 0;
           await _expenses.insertIncome(
-            amount: (inc['amount'] as num?)?.toDouble() ?? 0,
+            amount: amount,
             category: category,
             date: dateStr,
             isRecurring: 0,
           );
+          await SavingService().allocateIncome(amount); // 정기 수입도 저축에 반영
         }
       }
     } catch (e) {

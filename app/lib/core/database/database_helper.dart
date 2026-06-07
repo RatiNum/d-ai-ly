@@ -18,7 +18,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -30,6 +30,10 @@ class DatabaseHelper {
       await db.execute(
         "ALTER TABLE calendar ADD COLUMN repeat TEXT DEFAULT 'none'",
       );
+    }
+    if (oldVersion < 3) {
+      // 저축 목표 우선순위(waterfall 배분 순서). 낮을수록 먼저 채움.
+      await db.execute('ALTER TABLE goals ADD COLUMN priority INTEGER');
     }
   }
 
@@ -46,6 +50,7 @@ class DatabaseHelper {
         current_value REAL DEFAULT 0,
         template_key  TEXT,
         blocked_dates TEXT,
+        priority      INTEGER,
         created_at    TEXT NOT NULL
       )
     ''');

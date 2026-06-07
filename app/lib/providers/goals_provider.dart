@@ -1,9 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/goals/data/goals_repository.dart';
+import '../features/goals/data/saving_service.dart';
 
 final goalsRepositoryProvider = Provider((ref) => GoalsRepository());
 final tasksRepositoryProvider = Provider((ref) => TasksRepository());
+final savingServiceProvider = Provider((ref) => SavingService());
+
+/// 활성 저축 목표(우선순위 화면용).
+final savingGoalsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(savingServiceProvider).activeSavingGoals();
+});
 
 final activeGoalsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {

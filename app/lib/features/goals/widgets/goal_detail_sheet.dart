@@ -19,6 +19,35 @@ class GoalDetailSheet extends ConsumerWidget {
     );
   }
 
+  Future<void> _depositDialog(BuildContext context, WidgetRef ref, int goalId) async {
+    final ctrl = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('저축 입금'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: '금액'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('입금')),
+        ],
+      ),
+    );
+    if (saved == true) {
+      final amount = double.tryParse(ctrl.text.trim());
+      if (amount != null && amount > 0) {
+        await ref.read(savingServiceProvider).depositTo(goalId, amount);
+        ref.invalidate(activeGoalsProvider);
+        ref.invalidate(goalProgressProvider(goalId));
+        if (context.mounted) Navigator.of(context).pop(); // 시트 닫아 목록 갱신
+      }
+    }
+    ctrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goalId = goal['id'] as int;
@@ -39,6 +68,23 @@ class GoalDetailSheet extends ConsumerWidget {
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
             LinearProgressIndicator(value: progress / 100),
+            if (goal['type'] == 'saving') ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    '${(goal['current_value'] as num?)?.round() ?? 0} / ${(goal['target_value'] as num?)?.round() ?? 0}원',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const Spacer(),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('입금'),
+                    onPressed: () => _depositDialog(context, ref, goalId),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
             Flexible(
               child: tasks.when(

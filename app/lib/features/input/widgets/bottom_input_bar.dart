@@ -103,12 +103,17 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
         ref.invalidate(expensesProvider(_month()));
         break;
       case 'add_income':
+        final incomeAmount = _asDouble(args['amount']);
         await ref.read(expensesRepositoryProvider).insertIncome(
-              amount: _asDouble(args['amount']),
+              amount: incomeAmount,
               category: args['category'] as String?,
               isRecurring: _asInt(args['is_recurring']),
             );
         ref.invalidate(incomesProvider(_month()));
+        // 저축 목표 자동 반영(단일/우선순위 설정 시).
+        if (await ref.read(savingServiceProvider).allocateIncome(incomeAmount)) {
+          ref.invalidate(activeGoalsProvider);
+        }
         break;
       case 'create_goal':
         final title = (args['title'] as String?) ?? '';
