@@ -3,7 +3,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' show join;
-import 'package:sqflite/sqflite.dart' show getDatabasesPath, deleteDatabase;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:daily_app/core/database/database_helper.dart';

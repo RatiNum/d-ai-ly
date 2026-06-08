@@ -18,7 +18,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -40,6 +40,11 @@ class DatabaseHelper {
       await db.execute('ALTER TABLE goals ADD COLUMN parent_id INTEGER');
       await db.execute('ALTER TABLE goals ADD COLUMN alloc_strategy TEXT');
       await db.execute('ALTER TABLE goals ADD COLUMN alloc_ratio REAL');
+    }
+    if (oldVersion < 5) {
+      // 정기 지출(월세·구독 등)
+      await db.execute('ALTER TABLE expenses ADD COLUMN is_recurring INTEGER DEFAULT 0');
+      await db.execute('ALTER TABLE expenses ADD COLUMN recur_day INTEGER');
     }
   }
 
@@ -94,14 +99,16 @@ class DatabaseHelper {
 
     await db.execute('''
       CREATE TABLE expenses (
-        id         INTEGER PRIMARY KEY AUTOINCREMENT,
-        amount     REAL NOT NULL,
-        category   TEXT,
-        merchant   TEXT,
-        date       TEXT NOT NULL,
-        memo       TEXT,
-        source     TEXT DEFAULT 'manual',
-        created_at TEXT
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        amount       REAL NOT NULL,
+        category     TEXT,
+        merchant     TEXT,
+        date         TEXT NOT NULL,
+        memo         TEXT,
+        source       TEXT DEFAULT 'manual',
+        is_recurring INTEGER DEFAULT 0,
+        recur_day    INTEGER,
+        created_at   TEXT
       )
     ''');
 

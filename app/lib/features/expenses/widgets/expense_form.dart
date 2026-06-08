@@ -26,12 +26,15 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   final _amount = TextEditingController();
   final _category = TextEditingController();
   final _merchant = TextEditingController();
+  final _recurDay = TextEditingController();
+  bool _recurring = false;
 
   @override
   void dispose() {
     _amount.dispose();
     _category.dispose();
     _merchant.dispose();
+    _recurDay.dispose();
     super.dispose();
   }
 
@@ -46,6 +49,8 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           amount: amount,
           category: _category.text.trim().isEmpty ? null : _category.text.trim(),
           merchant: _merchant.text.trim().isEmpty ? null : _merchant.text.trim(),
+          isRecurring: _recurring ? 1 : 0,
+          recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
         );
     ref.invalidate(expensesProvider(widget.month));
     if (mounted) Navigator.of(context).pop();
@@ -75,6 +80,18 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
             controller: _merchant,
             decoration: const InputDecoration(labelText: '사용처'),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('매월 정기 지출'),
+            value: _recurring,
+            onChanged: (v) => setState(() => _recurring = v),
+          ),
+          if (_recurring)
+            TextField(
+              controller: _recurDay,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: '매월 반복일 (1~31)'),
+            ),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,

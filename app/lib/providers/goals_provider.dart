@@ -45,3 +45,9 @@ final overdueTasksProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ref.watch(tasksRepositoryProvider).getOverdueTasks();
 });
+
+/// 완료·포기 목표(아카이브 뷰용).
+final archivedGoalsProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(goalsRepositoryProvider).getArchivedGoals();
+});

@@ -7,6 +7,7 @@ import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
+import '../widgets/income_form.dart';
 
 class ExpensesScreen extends ConsumerWidget {
   const ExpensesScreen({super.key});
@@ -60,9 +61,14 @@ class ExpensesScreen extends ConsumerWidget {
         title: Text('가계부 · $month'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.remove),
             tooltip: '지출 추가',
             onPressed: () => ExpenseFormSheet.show(context, month),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: '수입 추가',
+            onPressed: () => IncomeFormSheet.show(context, month),
           ),
           IconButton(
             icon: const Icon(Icons.document_scanner),

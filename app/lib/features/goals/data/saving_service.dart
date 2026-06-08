@@ -235,6 +235,15 @@ class SavingService {
     await db.update('goals', {'alloc_ratio': ratio}, where: 'id = ?', whereArgs: [goalId]);
   }
 
+  Future<void> deleteSubGoal(int goalId) async {
+    final db = await _db;
+    final rows = await db.query('goals',
+        columns: ['parent_id'], where: 'id = ?', whereArgs: [goalId], limit: 1);
+    await db.delete('goals', where: 'id = ?', whereArgs: [goalId]);
+    final parentId = rows.isEmpty ? null : rows.first['parent_id'] as int?;
+    if (parentId != null) await recomputeParent(parentId);
+  }
+
   // 최상위 저축 그룹의 분배 전략은 SharedPreferences 에 보관.
   static const _topStrategyKey = 'saving_top_strategy';
 

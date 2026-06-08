@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../../providers/settings_provider.dart';
+import '../../backup/backup_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -41,6 +42,42 @@ class SettingsScreen extends ConsumerWidget {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('다음 실행 시 온보딩이 표시됩니다.')),
                 );
+              }
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.upload_file),
+            title: const Text('데이터 내보내기'),
+            subtitle: const Text('전체 데이터를 백업 파일로 저장'),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final path = await BackupService().exportToFile();
+              messenger.showSnackBar(SnackBar(content: Text('백업 저장: $path')));
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.download),
+            title: const Text('데이터 가져오기'),
+            subtitle: const Text('백업 파일로 복원(기존 데이터 대체)'),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('데이터 가져오기'),
+                  content: const Text('현재 데이터를 백업 파일 내용으로 대체합니다. 계속할까요?'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+                    FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('복원')),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                final restored = await BackupService().importFromFile();
+                messenger.showSnackBar(SnackBar(
+                  content: Text(restored ? '복원 완료. 앱을 다시 시작해 주세요.' : '백업 파일이 없어요.'),
+                ));
               }
             },
           ),

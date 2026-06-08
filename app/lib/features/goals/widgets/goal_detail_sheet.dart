@@ -20,6 +20,65 @@ class GoalDetailSheet extends ConsumerWidget {
     );
   }
 
+  Future<void> _editGoal(BuildContext context, WidgetRef ref) async {
+    final titleCtrl = TextEditingController(text: goal['title'] as String? ?? '');
+    String? deadline = goal['deadline'] as String?;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('목표 수정'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(labelText: '제목'),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(deadline ?? '마감일 없음'),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: deadline != null
+                            ? (DateTime.tryParse(deadline!) ?? DateTime.now())
+                            : DateTime.now(),
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        setState(() => deadline = picked.toIso8601String().substring(0, 10));
+                      }
+                    },
+                    child: const Text('마감일 선택'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('저장')),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      await ref.read(goalsRepositoryProvider).updateGoal(
+            goal['id'] as int,
+            title: titleCtrl.text.trim(),
+            deadline: deadline,
+          );
+      ref.invalidate(activeGoalsProvider);
+      if (context.mounted) Navigator.of(context).pop();
+    }
+    titleCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goalId = goal['id'] as int;
@@ -33,9 +92,19 @@ class GoalDetailSheet extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(goal['title'] as String? ?? '',
-                style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(goal['title'] as String? ?? '',
+                      style: Theme.of(context).textTheme.titleLarge),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.edit, size: 20),
+                  tooltip: '목표 수정',
+                  onPressed: () => _editGoal(context, ref),
+                ),
+              ],
+            ),
             Text('${goal['status']} · $progress%',
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
@@ -62,6 +131,17 @@ class GoalDetailSheet extends ConsumerWidget {
                             'W${t['week_number'] ?? '-'}',
                             if (t['scheduled_date'] != null) t['scheduled_date'] as String,
                           ].join(' · ')),
+                          secondary: IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            onPressed: () async {
+                              await ref
+                                  .read(tasksRepositoryProvider)
+                                  .deleteTask(t['id'] as int);
+                              ref.invalidate(tasksProvider(goalId));
+                              ref.invalidate(activeGoalsProvider);
+                              ref.invalidate(goalProgressProvider(goalId));
+                            },
+                          ),
                           onChanged: t['is_done'] == 1
                               ? null
                               : (_) async {
@@ -241,8 +321,23 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
                 subtitle: LinearProgressIndicator(
                   value: ((c['progress'] as num?)?.toDouble() ?? 0) / 100,
                 ),
-                trailing: Text(
-                    '${(c['current_value'] as num?)?.round() ?? 0}/${(c['target_value'] as num?)?.round() ?? 0}'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                        '${(c['current_value'] as num?)?.round() ?? 0}/${(c['target_value'] as num?)?.round() ?? 0}'),
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      onPressed: () async {
+                        await ref
+                            .read(savingServiceProvider)
+                            .deleteSubGoal(c['id'] as int);
+                        ref.invalidate(subGoalsProvider(_goalId));
+                        ref.invalidate(activeGoalsProvider);
+                      },
+                    ),
+                  ],
+                ),
               ),
           ],
         ],

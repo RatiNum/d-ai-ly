@@ -56,6 +56,24 @@ class RecurrenceService {
           await SavingService().allocateIncome(amount); // 정기 수입도 저축에 반영
         }
       }
+
+      for (final exp in await _expenses.getRecurringExpenses()) {
+        final recurDay = (exp['recur_day'] as num?)?.toInt();
+        if (recurDay == null) continue;
+        final dim = DateTime(today.year, today.month + 1, 0).day;
+        final day = recurDay <= dim ? recurDay : dim;
+        final dateStr = _ymd(DateTime(today.year, today.month, day));
+        final category = exp['category'] as String?;
+        if (!await _expenses.expenseExistsByDateCategory(dateStr, category)) {
+          await _expenses.insertExpense(
+            amount: (exp['amount'] as num?)?.toDouble() ?? 0,
+            category: category,
+            merchant: exp['merchant'] as String?,
+            date: dateStr,
+            source: 'recurring',
+          );
+        }
+      }
     } catch (e) {
       debugPrint('recurrence skipped: $e');
     }

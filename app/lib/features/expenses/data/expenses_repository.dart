@@ -8,6 +8,8 @@ class ExpensesRepository {
     String? date,
     String? memo,
     String source = 'manual',
+    int isRecurring = 0,
+    int? recurDay,
   }) async {
     final db = await DatabaseHelper.database;
     return db.insert('expenses', {
@@ -17,8 +19,24 @@ class ExpensesRepository {
       'date': date ?? _today(),
       'memo': memo,
       'source': source,
+      'is_recurring': isRecurring,
+      'recur_day': recurDay,
       'created_at': DateTime.now().toIso8601String(),
     });
+  }
+
+  Future<List<Map<String, dynamic>>> getRecurringExpenses() async {
+    final db = await DatabaseHelper.database;
+    return db.query('expenses', where: 'is_recurring = 1 AND recur_day IS NOT NULL');
+  }
+
+  Future<bool> expenseExistsByDateCategory(String date, String? category) async {
+    final db = await DatabaseHelper.database;
+    final rows = await db.query('expenses',
+        where: 'date = ? AND IFNULL(category, "") = IFNULL(?, "")',
+        whereArgs: [date, category],
+        limit: 1);
+    return rows.isNotEmpty;
   }
 
   Future<int> insertIncome({

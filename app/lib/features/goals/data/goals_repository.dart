@@ -69,6 +69,23 @@ class GoalsRepository {
     await db.update('goals', {'status': 'abandoned'}, where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<void> updateGoal(int id, {String? title, String? deadline}) async {
+    final db = await DatabaseHelper.database;
+    final values = <String, Object?>{};
+    if (title != null) values['title'] = title;
+    if (deadline != null) values['deadline'] = deadline;
+    if (values.isEmpty) return;
+    await db.update('goals', values, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 완료·포기 목표(아카이브).
+  Future<List<Map<String, dynamic>>> getArchivedGoals() async {
+    final db = await DatabaseHelper.database;
+    return db.query('goals',
+        where: "status IN ('completed', 'abandoned') AND parent_id IS NULL",
+        orderBy: 'created_at DESC');
+  }
+
   /// 태스크 완료/총수로 progress 를 다시 계산하고, 전부 완료면 completed 로.
   Future<double> recomputeProgress(int goalId) async {
     final db = await DatabaseHelper.database;
@@ -145,6 +162,16 @@ class TasksRepository {
     final task = rows.first;
     await completeTask(task['id'] as int);
     return task;
+  }
+
+  Future<void> deleteTask(int taskId) async {
+    final db = await DatabaseHelper.database;
+    final rows = await db.query('tasks',
+        columns: ['goal_id'], where: 'id = ?', whereArgs: [taskId], limit: 1);
+    await db.delete('tasks', where: 'id = ?', whereArgs: [taskId]);
+    if (rows.isNotEmpty) {
+      await GoalsRepository().recomputeProgress(rows.first['goal_id'] as int);
+    }
   }
 
   Future<List<Map<String, dynamic>>> getOverdueTasks() async {

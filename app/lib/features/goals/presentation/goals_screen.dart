@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../providers/goals_provider.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/goal_form.dart';
+import 'archived_goals_screen.dart';
 import 'saving_allocation_screen.dart';
 
 class GoalsScreen extends ConsumerWidget {
@@ -21,6 +22,13 @@ class GoalsScreen extends ConsumerWidget {
             tooltip: '저축 배분',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SavingAllocationScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.inventory_2_outlined),
+            tooltip: '아카이브',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ArchivedGoalsScreen()),
             ),
           ),
           IconButton(

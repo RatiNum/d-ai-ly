@@ -1,0 +1,59 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+import '../../core/database/database_helper.dart';
+
+/// 로컬 데이터 백업/복원(JSON). 기기 분실 대비 — 8개 테이블 전체를 파일로 내보내고
+/// 같은 파일에서 복원한다.
+class BackupService {
+  static const _tables = [
+    'goals',
+    'tasks',
+    'calendar',
+    'expenses',
+    'incomes',
+    'nudge_log',
+    'mood_log',
+    'user_rewards',
+  ];
+
+  Future<String> backupPath() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return '${dir.path}/daily_backup.json';
+  }
+
+  /// 전체 테이블을 JSON 파일로 내보내고 경로를 반환.
+  Future<String> exportToFile() async {
+    final db = await DatabaseHelper.database;
+    final data = <String, dynamic>{
+      'version': 1,
+      'exported_at': DateTime.now().toIso8601String(),
+    };
+    for (final t in _tables) {
+      data[t] = await db.query(t);
+    }
+    final path = await backupPath();
+    await File(path).writeAsString(jsonEncode(data));
+    return path;
+  }
+
+  /// 백업 파일에서 복원(기존 데이터 대체). 파일 없으면 false.
+  Future<bool> importFromFile() async {
+    final file = File(await backupPath());
+    if (!await file.exists()) return false;
+    final data = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    final db = await DatabaseHelper.database;
+    await db.transaction((txn) async {
+      for (final t in _tables) {
+        if (!data.containsKey(t)) continue;
+        await txn.delete(t);
+        for (final row in (data[t] as List)) {
+          await txn.insert(t, Map<String, dynamic>.from(row as Map));
+        }
+      }
+    });
+    return true;
+  }
+}
