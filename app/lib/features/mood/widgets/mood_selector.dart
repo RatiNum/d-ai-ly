@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/mood_provider.dart';
+import '../presentation/mood_trend_screen.dart';
 
 /// 홈 히어로 무드 로깅: 오늘 기분을 1~5로 기록.
 class MoodSelector extends ConsumerWidget {
@@ -20,9 +21,20 @@ class MoodSelector extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('오늘 기분은 어때요?',
-                style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text('오늘 기분은 어때요?',
+                    style: Theme.of(context).textTheme.titleSmall),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MoodTrendScreen()),
+                  ),
+                  child: const Text('추이'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [

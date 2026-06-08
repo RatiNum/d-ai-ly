@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
+import '../../../providers/nudge_provider.dart';
 import '../../mood/widgets/mood_selector.dart';
+import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../widgets/overdue_banner.dart';
@@ -14,10 +16,20 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(activeGoalsProvider);
+    final unread = ref.watch(unreadNudgeCountProvider).asData?.value ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('D-AI-LY'),
         actions: [
+          IconButton(
+            icon: unread > 0
+                ? Badge(label: Text('$unread'), child: const Icon(Icons.notifications))
+                : const Icon(Icons.notifications_none),
+            tooltip: '넛지',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const NudgeInboxScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: '검색',

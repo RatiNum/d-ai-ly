@@ -3,12 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/calendar_provider.dart';
 import '../widgets/event_form.dart';
+import '../widgets/month_calendar.dart';
 
-class CalendarScreen extends ConsumerWidget {
+class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+  DateTime _month = DateTime.now();
+  DateTime _selected = DateTime.now();
+
+  String _ymd(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
     final events = ref.watch(calendarEventsProvider);
     return Scaffold(
       appBar: AppBar(
@@ -25,13 +37,38 @@ class CalendarScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('불러오기 실패: $e')),
         data: (list) {
-          if (list.isEmpty) {
-            return const Center(child: Text('등록된 일정이 없어요.'));
-          }
-          return ListView.builder(
+          final eventDates = {
+            for (final e in list) (e['date'] as String? ?? '')
+          };
+          final selYmd = _ymd(_selected);
+          final dayEvents = list.where((e) => e['date'] == selYmd).toList();
+          return ListView(
             padding: const EdgeInsets.only(bottom: 120),
-            itemCount: list.length,
-            itemBuilder: (context, i) => _EventTile(event: list[i]),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: MonthCalendar(
+                  month: _month,
+                  eventDates: eventDates,
+                  selected: _selected,
+                  onSelect: (d) => setState(() => _selected = d),
+                  onPrev: () => setState(
+                      () => _month = DateTime(_month.year, _month.month - 1)),
+                  onNext: () => setState(
+                      () => _month = DateTime(_month.year, _month.month + 1)),
+                ),
+              ),
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text('$selYmd 일정',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+              if (dayEvents.isEmpty)
+                const ListTile(title: Text('이 날 일정이 없어요.'))
+              else
+                for (final e in dayEvents) _EventTile(event: e),
+            ],
           );
         },
       ),

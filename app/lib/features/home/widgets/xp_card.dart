@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/rewards_service.dart';
 import '../../../providers/rewards_provider.dart';
+import '../../rewards/presentation/rewards_screen.dart';
 
 /// 홈 상단 레벨·XP 카드.
 class XpCard extends ConsumerWidget {
@@ -19,7 +20,11 @@ class XpCard extends ConsumerWidget {
         final progress = RewardsService.levelProgress(s.xp);
         final badges = RewardsService.badgesFor(s).where((b) => b.unlocked).toList();
         return Card(
-          child: Padding(
+          child: InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const RewardsScreen()),
+            ),
+            child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,6 +61,7 @@ class XpCard extends ConsumerWidget {
                 ],
               ],
             ),
+          ),
           ),
         );
       },
