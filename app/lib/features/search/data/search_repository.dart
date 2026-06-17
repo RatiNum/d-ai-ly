@@ -1,3 +1,5 @@
+import 'package:sqflite/sqflite.dart';
+
 import '../../../core/database/database_helper.dart';
 
 class SearchHit {
@@ -8,24 +10,91 @@ class SearchHit {
   const SearchHit(this.type, this.title, this.subtitle);
 }
 
-/// 로컬 통합 검색(일정·지출·목표·태스크).
-/// 현재는 LIKE 기반. 데이터가 커지면 SQLite FTS5 가상 테이블로 교체 가능.
+/// 로컬 통합 검색. FTS5(trigram)로 한국어 부분검색 + bm25 랭킹을 쓰고,
+/// FTS5 미지원/짧은 질의(<3자)는 LIKE 폴백.
 class SearchRepository {
   Future<List<SearchHit>> search(String query) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
     final db = await DatabaseHelper.database;
+
+    if (q.length >= 3 && await _ftsAvailable(db)) {
+      try {
+        await _rebuildIndex(db);
+        final match = '"${q.replaceAll('"', '""')}"';
+        final rows = await db.rawQuery(
+          'SELECT kind, label, sub FROM search_fts WHERE search_fts MATCH ? '
+          'ORDER BY rank LIMIT 50',
+          [match],
+        );
+        return [
+          for (final r in rows)
+            SearchHit(r['kind'] as String? ?? '', r['label'] as String? ?? '',
+                r['sub'] as String? ?? ''),
+        ];
+      } catch (_) {
+        // 폴백
+      }
+    }
+    return _likeSearch(db, q);
+  }
+
+  Future<bool> _ftsAvailable(Database db) async {
+    final r = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='search_fts'");
+    return r.isNotEmpty;
+  }
+
+  /// 소규모 로컬 데이터라 검색 시 인덱스를 재구성한다(트리거 유지보수 회피).
+  Future<void> _rebuildIndex(Database db) async {
+    await db.delete('search_fts');
+    final batch = db.batch();
+    for (final r in await db.query('calendar', columns: ['id', 'title', 'date'])) {
+      batch.insert('search_fts', {
+        'kind': '일정',
+        'ref_id': r['id'],
+        'label': r['title'] ?? '',
+        'sub': r['date'] ?? '',
+      });
+    }
+    for (final r
+        in await db.query('expenses', columns: ['id', 'merchant', 'category', 'date'])) {
+      batch.insert('search_fts', {
+        'kind': '지출',
+        'ref_id': r['id'],
+        'label': r['merchant'] ?? r['category'] ?? '지출',
+        'sub': r['date'] ?? '',
+      });
+    }
+    for (final r in await db.query('goals',
+        columns: ['id', 'title', 'status'], where: "status != 'abandoned'")) {
+      batch.insert('search_fts', {
+        'kind': '목표',
+        'ref_id': r['id'],
+        'label': r['title'] ?? '',
+        'sub': r['status'] ?? '',
+      });
+    }
+    for (final r in await db.query('tasks', columns: ['id', 'title', 'scheduled_date'])) {
+      batch.insert('search_fts', {
+        'kind': '태스크',
+        'ref_id': r['id'],
+        'label': r['title'] ?? '',
+        'sub': r['scheduled_date'] ?? '',
+      });
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<List<SearchHit>> _likeSearch(Database db, String q) async {
     final like = '%$q%';
     final hits = <SearchHit>[];
-
     for (final r in await db.query('calendar',
         where: 'title LIKE ?', whereArgs: [like], limit: 20)) {
       hits.add(SearchHit('일정', r['title'] as String? ?? '', r['date'] as String? ?? ''));
     }
     for (final r in await db.query('expenses',
-        where: 'merchant LIKE ? OR category LIKE ?',
-        whereArgs: [like, like],
-        limit: 20)) {
+        where: 'merchant LIKE ? OR category LIKE ?', whereArgs: [like, like], limit: 20)) {
       hits.add(SearchHit(
         '지출',
         (r['merchant'] as String?) ?? (r['category'] as String?) ?? '지출',
@@ -33,9 +102,7 @@ class SearchRepository {
       ));
     }
     for (final r in await db.query('goals',
-        where: "title LIKE ? AND status != 'abandoned'",
-        whereArgs: [like],
-        limit: 20)) {
+        where: "title LIKE ? AND status != 'abandoned'", whereArgs: [like], limit: 20)) {
       hits.add(SearchHit('목표', r['title'] as String? ?? '', r['status'] as String? ?? ''));
     }
     for (final r in await db.rawQuery(

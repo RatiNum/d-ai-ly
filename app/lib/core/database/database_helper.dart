@@ -18,10 +18,30 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
+  }
+
+  /// 통합 검색용 FTS5 인덱스(한국어 부분검색 위해 trigram). 미지원 환경이면 조용히 건너뜀
+  /// → SearchRepository 가 LIKE 폴백.
+  static Future<void> _createSearchFts(Database db) async {
+    try {
+      await db.execute(
+        "CREATE VIRTUAL TABLE IF NOT EXISTS search_fts "
+        "USING fts5(label, sub, kind UNINDEXED, ref_id UNINDEXED, tokenize='trigram')",
+      );
+    } catch (_) {
+      try {
+        await db.execute(
+          "CREATE VIRTUAL TABLE IF NOT EXISTS search_fts "
+          "USING fts5(label, sub, kind UNINDEXED, ref_id UNINDEXED)",
+        );
+      } catch (_) {
+        // FTS5 자체 미지원 → 폴백
+      }
+    }
   }
 
   static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -45,6 +65,9 @@ class DatabaseHelper {
       // 정기 지출(월세·구독 등)
       await db.execute('ALTER TABLE expenses ADD COLUMN is_recurring INTEGER DEFAULT 0');
       await db.execute('ALTER TABLE expenses ADD COLUMN recur_day INTEGER');
+    }
+    if (oldVersion < 6) {
+      await _createSearchFts(db);
     }
   }
 
@@ -160,5 +183,7 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX idx_tasks_scheduled_date ON tasks(scheduled_date)');
     await db.execute('CREATE INDEX idx_expenses_date ON expenses(date)');
     await db.execute('CREATE INDEX idx_nudge_log_goal_id ON nudge_log(goal_id, sent_at)');
+
+    await _createSearchFts(db);
   }
 }

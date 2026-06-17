@@ -1,0 +1,53 @@
+// FTS5(trigram) 한국어 부분검색을 실제 SQLite 로 검증.
+// 실행: flutter test integration_test/search_fts_test.dart -d windows
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path/path.dart' show join;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'package:daily_app/core/database/database_helper.dart';
+import 'package:daily_app/features/search/data/search_repository.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await deleteDatabase(join(await getDatabasesPath(), 'daily.db'));
+  });
+
+  test('FTS5 trigram: 한국어 부분검색', () async {
+    final db = await DatabaseHelper.database;
+    final now = DateTime.now().toIso8601String();
+    await db.insert('goals', {
+      'title': '정보처리기사 합격',
+      'type': 'project',
+      'status': 'active',
+      'progress': 0,
+      'current_value': 0,
+      'created_at': now,
+    });
+    await db.insert('expenses', {
+      'amount': 4500,
+      'merchant': '스타벅스 강남점',
+      'category': '카페',
+      'date': '2026-06-07',
+      'created_at': now,
+    });
+
+    final repo = SearchRepository();
+
+    // 토큰 중간 부분검색('처리기' ⊂ '정보처리기사')
+    final r1 = await repo.search('처리기');
+    expect(r1.any((h) => h.type == '목표' && h.title.contains('정보처리기사')), true);
+
+    // 사용처 부분검색('스타벅' ⊂ '스타벅스 강남점')
+    final r2 = await repo.search('스타벅');
+    expect(r2.any((h) => h.type == '지출' && h.title.contains('스타벅스')), true);
+
+    // 짧은 질의(<3자)는 LIKE 폴백
+    final r3 = await repo.search('카페');
+    expect(r3.any((h) => h.type == '지출'), true);
+  });
+}
