@@ -53,12 +53,12 @@ class LLMService:
             thinking_config=types.ThinkingConfig(thinking_budget=0),
         )
 
-    async def _generate(self, prompt: str, mode: str, offline: bool, attempts: int = 4):
-        """일시적 오류(503 overloaded, 5xx, 네트워크)는 backoff 재시도.
-        마지막 시도는 상위 폴백 모델(flash)로 — flash-lite 과부하 우회."""
+    async def _generate(self, prompt: str, mode: str, offline: bool, attempts: int = 3):
+        """첫 시도는 flash-lite(건강하면 ~1초), 실패하면 바로 상위 모델(flash)로 폴백.
+        flash-lite 과부하(503/5xx) 시 지연을 최소화하며 신뢰성 확보."""
         last_err: Exception | None = None
         for i in range(attempts):
-            model = MODEL_ID if i < attempts - 1 else FALLBACK_MODEL
+            model = MODEL_ID if i == 0 else FALLBACK_MODEL
             try:
                 return await self.client.aio.models.generate_content(
                     model=model,
@@ -68,7 +68,7 @@ class LLMService:
             except Exception as e:  # noqa: BLE001
                 last_err = e
                 if i < attempts - 1:
-                    await asyncio.sleep(0.5 * (2 ** i))  # 0.5, 1, 2초
+                    await asyncio.sleep(0.4 * (i + 1))  # 0.4, 0.8초
         raise last_err  # type: ignore[misc]
 
     async def call_function(
