@@ -6,6 +6,7 @@ llm_service.py — Gemini Function Calling 호출 래퍼.
 - temperature 0, thinking 기본 off(thinking_budget=0)
 - 함수 스키마의 단일 진실은 functions.py (이 파일은 호출만 담당)
 """
+import asyncio
 import os
 from datetime import date
 from typing import Any, Dict, List
@@ -50,16 +51,28 @@ class LLMService:
             thinking_config=types.ThinkingConfig(thinking_budget=0),
         )
 
+    async def _generate(self, prompt: str, mode: str, offline: bool, attempts: int = 3):
+        """일시적 오류(503 overloaded, 5xx, 네트워크)는 짧은 backoff 로 재시도."""
+        last_err: Exception | None = None
+        for i in range(attempts):
+            try:
+                return await self.client.aio.models.generate_content(
+                    model=MODEL_ID,
+                    contents=prompt,
+                    config=self._config(mode, offline),
+                )
+            except Exception as e:  # noqa: BLE001
+                last_err = e
+                if i < attempts - 1:
+                    await asyncio.sleep(0.6 * (i + 1))
+        raise last_err  # type: ignore[misc]
+
     async def call_function(
         self, text: str, context_tab: str = "home", mode: str = "coach", offline: bool = False
     ) -> Dict[str, Any]:
         prompt = f"Context tab: {context_tab}\nMode: {mode}\nUser input: {text}"
 
-        response = await self.client.aio.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt,
-            config=self._config(mode, offline),
-        )
+        response = await self._generate(prompt, mode, offline)
 
         functions_called: List[Dict[str, Any]] = []
         if response.candidates and response.candidates[0].content.parts:
@@ -82,7 +95,11 @@ class LLMService:
         if functions_called:
             message = "처리를 완료했습니다."
         else:
-            message = (response.text or "처리를 완료했습니다.") if response.candidates else "처리를 완료했습니다."
+            # 텍스트 파트가 없으면 response.text 접근이 예외를 던질 수 있어 방어.
+            try:
+                message = (response.text or "처리를 완료했습니다.") if response.candidates else "처리를 완료했습니다."
+            except Exception:  # noqa: BLE001
+                message = "처리를 완료했습니다."
 
         return {
             "functions_called": functions_called,

@@ -39,7 +39,7 @@ async def parse_input(req: ParseRequest) -> ParseResponse:
         traceback.print_exc()
         return ParseResponse(
             success=False,
-            error_code="PARSE_FAILED",
+            error_code=f"PARSE_FAILED:{type(e).__name__}",
             message="입력을 이해하지 못했어요. 다시 입력해 주세요.",
         )
     finally:
