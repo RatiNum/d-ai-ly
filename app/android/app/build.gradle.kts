@@ -26,7 +26,8 @@ android {
         applicationId = "com.ratinum.daily"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // ML Kit(OCR)·flutter_local_notifications 등이 요구하는 최소 버전 보장
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
