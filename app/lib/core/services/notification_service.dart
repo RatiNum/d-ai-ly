@@ -18,6 +18,15 @@ class NotificationService {
     const darwin = DarwinInitializationSettings();
     const settings = InitializationSettings(android: android, iOS: darwin);
     await _plugin.initialize(settings);
+
+    // Android 13+(POST_NOTIFICATIONS)·iOS 런타임 권한 요청 — 없으면 알림이 표시 안 됨.
+    final android13 = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await android13?.requestNotificationsPermission();
+    final ios = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    await ios?.requestPermissions(alert: true, badge: true, sound: true);
+
     _ready = true;
   }
 
