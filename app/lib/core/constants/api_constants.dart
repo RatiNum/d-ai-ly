@@ -1,25 +1,21 @@
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
-
 /// 백엔드 엔드포인트 상수.
 ///
-/// 안드로이드 에뮬레이터는 호스트 localhost 를 10.0.2.2 로 접근하고,
-/// 데스크톱(Windows/Linux/macOS)은 127.0.0.1 로 접근한다.
-/// 배포 시 [baseUrl] 을 Railway 도메인으로 교체한다.
+/// 기본값은 배포된 Railway 백엔드(공개 URL이라 실기기·에뮬레이터·데스크톱 모두 동작).
+/// 로컬 백엔드로 개발할 때는 빌드 시 override:
+///   flutter run --dart-define=API_BASE=http://127.0.0.1:8000      (데스크톱)
+///   flutter run --dart-define=API_BASE=http://10.0.2.2:8000       (안드로이드 에뮬)
 class ApiConstants {
   ApiConstants._();
 
-  static String get baseUrl {
-    // static const String baseUrl = 'https://xxxx.railway.app'; // 배포 시
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-      return 'http://127.0.0.1:8000';
-    }
-    return 'http://10.0.2.2:8000';
-  }
+  static const String _prodBase = 'https://d-ai-ly-production-826a.up.railway.app';
+  static const String _override = String.fromEnvironment('API_BASE');
 
-  /// 백엔드 BACKEND_API_KEY 와 동일한 값. null 이면 x-api-key 헤더를 보내지 않는다.
-  static const String? apiKey = null;
+  static String get baseUrl => _override.isNotEmpty ? _override : _prodBase;
+
+  /// 백엔드 BACKEND_API_KEY 와 동일한 값. 미설정(null)이면 x-api-key 미전송.
+  /// 설정 시: --dart-define=API_KEY=... 권장(소스 커밋 방지).
+  static const String _keyOverride = String.fromEnvironment('API_KEY');
+  static String? get apiKey => _keyOverride.isEmpty ? null : _keyOverride;
 
   static const String parse = '/parse';
   static const String coachDecompose = '/coach/decompose';
