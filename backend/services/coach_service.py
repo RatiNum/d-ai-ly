@@ -20,6 +20,8 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from services.gemini_retry import generate_with_retry
+
 load_dotenv()
 
 MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
@@ -173,10 +175,8 @@ class CoachService:
         )
 
     async def _generate_tasks(self, prompt: str, total_weeks: Optional[int] = None) -> List[Dict[str, Any]]:
-        response = await self.client.aio.models.generate_content(
-            model=MODEL_ID,
-            contents=prompt,
-            config=self._config(),
+        response = await generate_with_retry(
+            self.client, contents=prompt, config=self._config()
         )
         data = json.loads(response.text or "{}")
         tasks = data.get("tasks", []) if isinstance(data, dict) else []

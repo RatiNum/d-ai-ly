@@ -6,7 +6,6 @@ llm_service.py — Gemini Function Calling 호출 래퍼.
 - temperature 0, thinking 기본 off(thinking_budget=0)
 - 함수 스키마의 단일 진실은 functions.py (이 파일은 호출만 담당)
 """
-import asyncio
 import os
 from datetime import date
 from typing import Any, Dict, List
@@ -16,6 +15,7 @@ from google import genai
 from google.genai import types
 
 import functions
+from services.gemini_retry import generate_with_retry
 
 load_dotenv()
 
@@ -53,23 +53,11 @@ class LLMService:
             thinking_config=types.ThinkingConfig(thinking_budget=0),
         )
 
-    async def _generate(self, prompt: str, mode: str, offline: bool, attempts: int = 3):
-        """첫 시도는 flash-lite(건강하면 ~1초), 실패하면 바로 상위 모델(flash)로 폴백.
-        flash-lite 과부하(503/5xx) 시 지연을 최소화하며 신뢰성 확보."""
-        last_err: Exception | None = None
-        for i in range(attempts):
-            model = MODEL_ID if i == 0 else FALLBACK_MODEL
-            try:
-                return await self.client.aio.models.generate_content(
-                    model=model,
-                    contents=prompt,
-                    config=self._config(mode, offline),
-                )
-            except Exception as e:  # noqa: BLE001
-                last_err = e
-                if i < attempts - 1:
-                    await asyncio.sleep(0.4 * (i + 1))  # 0.4, 0.8초
-        raise last_err  # type: ignore[misc]
+    async def _generate(self, prompt: str, mode: str, offline: bool):
+        # 재시도+flash 폴백(과부하 우회)은 공용 헬퍼에서 처리.
+        return await generate_with_retry(
+            self.client, contents=prompt, config=self._config(mode, offline)
+        )
 
     async def call_function(
         self, text: str, context_tab: str = "home", mode: str = "coach", offline: bool = False

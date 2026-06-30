@@ -15,6 +15,7 @@ from google import genai
 from google.genai import types
 
 import functions
+from services.gemini_retry import generate_with_retry
 
 load_dotenv()
 
@@ -48,10 +49,8 @@ class OcrService:
         )
 
     async def parse_receipt(self, text: str) -> Dict[str, Any]:
-        response = await self.client.aio.models.generate_content(
-            model=MODEL_ID,
-            contents=f"Receipt OCR text:\n{text}",
-            config=self._config(),
+        response = await generate_with_retry(
+            self.client, contents=f"Receipt OCR text:\n{text}", config=self._config()
         )
 
         functions_called: List[Dict[str, Any]] = []
