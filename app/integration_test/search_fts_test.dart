@@ -50,4 +50,16 @@ void main() {
     final r3 = await repo.search('카페');
     expect(r3.any((h) => h.type == '지출'), true);
   });
+
+  test('동시 검색해도 중복이 생기지 않는다(직렬화)', () async {
+    // 키 입력마다 검색이 동시에 실행돼도 같은 항목이 한 번만 나와야 한다.
+    final repo = SearchRepository();
+    final results = await Future.wait([
+      for (var i = 0; i < 6; i++) repo.search('스타벅'),
+    ]);
+    for (final r in results) {
+      final expenseHits = r.where((h) => h.type == '지출' && h.title.contains('스타벅스'));
+      expect(expenseHits.length, 1, reason: '중복 없이 정확히 1건');
+    }
+  });
 }

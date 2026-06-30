@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/database_helper.dart';
@@ -13,9 +15,24 @@ class SearchHit {
 /// 로컬 통합 검색. FTS5(trigram)로 한국어 부분검색 + bm25 랭킹을 쓰고,
 /// FTS5 미지원/짧은 질의(<3자)는 LIKE 폴백.
 class SearchRepository {
+  // 검색을 직렬화한다: 동시 검색이 FTS 인덱스를 동시에 재구성하면 중복이 생긴다.
+  static Future<void> _gate = Future<void>.value();
+
   Future<List<SearchHit>> search(String query) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
+    final completer = Completer<void>();
+    final prev = _gate;
+    _gate = completer.future;
+    await prev;
+    try {
+      return await _run(q);
+    } finally {
+      completer.complete();
+    }
+  }
+
+  Future<List<SearchHit>> _run(String q) async {
     final db = await DatabaseHelper.database;
 
     if (q.length >= 3 && await _ftsAvailable(db)) {
@@ -23,7 +40,7 @@ class SearchRepository {
         await _rebuildIndex(db);
         final match = '"${q.replaceAll('"', '""')}"';
         final rows = await db.rawQuery(
-          'SELECT kind, label, sub FROM search_fts WHERE search_fts MATCH ? '
+          'SELECT DISTINCT kind, label, sub FROM search_fts WHERE search_fts MATCH ? '
           'ORDER BY rank LIMIT 50',
           [match],
         );

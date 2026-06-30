@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,6 +17,12 @@ class ExpensesScreen extends ConsumerWidget {
 
   Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('영수증 스캔은 모바일(Android/iOS)에서 지원돼요.')),
+      );
+      return;
+    }
     try {
       final text = await OcrCaptureService().captureAndRecognize();
       if (text == null || text.trim().isEmpty) return;
