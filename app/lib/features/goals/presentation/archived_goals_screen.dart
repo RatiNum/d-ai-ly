@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
+import '../../../shared/widgets/empty_state.dart';
 
 /// 완료·포기 목표 아카이브.
 class ArchivedGoalsScreen extends ConsumerWidget {
@@ -17,7 +18,11 @@ class ArchivedGoalsScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('불러오기 실패: $e')),
         data: (list) {
           if (list.isEmpty) {
-            return const Center(child: Text('아카이브된 목표가 없어요.'));
+            return const EmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: '아카이브가 비어 있어요',
+              subtitle: '완료하거나 포기한 목표가 여기 모여요.',
+            );
           }
           return ListView.builder(
             itemCount: list.length,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/empty_state.dart';
 import '../data/search_repository.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -40,7 +41,11 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       ),
       body: _hits.isEmpty
-          ? const Center(child: Text('검색어를 입력하세요.'))
+          ? const EmptyState(
+              icon: Icons.search,
+              title: '검색',
+              subtitle: '일정·지출·목표·태스크를 부분 단어로 찾아보세요.',
+            )
           : ListView.builder(
               itemCount: _hits.length,
               itemBuilder: (context, i) {

@@ -184,33 +184,44 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 12, offset: Offset(0, 4)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Row(
         children: [
+          const SizedBox(width: 4),
+          Icon(Icons.auto_awesome,
+              size: 18, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: _controller,
               decoration: const InputDecoration(
-                hintText: '무엇을 도와드릴까요?',
+                hintText: '무엇이든 자연어로 입력해보세요',
                 border: InputBorder.none,
+                filled: false,
+                contentPadding: EdgeInsets.symmetric(vertical: 12),
               ),
               onSubmitted: (_) => _onSubmit(),
               textInputAction: TextInputAction.send,
             ),
           ),
           _isLoading
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: SizedBox(
+                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                 )
-              : IconButton(
-                  icon: const Icon(Icons.send_rounded),
+              : IconButton.filled(
+                  icon: const Icon(Icons.arrow_upward_rounded),
                   onPressed: _onSubmit,
                 ),
         ],

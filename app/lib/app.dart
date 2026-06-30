@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/services/notification_service.dart';
+import 'core/theme/app_theme.dart';
 import 'features/nudge/data/nudge_runner.dart';
 import 'features/recurrence/recurrence_service.dart';
 import 'features/home/presentation/home_screen.dart';
@@ -23,17 +24,8 @@ class DailyApp extends ConsumerWidget {
     return MaterialApp(
       title: 'D-AI-LY',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.indigo,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       themeMode: resolveThemeMode(themeChoice),
       home: onboarded.when(
         loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -85,16 +77,22 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        type: BottomNavigationBarType.fixed,
-        onTap: (index) => setState(() => _currentIndex = index),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: '홈'),
-          BottomNavigationBarItem(icon: Icon(Icons.flag), label: '목표'),
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: '캘린더'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.account_balance_wallet), label: '가계부'),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _currentIndex,
+        onDestinationSelected: (index) => setState(() => _currentIndex = index),
+        destinations: const [
+          NavigationDestination(
+              icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: '홈'),
+          NavigationDestination(
+              icon: Icon(Icons.flag_outlined), selectedIcon: Icon(Icons.flag), label: '목표'),
+          NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month),
+              label: '캘린더'),
+          NavigationDestination(
+              icon: Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: Icon(Icons.account_balance_wallet),
+              label: '가계부'),
         ],
       ),
     );

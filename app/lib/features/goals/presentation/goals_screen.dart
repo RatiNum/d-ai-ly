@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/goal_form.dart';
 import 'archived_goals_screen.dart';
@@ -43,7 +44,11 @@ class GoalsScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('불러오기 실패: $e')),
         data: (list) {
           if (list.isEmpty) {
-            return const Center(child: Text('입력창에 목표를 말해보세요. 예: "3개월 안에 정처기 따기"'));
+            return const EmptyState(
+              icon: Icons.flag_outlined,
+              title: '아직 목표가 없어요',
+              subtitle: '아래 입력창에 말해보세요.\n예: "3개월 안에 정처기 따기"',
+            );
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 120),

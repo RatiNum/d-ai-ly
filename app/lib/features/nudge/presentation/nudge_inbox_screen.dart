@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/nudge_provider.dart';
+import '../../../shared/widgets/empty_state.dart';
 
 /// 넛지 알림 이력(인박스). 읽음 처리 지원.
 class NudgeInboxScreen extends ConsumerWidget {
@@ -30,7 +31,11 @@ class NudgeInboxScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('불러오기 실패: $e')),
         data: (list) {
           if (list.isEmpty) {
-            return const Center(child: Text('아직 받은 넛지가 없어요.'));
+            return const EmptyState(
+              icon: Icons.notifications_none,
+              title: '받은 넛지가 없어요',
+              subtitle: '목표를 며칠 미뤄두면 코치가 살짝 알려줘요.',
+            );
           }
           return ListView.builder(
             itemCount: list.length,
