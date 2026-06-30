@@ -22,6 +22,8 @@ load_dotenv()
 # SOT: gemini-2.5-flash-lite (GA). 프리뷰 체크포인트
 # gemini-2.5-flash-lite-preview-09-2025 는 2026-07-09 단종 → GA 별칭 사용.
 MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+# flash-lite 과부하(503/5xx) 지속 시 마지막 시도에 쓰는 상위 폴백 모델.
+FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash")
 
 SYSTEM_PROMPT = """You are D-AI-LY, a personal daily-management assistant.
 Analyze the user's Korean input and call the appropriate function(s).
@@ -51,20 +53,22 @@ class LLMService:
             thinking_config=types.ThinkingConfig(thinking_budget=0),
         )
 
-    async def _generate(self, prompt: str, mode: str, offline: bool, attempts: int = 3):
-        """일시적 오류(503 overloaded, 5xx, 네트워크)는 짧은 backoff 로 재시도."""
+    async def _generate(self, prompt: str, mode: str, offline: bool, attempts: int = 4):
+        """일시적 오류(503 overloaded, 5xx, 네트워크)는 backoff 재시도.
+        마지막 시도는 상위 폴백 모델(flash)로 — flash-lite 과부하 우회."""
         last_err: Exception | None = None
         for i in range(attempts):
+            model = MODEL_ID if i < attempts - 1 else FALLBACK_MODEL
             try:
                 return await self.client.aio.models.generate_content(
-                    model=MODEL_ID,
+                    model=model,
                     contents=prompt,
                     config=self._config(mode, offline),
                 )
             except Exception as e:  # noqa: BLE001
                 last_err = e
                 if i < attempts - 1:
-                    await asyncio.sleep(0.6 * (i + 1))
+                    await asyncio.sleep(0.5 * (2 ** i))  # 0.5, 1, 2초
         raise last_err  # type: ignore[misc]
 
     async def call_function(
