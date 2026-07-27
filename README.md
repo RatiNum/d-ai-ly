@@ -54,8 +54,13 @@ app/                    Flutter 앱(정식)
 ```powershell
 cd C:\D-AI-LY\backend
 venv\Scripts\activate
-python scripts\measure_coach.py   # 분해·재조정·넛지 지연/토큰/비용/품질 출력
+python scripts\measure_coach.py     # 분해·재조정·넛지 지연/토큰/비용/품질
+python scripts\eval_functions.py    # 함수 선택 정확도(v8 방식 20케이스+allow 채점)
 ```
+
+최근 실측(2026-07, gemini-2.5-flash-lite, recur_day 포함 정식 스키마):
+**함수 선택 20/20 = 100%** (되묻기 포함 100%) · 지연 avg 752ms / p95 805ms.
+배포(Railway) 경로는 과부하 시 flash 폴백으로 신뢰성 확보(services/gemini_retry.py).
 
 ## 보안 — API Key 인증
 
