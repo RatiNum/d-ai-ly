@@ -7,7 +7,11 @@ LLM 호출 전 서버사이드에서 PII 를 플레이스홀더로 치환하고,
 """
 import re
 
-PHONE_PATTERN = r"\d{3}-\d{3,4}-\d{4}"
+# 하이픈 전화번호: 02-1234-5678(서울 2자리 지역번호) / 031-123-4567 / 010-1234-5678
+# \b 는 한글이 \w 라 숫자·한글 경계에서 동작하지 않으므로 숫자 lookaround 사용.
+PHONE_PATTERN = r"(?<!\d)0\d{1,2}-\d{3,4}-\d{4}(?!\d)"
+# 하이픈 없는 휴대폰: 01012345678 (10~11자리)
+MOBILE_COMPACT_PATTERN = r"(?<!\d)01[016789]\d{7,8}(?!\d)"
 NAME_PATTERN = r"[가-힣]{2,4}\s*(?:님|씨)"
 
 
@@ -22,6 +26,7 @@ class PIIMasking:
         self._counter = {}
         masked = text
         masked = self._replace_pattern(masked, PHONE_PATTERN, "PHONE")
+        masked = self._replace_pattern(masked, MOBILE_COMPACT_PATTERN, "PHONE")
         masked = self._replace_pattern(masked, NAME_PATTERN, "NAME")
         return masked
 

@@ -76,5 +76,57 @@ void main() {
             .length,
         1,
         reason: '지출 재실행 중복 없음');
+
+    // 인스턴스 삭제 → 재실행해도 되살아나지 않음(원장 기준)
+    final firstEvent = events.first;
+    await db.delete('calendar', where: 'id = ?', whereArgs: [firstEvent['id']]);
+    final generatedIncome =
+        (await db.query('incomes', where: 'is_recurring = 0')).first;
+    await db.delete('incomes', where: 'id = ?', whereArgs: [generatedIncome['id']]);
+    await RecurrenceService().run();
+    expect((await db.query('calendar', where: "repeat = 'none'")).length,
+        events.length - 1,
+        reason: '삭제한 일정 인스턴스는 부활하지 않음');
+    expect((await db.query('incomes', where: 'is_recurring = 0')).length, 0,
+        reason: '삭제한 수입 인스턴스는 부활하지 않음(저축 재배분도 없음)');
+  });
+
+  test('등록 달 템플릿은 이중 계상하지 않고, 동일 분류 템플릿 2개는 각각 생성', () async {
+    final db = await DatabaseHelper.database;
+    final now = DateTime.now();
+    final lastMonth = DateTime(now.year, now.month - 1, 10);
+    String ymd(DateTime d) => d.toIso8601String().substring(0, 10);
+
+    await db.delete('incomes');
+    await db.delete('recurrence_log');
+
+    // 이번 달 등록 템플릿 → 템플릿 행이 곧 이번 달 항목(인스턴스 생성 X)
+    await db.insert('incomes', {
+      'amount': 500000,
+      'category': '보너스',
+      'date': ymd(now),
+      'is_recurring': 1,
+      'recur_day': now.day,
+      'created_at': now.toIso8601String(),
+    });
+    // 같은 분류·같은 반복일·다른 금액 템플릿 2개(지난달 등록) → 둘 다 생성돼야 함
+    for (final amount in [1000000, 2000000]) {
+      await db.insert('incomes', {
+        'amount': amount,
+        'category': '급여',
+        'date': ymd(lastMonth),
+        'is_recurring': 1,
+        'recur_day': now.day,
+        'created_at': now.toIso8601String(),
+      });
+    }
+
+    await RecurrenceService().run();
+
+    final generated = await db.query('incomes', where: 'is_recurring = 0');
+    expect(generated.where((r) => r['category'] == '보너스').length, 0,
+        reason: '등록 달 템플릿은 인스턴스를 만들지 않음(이중 계상 방지)');
+    expect(generated.where((r) => r['category'] == '급여').length, 2,
+        reason: '동일 분류 템플릿 2개는 각각 생성됨');
   });
 }

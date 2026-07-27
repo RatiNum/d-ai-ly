@@ -17,6 +17,7 @@ class BackupService {
     'nudge_log',
     'mood_log',
     'user_rewards',
+    'recurrence_log', // 정기 생성 원장(삭제한 인스턴스 부활 방지 상태 유지)
   ];
 
   Future<String> backupPath() async {

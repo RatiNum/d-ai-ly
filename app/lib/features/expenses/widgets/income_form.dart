@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
 
 /// 수동 수입 입력. 정기 수입 + 저축 자동 배분 연동.
 class IncomeFormSheet extends ConsumerStatefulWidget {
@@ -52,7 +53,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
         );
     ref.invalidate(incomesProvider(widget.month));
     if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
-      ref.invalidate(activeGoalsProvider);
+      invalidateTaskRelated(ref); // 목표 완료 가능 → XP 포함
     }
     if (mounted) Navigator.of(context).pop();
   }

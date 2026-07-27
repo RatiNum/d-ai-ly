@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
 import '../data/saving_service.dart';
 import 'reschedule_sheet.dart';
 
@@ -137,9 +138,7 @@ class GoalDetailSheet extends ConsumerWidget {
                               await ref
                                   .read(tasksRepositoryProvider)
                                   .deleteTask(t['id'] as int);
-                              ref.invalidate(tasksProvider(goalId));
-                              ref.invalidate(activeGoalsProvider);
-                              ref.invalidate(goalProgressProvider(goalId));
+                              invalidateTaskRelated(ref, goalId: goalId);
                             },
                           ),
                           onChanged: t['is_done'] == 1
@@ -148,9 +147,7 @@ class GoalDetailSheet extends ConsumerWidget {
                                   await ref
                                       .read(tasksRepositoryProvider)
                                       .completeTask(t['id'] as int);
-                                  ref.invalidate(tasksProvider(goalId));
-                                  ref.invalidate(activeGoalsProvider);
-                                  ref.invalidate(goalProgressProvider(goalId));
+                                  invalidateTaskRelated(ref, goalId: goalId);
                                 },
                         ),
                     ],
@@ -224,8 +221,9 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
       final amount = double.tryParse(ctrl.text.trim());
       if (amount != null && amount > 0) {
         await ref.read(savingServiceProvider).depositTo(_goalId, amount);
-        ref.invalidate(activeGoalsProvider);
-        ref.invalidate(goalProgressProvider(_goalId));
+        // 하위 목표에 분배된 금액·부모 진행률·XP(목표 완료 가능)까지 갱신
+        ref.invalidate(subGoalsProvider(_goalId));
+        invalidateTaskRelated(ref, goalId: _goalId);
         if (mounted) Navigator.of(context).pop();
       }
     }
@@ -333,7 +331,7 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
                             .read(savingServiceProvider)
                             .deleteSubGoal(c['id'] as int);
                         ref.invalidate(subGoalsProvider(_goalId));
-                        ref.invalidate(activeGoalsProvider);
+                        invalidateTaskRelated(ref, goalId: _goalId);
                       },
                     ),
                   ],

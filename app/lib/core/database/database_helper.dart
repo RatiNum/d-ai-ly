@@ -18,10 +18,23 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 6,
+      version: 7,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
+  }
+
+  /// 정기 항목 발생 기록: 어떤 템플릿의 어떤 날짜 인스턴스를 이미 만들었는지.
+  /// 사용자가 인스턴스를 지워도 다음 실행에서 되살리지 않기 위한 원장(ledger).
+  static Future<void> _createRecurrenceLog(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS recurrence_log (
+        kind        TEXT NOT NULL,
+        template_id INTEGER NOT NULL,
+        occ_date    TEXT NOT NULL,
+        PRIMARY KEY (kind, template_id, occ_date)
+      )
+    ''');
   }
 
   /// 통합 검색용 FTS5 인덱스(한국어 부분검색 위해 trigram). 미지원 환경이면 조용히 건너뜀
@@ -68,6 +81,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 6) {
       await _createSearchFts(db);
+    }
+    if (oldVersion < 7) {
+      await _createRecurrenceLog(db);
     }
   }
 
@@ -185,5 +201,6 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX idx_nudge_log_goal_id ON nudge_log(goal_id, sent_at)');
 
     await _createSearchFts(db);
+    await _createRecurrenceLog(db);
   }
 }

@@ -25,6 +25,7 @@ async def parse_receipt(req: OcrRequest) -> OcrResponse:
             for key, value in func_call["arguments"].items():
                 if isinstance(value, str):
                     func_call["arguments"][key] = pii.unmask(value)
+        result["message"] = pii.unmask(result["message"])
         return OcrResponse(success=True, **result)
     except Exception as e:  # noqa: BLE001
         import traceback

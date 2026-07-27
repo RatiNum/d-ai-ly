@@ -23,8 +23,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 보호 라우터: BACKEND_API_KEY 설정 시 x-api-key 요구 + 분당 한도(/health 는 공개).
-_secured = [Depends(verify_api_key), Depends(rate_limit)]
+# 보호 라우터: 분당 한도 → API Key 순서(/health 는 공개).
+# rate_limit 을 먼저 걸어 잘못된 키의 무차별 대입도 한도에 집계되게 한다.
+_secured = [Depends(rate_limit), Depends(verify_api_key)]
 app.include_router(parse.router, dependencies=_secured)
 app.include_router(coach.router, dependencies=_secured)
 app.include_router(nudge.router, dependencies=_secured)

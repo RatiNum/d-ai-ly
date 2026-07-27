@@ -11,6 +11,9 @@ import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'providers/expenses_provider.dart';
+import 'providers/home_refresh.dart';
+import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
 
 class DailyApp extends ConsumerWidget {
@@ -36,14 +39,14 @@ class DailyApp extends ConsumerWidget {
   }
 }
 
-class MainScreen extends StatefulWidget {
+class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
   @override
-  State<MainScreen> createState() => _MainScreenState();
+  ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends ConsumerState<MainScreen> {
   int _currentIndex = 0;
 
   @override
@@ -51,8 +54,20 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     // 알림 초기화 + 정기 일정/수입 생성 + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
     NotificationService.init();
-    RecurrenceService().run();
-    NudgeRunner().runDaily();
+    // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
+    RecurrenceService().run().then((_) {
+      if (!mounted) return;
+      invalidateCalendarRelated(ref);
+      invalidateTaskRelated(ref); // 정기 수입 → 저축 배분으로 목표도 변할 수 있음
+      final month = DateTime.now().toIso8601String().substring(0, 7);
+      ref.invalidate(expensesProvider(month));
+      ref.invalidate(incomesProvider(month));
+    });
+    NudgeRunner().runDaily().then((_) {
+      if (!mounted) return;
+      ref.invalidate(nudgeLogProvider);
+      ref.invalidate(unreadNudgeCountProvider);
+    });
   }
 
   static const _screens = [

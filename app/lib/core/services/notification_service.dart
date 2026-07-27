@@ -54,7 +54,9 @@ class NotificationService {
     android: AndroidNotificationDetails('nudges', '넛지', channelDescription: '목표 이탈 넛지'),
   );
 
-  /// set_alarm: HH:MM 에 알람. repeat 이 있으면 매일 반복. 실패는 무시(false 반환).
+  /// set_alarm: HH:MM 에 알람. repeat 계약(backend functions.py):
+  /// 없음=1회성 · 'daily'=매일 · 'weekdays'=평일 · 'weekly'=매주 · 'mon,wed,fri'=요일 목록.
+  /// 실패/미지원 플랫폼은 false.
   static Future<bool> scheduleAlarm({
     required int id,
     required String label,
@@ -67,18 +69,39 @@ class NotificationService {
       final parts = time.split(':');
       final hour = int.tryParse(parts.first) ?? 8;
       final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
-      await _plugin.zonedSchedule(
-        id,
-        label,
-        null,
-        _nextInstanceOf(hour, minute),
-        _alarmDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents:
-            (repeat == null || repeat.isEmpty) ? null : DateTimeComponents.time,
-      );
+
+      final weekdays = parseRepeatWeekdays(repeat);
+      if (weekdays == null) {
+        // 1회성 또는 매일 반복
+        await _plugin.zonedSchedule(
+          id,
+          label,
+          null,
+          _nextInstanceOf(hour, minute),
+          _alarmDetails,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: (repeat == null || repeat.trim().isEmpty)
+              ? null
+              : DateTimeComponents.time,
+        );
+      } else {
+        // 요일별 매주 반복: 요일마다 별도 알림(id*10+요일)로 예약
+        for (final d in weekdays) {
+          await _plugin.zonedSchedule(
+            id * 10 + d,
+            label,
+            null,
+            _nextInstanceOfWeekday(d, hour, minute),
+            _alarmDetails,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+          );
+        }
+      }
       return true;
     } catch (e) {
       debugPrint('scheduleAlarm skipped: $e');
@@ -104,4 +127,35 @@ class NotificationService {
     }
     return scheduled;
   }
+
+  /// [weekday]: DateTime.monday(1)~sunday(7) 의 다음 발생 시각.
+  static tz.TZDateTime _nextInstanceOfWeekday(int weekday, int hour, int minute) {
+    var scheduled = _nextInstanceOf(hour, minute);
+    while (scheduled.weekday != weekday) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+    return scheduled;
+  }
+}
+
+/// repeat 문자열 → 요일 목록(월=1..일=7). 매일/1회성이면 null(요일 반복 아님).
+/// 'weekdays'/'평일'→월~금, 'weekly'/'매주'→오늘 요일, 'mon,wed,fri'/'월,수,금'→해당 요일.
+List<int>? parseRepeatWeekdays(String? repeat) {
+  final r = (repeat ?? '').trim().toLowerCase();
+  if (r.isEmpty || r == 'daily' || r.contains('매일')) return null;
+  if (r == 'weekdays' || r.contains('평일')) return [1, 2, 3, 4, 5];
+  const tokens = {
+    'mon': 1, 'tue': 2, 'wed': 3, 'thu': 4, 'fri': 5, 'sat': 6, 'sun': 7,
+    '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6, '일': 7,
+  };
+  // '월요일'의 '일'이 일요일로 오인되지 않게 '요일' 접미사를 먼저 제거.
+  final r2 = r.replaceAll('요일', '');
+  final found = <int>{};
+  for (final entry in tokens.entries) {
+    if (r2.contains(entry.key)) found.add(entry.value);
+  }
+  if (found.isNotEmpty) return found.toList()..sort();
+  if (r == 'weekly' || r.contains('매주')) return [DateTime.now().weekday];
+  // 알 수 없는 값 → 매일 반복으로 폴백
+  return null;
 }

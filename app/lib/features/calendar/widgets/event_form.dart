@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/calendar_provider.dart';
+import '../../../providers/home_refresh.dart';
 
 /// 수동 일정 입력(오프라인 폴백/직접 추가).
 class EventFormSheet extends ConsumerStatefulWidget {
@@ -74,7 +75,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
           time: _timeStr,
           repeat: _repeat,
         );
-    ref.invalidate(calendarEventsProvider);
+    invalidateCalendarRelated(ref);
     if (mounted) Navigator.of(context).pop();
   }
 

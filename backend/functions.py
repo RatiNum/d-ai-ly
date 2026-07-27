@@ -113,6 +113,13 @@ ADD_EXPENSE = types.FunctionDeclaration(
                 type=_Type.STRING,
                 description="사용처/상호명 (선택). 예: '스타벅스', 'GS25'.",
             ),
+            "date": types.Schema(
+                type=_Type.STRING,
+                description=(
+                    "지출 날짜 YYYY-MM-DD (선택). '어제'·'지난 금요일' 같은 상대 표현이 "
+                    "있을 때만 오늘 기준으로 환산해 채운다. 언급 없으면 생략(오늘로 처리)."
+                ),
+            ),
         },
         required=["amount"],
     ),

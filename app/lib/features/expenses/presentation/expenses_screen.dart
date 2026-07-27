@@ -49,7 +49,9 @@ class ExpensesScreen extends ConsumerWidget {
             }
           }
         }
-        ref.invalidate(expensesProvider(DateTime.now().toIso8601String().substring(0, 7)));
+        final month = DateTime.now().toIso8601String().substring(0, 7);
+        ref.invalidate(expensesProvider(month));
+        ref.invalidate(incomesProvider(month)); // add_income 결과도 반영
       }
       messenger.showSnackBar(
         SnackBar(content: Text((result['message'] as String?) ?? '영수증을 처리했어요.')),
@@ -134,25 +136,32 @@ class _ExpenseTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = expense['id'] as int;
-    return Dismissible(
-      key: ValueKey('exp_$id'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: Colors.red,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 16),
-        child: const Icon(Icons.delete, color: Colors.white),
-      ),
-      onDismissed: (_) async {
-        await ref.read(expensesRepositoryProvider).deleteExpense(id);
-        ref.invalidate(expensesProvider(month));
-      },
-      child: ListTile(
-        dense: true,
-        title: Text(expense['merchant'] as String? ?? expense['category'] as String? ?? '지출'),
-        subtitle: Text(expense['date'] as String? ?? ''),
-        trailing: Text('-${(expense['amount'] as num?)?.round() ?? 0}원'),
-        onTap: () => _editDialog(context, ref),
+    // Dismissible+비동기 provider 갱신 조합은 'still part of the tree' 예외를 유발해
+    // 캘린더와 동일한 팝업 메뉴 방식으로 통일.
+    return ListTile(
+      dense: true,
+      title: Text(expense['merchant'] as String? ?? expense['category'] as String? ?? '지출'),
+      subtitle: Text(expense['date'] as String? ?? ''),
+      onTap: () => _editDialog(context, ref),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('-${(expense['amount'] as num?)?.round() ?? 0}원'),
+          PopupMenuButton<String>(
+            onSelected: (value) async {
+              if (value == 'delete') {
+                await ref.read(expensesRepositoryProvider).deleteExpense(id);
+                ref.invalidate(expensesProvider(month));
+              } else if (value == 'edit') {
+                await _editDialog(context, ref);
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'edit', child: Text('수정')),
+              PopupMenuItem(value: 'delete', child: Text('삭제')),
+            ],
+          ),
+        ],
       ),
     );
   }

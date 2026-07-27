@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/coach_provider.dart';
-import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
 import '../data/coach_models.dart';
 
 /// 목표의 남은 미완료 태스크를 mode(재분배/집중/연장)로 재조정하는 Bottom Sheet.
@@ -64,7 +64,13 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
             deadline: _deadline,
             newDeadline: _newDeadline(),
           );
-      setState(() => _proposed = res);
+      if (!res.success || res.tasks.isEmpty) {
+        // 백엔드 계약: 실패도 HTTP 200 + success:false 로 온다 — 빈 제안을 적용하면 안 됨.
+        setState(() =>
+            _error = res.message.isNotEmpty ? res.message : '재조정 안을 받지 못했어요.');
+      } else {
+        setState(() => _proposed = res);
+      }
     } catch (e) {
       setState(() => _error = '재조정 안을 받지 못했어요: $e');
     } finally {
@@ -82,9 +88,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
             tasks: proposed.tasks,
             newDeadline: _newDeadline(),
           );
-      ref.invalidate(tasksProvider(_goalId));
-      ref.invalidate(activeGoalsProvider);
-      ref.invalidate(goalProgressProvider(_goalId));
+      invalidateTaskRelated(ref, goalId: _goalId); // 밀림 배너·XP 포함 갱신
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       setState(() {

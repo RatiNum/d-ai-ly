@@ -1,12 +1,21 @@
 import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
 
+import '../../core/database/database_helper.dart';
 import '../calendar/data/calendar_repository.dart';
 import '../expenses/data/expenses_repository.dart';
 import '../goals/data/saving_service.dart';
 
-/// 정기 일정/수입 자동 생성. 앱 시작 시 호출하며, 중복 검사로 idempotent.
-/// - 정기 일정(daily/weekly/monthly): 향후 60일 occurrence 를 calendar 인스턴스로 생성.
-/// - 정기 수입: 이번 달 recur_day 인스턴스가 없으면 1건 생성.
+/// 정기 일정/수입/지출 자동 생성. 앱 시작 시 호출.
+///
+/// 생성 이력은 recurrence_log(kind, template_id, occ_date) 원장에 기록한다:
+///  - 사용자가 생성된 인스턴스를 지워도 다음 실행에서 되살리지 않음(원장 기준)
+///  - 같은 분류·같은 날의 서로 다른 템플릿도 각각 생성됨(템플릿 id 기준)
+///  - 템플릿 제목을 바꿔도 이미 만든 날짜는 재생성하지 않음
+///  - 수입의 저축 배분(allocateIncome)도 원장 기준으로 정확히 1회
+///
+/// 템플릿 행 자체가 등록 달의 실제 항목을 겸하므로(예: 오늘 등록한 '매월 25일 월급'),
+/// 템플릿과 같은 달(일정은 같은 날짜)의 인스턴스는 만들지 않아 이중 계상을 막는다.
 class RecurrenceService {
   RecurrenceService({CalendarRepository? calendar, ExpensesRepository? expenses})
       : _calendar = calendar ?? CalendarRepository(),
@@ -17,16 +26,22 @@ class RecurrenceService {
 
   Future<void> run() async {
     try {
+      final db = await DatabaseHelper.database;
       final today = _dateOnly(DateTime.now());
       final horizon = today.add(const Duration(days: 60));
 
       for (final tpl in await _calendar.getRecurringTemplates()) {
-        final start = DateTime.tryParse(tpl['date'] as String? ?? '');
+        final tplId = tpl['id'] as int;
+        final tplDate = tpl['date'] as String? ?? '';
+        final start = DateTime.tryParse(tplDate);
         if (start == null) continue;
         final repeat = tpl['repeat'] as String? ?? 'none';
         final title = tpl['title'] as String? ?? '';
         for (final occ in occurrencesBetween(start, repeat, today, horizon)) {
           final dateStr = _ymd(occ);
+          if (dateStr == tplDate) continue; // 템플릿 행이 곧 그 날의 일정
+          if (await _logged(db, 'calendar', tplId, dateStr)) continue;
+          // 전환기 가드: v7 이전에 만들어진 인스턴스가 있으면 삽입 없이 원장만 채움
           if (!await _calendar.existsByTitleDate(title, dateStr)) {
             await _calendar.insertEvent(
               title: title,
@@ -35,48 +50,84 @@ class RecurrenceService {
               repeat: 'none', // 생성된 인스턴스는 다시 확장되지 않도록
             );
           }
+          await _markLogged(db, 'calendar', tplId, dateStr);
         }
       }
 
       for (final inc in await _expenses.getRecurringIncomes()) {
-        final recurDay = (inc['recur_day'] as num?)?.toInt();
-        if (recurDay == null) continue;
-        final dim = DateTime(today.year, today.month + 1, 0).day;
-        final day = recurDay <= dim ? recurDay : dim;
-        final dateStr = _ymd(DateTime(today.year, today.month, day));
+        final occ = _monthlyOccurrence(inc, today);
+        if (occ == null) continue;
+        final tplId = inc['id'] as int;
+        if (await _logged(db, 'income', tplId, occ)) continue;
         final category = inc['category'] as String?;
-        if (!await _expenses.incomeExistsByDateCategory(dateStr, category)) {
-          final amount = (inc['amount'] as num?)?.toDouble() ?? 0;
+        final amount = (inc['amount'] as num?)?.toDouble() ?? 0;
+        if (!await _expenses.incomeExistsByDateCategory(occ, category,
+            amount: amount)) {
           await _expenses.insertIncome(
             amount: amount,
             category: category,
-            date: dateStr,
+            date: occ,
             isRecurring: 0,
           );
-          await SavingService().allocateIncome(amount); // 정기 수입도 저축에 반영
+          await SavingService().allocateIncome(amount); // 원장 기준 1회만
         }
+        await _markLogged(db, 'income', tplId, occ);
       }
 
       for (final exp in await _expenses.getRecurringExpenses()) {
-        final recurDay = (exp['recur_day'] as num?)?.toInt();
-        if (recurDay == null) continue;
-        final dim = DateTime(today.year, today.month + 1, 0).day;
-        final day = recurDay <= dim ? recurDay : dim;
-        final dateStr = _ymd(DateTime(today.year, today.month, day));
+        final occ = _monthlyOccurrence(exp, today);
+        if (occ == null) continue;
+        final tplId = exp['id'] as int;
+        if (await _logged(db, 'expense', tplId, occ)) continue;
         final category = exp['category'] as String?;
-        if (!await _expenses.expenseExistsByDateCategory(dateStr, category)) {
+        final amount = (exp['amount'] as num?)?.toDouble() ?? 0;
+        if (!await _expenses.expenseExistsByDateCategory(occ, category,
+            amount: amount)) {
           await _expenses.insertExpense(
-            amount: (exp['amount'] as num?)?.toDouble() ?? 0,
+            amount: amount,
             category: category,
             merchant: exp['merchant'] as String?,
-            date: dateStr,
+            date: occ,
             source: 'recurring',
           );
         }
+        await _markLogged(db, 'expense', tplId, occ);
       }
     } catch (e) {
       debugPrint('recurrence skipped: $e');
     }
+  }
+
+  /// 이번 달 recur_day 발생일. 템플릿 등록 달(그 행이 곧 그 달의 항목)이면 null.
+  String? _monthlyOccurrence(Map<String, dynamic> tpl, DateTime today) {
+    final recurDay = (tpl['recur_day'] as num?)?.toInt();
+    if (recurDay == null) return null;
+    final tplDate = DateTime.tryParse(tpl['date'] as String? ?? '');
+    if (tplDate != null &&
+        tplDate.year == today.year &&
+        tplDate.month == today.month) {
+      return null; // 등록 달은 템플릿 행으로 이미 계상됨
+    }
+    final dim = DateTime(today.year, today.month + 1, 0).day;
+    final day = recurDay <= dim ? recurDay : dim; // 말일 클램프
+    return _ymd(DateTime(today.year, today.month, day));
+  }
+
+  Future<bool> _logged(Database db, String kind, int templateId, String date) async {
+    final rows = await db.query('recurrence_log',
+        where: 'kind = ? AND template_id = ? AND occ_date = ?',
+        whereArgs: [kind, templateId, date],
+        limit: 1);
+    return rows.isNotEmpty;
+  }
+
+  Future<void> _markLogged(
+      Database db, String kind, int templateId, String date) async {
+    await db.insert(
+      'recurrence_log',
+      {'kind': kind, 'template_id': templateId, 'occ_date': date},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
   }
 }
 

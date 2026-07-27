@@ -177,7 +177,14 @@ class TasksRepository {
   Future<List<Map<String, dynamic>>> getOverdueTasks() async {
     final db = await DatabaseHelper.database;
     final today = DateTime.now().toIso8601String().substring(0, 10);
-    return db.query('tasks',
-        where: 'scheduled_date < ? AND is_done = 0', whereArgs: [today]);
+    // 포기한 목표의 태스크는 '밀림'으로 세지 않는다.
+    return db.rawQuery(
+      '''
+      SELECT t.* FROM tasks t
+      JOIN goals g ON t.goal_id = g.id
+      WHERE t.scheduled_date < ? AND t.is_done = 0 AND g.status != 'abandoned'
+      ''',
+      [today],
+    );
   }
 }

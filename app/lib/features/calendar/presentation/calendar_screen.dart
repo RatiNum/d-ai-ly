@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/calendar_provider.dart';
+import '../../../providers/home_refresh.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
 
@@ -95,7 +96,7 @@ class _EventTile extends ConsumerWidget {
         onSelected: (value) async {
           if (value == 'delete') {
             await ref.read(calendarRepositoryProvider).deleteEvent(id);
-            ref.invalidate(calendarEventsProvider);
+            invalidateCalendarRelated(ref);
           } else if (value == 'edit') {
             await _editDialog(context, ref);
           }
@@ -140,7 +141,7 @@ class _EventTile extends ConsumerWidget {
             title: titleCtrl.text.trim(),
             time: timeCtrl.text.trim().isEmpty ? null : timeCtrl.text.trim(),
           );
-      ref.invalidate(calendarEventsProvider);
+      invalidateCalendarRelated(ref);
     }
     titleCtrl.dispose();
     timeCtrl.dispose();

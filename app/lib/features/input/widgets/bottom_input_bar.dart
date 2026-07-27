@@ -8,6 +8,7 @@ import '../../../core/services/on_device_llm.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
 import '../../../providers/coach_provider.dart';
 import '../../goals/data/template_service.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
@@ -91,7 +92,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
               time: args['time'] as String?,
               alarmYn: _asInt(args['alarm_yn']),
             );
-        ref.invalidate(calendarEventsProvider);
+        invalidateCalendarRelated(ref); // 캘린더 탭 + 홈 '오늘 일정' 카운트
         break;
       case 'add_expense':
         await ref.read(expensesRepositoryProvider).insertExpense(
@@ -111,9 +112,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
               recurDay: args['recur_day'] == null ? null : _asInt(args['recur_day']),
             );
         ref.invalidate(incomesProvider(_month()));
-        // 저축 목표 자동 반영(단일/우선순위 설정 시).
+        // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
         if (await ref.read(savingServiceProvider).allocateIncome(incomeAmount)) {
-          ref.invalidate(activeGoalsProvider);
+          invalidateTaskRelated(ref);
         }
         break;
       case 'create_goal':
@@ -149,7 +150,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
         final task = await ref
             .read(tasksRepositoryProvider)
             .completeTaskByHint((args['task_hint'] as String?) ?? '');
-        if (task != null) ref.invalidate(activeGoalsProvider);
+        if (task != null) {
+          invalidateTaskRelated(ref, goalId: task['goal_id'] as int?);
+        }
         break;
       case 'set_alarm':
         await NotificationService.scheduleAlarm(

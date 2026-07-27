@@ -24,11 +24,12 @@ async def parse_input(req: ParseRequest) -> ParseResponse:
             offline=req.offline,
         )
 
-        # 3) 함수 인자의 플레이스홀더 복원
+        # 3) 함수 인자·응답 메시지의 플레이스홀더 복원
         for func_call in result["functions_called"]:
             for key, value in func_call["arguments"].items():
                 if isinstance(value, str):
                     func_call["arguments"][key] = pii.unmask(value)
+        result["message"] = pii.unmask(result["message"])
 
         return ParseResponse(success=True, **result)
 

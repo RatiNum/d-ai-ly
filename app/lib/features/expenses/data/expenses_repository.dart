@@ -30,11 +30,13 @@ class ExpensesRepository {
     return db.query('expenses', where: 'is_recurring = 1 AND recur_day IS NOT NULL');
   }
 
-  Future<bool> expenseExistsByDateCategory(String date, String? category) async {
+  Future<bool> expenseExistsByDateCategory(String date, String? category,
+      {double? amount}) async {
     final db = await DatabaseHelper.database;
     final rows = await db.query('expenses',
-        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')",
-        whereArgs: [date, category],
+        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
+            "${amount != null ? ' AND amount = ?' : ''}",
+        whereArgs: [date, category, ?amount],
         limit: 1);
     return rows.isNotEmpty;
   }
@@ -99,12 +101,14 @@ class ExpensesRepository {
         where: 'is_recurring = 1 AND recur_day IS NOT NULL');
   }
 
-  Future<bool> incomeExistsByDateCategory(String date, String? category) async {
+  Future<bool> incomeExistsByDateCategory(String date, String? category,
+      {double? amount}) async {
     final db = await DatabaseHelper.database;
     // NOTE: SQLite 문자열 리터럴은 작은따옴표(큰따옴표는 식별자로 해석돼 DQS off 빌드에서 실패)
     final rows = await db.query('incomes',
-        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')",
-        whereArgs: [date, category],
+        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
+            "${amount != null ? ' AND amount = ?' : ''}",
+        whereArgs: [date, category, ?amount],
         limit: 1);
     return rows.isNotEmpty;
   }
