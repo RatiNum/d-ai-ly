@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers/goals_provider.dart';
 import '../../../providers/nudge_provider.dart';
-import '../../mood/widgets/mood_selector.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
 import '../widgets/xp_card.dart';
 
@@ -53,9 +53,9 @@ class HomeScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
             children: [
-              const OverdueBanner(),
-              const MoodSelector(),
+              const HomeHeroCard(),
               const SizedBox(height: 12),
+              const OverdueBanner(),
               const XpCard(),
               const SizedBox(height: 12),
               Text('진행 중인 목표', style: Theme.of(context).textTheme.titleMedium),

@@ -57,20 +57,76 @@ class GoalsScreen extends ConsumerWidget {
                 Card(
                   margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   child: ListTile(
-                    title: Text(g['title'] as String? ?? ''),
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    title: Text(g['title'] as String? ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: LinearProgressIndicator(
-                        value: ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
-                      ),
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(_subtitleFor(g)),
                     ),
-                    trailing: Text('${(g['progress'] as num?)?.round() ?? 0}%'),
+                    trailing: _ProgressRing(
+                      progress: ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
+                    ),
                     onTap: () => GoalDetailSheet.show(context, g),
                   ),
                 ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// '유형 · D-day' 형태의 부제.
+String _subtitleFor(Map<String, dynamic> g) {
+  final type = switch (g['type'] as String? ?? '') {
+    'habit' => '습관',
+    'saving' => '저축',
+    'project' => '프로젝트',
+    final t => t,
+  };
+  final deadline = g['deadline'] as String?;
+  if (deadline == null) return type;
+  final d = DateTime.tryParse(deadline);
+  if (d == null) return type;
+  final today = DateTime.now();
+  final days = DateTime(d.year, d.month, d.day)
+      .difference(DateTime(today.year, today.month, today.day))
+      .inDays;
+  final dday = days == 0 ? 'D-Day' : (days > 0 ? 'D-$days' : 'D+${-days}');
+  return '$type · $dday';
+}
+
+/// 원형 진행 링(중앙 % 표기).
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CircularProgressIndicator(
+            value: progress.clamp(0, 1),
+            strokeWidth: 4.5,
+            strokeCap: StrokeCap.round,
+            backgroundColor: scheme.surfaceContainerHighest,
+          ),
+          Center(
+            child: Text(
+              '${(progress * 100).round()}%',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       ),
     );
   }

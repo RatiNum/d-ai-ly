@@ -33,7 +33,7 @@ class ExpensesRepository {
   Future<bool> expenseExistsByDateCategory(String date, String? category) async {
     final db = await DatabaseHelper.database;
     final rows = await db.query('expenses',
-        where: 'date = ? AND IFNULL(category, "") = IFNULL(?, "")',
+        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')",
         whereArgs: [date, category],
         limit: 1);
     return rows.isNotEmpty;
@@ -101,8 +101,9 @@ class ExpensesRepository {
 
   Future<bool> incomeExistsByDateCategory(String date, String? category) async {
     final db = await DatabaseHelper.database;
+    // NOTE: SQLite 문자열 리터럴은 작은따옴표(큰따옴표는 식별자로 해석돼 DQS off 빌드에서 실패)
     final rows = await db.query('incomes',
-        where: 'date = ? AND IFNULL(category, "") = IFNULL(?, "")',
+        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')",
         whereArgs: [date, category],
         limit: 1);
     return rows.isNotEmpty;
