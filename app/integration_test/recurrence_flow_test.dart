@@ -2,7 +2,11 @@
 // 실행: flutter test integration_test/recurrence_flow_test.dart -d windows
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' show join;
+import 'package:sqflite/sqflite.dart' as sqf;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:daily_app/core/database/database_helper.dart';
@@ -12,8 +16,13 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+    // 데스크톱은 FFI, 모바일(Android/iOS)은 네이티브 sqflite 팩토리 사용
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    } else {
+      databaseFactory = sqf.databaseFactory;
+    }
     await deleteDatabase(join(await getDatabasesPath(), 'daily.db'));
   });
 
