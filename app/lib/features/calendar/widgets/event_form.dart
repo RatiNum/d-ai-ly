@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/home_refresh.dart';
 
@@ -27,12 +28,12 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   TimeOfDay? _time;
   String _repeat = 'none';
 
-  static const _repeats = [
-    ('none', '반복 없음'),
-    ('daily', '매일'),
-    ('weekly', '매주'),
-    ('monthly', '매월'),
-  ];
+  List<(String, String)> _repeats(AppLocalizations l) => [
+        ('none', l.repeatNone),
+        ('daily', l.repeatDaily),
+        ('weekly', l.repeatWeekly),
+        ('monthly', l.repeatMonthly),
+      ];
 
   @override
   void dispose() {
@@ -66,7 +67,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     final title = _title.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('제목을 입력해 주세요.')));
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.enterTitle)));
       return;
     }
     await ref.read(calendarRepositoryProvider).insertEvent(
@@ -81,6 +82,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.fromLTRB(
           16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
@@ -88,11 +90,11 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('일정 추가', style: Theme.of(context).textTheme.titleLarge),
+          Text(l.addEventTitle, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           TextField(
             controller: _title,
-            decoration: const InputDecoration(labelText: '제목 (필수)'),
+            decoration: InputDecoration(labelText: l.titleRequired),
           ),
           const SizedBox(height: 8),
           Row(
@@ -108,7 +110,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.access_time, size: 18),
-                  label: Text(_timeStr ?? '시간'),
+                  label: Text(_timeStr ?? l.timeLabel),
                   onPressed: _pickTime,
                 ),
               ),
@@ -117,12 +119,12 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Text('반복: '),
+              Text(l.repeatPrefix),
               const SizedBox(width: 8),
               DropdownButton<String>(
                 value: _repeat,
                 items: [
-                  for (final r in _repeats)
+                  for (final r in _repeats(l))
                     DropdownMenuItem(value: r.$1, child: Text(r.$2)),
                 ],
                 onChanged: (v) => setState(() => _repeat = v ?? 'none'),
@@ -132,7 +134,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(onPressed: _save, child: const Text('저장')),
+            child: FilledButton(onPressed: _save, child: Text(l.commonSave)),
           ),
         ],
       ),

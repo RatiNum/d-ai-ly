@@ -61,11 +61,16 @@ class HomeHeroCard extends ConsumerWidget {
                     await ref.read(moodRepositoryProvider).insertMood(i + 1);
                     ref.invalidate(latestMoodProvider);
                     ref.invalidate(recentMoodsProvider);
-                    if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                    if (dialogContext.mounted) {
+                      Navigator.of(dialogContext).pop();
+                    }
                   },
                   child: Padding(
                     padding: const EdgeInsets.all(6),
-                    child: Text(_emojis[i], style: const TextStyle(fontSize: 30)),
+                    child: Text(
+                      _emojis[i],
+                      style: const TextStyle(fontSize: 30),
+                    ),
                   ),
                 ),
             ],
@@ -91,92 +96,152 @@ class HomeHeroCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
-    final todayEvents = ref.watch(todayEventsProvider).asData?.value ?? const [];
+    final todayEvents =
+        ref.watch(todayEventsProvider).asData?.value ?? const [];
     final overdue = ref.watch(overdueTasksProvider).asData?.value ?? const [];
     final goals = ref.watch(activeGoalsProvider).asData?.value ?? const [];
     final mood = _todayMood(ref.watch(latestMoodProvider).asData?.value);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            scheme.primaryContainer,
-            scheme.primaryContainer.withValues(alpha: 0.55),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              scheme.primaryContainer,
+              Color.lerp(
+                scheme.primaryContainer,
+                scheme.tertiaryContainer,
+                0.45,
+              )!,
+              scheme.primaryContainer.withValues(alpha: 0.55),
+            ],
+          ),
+        ),
+        child: Stack(
+          children: [
+            // 장식 원(우하단 크게, 좌상단 작게) — 밋밋함 완화용 배경 레이어
+            Positioned(
+              right: -30,
+              bottom: -40,
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.surface.withValues(alpha: 0.18),
+                ),
+              ),
+            ),
+            Positioned(
+              left: -20,
+              top: -30,
+              child: Container(
+                width: 90,
+                height: 90,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.surface.withValues(alpha: 0.10),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _greeting(l),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _dateLabel(context),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: scheme.onPrimaryContainer.withValues(
+                                  alpha: 0.75,
+                                ),
+                              ),
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            _StatChip(
+                              icon: Icons.event,
+                              label: l.chipTodayEvents(todayEvents.length),
+                            ),
+                            _StatChip(
+                              icon: Icons.flag,
+                              label: l.chipActiveGoals(goals.length),
+                            ),
+                            if (overdue.isNotEmpty)
+                              _StatChip(
+                                icon: Icons.warning_amber_rounded,
+                                label: l.chipOverdue(overdue.length),
+                                emphasized: true,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // SOT: 무드 로깅 — 히어로 카드 우상단 점선 원형
+                  InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _pickMood(context, ref),
+                    child: CustomPaint(
+                      painter: _DashedCirclePainter(
+                        color: scheme.onPrimaryContainer.withValues(alpha: 0.6),
+                      ),
+                      child: SizedBox(
+                        width: 56,
+                        height: 56,
+                        child: Center(
+                          child: mood == null
+                              ? Icon(
+                                  Icons.add,
+                                  color: scheme.onPrimaryContainer.withValues(
+                                    alpha: 0.8,
+                                  ),
+                                )
+                              : Text(
+                                  _emojis[mood - 1],
+                                  style: const TextStyle(fontSize: 26),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _greeting(l),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.onPrimaryContainer,
-                      ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _dateLabel(context),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
-                      ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _StatChip(icon: Icons.event, label: l.chipTodayEvents(todayEvents.length)),
-                    _StatChip(icon: Icons.flag, label: l.chipActiveGoals(goals.length)),
-                    if (overdue.isNotEmpty)
-                      _StatChip(
-                        icon: Icons.warning_amber_rounded,
-                        label: l.chipOverdue(overdue.length),
-                        emphasized: true,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          // SOT: 무드 로깅 — 히어로 카드 우상단 점선 원형
-          InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => _pickMood(context, ref),
-            child: CustomPaint(
-              painter: _DashedCirclePainter(
-                color: scheme.onPrimaryContainer.withValues(alpha: 0.6),
-              ),
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: Center(
-                  child: mood == null
-                      ? Icon(Icons.add,
-                          color: scheme.onPrimaryContainer.withValues(alpha: 0.8))
-                      : Text(_emojis[mood - 1], style: const TextStyle(fontSize: 26)),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
 class _StatChip extends StatelessWidget {
-  const _StatChip({required this.icon, required this.label, this.emphasized = false});
+  const _StatChip({
+    required this.icon,
+    required this.label,
+    this.emphasized = false,
+  });
 
   final IconData icon;
   final String label;
@@ -199,8 +264,14 @@ class _StatChip extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: fg),
           const SizedBox(width: 5),
-          Text(label,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+          ),
         ],
       ),
     );
@@ -232,5 +303,6 @@ class _DashedCirclePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedCirclePainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

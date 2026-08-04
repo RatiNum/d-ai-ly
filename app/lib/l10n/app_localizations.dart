@@ -391,6 +391,852 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'추이 보기'**
   String get moodTrend;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'수정'**
+  String get commonEdit;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'삭제'**
+  String get commonDelete;
+
+  /// No description provided for @commonSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장'**
+  String get commonSave;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫기'**
+  String get commonClose;
+
+  /// No description provided for @typeHabit.
+  ///
+  /// In ko, this message translates to:
+  /// **'습관'**
+  String get typeHabit;
+
+  /// No description provided for @typeSaving.
+  ///
+  /// In ko, this message translates to:
+  /// **'저축'**
+  String get typeSaving;
+
+  /// No description provided for @typeProject.
+  ///
+  /// In ko, this message translates to:
+  /// **'프로젝트'**
+  String get typeProject;
+
+  /// No description provided for @amountWon.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}원'**
+  String amountWon(int n);
+
+  /// No description provided for @loadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'불러오기 실패: {e}'**
+  String loadFailed(String e);
+
+  /// No description provided for @goalsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표'**
+  String get goalsTitle;
+
+  /// No description provided for @goalsEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 목표가 없어요'**
+  String get goalsEmptyTitle;
+
+  /// No description provided for @goalsEmptySub.
+  ///
+  /// In ko, this message translates to:
+  /// **'아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"'**
+  String get goalsEmptySub;
+
+  /// No description provided for @tooltipSavingAlloc.
+  ///
+  /// In ko, this message translates to:
+  /// **'저축 배분'**
+  String get tooltipSavingAlloc;
+
+  /// No description provided for @tooltipArchive.
+  ///
+  /// In ko, this message translates to:
+  /// **'아카이브'**
+  String get tooltipArchive;
+
+  /// No description provided for @tooltipAddGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 추가'**
+  String get tooltipAddGoal;
+
+  /// No description provided for @tooltipNudge.
+  ///
+  /// In ko, this message translates to:
+  /// **'넛지'**
+  String get tooltipNudge;
+
+  /// No description provided for @tooltipSearch.
+  ///
+  /// In ko, this message translates to:
+  /// **'검색'**
+  String get tooltipSearch;
+
+  /// No description provided for @tooltipSettings.
+  ///
+  /// In ko, this message translates to:
+  /// **'설정'**
+  String get tooltipSettings;
+
+  /// No description provided for @editGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 수정'**
+  String get editGoal;
+
+  /// No description provided for @deadlineNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감일 없음'**
+  String get deadlineNone;
+
+  /// No description provided for @pickDeadline.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감일 선택'**
+  String get pickDeadline;
+
+  /// No description provided for @taskEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'확정된 태스크가 없어요.'**
+  String get taskEmpty;
+
+  /// No description provided for @abandon.
+  ///
+  /// In ko, this message translates to:
+  /// **'포기'**
+  String get abandon;
+
+  /// No description provided for @reschedule.
+  ///
+  /// In ko, this message translates to:
+  /// **'재조정'**
+  String get reschedule;
+
+  /// No description provided for @savingDeposit.
+  ///
+  /// In ko, this message translates to:
+  /// **'입금'**
+  String get savingDeposit;
+
+  /// No description provided for @savingSubBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'하위'**
+  String get savingSubBtn;
+
+  /// No description provided for @addSubGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'하위 목표 추가'**
+  String get addSubGoal;
+
+  /// No description provided for @subTitleHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'제목 (예: 항공)'**
+  String get subTitleHint;
+
+  /// No description provided for @targetAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 금액'**
+  String get targetAmount;
+
+  /// No description provided for @ratioWeight.
+  ///
+  /// In ko, this message translates to:
+  /// **'비율 가중치'**
+  String get ratioWeight;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액'**
+  String get amountLabel;
+
+  /// No description provided for @taskLoadError.
+  ///
+  /// In ko, this message translates to:
+  /// **'태스크 오류: {e}'**
+  String taskLoadError(String e);
+
+  /// No description provided for @recommendedTasks.
+  ///
+  /// In ko, this message translates to:
+  /// **'추천 태스크 ({n}주)'**
+  String recommendedTasks(int n);
+
+  /// No description provided for @confirmCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}개 확정'**
+  String confirmCount(int n);
+
+  /// No description provided for @decomposeFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 분해에 실패했어요: {e}'**
+  String decomposeFailed(String e);
+
+  /// No description provided for @rescheduleTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 재조정'**
+  String get rescheduleTitle;
+
+  /// No description provided for @modeRedistribute.
+  ///
+  /// In ko, this message translates to:
+  /// **'재분배'**
+  String get modeRedistribute;
+
+  /// No description provided for @modeSprint.
+  ///
+  /// In ko, this message translates to:
+  /// **'집중'**
+  String get modeSprint;
+
+  /// No description provided for @modeExtend.
+  ///
+  /// In ko, this message translates to:
+  /// **'연장'**
+  String get modeExtend;
+
+  /// No description provided for @extendPrefix.
+  ///
+  /// In ko, this message translates to:
+  /// **'연장: '**
+  String get extendPrefix;
+
+  /// No description provided for @weeksN.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}주'**
+  String weeksN(int n);
+
+  /// No description provided for @proposalN.
+  ///
+  /// In ko, this message translates to:
+  /// **'재조정 안 ({n}개)'**
+  String proposalN(int n);
+
+  /// No description provided for @previewBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'미리보기'**
+  String get previewBtn;
+
+  /// No description provided for @applyBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'적용'**
+  String get applyBtn;
+
+  /// No description provided for @applyFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'적용에 실패했어요: {e}'**
+  String applyFailed(String e);
+
+  /// No description provided for @rescheduleFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'재조정 안을 받지 못했어요.'**
+  String get rescheduleFailed;
+
+  /// No description provided for @calTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더'**
+  String get calTitle;
+
+  /// No description provided for @tooltipAddEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 추가'**
+  String get tooltipAddEvent;
+
+  /// No description provided for @calDayEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 날 일정이 없어요.'**
+  String get calDayEmpty;
+
+  /// No description provided for @eventsOf.
+  ///
+  /// In ko, this message translates to:
+  /// **'{date} 일정'**
+  String eventsOf(String date);
+
+  /// No description provided for @editEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 수정'**
+  String get editEvent;
+
+  /// No description provided for @titleLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'제목'**
+  String get titleLabel;
+
+  /// No description provided for @timeHHMM.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각 (HH:MM)'**
+  String get timeHHMM;
+
+  /// No description provided for @weekdaysNarrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'일,월,화,수,목,금,토'**
+  String get weekdaysNarrow;
+
+  /// No description provided for @addEventTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 추가'**
+  String get addEventTitle;
+
+  /// No description provided for @titleRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'제목 (필수)'**
+  String get titleRequired;
+
+  /// No description provided for @timeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간'**
+  String get timeLabel;
+
+  /// No description provided for @repeatPrefix.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복: '**
+  String get repeatPrefix;
+
+  /// No description provided for @repeatNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 없음'**
+  String get repeatNone;
+
+  /// No description provided for @repeatDaily.
+  ///
+  /// In ko, this message translates to:
+  /// **'매일'**
+  String get repeatDaily;
+
+  /// No description provided for @repeatWeekly.
+  ///
+  /// In ko, this message translates to:
+  /// **'매주'**
+  String get repeatWeekly;
+
+  /// No description provided for @repeatMonthly.
+  ///
+  /// In ko, this message translates to:
+  /// **'매월'**
+  String get repeatMonthly;
+
+  /// No description provided for @enterTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'제목을 입력해 주세요.'**
+  String get enterTitle;
+
+  /// No description provided for @expensesTitleOf.
+  ///
+  /// In ko, this message translates to:
+  /// **'가계부 · {month}'**
+  String expensesTitleOf(String month);
+
+  /// No description provided for @tooltipAddExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 추가'**
+  String get tooltipAddExpense;
+
+  /// No description provided for @tooltipAddIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입 추가'**
+  String get tooltipAddIncome;
+
+  /// No description provided for @tooltipScan.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증 스캔'**
+  String get tooltipScan;
+
+  /// No description provided for @incomeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입'**
+  String get incomeLabel;
+
+  /// No description provided for @expenseLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출'**
+  String get expenseLabel;
+
+  /// No description provided for @balanceLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'잔액'**
+  String get balanceLabel;
+
+  /// No description provided for @categorySection.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리별 지출'**
+  String get categorySection;
+
+  /// No description provided for @expenseListSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 내역'**
+  String get expenseListSection;
+
+  /// No description provided for @expensesEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 지출이 없어요.'**
+  String get expensesEmpty;
+
+  /// No description provided for @editExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 수정'**
+  String get editExpense;
+
+  /// No description provided for @merchantLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'사용처'**
+  String get merchantLabel;
+
+  /// No description provided for @ocrMobileOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증 스캔은 모바일(Android/iOS)에서 지원돼요.'**
+  String get ocrMobileOnly;
+
+  /// No description provided for @ocrFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증 인식에 실패했어요.'**
+  String get ocrFailed;
+
+  /// No description provided for @ocrProcessed.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증을 처리했어요.'**
+  String get ocrProcessed;
+
+  /// No description provided for @addExpenseTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 추가'**
+  String get addExpenseTitle;
+
+  /// No description provided for @amountRequired.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액 (필수)'**
+  String get amountRequired;
+
+  /// No description provided for @categoryHintExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 (예: 식비)'**
+  String get categoryHintExpense;
+
+  /// No description provided for @recurringMonthlyExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'매월 정기 지출'**
+  String get recurringMonthlyExpense;
+
+  /// No description provided for @recurDayLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'매월 반복일 (1~31)'**
+  String get recurDayLabel;
+
+  /// No description provided for @invalidAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액을 올바르게 입력해 주세요.'**
+  String get invalidAmount;
+
+  /// No description provided for @addIncomeTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입 추가'**
+  String get addIncomeTitle;
+
+  /// No description provided for @categoryHintIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 (예: 급여)'**
+  String get categoryHintIncome;
+
+  /// No description provided for @recurringMonthlyIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'매월 정기 수입'**
+  String get recurringMonthlyIncome;
+
+  /// No description provided for @searchTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'검색'**
+  String get searchTitle;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정·지출·목표 검색'**
+  String get searchHint;
+
+  /// No description provided for @searchEmptySub.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정·지출·목표·태스크를 부분 단어로 찾아보세요.'**
+  String get searchEmptySub;
+
+  /// No description provided for @kindEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정'**
+  String get kindEvent;
+
+  /// No description provided for @kindExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출'**
+  String get kindExpense;
+
+  /// No description provided for @kindGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표'**
+  String get kindGoal;
+
+  /// No description provided for @kindTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'태스크'**
+  String get kindTask;
+
+  /// No description provided for @rewardsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'보상'**
+  String get rewardsTitle;
+
+  /// No description provided for @xpStat.
+  ///
+  /// In ko, this message translates to:
+  /// **'태스크 {a}개 · 목표 {b}개 달성'**
+  String xpStat(int a, int b);
+
+  /// No description provided for @badgesSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'배지'**
+  String get badgesSection;
+
+  /// No description provided for @badgeUnlocked.
+  ///
+  /// In ko, this message translates to:
+  /// **'획득'**
+  String get badgeUnlocked;
+
+  /// No description provided for @badgeLocked.
+  ///
+  /// In ko, this message translates to:
+  /// **'미획득'**
+  String get badgeLocked;
+
+  /// No description provided for @badgeFirstTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 태스크 완료'**
+  String get badgeFirstTask;
+
+  /// No description provided for @badgeTenTasks.
+  ///
+  /// In ko, this message translates to:
+  /// **'태스크 10개 완료'**
+  String get badgeTenTasks;
+
+  /// No description provided for @badgeFirstGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 목표 달성'**
+  String get badgeFirstGoal;
+
+  /// No description provided for @nudgeTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'넛지'**
+  String get nudgeTitle;
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 읽음'**
+  String get markAllRead;
+
+  /// No description provided for @nudgeEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'받은 넛지가 없어요'**
+  String get nudgeEmptyTitle;
+
+  /// No description provided for @nudgeEmptySub.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표를 며칠 미뤄두면 코치가 살짝 알려줘요.'**
+  String get nudgeEmptySub;
+
+  /// No description provided for @moodTrendTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'무드 추이'**
+  String get moodTrendTitle;
+
+  /// No description provided for @moodNeedMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록이 2개 이상 쌓이면 추이를 보여드려요.'**
+  String get moodNeedMore;
+
+  /// No description provided for @archiveTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료·포기한 목표'**
+  String get archiveTitle;
+
+  /// No description provided for @archiveEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아카이브가 비어 있어요'**
+  String get archiveEmptyTitle;
+
+  /// No description provided for @archiveEmptySub.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료하거나 포기한 목표가 여기 모여요.'**
+  String get archiveEmptySub;
+
+  /// No description provided for @statusCompleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료'**
+  String get statusCompleted;
+
+  /// No description provided for @statusAbandoned.
+  ///
+  /// In ko, this message translates to:
+  /// **'포기'**
+  String get statusAbandoned;
+
+  /// No description provided for @savingAllocTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'저축 배분 설정'**
+  String get savingAllocTitle;
+
+  /// No description provided for @stratWaterfall.
+  ///
+  /// In ko, this message translates to:
+  /// **'우선순위(워터폴)'**
+  String get stratWaterfall;
+
+  /// No description provided for @stratRatio.
+  ///
+  /// In ko, this message translates to:
+  /// **'비율'**
+  String get stratRatio;
+
+  /// No description provided for @stratEven.
+  ///
+  /// In ko, this message translates to:
+  /// **'균등'**
+  String get stratEven;
+
+  /// No description provided for @stratManual.
+  ///
+  /// In ko, this message translates to:
+  /// **'수동'**
+  String get stratManual;
+
+  /// No description provided for @allocNoGoals.
+  ///
+  /// In ko, this message translates to:
+  /// **'최상위 저축 목표가 없어요.'**
+  String get allocNoGoals;
+
+  /// No description provided for @allocEvenDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입을 활성 저축 목표에 균등하게 나눕니다.'**
+  String get allocEvenDesc;
+
+  /// No description provided for @allocManualDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동 배분 없이 목표 상세에서 수동 입금합니다.'**
+  String get allocManualDesc;
+
+  /// No description provided for @waterfallHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'위에 있는 목표부터 수입이 채워집니다. 드래그로 순서를 바꾸세요.'**
+  String get waterfallHint;
+
+  /// No description provided for @weightLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'가중치'**
+  String get weightLabel;
+
+  /// No description provided for @addGoalTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 추가'**
+  String get addGoalTitle;
+
+  /// No description provided for @typePrefix.
+  ///
+  /// In ko, this message translates to:
+  /// **'유형: '**
+  String get typePrefix;
+
+  /// No description provided for @deadlineBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감일'**
+  String get deadlineBtn;
+
+  /// No description provided for @enterGoalTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 제목을 입력해 주세요.'**
+  String get enterGoalTitle;
+
+  /// No description provided for @overdueBannerN.
+  ///
+  /// In ko, this message translates to:
+  /// **'밀린 태스크 {n}개'**
+  String overdueBannerN(int n);
+
+  /// No description provided for @doneMsg.
+  ///
+  /// In ko, this message translates to:
+  /// **'처리했어요!'**
+  String get doneMsg;
+
+  /// No description provided for @failMsg.
+  ///
+  /// In ko, this message translates to:
+  /// **'처리에 실패했어요.'**
+  String get failMsg;
+
+  /// No description provided for @errorMsg.
+  ///
+  /// In ko, this message translates to:
+  /// **'오류가 발생했어요. 다시 시도해 주세요.'**
+  String get errorMsg;
+
+  /// No description provided for @offlineDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인으로 처리했어요.'**
+  String get offlineDone;
+
+  /// No description provided for @offlineFail.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.'**
+  String get offlineFail;
+
+  /// No description provided for @setLanguage.
+  ///
+  /// In ko, this message translates to:
+  /// **'언어'**
+  String get setLanguage;
+
+  /// No description provided for @langKorean.
+  ///
+  /// In ko, this message translates to:
+  /// **'한국어'**
+  String get langKorean;
+
+  /// No description provided for @langEnglish.
+  ///
+  /// In ko, this message translates to:
+  /// **'English'**
+  String get langEnglish;
+
+  /// No description provided for @langSystem.
+  ///
+  /// In ko, this message translates to:
+  /// **'시스템 설정'**
+  String get langSystem;
+
+  /// No description provided for @templateLoadedMsg.
+  ///
+  /// In ko, this message translates to:
+  /// **'템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.'**
+  String get templateLoadedMsg;
+
+  /// No description provided for @levelXp.
+  ///
+  /// In ko, this message translates to:
+  /// **'Lv.{level} · {xp} XP'**
+  String levelXp(int level, int xp);
+
+  /// No description provided for @levelShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'Lv.{level}'**
+  String levelShort(int level);
+
+  /// No description provided for @xpAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{xp} XP'**
+  String xpAmount(int xp);
 }
 
 class _AppLocalizationsDelegate

@@ -27,7 +27,13 @@
   "setExport": "데이터 내보내기",
   "setExportSub": "전체 데이터를 백업 파일로 저장",
   "setExportDone": "백업 저장: {path}",
-  "@setExportDone": {"placeholders": {"path": {"type": "String"}}},
+  "@setExportDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "setImport": "데이터 가져오기",
   "setImportSub": "백업 파일로 복원(기존 데이터 대체)",
   "setImportConfirmTitle": "데이터 가져오기",
@@ -43,14 +49,292 @@
   "greetAfternoon": "활기찬 오후예요",
   "greetEvening": "편안한 저녁이에요",
   "chipTodayEvents": "오늘 일정 {n}",
-  "@chipTodayEvents": {"placeholders": {"n": {"type": "int"}}},
+  "@chipTodayEvents": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "chipActiveGoals": "진행 목표 {n}",
-  "@chipActiveGoals": {"placeholders": {"n": {"type": "int"}}},
+  "@chipActiveGoals": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "chipOverdue": "밀림 {n}",
-  "@chipOverdue": {"placeholders": {"n": {"type": "int"}}},
+  "@chipOverdue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "homeGoalsSection": "진행 중인 목표",
   "homeEmpty": "아래 입력창에 자연어로 일정·가계부·목표를 입력해 보세요.",
   "inputHint": "무엇이든 자연어로 입력해보세요",
   "moodDialogTitle": "오늘 기분은 어때요?",
-  "moodTrend": "추이 보기"
+  "moodTrend": "추이 보기",
+  "commonEdit": "수정",
+  "commonDelete": "삭제",
+  "commonSave": "저장",
+  "commonClose": "닫기",
+  "typeHabit": "습관",
+  "typeSaving": "저축",
+  "typeProject": "프로젝트",
+  "amountWon": "{n}원",
+  "@amountWon": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "loadFailed": "불러오기 실패: {e}",
+  "@loadFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "goalsTitle": "목표",
+  "goalsEmptyTitle": "아직 목표가 없어요",
+  "goalsEmptySub": "아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"",
+  "tooltipSavingAlloc": "저축 배분",
+  "tooltipArchive": "아카이브",
+  "tooltipAddGoal": "목표 추가",
+  "tooltipNudge": "넛지",
+  "tooltipSearch": "검색",
+  "tooltipSettings": "설정",
+  "editGoal": "목표 수정",
+  "deadlineNone": "마감일 없음",
+  "pickDeadline": "마감일 선택",
+  "taskEmpty": "확정된 태스크가 없어요.",
+  "abandon": "포기",
+  "reschedule": "재조정",
+  "savingDeposit": "입금",
+  "savingSubBtn": "하위",
+  "addSubGoal": "하위 목표 추가",
+  "subTitleHint": "제목 (예: 항공)",
+  "targetAmount": "목표 금액",
+  "ratioWeight": "비율 가중치",
+  "amountLabel": "금액",
+  "taskLoadError": "태스크 오류: {e}",
+  "@taskLoadError": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "recommendedTasks": "추천 태스크 ({n}주)",
+  "@recommendedTasks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmCount": "{n}개 확정",
+  "@confirmCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "decomposeFailed": "목표 분해에 실패했어요: {e}",
+  "@decomposeFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "rescheduleTitle": "목표 재조정",
+  "modeRedistribute": "재분배",
+  "modeSprint": "집중",
+  "modeExtend": "연장",
+  "extendPrefix": "연장: ",
+  "weeksN": "{n}주",
+  "@weeksN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalN": "재조정 안 ({n}개)",
+  "@proposalN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "previewBtn": "미리보기",
+  "applyBtn": "적용",
+  "applyFailed": "적용에 실패했어요: {e}",
+  "@applyFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "rescheduleFailed": "재조정 안을 받지 못했어요.",
+  "calTitle": "캘린더",
+  "tooltipAddEvent": "일정 추가",
+  "calDayEmpty": "이 날 일정이 없어요.",
+  "eventsOf": "{date} 일정",
+  "@eventsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "editEvent": "일정 수정",
+  "titleLabel": "제목",
+  "timeHHMM": "시각 (HH:MM)",
+  "weekdaysNarrow": "일,월,화,수,목,금,토",
+  "addEventTitle": "일정 추가",
+  "titleRequired": "제목 (필수)",
+  "timeLabel": "시간",
+  "repeatPrefix": "반복: ",
+  "repeatNone": "반복 없음",
+  "repeatDaily": "매일",
+  "repeatWeekly": "매주",
+  "repeatMonthly": "매월",
+  "enterTitle": "제목을 입력해 주세요.",
+  "expensesTitleOf": "가계부 · {month}",
+  "@expensesTitleOf": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "tooltipAddExpense": "지출 추가",
+  "tooltipAddIncome": "수입 추가",
+  "tooltipScan": "영수증 스캔",
+  "incomeLabel": "수입",
+  "expenseLabel": "지출",
+  "balanceLabel": "잔액",
+  "categorySection": "카테고리별 지출",
+  "expenseListSection": "지출 내역",
+  "expensesEmpty": "이번 달 지출이 없어요.",
+  "editExpense": "지출 수정",
+  "merchantLabel": "사용처",
+  "ocrMobileOnly": "영수증 스캔은 모바일(Android/iOS)에서 지원돼요.",
+  "ocrFailed": "영수증 인식에 실패했어요.",
+  "ocrProcessed": "영수증을 처리했어요.",
+  "addExpenseTitle": "지출 추가",
+  "amountRequired": "금액 (필수)",
+  "categoryHintExpense": "분류 (예: 식비)",
+  "recurringMonthlyExpense": "매월 정기 지출",
+  "recurDayLabel": "매월 반복일 (1~31)",
+  "invalidAmount": "금액을 올바르게 입력해 주세요.",
+  "addIncomeTitle": "수입 추가",
+  "categoryHintIncome": "분류 (예: 급여)",
+  "recurringMonthlyIncome": "매월 정기 수입",
+  "searchTitle": "검색",
+  "searchHint": "일정·지출·목표 검색",
+  "searchEmptySub": "일정·지출·목표·태스크를 부분 단어로 찾아보세요.",
+  "kindEvent": "일정",
+  "kindExpense": "지출",
+  "kindGoal": "목표",
+  "kindTask": "태스크",
+  "rewardsTitle": "보상",
+  "xpStat": "태스크 {a}개 · 목표 {b}개 달성",
+  "@xpStat": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesSection": "배지",
+  "badgeUnlocked": "획득",
+  "badgeLocked": "미획득",
+  "badgeFirstTask": "첫 태스크 완료",
+  "badgeTenTasks": "태스크 10개 완료",
+  "badgeFirstGoal": "첫 목표 달성",
+  "nudgeTitle": "넛지",
+  "markAllRead": "모두 읽음",
+  "nudgeEmptyTitle": "받은 넛지가 없어요",
+  "nudgeEmptySub": "목표를 며칠 미뤄두면 코치가 살짝 알려줘요.",
+  "moodTrendTitle": "무드 추이",
+  "moodNeedMore": "기록이 2개 이상 쌓이면 추이를 보여드려요.",
+  "archiveTitle": "완료·포기한 목표",
+  "archiveEmptyTitle": "아카이브가 비어 있어요",
+  "archiveEmptySub": "완료하거나 포기한 목표가 여기 모여요.",
+  "statusCompleted": "완료",
+  "statusAbandoned": "포기",
+  "savingAllocTitle": "저축 배분 설정",
+  "stratWaterfall": "우선순위(워터폴)",
+  "stratRatio": "비율",
+  "stratEven": "균등",
+  "stratManual": "수동",
+  "allocNoGoals": "최상위 저축 목표가 없어요.",
+  "allocEvenDesc": "수입을 활성 저축 목표에 균등하게 나눕니다.",
+  "allocManualDesc": "자동 배분 없이 목표 상세에서 수동 입금합니다.",
+  "waterfallHint": "위에 있는 목표부터 수입이 채워집니다. 드래그로 순서를 바꾸세요.",
+  "weightLabel": "가중치",
+  "addGoalTitle": "목표 추가",
+  "typePrefix": "유형: ",
+  "deadlineBtn": "마감일",
+  "enterGoalTitle": "목표 제목을 입력해 주세요.",
+  "overdueBannerN": "밀린 태스크 {n}개",
+  "@overdueBannerN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "doneMsg": "처리했어요!",
+  "failMsg": "처리에 실패했어요.",
+  "errorMsg": "오류가 발생했어요. 다시 시도해 주세요.",
+  "offlineDone": "오프라인으로 처리했어요.",
+  "offlineFail": "오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.",
+  "setLanguage": "언어",
+  "langKorean": "한국어",
+  "langEnglish": "English",
+  "langSystem": "시스템 설정",
+  "templateLoadedMsg": "템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.",
+  "levelXp": "Lv.{level} · {xp} XP",
+  "@levelXp": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "levelShort": "Lv.{level}",
+  "@levelShort": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "xpAmount": "{xp} XP",
+  "@xpAmount": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  }
 }

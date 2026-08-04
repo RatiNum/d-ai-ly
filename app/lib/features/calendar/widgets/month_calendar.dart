@@ -5,6 +5,7 @@ class MonthCalendar extends StatelessWidget {
   const MonthCalendar({
     super.key,
     required this.month,
+    required this.weekdayLabels,
     required this.eventDates,
     required this.selected,
     required this.onSelect,
@@ -13,13 +14,12 @@ class MonthCalendar extends StatelessWidget {
   });
 
   final DateTime month; // 해당 월의 아무 날(연/월만 사용)
+  final List<String> weekdayLabels; // 일~토 표기(로케일별)
   final Set<String> eventDates; // 'YYYY-MM-DD'
   final DateTime? selected;
   final ValueChanged<DateTime> onSelect;
   final VoidCallback onPrev;
   final VoidCallback onNext;
-
-  static const _weekLabels = ['일', '월', '화', '수', '목', '금', '토'];
 
   String _ymd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -32,7 +32,7 @@ class MonthCalendar extends StatelessWidget {
     final leading = first.weekday % 7; // 일요일 시작
     final cells = <Widget>[];
 
-    for (final w in _weekLabels) {
+    for (final w in weekdayLabels) {
       cells.add(Center(
         child: Text(w, style: Theme.of(context).textTheme.bodySmall),
       ));

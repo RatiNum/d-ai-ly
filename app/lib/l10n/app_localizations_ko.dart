@@ -162,4 +162,465 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get moodTrend => '추이 보기';
+
+  @override
+  String get commonEdit => '수정';
+
+  @override
+  String get commonDelete => '삭제';
+
+  @override
+  String get commonSave => '저장';
+
+  @override
+  String get commonClose => '닫기';
+
+  @override
+  String get typeHabit => '습관';
+
+  @override
+  String get typeSaving => '저축';
+
+  @override
+  String get typeProject => '프로젝트';
+
+  @override
+  String amountWon(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString원';
+  }
+
+  @override
+  String loadFailed(String e) {
+    return '불러오기 실패: $e';
+  }
+
+  @override
+  String get goalsTitle => '목표';
+
+  @override
+  String get goalsEmptyTitle => '아직 목표가 없어요';
+
+  @override
+  String get goalsEmptySub => '아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"';
+
+  @override
+  String get tooltipSavingAlloc => '저축 배분';
+
+  @override
+  String get tooltipArchive => '아카이브';
+
+  @override
+  String get tooltipAddGoal => '목표 추가';
+
+  @override
+  String get tooltipNudge => '넛지';
+
+  @override
+  String get tooltipSearch => '검색';
+
+  @override
+  String get tooltipSettings => '설정';
+
+  @override
+  String get editGoal => '목표 수정';
+
+  @override
+  String get deadlineNone => '마감일 없음';
+
+  @override
+  String get pickDeadline => '마감일 선택';
+
+  @override
+  String get taskEmpty => '확정된 태스크가 없어요.';
+
+  @override
+  String get abandon => '포기';
+
+  @override
+  String get reschedule => '재조정';
+
+  @override
+  String get savingDeposit => '입금';
+
+  @override
+  String get savingSubBtn => '하위';
+
+  @override
+  String get addSubGoal => '하위 목표 추가';
+
+  @override
+  String get subTitleHint => '제목 (예: 항공)';
+
+  @override
+  String get targetAmount => '목표 금액';
+
+  @override
+  String get ratioWeight => '비율 가중치';
+
+  @override
+  String get amountLabel => '금액';
+
+  @override
+  String taskLoadError(String e) {
+    return '태스크 오류: $e';
+  }
+
+  @override
+  String recommendedTasks(int n) {
+    return '추천 태스크 ($n주)';
+  }
+
+  @override
+  String confirmCount(int n) {
+    return '$n개 확정';
+  }
+
+  @override
+  String decomposeFailed(String e) {
+    return '목표 분해에 실패했어요: $e';
+  }
+
+  @override
+  String get rescheduleTitle => '목표 재조정';
+
+  @override
+  String get modeRedistribute => '재분배';
+
+  @override
+  String get modeSprint => '집중';
+
+  @override
+  String get modeExtend => '연장';
+
+  @override
+  String get extendPrefix => '연장: ';
+
+  @override
+  String weeksN(int n) {
+    return '$n주';
+  }
+
+  @override
+  String proposalN(int n) {
+    return '재조정 안 ($n개)';
+  }
+
+  @override
+  String get previewBtn => '미리보기';
+
+  @override
+  String get applyBtn => '적용';
+
+  @override
+  String applyFailed(String e) {
+    return '적용에 실패했어요: $e';
+  }
+
+  @override
+  String get rescheduleFailed => '재조정 안을 받지 못했어요.';
+
+  @override
+  String get calTitle => '캘린더';
+
+  @override
+  String get tooltipAddEvent => '일정 추가';
+
+  @override
+  String get calDayEmpty => '이 날 일정이 없어요.';
+
+  @override
+  String eventsOf(String date) {
+    return '$date 일정';
+  }
+
+  @override
+  String get editEvent => '일정 수정';
+
+  @override
+  String get titleLabel => '제목';
+
+  @override
+  String get timeHHMM => '시각 (HH:MM)';
+
+  @override
+  String get weekdaysNarrow => '일,월,화,수,목,금,토';
+
+  @override
+  String get addEventTitle => '일정 추가';
+
+  @override
+  String get titleRequired => '제목 (필수)';
+
+  @override
+  String get timeLabel => '시간';
+
+  @override
+  String get repeatPrefix => '반복: ';
+
+  @override
+  String get repeatNone => '반복 없음';
+
+  @override
+  String get repeatDaily => '매일';
+
+  @override
+  String get repeatWeekly => '매주';
+
+  @override
+  String get repeatMonthly => '매월';
+
+  @override
+  String get enterTitle => '제목을 입력해 주세요.';
+
+  @override
+  String expensesTitleOf(String month) {
+    return '가계부 · $month';
+  }
+
+  @override
+  String get tooltipAddExpense => '지출 추가';
+
+  @override
+  String get tooltipAddIncome => '수입 추가';
+
+  @override
+  String get tooltipScan => '영수증 스캔';
+
+  @override
+  String get incomeLabel => '수입';
+
+  @override
+  String get expenseLabel => '지출';
+
+  @override
+  String get balanceLabel => '잔액';
+
+  @override
+  String get categorySection => '카테고리별 지출';
+
+  @override
+  String get expenseListSection => '지출 내역';
+
+  @override
+  String get expensesEmpty => '이번 달 지출이 없어요.';
+
+  @override
+  String get editExpense => '지출 수정';
+
+  @override
+  String get merchantLabel => '사용처';
+
+  @override
+  String get ocrMobileOnly => '영수증 스캔은 모바일(Android/iOS)에서 지원돼요.';
+
+  @override
+  String get ocrFailed => '영수증 인식에 실패했어요.';
+
+  @override
+  String get ocrProcessed => '영수증을 처리했어요.';
+
+  @override
+  String get addExpenseTitle => '지출 추가';
+
+  @override
+  String get amountRequired => '금액 (필수)';
+
+  @override
+  String get categoryHintExpense => '분류 (예: 식비)';
+
+  @override
+  String get recurringMonthlyExpense => '매월 정기 지출';
+
+  @override
+  String get recurDayLabel => '매월 반복일 (1~31)';
+
+  @override
+  String get invalidAmount => '금액을 올바르게 입력해 주세요.';
+
+  @override
+  String get addIncomeTitle => '수입 추가';
+
+  @override
+  String get categoryHintIncome => '분류 (예: 급여)';
+
+  @override
+  String get recurringMonthlyIncome => '매월 정기 수입';
+
+  @override
+  String get searchTitle => '검색';
+
+  @override
+  String get searchHint => '일정·지출·목표 검색';
+
+  @override
+  String get searchEmptySub => '일정·지출·목표·태스크를 부분 단어로 찾아보세요.';
+
+  @override
+  String get kindEvent => '일정';
+
+  @override
+  String get kindExpense => '지출';
+
+  @override
+  String get kindGoal => '목표';
+
+  @override
+  String get kindTask => '태스크';
+
+  @override
+  String get rewardsTitle => '보상';
+
+  @override
+  String xpStat(int a, int b) {
+    return '태스크 $a개 · 목표 $b개 달성';
+  }
+
+  @override
+  String get badgesSection => '배지';
+
+  @override
+  String get badgeUnlocked => '획득';
+
+  @override
+  String get badgeLocked => '미획득';
+
+  @override
+  String get badgeFirstTask => '첫 태스크 완료';
+
+  @override
+  String get badgeTenTasks => '태스크 10개 완료';
+
+  @override
+  String get badgeFirstGoal => '첫 목표 달성';
+
+  @override
+  String get nudgeTitle => '넛지';
+
+  @override
+  String get markAllRead => '모두 읽음';
+
+  @override
+  String get nudgeEmptyTitle => '받은 넛지가 없어요';
+
+  @override
+  String get nudgeEmptySub => '목표를 며칠 미뤄두면 코치가 살짝 알려줘요.';
+
+  @override
+  String get moodTrendTitle => '무드 추이';
+
+  @override
+  String get moodNeedMore => '기록이 2개 이상 쌓이면 추이를 보여드려요.';
+
+  @override
+  String get archiveTitle => '완료·포기한 목표';
+
+  @override
+  String get archiveEmptyTitle => '아카이브가 비어 있어요';
+
+  @override
+  String get archiveEmptySub => '완료하거나 포기한 목표가 여기 모여요.';
+
+  @override
+  String get statusCompleted => '완료';
+
+  @override
+  String get statusAbandoned => '포기';
+
+  @override
+  String get savingAllocTitle => '저축 배분 설정';
+
+  @override
+  String get stratWaterfall => '우선순위(워터폴)';
+
+  @override
+  String get stratRatio => '비율';
+
+  @override
+  String get stratEven => '균등';
+
+  @override
+  String get stratManual => '수동';
+
+  @override
+  String get allocNoGoals => '최상위 저축 목표가 없어요.';
+
+  @override
+  String get allocEvenDesc => '수입을 활성 저축 목표에 균등하게 나눕니다.';
+
+  @override
+  String get allocManualDesc => '자동 배분 없이 목표 상세에서 수동 입금합니다.';
+
+  @override
+  String get waterfallHint => '위에 있는 목표부터 수입이 채워집니다. 드래그로 순서를 바꾸세요.';
+
+  @override
+  String get weightLabel => '가중치';
+
+  @override
+  String get addGoalTitle => '목표 추가';
+
+  @override
+  String get typePrefix => '유형: ';
+
+  @override
+  String get deadlineBtn => '마감일';
+
+  @override
+  String get enterGoalTitle => '목표 제목을 입력해 주세요.';
+
+  @override
+  String overdueBannerN(int n) {
+    return '밀린 태스크 $n개';
+  }
+
+  @override
+  String get doneMsg => '처리했어요!';
+
+  @override
+  String get failMsg => '처리에 실패했어요.';
+
+  @override
+  String get errorMsg => '오류가 발생했어요. 다시 시도해 주세요.';
+
+  @override
+  String get offlineDone => '오프라인으로 처리했어요.';
+
+  @override
+  String get offlineFail =>
+      '오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.';
+
+  @override
+  String get setLanguage => '언어';
+
+  @override
+  String get langKorean => '한국어';
+
+  @override
+  String get langEnglish => 'English';
+
+  @override
+  String get langSystem => '시스템 설정';
+
+  @override
+  String get templateLoadedMsg => '템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.';
+
+  @override
+  String levelXp(int level, int xp) {
+    return 'Lv.$level · $xp XP';
+  }
+
+  @override
+  String levelShort(int level) {
+    return 'Lv.$level';
+  }
+
+  @override
+  String xpAmount(int xp) {
+    return '$xp XP';
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../data/saving_service.dart';
 
@@ -63,8 +64,9 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
     final goals = _goals ??= List<Map<String, dynamic>>.from(goalsAsync.value ?? const []);
     final strategy = _strategy ??= stratAsync.value ?? AllocStrategy.manual;
 
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('저축 배분 설정')),
+      appBar: AppBar(title: Text(l.savingAllocTitle)),
       body: Column(
         children: [
           Padding(
@@ -74,7 +76,7 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
               children: [
                 for (final s in AllocStrategy.all)
                   ChoiceChip(
-                    label: Text(AllocStrategy.label(s)),
+                    label: Text(_stratLabel(l, s)),
                     selected: strategy == s,
                     onSelected: (_) => setState(() => _strategy = s),
                   ),
@@ -86,7 +88,7 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
             padding: const EdgeInsets.all(16),
             child: SizedBox(
               width: double.infinity,
-              child: FilledButton(onPressed: _save, child: const Text('저장')),
+              child: FilledButton(onPressed: _save, child: Text(AppLocalizations.of(context)!.commonSave)),
             ),
           ),
         ],
@@ -96,7 +98,7 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
 
   Widget _body(String strategy, List<Map<String, dynamic>> goals) {
     if (goals.isEmpty) {
-      return const Center(child: Text('최상위 저축 목표가 없어요.'));
+      return Center(child: Text(AppLocalizations.of(context)!.allocNoGoals));
     }
     switch (strategy) {
       case AllocStrategy.waterfall:
@@ -127,16 +129,23 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
                   child: TextField(
                     controller: _weightCtrl(g),
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: '가중치'),
+                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.weightLabel),
                   ),
                 ),
               ),
           ],
         );
       case AllocStrategy.even:
-        return const Center(child: Text('수입을 활성 저축 목표에 균등하게 나눕니다.'));
+        return Center(child: Text(AppLocalizations.of(context)!.allocEvenDesc));
       default:
-        return const Center(child: Text('자동 배분 없이 목표 상세에서 수동 입금합니다.'));
+        return Center(child: Text(AppLocalizations.of(context)!.allocManualDesc));
     }
   }
 }
+
+String _stratLabel(AppLocalizations l, String s) => switch (s) {
+      AllocStrategy.waterfall => l.stratWaterfall,
+      AllocStrategy.ratio => l.stratRatio,
+      AllocStrategy.even => l.stratEven,
+      _ => l.stratManual,
+    };

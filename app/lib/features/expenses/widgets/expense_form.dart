@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 
 /// 수동 지출 입력(오프라인 폴백/직접 추가).
@@ -42,7 +43,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     final amount = double.tryParse(_amount.text.trim());
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('금액을 올바르게 입력해 주세요.')));
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.invalidAmount)));
       return;
     }
     await ref.read(expensesRepositoryProvider).insertExpense(
@@ -58,6 +59,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.fromLTRB(
           16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
@@ -65,24 +67,24 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('지출 추가', style: Theme.of(context).textTheme.titleLarge),
+          Text(l.addExpenseTitle, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           TextField(
             controller: _amount,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: '금액 (필수)'),
+            decoration: InputDecoration(labelText: l.amountRequired),
           ),
           TextField(
             controller: _category,
-            decoration: const InputDecoration(labelText: '분류 (예: 식비)'),
+            decoration: InputDecoration(labelText: l.categoryHintExpense),
           ),
           TextField(
             controller: _merchant,
-            decoration: const InputDecoration(labelText: '사용처'),
+            decoration: InputDecoration(labelText: l.merchantLabel),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('매월 정기 지출'),
+            title: Text(l.recurringMonthlyExpense),
             value: _recurring,
             onChanged: (v) => setState(() => _recurring = v),
           ),
@@ -90,12 +92,12 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
             TextField(
               controller: _recurDay,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: '매월 반복일 (1~31)'),
+              decoration: InputDecoration(labelText: l.recurDayLabel),
             ),
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(onPressed: _save, child: const Text('저장')),
+            child: FilledButton(onPressed: _save, child: Text(l.commonSave)),
           ),
         ],
       ),

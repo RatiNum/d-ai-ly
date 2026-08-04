@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/mood_provider.dart';
 
 /// 최근 무드(1~5) 추이 라인 차트.
@@ -13,14 +14,15 @@ class MoodTrendScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final moods = ref.watch(recentMoodsProvider);
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('무드 추이')),
+      appBar: AppBar(title: Text(l.moodTrendTitle)),
       body: moods.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('불러오기 실패: $e')),
+        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           if (list.length < 2) {
-            return const Center(child: Text('기록이 2개 이상 쌓이면 추이를 보여드려요.'));
+            return Center(child: Text(l.moodNeedMore));
           }
           final chrono = list.reversed.toList();
           final spots = <FlSpot>[

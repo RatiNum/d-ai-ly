@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../widgets/goal_detail_sheet.dart';
@@ -14,40 +15,41 @@ class GoalsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(activeGoalsProvider);
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('목표'),
+        title: Text(l.goalsTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.savings),
-            tooltip: '저축 배분',
+            tooltip: l.tooltipSavingAlloc,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SavingAllocationScreen()),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.inventory_2_outlined),
-            tooltip: '아카이브',
+            tooltip: l.tooltipArchive,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ArchivedGoalsScreen()),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: '목표 추가',
+            tooltip: l.tooltipAddGoal,
             onPressed: () => GoalFormSheet.show(context),
           ),
         ],
       ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('불러오기 실패: $e')),
+        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           if (list.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.flag_outlined,
-              title: '아직 목표가 없어요',
-              subtitle: '아래 입력창에 말해보세요.\n예: "3개월 안에 정처기 따기"',
+              title: l.goalsEmptyTitle,
+              subtitle: l.goalsEmptySub,
             );
           }
           return ListView(
@@ -55,18 +57,27 @@ class GoalsScreen extends ConsumerWidget {
             children: [
               for (final g in list)
                 Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   child: ListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    title: Text(g['title'] as String? ?? '',
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    leading: _TypeBadge(type: g['type'] as String? ?? ''),
+                    title: Text(
+                      g['title'] as String? ?? '',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     subtitle: Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(_subtitleFor(g)),
+                      child: Text(_subtitleFor(l, g)),
                     ),
                     trailing: _ProgressRing(
-                      progress: ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
+                      progress:
+                          ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
                     ),
                     onTap: () => GoalDetailSheet.show(context, g),
                   ),
@@ -80,11 +91,11 @@ class GoalsScreen extends ConsumerWidget {
 }
 
 /// '유형 · D-day' 형태의 부제.
-String _subtitleFor(Map<String, dynamic> g) {
+String _subtitleFor(AppLocalizations l, Map<String, dynamic> g) {
   final type = switch (g['type'] as String? ?? '') {
-    'habit' => '습관',
-    'saving' => '저축',
-    'project' => '프로젝트',
+    'habit' => l.typeHabit,
+    'saving' => l.typeSaving,
+    'project' => l.typeProject,
     final t => t,
   };
   final deadline = g['deadline'] as String?;
@@ -92,11 +103,47 @@ String _subtitleFor(Map<String, dynamic> g) {
   final d = DateTime.tryParse(deadline);
   if (d == null) return type;
   final today = DateTime.now();
-  final days = DateTime(d.year, d.month, d.day)
-      .difference(DateTime(today.year, today.month, today.day))
-      .inDays;
+  final days = DateTime(
+    d.year,
+    d.month,
+    d.day,
+  ).difference(DateTime(today.year, today.month, today.day)).inDays;
   final dday = days == 0 ? 'D-Day' : (days > 0 ? 'D-$days' : 'D+${-days}');
   return '$type · $dday';
+}
+
+/// 목표 유형 배지(아이콘 + 유형별 틴트).
+class _TypeBadge extends StatelessWidget {
+  const _TypeBadge({required this.type});
+
+  final String type;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (icon, bg, fg) = switch (type) {
+      'habit' => (
+        Icons.repeat,
+        scheme.tertiaryContainer,
+        scheme.onTertiaryContainer,
+      ),
+      'saving' => (
+        Icons.savings,
+        scheme.secondaryContainer,
+        scheme.onSecondaryContainer,
+      ),
+      _ => (Icons.flag, scheme.primaryContainer, scheme.onPrimaryContainer),
+    };
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Icon(icon, size: 20, color: fg),
+    );
+  }
 }
 
 /// 원형 진행 링(중앙 % 표기).
@@ -127,7 +174,10 @@ class _ProgressRing extends StatelessWidget {
             Center(
               child: Text(
                 '${(value * 100).round()}%',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

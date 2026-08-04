@@ -37,6 +37,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
   Future<void> _onSubmit() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    final l = AppLocalizations.of(context)!; // async 이전에 캡처
     setState(() => _isLoading = true);
     try {
       // 오프라인 폴백: 규칙 기반 온디바이스 파서로 BASIC 함수 처리.
@@ -45,7 +46,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
         _controller.clear();
         final funcs = await const RuleBasedOfflineLlm().parse(text, basicOnly: true);
         if (funcs.isEmpty) {
-          _snack('오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.', error: true);
+          _snack(l.offlineFail, error: true);
         } else {
           for (final f in funcs) {
             await _applyFunction(
@@ -53,7 +54,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
               Map<String, dynamic>.from(f['arguments'] as Map),
             );
           }
-          _snack('오프라인으로 처리했어요.');
+          _snack(l.offlineDone);
         }
         return;
       }
@@ -73,13 +74,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
             Map<String, dynamic>.from(f['arguments'] as Map),
           );
         }
-        _snack((result['message'] as String?) ?? '처리했어요!');
+        _snack((result['message'] as String?) ?? l.doneMsg);
       } else {
-        _snack((result['message'] as String?) ?? '처리에 실패했어요.', error: true);
+        _snack((result['message'] as String?) ?? l.failMsg, error: true);
       }
     } catch (e) {
       debugPrint('parse error: $e');
-      _snack('오류가 발생했어요. 다시 시도해 주세요.', error: true);
+      _snack(l.errorMsg, error: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

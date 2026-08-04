@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../widgets/category_pie.dart';
@@ -17,10 +18,9 @@ class ExpensesScreen extends ConsumerWidget {
 
   Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l = AppLocalizations.of(context)!; // async 이전에 캡처
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('영수증 스캔은 모바일(Android/iOS)에서 지원돼요.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l.ocrMobileOnly)));
       return;
     }
     try {
@@ -32,7 +32,9 @@ class ExpensesScreen extends ConsumerWidget {
         for (final f in funcs) {
           final args = Map<String, dynamic>.from(f['arguments'] as Map);
           if (f['name'] == 'add_expense') {
-            await ref.read(expensesRepositoryProvider).insertExpense(
+            await ref
+                .read(expensesRepositoryProvider)
+                .insertExpense(
                   amount: (args['amount'] as num?)?.toDouble() ?? 0,
                   category: args['category'] as String?,
                   merchant: args['merchant'] as String?,
@@ -40,7 +42,9 @@ class ExpensesScreen extends ConsumerWidget {
                 );
           } else if (f['name'] == 'add_income') {
             final inc = (args['amount'] as num?)?.toDouble() ?? 0;
-            await ref.read(expensesRepositoryProvider).insertIncome(
+            await ref
+                .read(expensesRepositoryProvider)
+                .insertIncome(
                   amount: inc,
                   category: args['category'] as String?,
                 );
@@ -54,10 +58,12 @@ class ExpensesScreen extends ConsumerWidget {
         ref.invalidate(incomesProvider(month)); // add_income 결과도 반영
       }
       messenger.showSnackBar(
-        SnackBar(content: Text((result['message'] as String?) ?? '영수증을 처리했어요.')),
+        SnackBar(
+          content: Text((result['message'] as String?) ?? l.ocrProcessed),
+        ),
       );
     } catch (e) {
-      messenger.showSnackBar(const SnackBar(content: Text('영수증 인식에 실패했어요.')));
+      messenger.showSnackBar(SnackBar(content: Text(l.ocrFailed)));
     }
   }
 
@@ -66,58 +72,94 @@ class ExpensesScreen extends ConsumerWidget {
     final month = DateTime.now().toIso8601String().substring(0, 7);
     final expenses = ref.watch(expensesProvider(month));
     final incomes = ref.watch(incomesProvider(month));
+    final l = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('가계부 · $month'),
+        title: Text(l.expensesTitleOf(month)),
         actions: [
           IconButton(
             icon: const Icon(Icons.remove),
-            tooltip: '지출 추가',
+            tooltip: l.tooltipAddExpense,
             onPressed: () => ExpenseFormSheet.show(context, month),
           ),
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: '수입 추가',
+            tooltip: l.tooltipAddIncome,
             onPressed: () => IncomeFormSheet.show(context, month),
           ),
           IconButton(
             icon: const Icon(Icons.document_scanner),
-            tooltip: '영수증 스캔',
+            tooltip: l.tooltipScan,
             onPressed: () => _scanReceipt(context, ref),
           ),
         ],
       ),
       body: expenses.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('불러오기 실패: $e')),
+        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (expList) {
           final incList = incomes.asData?.value ?? const [];
           final expSum = expList.fold<double>(
-              0, (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0));
+            0,
+            (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0),
+          );
           final incSum = incList.fold<double>(
-              0, (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0));
+            0,
+            (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0),
+          );
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+              Builder(
+                builder: (context) {
+                  final isDark =
+                      Theme.of(context).brightness == Brightness.dark;
+                  return Row(
                     children: [
-                      _Stat(label: '수입', value: incSum, color: Colors.green),
-                      _Stat(label: '지출', value: expSum, color: Colors.red),
-                      _Stat(label: '잔액', value: incSum - expSum),
+                      _StatTile(
+                        icon: Icons.south_west,
+                        label: l.incomeLabel,
+                        value: incSum,
+                        bg: isDark
+                            ? const Color(0xFF223B2A)
+                            : const Color(0xFFE3F4E6),
+                        fg: isDark
+                            ? const Color(0xFF8FD9A8)
+                            : const Color(0xFF1B7A38),
+                      ),
+                      const SizedBox(width: 8),
+                      _StatTile(
+                        icon: Icons.north_east,
+                        label: l.expenseLabel,
+                        value: expSum,
+                        bg: isDark
+                            ? const Color(0xFF43292B)
+                            : const Color(0xFFFDE9E7),
+                        fg: isDark
+                            ? const Color(0xFFF2B8B5)
+                            : const Color(0xFFB3261E),
+                      ),
+                      const SizedBox(width: 8),
+                      _StatTile(
+                        icon: Icons.account_balance_wallet,
+                        label: l.balanceLabel,
+                        value: incSum - expSum,
+                        bg: Theme.of(context).colorScheme.primaryContainer,
+                        fg: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
                     ],
-                  ),
-                ),
+                  );
+                },
               ),
               const SizedBox(height: 8),
               CategoryPie(expenses: expList),
               const SizedBox(height: 8),
-              Text('지출 내역', style: Theme.of(context).textTheme.titleMedium),
-              if (expList.isEmpty) const ListTile(title: Text('이번 달 지출이 없어요.')),
+              Text(
+                l.expenseListSection,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (expList.isEmpty) ListTile(title: Text(l.expensesEmpty)),
               for (final e in expList) _ExpenseTile(expense: e, month: month),
             ],
           );
@@ -140,13 +182,19 @@ class _ExpenseTile extends ConsumerWidget {
     // 캘린더와 동일한 팝업 메뉴 방식으로 통일.
     return ListTile(
       dense: true,
-      title: Text(expense['merchant'] as String? ?? expense['category'] as String? ?? '지출'),
+      title: Text(
+        expense['merchant'] as String? ??
+            expense['category'] as String? ??
+            AppLocalizations.of(context)!.expenseLabel,
+      ),
       subtitle: Text(expense['date'] as String? ?? ''),
       onTap: () => _editDialog(context, ref),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('-${(expense['amount'] as num?)?.round() ?? 0}원'),
+          Text(
+            '-${AppLocalizations.of(context)!.amountWon((expense['amount'] as num?)?.round() ?? 0)}',
+          ),
           PopupMenuButton<String>(
             onSelected: (value) async {
               if (value == 'delete') {
@@ -156,9 +204,15 @@ class _ExpenseTile extends ConsumerWidget {
                 await _editDialog(context, ref);
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'edit', child: Text('수정')),
-              PopupMenuItem(value: 'delete', child: Text('삭제')),
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'edit',
+                child: Text(AppLocalizations.of(context)!.commonEdit),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: Text(AppLocalizations.of(context)!.commonDelete),
+              ),
             ],
           ),
         ],
@@ -167,36 +221,50 @@ class _ExpenseTile extends ConsumerWidget {
   }
 
   Future<void> _editDialog(BuildContext context, WidgetRef ref) async {
-    final amountCtrl =
-        TextEditingController(text: '${(expense['amount'] as num?)?.round() ?? 0}');
-    final merchantCtrl =
-        TextEditingController(text: expense['merchant'] as String? ?? '');
+    final amountCtrl = TextEditingController(
+      text: '${(expense['amount'] as num?)?.round() ?? 0}',
+    );
+    final merchantCtrl = TextEditingController(
+      text: expense['merchant'] as String? ?? '',
+    );
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('지출 수정'),
+        title: Text(AppLocalizations.of(context)!.editExpense),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: amountCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: '금액'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.amountLabel,
+              ),
             ),
             TextField(
               controller: merchantCtrl,
-              decoration: const InputDecoration(labelText: '사용처'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.merchantLabel,
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('저장')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(AppLocalizations.of(context)!.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(AppLocalizations.of(context)!.commonSave),
+          ),
         ],
       ),
     );
     if (saved == true) {
-      await ref.read(expensesRepositoryProvider).updateExpense(
+      await ref
+          .read(expensesRepositoryProvider)
+          .updateExpense(
             expense['id'] as int,
             amount: double.tryParse(amountCtrl.text.trim()),
             merchant: merchantCtrl.text.trim(),
@@ -208,22 +276,55 @@ class _ExpenseTile extends ConsumerWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, this.color});
+/// 월 요약 스탯 타일(수입·지출·잔액). 각 항목을 틴트 배경으로 구분.
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.bg,
+    required this.fg,
+  });
 
+  final IconData icon;
   final String label;
   final double value;
-  final Color? color;
+  final Color bg;
+  final Color fg;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 4),
-        Text('${value.round()}원',
-            style: TextStyle(fontWeight: FontWeight.bold, color: color)),
-      ],
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 16, color: fg),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.8)),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                AppLocalizations.of(context)!.amountWon(value.round()),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

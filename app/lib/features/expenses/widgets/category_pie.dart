@@ -1,6 +1,8 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 /// 월별 지출의 카테고리 구성 파이 차트.
 class CategoryPie extends StatelessWidget {
   const CategoryPie({super.key, required this.expenses});
@@ -36,7 +38,7 @@ class CategoryPie extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('카테고리별 지출', style: Theme.of(context).textTheme.titleMedium),
+            Text(AppLocalizations.of(context)!.categorySection, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             SizedBox(
               height: 180,
@@ -79,7 +81,7 @@ class CategoryPie extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4),
-                      Text('${entries[i].key} ${entries[i].value.round()}원'),
+                      Text('${entries[i].key} ${AppLocalizations.of(context)!.amountWon(entries[i].value.round())}'),
                     ],
                   ),
               ],

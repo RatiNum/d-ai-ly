@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../widgets/event_form.dart';
@@ -23,20 +24,21 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     final events = ref.watch(calendarEventsProvider);
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('캘린더'),
+        title: Text(l.calTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: '일정 추가',
+            tooltip: l.tooltipAddEvent,
             onPressed: () => EventFormSheet.show(context),
           ),
         ],
       ),
       body: events.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('불러오기 실패: $e')),
+        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           final eventDates = {
             for (final e in list) (e['date'] as String? ?? '')
@@ -50,6 +52,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 padding: const EdgeInsets.all(8),
                 child: MonthCalendar(
                   month: _month,
+                  weekdayLabels: l.weekdaysNarrow.split(','),
                   eventDates: eventDates,
                   selected: _selected,
                   onSelect: (d) => setState(() => _selected = d),
@@ -62,11 +65,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               const Divider(),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Text('$selYmd 일정',
+                child: Text(l.eventsOf(selYmd),
                     style: Theme.of(context).textTheme.titleMedium),
               ),
               if (dayEvents.isEmpty)
-                const ListTile(title: Text('이 날 일정이 없어요.'))
+                ListTile(title: Text(l.calDayEmpty))
               else
                 for (final e in dayEvents) _EventTile(event: e),
             ],
@@ -101,9 +104,9 @@ class _EventTile extends ConsumerWidget {
             await _editDialog(context, ref);
           }
         },
-        itemBuilder: (context) => const [
-          PopupMenuItem(value: 'edit', child: Text('수정')),
-          PopupMenuItem(value: 'delete', child: Text('삭제')),
+        itemBuilder: (context) => [
+          PopupMenuItem(value: 'edit', child: Text(AppLocalizations.of(context)!.commonEdit)),
+          PopupMenuItem(value: 'delete', child: Text(AppLocalizations.of(context)!.commonDelete)),
         ],
       ),
     );
@@ -115,23 +118,23 @@ class _EventTile extends ConsumerWidget {
     final saved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('일정 수정'),
+        title: Text(AppLocalizations.of(context)!.editEvent),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleCtrl,
-              decoration: const InputDecoration(labelText: '제목'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context)!.titleLabel),
             ),
             TextField(
               controller: timeCtrl,
-              decoration: const InputDecoration(labelText: '시각 (HH:MM)'),
+              decoration: InputDecoration(labelText: AppLocalizations.of(context)!.timeHHMM),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('저장')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(AppLocalizations.of(context)!.commonSave)),
         ],
       ),
     );

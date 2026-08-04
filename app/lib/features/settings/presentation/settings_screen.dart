@@ -18,6 +18,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeControllerProvider);
+    final language = ref.watch(languageControllerProvider);
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l.setTitle)),
@@ -32,6 +33,21 @@ class SettingsScreen extends ConsumerWidget {
               title: Text(_themeLabel(l, c)),
               trailing: c == theme ? const Icon(Icons.check) : null,
               onTap: () => ref.read(themeControllerProvider.notifier).set(c),
+            ),
+          const Divider(),
+          ListTile(
+            title: Text(l.setLanguage,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          for (final c in LanguageChoice.values)
+            ListTile(
+              title: Text(switch (c) {
+                LanguageChoice.ko => l.langKorean,
+                LanguageChoice.en => l.langEnglish,
+                LanguageChoice.system => l.langSystem,
+              }),
+              trailing: c == language ? const Icon(Icons.check) : null,
+              onTap: () => ref.read(languageControllerProvider.notifier).set(c),
             ),
           const Divider(),
           ListTile(

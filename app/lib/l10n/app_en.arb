@@ -27,7 +27,13 @@
   "setExport": "Export data",
   "setExportSub": "Save all data to a backup file",
   "setExportDone": "Backup saved: {path}",
-  "@setExportDone": {"placeholders": {"path": {"type": "String"}}},
+  "@setExportDone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "setImport": "Import data",
   "setImportSub": "Restore from backup (replaces current data)",
   "setImportConfirmTitle": "Import data",
@@ -43,14 +49,292 @@
   "greetAfternoon": "Good afternoon",
   "greetEvening": "Good evening",
   "chipTodayEvents": "Today {n}",
-  "@chipTodayEvents": {"placeholders": {"n": {"type": "int"}}},
+  "@chipTodayEvents": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "chipActiveGoals": "Goals {n}",
-  "@chipActiveGoals": {"placeholders": {"n": {"type": "int"}}},
+  "@chipActiveGoals": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "chipOverdue": "Overdue {n}",
-  "@chipOverdue": {"placeholders": {"n": {"type": "int"}}},
+  "@chipOverdue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "homeGoalsSection": "Goals in progress",
   "homeEmpty": "Type a schedule, expense, or goal in the input bar below.",
   "inputHint": "Type anything in natural language",
   "moodDialogTitle": "How do you feel today?",
-  "moodTrend": "View trend"
+  "moodTrend": "View trend",
+  "commonEdit": "Edit",
+  "commonDelete": "Delete",
+  "commonSave": "Save",
+  "commonClose": "Close",
+  "typeHabit": "Habit",
+  "typeSaving": "Saving",
+  "typeProject": "Project",
+  "amountWon": "₩{n}",
+  "@amountWon": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "loadFailed": "Load failed: {e}",
+  "@loadFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "goalsTitle": "Goals",
+  "goalsEmptyTitle": "No goals yet",
+  "goalsEmptySub": "Try the input bar below.\ne.g. \"Pass the exam in 3 months\"",
+  "tooltipSavingAlloc": "Savings split",
+  "tooltipArchive": "Archive",
+  "tooltipAddGoal": "Add goal",
+  "tooltipNudge": "Nudges",
+  "tooltipSearch": "Search",
+  "tooltipSettings": "Settings",
+  "editGoal": "Edit goal",
+  "deadlineNone": "No deadline",
+  "pickDeadline": "Pick deadline",
+  "taskEmpty": "No confirmed tasks yet.",
+  "abandon": "Abandon",
+  "reschedule": "Reschedule",
+  "savingDeposit": "Deposit",
+  "savingSubBtn": "Sub",
+  "addSubGoal": "Add sub-goal",
+  "subTitleHint": "Title (e.g. Flights)",
+  "targetAmount": "Target amount",
+  "ratioWeight": "Ratio weight",
+  "amountLabel": "Amount",
+  "taskLoadError": "Task error: {e}",
+  "@taskLoadError": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "recommendedTasks": "Suggested tasks ({n} wks)",
+  "@recommendedTasks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmCount": "Confirm {n}",
+  "@confirmCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "decomposeFailed": "Couldn't plan the goal: {e}",
+  "@decomposeFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "rescheduleTitle": "Reschedule goal",
+  "modeRedistribute": "Redistribute",
+  "modeSprint": "Sprint",
+  "modeExtend": "Extend",
+  "extendPrefix": "Extend: ",
+  "weeksN": "{n} wks",
+  "@weeksN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "proposalN": "Proposal ({n})",
+  "@proposalN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "previewBtn": "Preview",
+  "applyBtn": "Apply",
+  "applyFailed": "Apply failed: {e}",
+  "@applyFailed": {
+    "placeholders": {
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "rescheduleFailed": "Couldn't get a proposal.",
+  "calTitle": "Calendar",
+  "tooltipAddEvent": "Add event",
+  "calDayEmpty": "No events this day.",
+  "eventsOf": "Events on {date}",
+  "@eventsOf": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "editEvent": "Edit event",
+  "titleLabel": "Title",
+  "timeHHMM": "Time (HH:MM)",
+  "weekdaysNarrow": "S,M,T,W,T,F,S",
+  "addEventTitle": "Add event",
+  "titleRequired": "Title (required)",
+  "timeLabel": "Time",
+  "repeatPrefix": "Repeat: ",
+  "repeatNone": "None",
+  "repeatDaily": "Daily",
+  "repeatWeekly": "Weekly",
+  "repeatMonthly": "Monthly",
+  "enterTitle": "Please enter a title.",
+  "expensesTitleOf": "Money · {month}",
+  "@expensesTitleOf": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "tooltipAddExpense": "Add expense",
+  "tooltipAddIncome": "Add income",
+  "tooltipScan": "Scan receipt",
+  "incomeLabel": "Income",
+  "expenseLabel": "Spending",
+  "balanceLabel": "Balance",
+  "categorySection": "Spending by category",
+  "expenseListSection": "Expenses",
+  "expensesEmpty": "No expenses this month.",
+  "editExpense": "Edit expense",
+  "merchantLabel": "Merchant",
+  "ocrMobileOnly": "Receipt scan is available on mobile (Android/iOS).",
+  "ocrFailed": "Couldn't read the receipt.",
+  "ocrProcessed": "Receipt processed.",
+  "addExpenseTitle": "Add expense",
+  "amountRequired": "Amount (required)",
+  "categoryHintExpense": "Category (e.g. Food)",
+  "recurringMonthlyExpense": "Monthly recurring",
+  "recurDayLabel": "Day of month (1-31)",
+  "invalidAmount": "Please enter a valid amount.",
+  "addIncomeTitle": "Add income",
+  "categoryHintIncome": "Category (e.g. Salary)",
+  "recurringMonthlyIncome": "Monthly recurring",
+  "searchTitle": "Search",
+  "searchHint": "Search events, money, goals",
+  "searchEmptySub": "Find events, expenses, goals, and tasks by partial words.",
+  "kindEvent": "Event",
+  "kindExpense": "Expense",
+  "kindGoal": "Goal",
+  "kindTask": "Task",
+  "rewardsTitle": "Rewards",
+  "xpStat": "Tasks {a} · Goals {b} achieved",
+  "@xpStat": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "b": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesSection": "Badges",
+  "badgeUnlocked": "Unlocked",
+  "badgeLocked": "Locked",
+  "badgeFirstTask": "First task done",
+  "badgeTenTasks": "10 tasks done",
+  "badgeFirstGoal": "First goal achieved",
+  "nudgeTitle": "Nudges",
+  "markAllRead": "Mark all read",
+  "nudgeEmptyTitle": "No nudges yet",
+  "nudgeEmptySub": "Your coach nudges you when a goal goes quiet.",
+  "moodTrendTitle": "Mood trend",
+  "moodNeedMore": "Log two or more moods to see the trend.",
+  "archiveTitle": "Completed & abandoned",
+  "archiveEmptyTitle": "Archive is empty",
+  "archiveEmptySub": "Finished and abandoned goals gather here.",
+  "statusCompleted": "Completed",
+  "statusAbandoned": "Abandoned",
+  "savingAllocTitle": "Savings allocation",
+  "stratWaterfall": "Priority (waterfall)",
+  "stratRatio": "Ratio",
+  "stratEven": "Even",
+  "stratManual": "Manual",
+  "allocNoGoals": "No top-level saving goals.",
+  "allocEvenDesc": "Income is split evenly across active saving goals.",
+  "allocManualDesc": "No auto split - deposit manually in goal details.",
+  "waterfallHint": "Top goals fill first. Drag to reorder.",
+  "weightLabel": "Weight",
+  "addGoalTitle": "Add goal",
+  "typePrefix": "Type: ",
+  "deadlineBtn": "Deadline",
+  "enterGoalTitle": "Please enter a goal title.",
+  "overdueBannerN": "{n} overdue tasks",
+  "@overdueBannerN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "doneMsg": "Done!",
+  "failMsg": "Failed. Please try again.",
+  "errorMsg": "Something went wrong. Please try again.",
+  "offlineDone": "Saved offline.",
+  "offlineFail": "Offline - couldn't parse. Include an amount or time, or use the + buttons in each tab.",
+  "setLanguage": "Language",
+  "langKorean": "한국어",
+  "langEnglish": "English",
+  "langSystem": "System default",
+  "templateLoadedMsg": "Loaded a template. Select the tasks you want and confirm.",
+  "levelXp": "Lv.{level} · {xp} XP",
+  "@levelXp": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "levelShort": "Lv.{level}",
+  "@levelShort": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "xpAmount": "{xp} XP",
+  "@xpAmount": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  }
 }

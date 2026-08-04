@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/coach_provider.dart';
 
 /// AI가 분해한 주차별 태스크를 사용자가 체크해서 확정하는 Bottom Sheet.
@@ -35,7 +36,7 @@ class TaskConfirmSheet extends ConsumerWidget {
     if (state.error != null) {
       return Padding(
         padding: const EdgeInsets.all(24),
-        child: Text('목표 분해에 실패했어요: ${state.error}'),
+        child: Text(AppLocalizations.of(context)!.decomposeFailed('${state.error}')),
       );
     }
 
@@ -48,13 +49,16 @@ class TaskConfirmSheet extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '추천 태스크 (${state.totalWeeks}주)',
+              AppLocalizations.of(context)!.recommendedTasks(state.totalWeeks),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             if (state.message.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(state.message,
+                child: Text(
+                    state.message == '@templateLoaded'
+                        ? AppLocalizations.of(context)!.templateLoadedMsg
+                        : state.message,
                     style: Theme.of(context).textTheme.bodySmall),
               ),
             const SizedBox(height: 8),
@@ -88,7 +92,7 @@ class TaskConfirmSheet extends ConsumerWidget {
                     controller.cancel();
                     Navigator.of(context).pop();
                   },
-                  child: const Text('취소'),
+                  child: Text(AppLocalizations.of(context)!.commonCancel),
                 ),
                 const Spacer(),
                 FilledButton(
@@ -98,7 +102,7 @@ class TaskConfirmSheet extends ConsumerWidget {
                           final ok = await controller.confirm();
                           if (ok && context.mounted) Navigator.of(context).pop();
                         },
-                  child: Text('${state.selectedCount}개 확정'),
+                  child: Text(AppLocalizations.of(context)!.confirmCount(state.selectedCount)),
                 ),
               ],
             ),

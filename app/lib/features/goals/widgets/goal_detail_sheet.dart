@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../data/saving_service.dart';
@@ -28,18 +29,18 @@ class GoalDetailSheet extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('목표 수정'),
+          title: Text(AppLocalizations.of(context)!.editGoal),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: titleCtrl,
-                decoration: const InputDecoration(labelText: '제목'),
+                decoration: InputDecoration(labelText: AppLocalizations.of(context)!.titleLabel),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text(deadline ?? '마감일 없음'),
+                  Text(deadline ?? AppLocalizations.of(context)!.deadlineNone),
                   const Spacer(),
                   TextButton(
                     onPressed: () async {
@@ -55,15 +56,15 @@ class GoalDetailSheet extends ConsumerWidget {
                         setState(() => deadline = picked.toIso8601String().substring(0, 10));
                       }
                     },
-                    child: const Text('마감일 선택'),
+                    child: Text(AppLocalizations.of(context)!.pickDeadline),
                   ),
                 ],
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('저장')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.commonCancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(AppLocalizations.of(context)!.commonSave)),
           ],
         ),
       ),
@@ -101,7 +102,7 @@ class GoalDetailSheet extends ConsumerWidget {
                 ),
                 IconButton(
                   icon: const Icon(Icons.edit, size: 20),
-                  tooltip: '목표 수정',
+                  tooltip: AppLocalizations.of(context)!.editGoal,
                   onPressed: () => _editGoal(context, ref),
                 ),
               ],
@@ -115,10 +116,10 @@ class GoalDetailSheet extends ConsumerWidget {
             Flexible(
               child: tasks.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Text('태스크 오류: $e'),
+                error: (e, _) => Text(AppLocalizations.of(context)!.taskLoadError('$e')),
                 data: (taskList) {
                   if (taskList.isEmpty) {
-                    return const Text('확정된 태스크가 없어요.');
+                    return Text(AppLocalizations.of(context)!.taskEmpty);
                   }
                   return ListView(
                     shrinkWrap: true,
@@ -160,7 +161,7 @@ class GoalDetailSheet extends ConsumerWidget {
               children: [
                 TextButton.icon(
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('포기'),
+                  label: Text(AppLocalizations.of(context)!.abandon),
                   onPressed: () async {
                     await ref.read(goalsRepositoryProvider).abandonGoal(goalId);
                     ref.invalidate(activeGoalsProvider);
@@ -170,7 +171,7 @@ class GoalDetailSheet extends ConsumerWidget {
                 const Spacer(),
                 FilledButton.icon(
                   icon: const Icon(Icons.schedule),
-                  label: const Text('재조정'),
+                  label: Text(AppLocalizations.of(context)!.reschedule),
                   onPressed: () {
                     Navigator.of(context).pop();
                     RescheduleSheet.show(context, goal);
@@ -205,15 +206,15 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('저축 입금'),
+        title: Text(AppLocalizations.of(context)!.savingDeposit),
         content: TextField(
           controller: ctrl,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: '금액'),
+          decoration: InputDecoration(labelText: AppLocalizations.of(context)!.amountLabel),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('입금')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(AppLocalizations.of(context)!.savingDeposit)),
         ],
       ),
     );
@@ -237,18 +238,18 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('하위 목표 추가'),
+        title: Text(AppLocalizations.of(context)!.addSubGoal),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: '제목 (예: 항공)')),
-            TextField(controller: targetCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '목표 금액')),
-            TextField(controller: ratioCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: '비율 가중치')),
+            TextField(controller: titleCtrl, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.subTitleHint)),
+            TextField(controller: targetCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.targetAmount)),
+            TextField(controller: ratioCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: AppLocalizations.of(context)!.ratioWeight)),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('추가')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(AppLocalizations.of(context)!.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(AppLocalizations.of(context)!.addSubGoal)),
         ],
       ),
     );
@@ -280,16 +281,17 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
         children: [
           Row(
             children: [
-              Text('$cur / $tgt원', style: Theme.of(context).textTheme.titleMedium),
+              Text('${AppLocalizations.of(context)!.amountWon(cur)} / ${AppLocalizations.of(context)!.amountWon(tgt)}',
+                  style: Theme.of(context).textTheme.titleMedium),
               const Spacer(),
               TextButton.icon(
                 icon: const Icon(Icons.account_tree_outlined, size: 18),
-                label: const Text('하위'),
+                label: Text(AppLocalizations.of(context)!.savingSubBtn),
                 onPressed: _addSubGoal,
               ),
               OutlinedButton.icon(
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('입금'),
+                label: Text(AppLocalizations.of(context)!.savingDeposit),
                 onPressed: _deposit,
               ),
             ],
@@ -301,7 +303,7 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
               children: [
                 for (final s in AllocStrategy.all)
                   ChoiceChip(
-                    label: Text(AllocStrategy.label(s)),
+                    label: Text(_stratLabel(AppLocalizations.of(context)!, s)),
                     selected: _strategy == s,
                     onSelected: (_) async {
                       setState(() => _strategy = s);
@@ -343,3 +345,10 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
     );
   }
 }
+
+String _stratLabel(AppLocalizations l, String s) => switch (s) {
+      AllocStrategy.waterfall => l.stratWaterfall,
+      AllocStrategy.ratio => l.stratRatio,
+      AllocStrategy.even => l.stratEven,
+      _ => l.stratManual,
+    };

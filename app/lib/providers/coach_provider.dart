@@ -117,7 +117,8 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     state = GoalPlanState(
       totalWeeks: maxWeek,
       tasks: tasks,
-      message: '템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.',
+      // UI 계층(BuildContext 없음)이라 l10n 접근 불가 — 시트에서 코드로 치환.
+      message: '@templateLoaded',
       title: title,
       type: type,
       deadline: deadline,

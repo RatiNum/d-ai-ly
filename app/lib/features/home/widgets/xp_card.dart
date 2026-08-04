@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/rewards_service.dart';
 import '../../../providers/rewards_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../rewards/presentation/rewards_screen.dart';
 
 /// 홈 상단 레벨·XP 카드.
@@ -37,7 +38,9 @@ class XpCard extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Lv.$level · ${s.xp} XP',
+                          Text(
+                              AppLocalizations.of(context)!
+                                  .levelXp(level, s.xp),
                               style: Theme.of(context).textTheme.titleMedium),
                           const SizedBox(height: 4),
                           TweenAnimationBuilder<double>(
@@ -63,7 +66,7 @@ class XpCard extends ConsumerWidget {
                       for (final b in badges)
                         Chip(
                           avatar: const Icon(Icons.emoji_events, size: 16),
-                          label: Text(b.label),
+                          label: Text(badgeLabel(AppLocalizations.of(context)!, b.key)),
                         ),
                     ],
                   ),

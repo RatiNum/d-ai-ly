@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/nudge_provider.dart';
 import '../../../shared/widgets/empty_state.dart';
 
@@ -11,13 +12,14 @@ class NudgeInboxScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nudges = ref.watch(nudgeLogProvider);
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('넛지'),
+        title: Text(l.nudgeTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.done_all),
-            tooltip: '모두 읽음',
+            tooltip: l.markAllRead,
             onPressed: () async {
               await ref.read(nudgeRepositoryProvider).markAllRead();
               ref.invalidate(nudgeLogProvider);
@@ -28,13 +30,13 @@ class NudgeInboxScreen extends ConsumerWidget {
       ),
       body: nudges.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('불러오기 실패: $e')),
+        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           if (list.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.notifications_none,
-              title: '받은 넛지가 없어요',
-              subtitle: '목표를 며칠 미뤄두면 코치가 살짝 알려줘요.',
+              title: l.nudgeEmptyTitle,
+              subtitle: l.nudgeEmptySub,
             );
           }
           return ListView.builder(

@@ -18,6 +18,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(activeGoalsProvider);
     final unread = ref.watch(unreadNudgeCountProvider).asData?.value ?? 0;
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
         title: const Text('D-AI-LY'),
@@ -26,21 +27,21 @@ class HomeScreen extends ConsumerWidget {
             icon: unread > 0
                 ? Badge(label: Text('$unread'), child: const Icon(Icons.notifications))
                 : const Icon(Icons.notifications_none),
-            tooltip: '넛지',
+            tooltip: l.tooltipNudge,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NudgeInboxScreen()),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.search),
-            tooltip: '검색',
+            tooltip: l.tooltipSearch,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SearchScreen()),
             ),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: '설정',
+            tooltip: l.tooltipSettings,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
             ),
@@ -49,7 +50,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('불러오기 실패: $e')),
+        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),

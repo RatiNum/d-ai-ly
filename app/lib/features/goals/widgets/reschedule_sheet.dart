@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/coach_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../data/coach_models.dart';
@@ -26,11 +27,11 @@ class RescheduleSheet extends ConsumerStatefulWidget {
 }
 
 class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
-  static const _modes = [
-    ('redistribute', '재분배'),
-    ('sprint', '집중'),
-    ('extend', '연장'),
-  ];
+  List<(String, String)> _modes(AppLocalizations l) => [
+        ('redistribute', l.modeRedistribute),
+        ('sprint', l.modeSprint),
+        ('extend', l.modeExtend),
+      ];
 
   String _mode = 'redistribute';
   int _extendWeeks = 2;
@@ -67,12 +68,15 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
       if (!res.success || res.tasks.isEmpty) {
         // 백엔드 계약: 실패도 HTTP 200 + success:false 로 온다 — 빈 제안을 적용하면 안 됨.
         setState(() =>
-            _error = res.message.isNotEmpty ? res.message : '재조정 안을 받지 못했어요.');
+            _error = res.message.isNotEmpty
+                ? res.message
+                : AppLocalizations.of(context)!.rescheduleFailed);
       } else {
         setState(() => _proposed = res);
       }
     } catch (e) {
-      setState(() => _error = '재조정 안을 받지 못했어요: $e');
+      setState(() => _error =
+          '${AppLocalizations.of(context)!.rescheduleFailed} ($e)');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -92,7 +96,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       setState(() {
-        _error = '적용에 실패했어요: $e';
+        _error = AppLocalizations.of(context)!.applyFailed('$e');
         _loading = false;
       });
     }
@@ -100,6 +104,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     final proposed = _proposed;
     return SafeArea(
       child: Padding(
@@ -108,14 +113,14 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('목표 재조정', style: Theme.of(context).textTheme.titleLarge),
+            Text(l.rescheduleTitle, style: Theme.of(context).textTheme.titleLarge),
             Text(widget.goal['title'] as String? ?? '',
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               children: [
-                for (final m in _modes)
+                for (final m in _modes(l))
                   ChoiceChip(
                     label: Text(m.$2),
                     selected: _mode == m.$1,
@@ -126,14 +131,14 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
             if (_mode == 'extend')
               Row(
                 children: [
-                  const Text('연장: '),
+                  Text(l.extendPrefix),
                   IconButton(
                     icon: const Icon(Icons.remove),
                     onPressed: _extendWeeks > 1
                         ? () => setState(() => _extendWeeks--)
                         : null,
                   ),
-                  Text('$_extendWeeks주'),
+                  Text(l.weeksN(_extendWeeks)),
                   IconButton(
                     icon: const Icon(Icons.add),
                     onPressed: () => setState(() => _extendWeeks++),
@@ -147,7 +152,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
               ),
             if (proposed != null) ...[
               const SizedBox(height: 8),
-              Text('재조정 안 (${proposed.tasks.length}개)',
+              Text(l.proposalN(proposed.tasks.length),
                   style: Theme.of(context).textTheme.titleMedium),
               Flexible(
                 child: ListView(
@@ -171,7 +176,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
               children: [
                 TextButton(
                   onPressed: _loading ? null : () => Navigator.of(context).pop(),
-                  child: const Text('닫기'),
+                  child: Text(l.commonClose),
                 ),
                 const Spacer(),
                 if (_loading)
@@ -181,9 +186,9 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
                       width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                   )
                 else if (proposed == null)
-                  FilledButton(onPressed: _preview, child: const Text('미리보기'))
+                  FilledButton(onPressed: _preview, child: Text(l.previewBtn))
                 else
-                  FilledButton(onPressed: _apply, child: const Text('적용')),
+                  FilledButton(onPressed: _apply, child: Text(l.applyBtn)),
               ],
             ),
           ],

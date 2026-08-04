@@ -17,6 +17,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: 'Pretendard',
       scaffoldBackgroundColor: bg,
       // 화면 전환: M3 fade-forwards (전 플랫폼 일관)
       pageTransitionsTheme: const PageTransitionsTheme(

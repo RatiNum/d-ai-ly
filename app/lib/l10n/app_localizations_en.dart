@@ -165,4 +165,471 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moodTrend => 'View trend';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get typeHabit => 'Habit';
+
+  @override
+  String get typeSaving => 'Saving';
+
+  @override
+  String get typeProject => 'Project';
+
+  @override
+  String amountWon(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '₩$nString';
+  }
+
+  @override
+  String loadFailed(String e) {
+    return 'Load failed: $e';
+  }
+
+  @override
+  String get goalsTitle => 'Goals';
+
+  @override
+  String get goalsEmptyTitle => 'No goals yet';
+
+  @override
+  String get goalsEmptySub =>
+      'Try the input bar below.\ne.g. \"Pass the exam in 3 months\"';
+
+  @override
+  String get tooltipSavingAlloc => 'Savings split';
+
+  @override
+  String get tooltipArchive => 'Archive';
+
+  @override
+  String get tooltipAddGoal => 'Add goal';
+
+  @override
+  String get tooltipNudge => 'Nudges';
+
+  @override
+  String get tooltipSearch => 'Search';
+
+  @override
+  String get tooltipSettings => 'Settings';
+
+  @override
+  String get editGoal => 'Edit goal';
+
+  @override
+  String get deadlineNone => 'No deadline';
+
+  @override
+  String get pickDeadline => 'Pick deadline';
+
+  @override
+  String get taskEmpty => 'No confirmed tasks yet.';
+
+  @override
+  String get abandon => 'Abandon';
+
+  @override
+  String get reschedule => 'Reschedule';
+
+  @override
+  String get savingDeposit => 'Deposit';
+
+  @override
+  String get savingSubBtn => 'Sub';
+
+  @override
+  String get addSubGoal => 'Add sub-goal';
+
+  @override
+  String get subTitleHint => 'Title (e.g. Flights)';
+
+  @override
+  String get targetAmount => 'Target amount';
+
+  @override
+  String get ratioWeight => 'Ratio weight';
+
+  @override
+  String get amountLabel => 'Amount';
+
+  @override
+  String taskLoadError(String e) {
+    return 'Task error: $e';
+  }
+
+  @override
+  String recommendedTasks(int n) {
+    return 'Suggested tasks ($n wks)';
+  }
+
+  @override
+  String confirmCount(int n) {
+    return 'Confirm $n';
+  }
+
+  @override
+  String decomposeFailed(String e) {
+    return 'Couldn\'t plan the goal: $e';
+  }
+
+  @override
+  String get rescheduleTitle => 'Reschedule goal';
+
+  @override
+  String get modeRedistribute => 'Redistribute';
+
+  @override
+  String get modeSprint => 'Sprint';
+
+  @override
+  String get modeExtend => 'Extend';
+
+  @override
+  String get extendPrefix => 'Extend: ';
+
+  @override
+  String weeksN(int n) {
+    return '$n wks';
+  }
+
+  @override
+  String proposalN(int n) {
+    return 'Proposal ($n)';
+  }
+
+  @override
+  String get previewBtn => 'Preview';
+
+  @override
+  String get applyBtn => 'Apply';
+
+  @override
+  String applyFailed(String e) {
+    return 'Apply failed: $e';
+  }
+
+  @override
+  String get rescheduleFailed => 'Couldn\'t get a proposal.';
+
+  @override
+  String get calTitle => 'Calendar';
+
+  @override
+  String get tooltipAddEvent => 'Add event';
+
+  @override
+  String get calDayEmpty => 'No events this day.';
+
+  @override
+  String eventsOf(String date) {
+    return 'Events on $date';
+  }
+
+  @override
+  String get editEvent => 'Edit event';
+
+  @override
+  String get titleLabel => 'Title';
+
+  @override
+  String get timeHHMM => 'Time (HH:MM)';
+
+  @override
+  String get weekdaysNarrow => 'S,M,T,W,T,F,S';
+
+  @override
+  String get addEventTitle => 'Add event';
+
+  @override
+  String get titleRequired => 'Title (required)';
+
+  @override
+  String get timeLabel => 'Time';
+
+  @override
+  String get repeatPrefix => 'Repeat: ';
+
+  @override
+  String get repeatNone => 'None';
+
+  @override
+  String get repeatDaily => 'Daily';
+
+  @override
+  String get repeatWeekly => 'Weekly';
+
+  @override
+  String get repeatMonthly => 'Monthly';
+
+  @override
+  String get enterTitle => 'Please enter a title.';
+
+  @override
+  String expensesTitleOf(String month) {
+    return 'Money · $month';
+  }
+
+  @override
+  String get tooltipAddExpense => 'Add expense';
+
+  @override
+  String get tooltipAddIncome => 'Add income';
+
+  @override
+  String get tooltipScan => 'Scan receipt';
+
+  @override
+  String get incomeLabel => 'Income';
+
+  @override
+  String get expenseLabel => 'Spending';
+
+  @override
+  String get balanceLabel => 'Balance';
+
+  @override
+  String get categorySection => 'Spending by category';
+
+  @override
+  String get expenseListSection => 'Expenses';
+
+  @override
+  String get expensesEmpty => 'No expenses this month.';
+
+  @override
+  String get editExpense => 'Edit expense';
+
+  @override
+  String get merchantLabel => 'Merchant';
+
+  @override
+  String get ocrMobileOnly =>
+      'Receipt scan is available on mobile (Android/iOS).';
+
+  @override
+  String get ocrFailed => 'Couldn\'t read the receipt.';
+
+  @override
+  String get ocrProcessed => 'Receipt processed.';
+
+  @override
+  String get addExpenseTitle => 'Add expense';
+
+  @override
+  String get amountRequired => 'Amount (required)';
+
+  @override
+  String get categoryHintExpense => 'Category (e.g. Food)';
+
+  @override
+  String get recurringMonthlyExpense => 'Monthly recurring';
+
+  @override
+  String get recurDayLabel => 'Day of month (1-31)';
+
+  @override
+  String get invalidAmount => 'Please enter a valid amount.';
+
+  @override
+  String get addIncomeTitle => 'Add income';
+
+  @override
+  String get categoryHintIncome => 'Category (e.g. Salary)';
+
+  @override
+  String get recurringMonthlyIncome => 'Monthly recurring';
+
+  @override
+  String get searchTitle => 'Search';
+
+  @override
+  String get searchHint => 'Search events, money, goals';
+
+  @override
+  String get searchEmptySub =>
+      'Find events, expenses, goals, and tasks by partial words.';
+
+  @override
+  String get kindEvent => 'Event';
+
+  @override
+  String get kindExpense => 'Expense';
+
+  @override
+  String get kindGoal => 'Goal';
+
+  @override
+  String get kindTask => 'Task';
+
+  @override
+  String get rewardsTitle => 'Rewards';
+
+  @override
+  String xpStat(int a, int b) {
+    return 'Tasks $a · Goals $b achieved';
+  }
+
+  @override
+  String get badgesSection => 'Badges';
+
+  @override
+  String get badgeUnlocked => 'Unlocked';
+
+  @override
+  String get badgeLocked => 'Locked';
+
+  @override
+  String get badgeFirstTask => 'First task done';
+
+  @override
+  String get badgeTenTasks => '10 tasks done';
+
+  @override
+  String get badgeFirstGoal => 'First goal achieved';
+
+  @override
+  String get nudgeTitle => 'Nudges';
+
+  @override
+  String get markAllRead => 'Mark all read';
+
+  @override
+  String get nudgeEmptyTitle => 'No nudges yet';
+
+  @override
+  String get nudgeEmptySub => 'Your coach nudges you when a goal goes quiet.';
+
+  @override
+  String get moodTrendTitle => 'Mood trend';
+
+  @override
+  String get moodNeedMore => 'Log two or more moods to see the trend.';
+
+  @override
+  String get archiveTitle => 'Completed & abandoned';
+
+  @override
+  String get archiveEmptyTitle => 'Archive is empty';
+
+  @override
+  String get archiveEmptySub => 'Finished and abandoned goals gather here.';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusAbandoned => 'Abandoned';
+
+  @override
+  String get savingAllocTitle => 'Savings allocation';
+
+  @override
+  String get stratWaterfall => 'Priority (waterfall)';
+
+  @override
+  String get stratRatio => 'Ratio';
+
+  @override
+  String get stratEven => 'Even';
+
+  @override
+  String get stratManual => 'Manual';
+
+  @override
+  String get allocNoGoals => 'No top-level saving goals.';
+
+  @override
+  String get allocEvenDesc =>
+      'Income is split evenly across active saving goals.';
+
+  @override
+  String get allocManualDesc =>
+      'No auto split - deposit manually in goal details.';
+
+  @override
+  String get waterfallHint => 'Top goals fill first. Drag to reorder.';
+
+  @override
+  String get weightLabel => 'Weight';
+
+  @override
+  String get addGoalTitle => 'Add goal';
+
+  @override
+  String get typePrefix => 'Type: ';
+
+  @override
+  String get deadlineBtn => 'Deadline';
+
+  @override
+  String get enterGoalTitle => 'Please enter a goal title.';
+
+  @override
+  String overdueBannerN(int n) {
+    return '$n overdue tasks';
+  }
+
+  @override
+  String get doneMsg => 'Done!';
+
+  @override
+  String get failMsg => 'Failed. Please try again.';
+
+  @override
+  String get errorMsg => 'Something went wrong. Please try again.';
+
+  @override
+  String get offlineDone => 'Saved offline.';
+
+  @override
+  String get offlineFail =>
+      'Offline - couldn\'t parse. Include an amount or time, or use the + buttons in each tab.';
+
+  @override
+  String get setLanguage => 'Language';
+
+  @override
+  String get langKorean => '한국어';
+
+  @override
+  String get langEnglish => 'English';
+
+  @override
+  String get langSystem => 'System default';
+
+  @override
+  String get templateLoadedMsg =>
+      'Loaded a template. Select the tasks you want and confirm.';
+
+  @override
+  String levelXp(int level, int xp) {
+    return 'Lv.$level · $xp XP';
+  }
+
+  @override
+  String levelShort(int level) {
+    return 'Lv.$level';
+  }
+
+  @override
+  String xpAmount(int xp) {
+    return '$xp XP';
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 
 /// 수동 목표 생성(오프라인 폴백/직접 추가). 태스크는 이후 분해로 추가.
@@ -25,11 +26,11 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   String _type = 'project';
   DateTime? _deadline;
 
-  static const _types = [
-    ('habit', '습관'),
-    ('saving', '저축'),
-    ('project', '프로젝트'),
-  ];
+  List<(String, String)> _types(AppLocalizations l) => [
+        ('habit', l.typeHabit),
+        ('saving', l.typeSaving),
+        ('project', l.typeProject),
+      ];
 
   @override
   void dispose() {
@@ -51,7 +52,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
     final title = _title.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('목표 제목을 입력해 주세요.')));
+          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.enterGoalTitle)));
       return;
     }
     await ref.read(goalsRepositoryProvider).insertGoal(
@@ -65,6 +66,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.fromLTRB(
           16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
@@ -72,21 +74,21 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('목표 추가', style: Theme.of(context).textTheme.titleLarge),
+          Text(l.addGoalTitle, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           TextField(
             controller: _title,
-            decoration: const InputDecoration(labelText: '제목 (필수)'),
+            decoration: InputDecoration(labelText: l.titleRequired),
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Text('유형: '),
+              Text(l.typePrefix),
               const SizedBox(width: 8),
               DropdownButton<String>(
                 value: _type,
                 items: [
-                  for (final t in _types)
+                  for (final t in _types(l))
                     DropdownMenuItem(value: t.$1, child: Text(t.$2)),
                 ],
                 onChanged: (v) => setState(() => _type = v ?? 'project'),
@@ -95,7 +97,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
               TextButton.icon(
                 icon: const Icon(Icons.event, size: 18),
                 label: Text(_deadline == null
-                    ? '마감일'
+                    ? l.deadlineBtn
                     : _deadline!.toIso8601String().substring(0, 10)),
                 onPressed: _pickDeadline,
               ),
@@ -104,7 +106,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(onPressed: _save, child: const Text('저장')),
+            child: FilledButton(onPressed: _save, child: Text(l.commonSave)),
           ),
         ],
       ),
