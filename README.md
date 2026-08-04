@@ -88,7 +88,10 @@ python scripts\eval_functions.py    # 함수 선택 정확도(v8 방식 20케이
 - **가계부 차트**(`category_pie.dart`): fl_chart 카테고리별 지출 파이
 - **넛지 러너**(`nudge_runner.dart`): 무활동 일수 계산 → `/nudge/check`·`/nudge/generate` → 알림+nudge_log
 - **백그라운드 워커**(`background_worker.dart`): workmanager 매일 넛지 점검 등록(앱 시작 시)
-- **오프라인 폴백**(`connectivity_service.dart`·`on_device_llm.dart`): 미연결 시 온디바이스(FunctionGemma) 인터페이스 — 현재 스텁
+- **오프라인 폴백**(`rule_based_offline_llm.dart`): 미연결 시 규칙 기반 한국어 파서로 BASIC 4함수 실동작(금액·시간·날짜·사용처 추출). FunctionGemma(LiteRT)는 같은 `OnDeviceLlm` 인터페이스로 교체 예정
+- **i18n**(`lib/l10n/`): ko/en ARB + gen-l10n — 내비·온보딩·홈·히어로·설정 현지화(기기 언어 따름, 기본 ko)
+- **앱 아이콘**: 인디고+볼트 브랜드 아이콘(adaptive, `flutter_launcher_icons`)
+- **FCM 스캐폴드**(backend `/push/*`): Firebase 미구성 시 안전 no-op — `FIREBASE_CREDENTIALS_JSON` 설정 시 발송 활성
 
 플랫폼: `flutter create`(android/ios), 권한(카메라·알림·인터넷·워커), applicationId `com.ratinum.daily`, core library desugaring 설정.
 

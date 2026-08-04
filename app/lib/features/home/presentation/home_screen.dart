@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/nudge_provider.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
@@ -58,12 +59,13 @@ class HomeScreen extends ConsumerWidget {
               const OverdueBanner(),
               const XpCard(),
               const SizedBox(height: 12),
-              Text('진행 중인 목표', style: Theme.of(context).textTheme.titleMedium),
+              Text(AppLocalizations.of(context)!.homeGoalsSection,
+                  style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (list.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('아래 입력창에 자연어로 일정·가계부·목표를 입력해 보세요.'),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(AppLocalizations.of(context)!.homeEmpty),
                 )
               else
                 for (final g in list)

@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/notification_service.dart';
-import '../../../core/services/on_device_llm.dart';
+import '../../../core/services/rule_based_offline_llm.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
@@ -38,12 +39,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
     if (text.isEmpty) return;
     setState(() => _isLoading = true);
     try {
-      // 오프라인 폴백: 온디바이스(현재 스텁)로 BASIC 함수만 처리 시도.
+      // 오프라인 폴백: 규칙 기반 온디바이스 파서로 BASIC 함수 처리.
+      // (FunctionGemma 온디바이스 모델 준비 시 같은 인터페이스로 교체)
       if (!await ConnectivityService().isConnected()) {
         _controller.clear();
-        final funcs = await const StubOnDeviceLlm().parse(text, basicOnly: true);
+        final funcs = await const RuleBasedOfflineLlm().parse(text, basicOnly: true);
         if (funcs.isEmpty) {
-          _snack('오프라인이에요. 온디바이스 처리는 준비 중 — 수동으로 입력해 주세요.', error: true);
+          _snack('오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.', error: true);
         } else {
           for (final f in funcs) {
             await _applyFunction(
@@ -207,11 +209,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
           Expanded(
             child: TextField(
               controller: _controller,
-              decoration: const InputDecoration(
-                hintText: '무엇이든 자연어로 입력해보세요',
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)!.inputHint,
                 border: InputBorder.none,
                 filled: false,
-                contentPadding: EdgeInsets.symmetric(vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
               onSubmitted: (_) => _onSubmit(),
               textInputAction: TextInputAction.send,

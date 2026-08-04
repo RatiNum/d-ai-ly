@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/mood_provider.dart';
@@ -14,18 +17,22 @@ class HomeHeroCard extends ConsumerWidget {
 
   static const _emojis = ['😞', '🙁', '😐', '🙂', '😄'];
 
-  String _greeting() {
+  String _greeting(AppLocalizations l) {
     final h = DateTime.now().hour;
-    if (h < 6) return '고요한 새벽이에요';
-    if (h < 12) return '좋은 아침이에요';
-    if (h < 18) return '활기찬 오후예요';
-    return '편안한 저녁이에요';
+    if (h < 6) return l.greetDawn;
+    if (h < 12) return l.greetMorning;
+    if (h < 18) return l.greetAfternoon;
+    return l.greetEvening;
   }
 
-  String _dateLabel() {
-    const week = ['월', '화', '수', '목', '금', '토', '일'];
+  String _dateLabel(BuildContext context) {
     final now = DateTime.now();
-    return '${now.month}월 ${now.day}일 ${week[now.weekday - 1]}요일';
+    final locale = Localizations.localeOf(context).languageCode;
+    if (locale == 'ko') {
+      const week = ['월', '화', '수', '목', '금', '토', '일'];
+      return '${now.month}월 ${now.day}일 ${week[now.weekday - 1]}요일';
+    }
+    return DateFormat('EEEE, MMM d', locale).format(now);
   }
 
   /// 오늘 기록한 무드(없으면 null).
@@ -41,7 +48,7 @@ class HomeHeroCard extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
-        title: const Text('오늘 기분은 어때요?'),
+        title: Text(AppLocalizations.of(context)!.moodDialogTitle),
         contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         children: [
           Row(
@@ -72,7 +79,7 @@ class HomeHeroCard extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const MoodTrendScreen()),
                 );
               },
-              child: const Text('추이 보기'),
+              child: Text(AppLocalizations.of(context)!.moodTrend),
             ),
           ),
         ],
@@ -83,6 +90,7 @@ class HomeHeroCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
     final todayEvents = ref.watch(todayEventsProvider).asData?.value ?? const [];
     final overdue = ref.watch(overdueTasksProvider).asData?.value ?? const [];
     final goals = ref.watch(activeGoalsProvider).asData?.value ?? const [];
@@ -109,7 +117,7 @@ class HomeHeroCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _greeting(),
+                  _greeting(l),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: scheme.onPrimaryContainer,
@@ -117,7 +125,7 @@ class HomeHeroCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _dateLabel(),
+                  _dateLabel(context),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: scheme.onPrimaryContainer.withValues(alpha: 0.75),
                       ),
@@ -127,12 +135,12 @@ class HomeHeroCard extends ConsumerWidget {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    _StatChip(icon: Icons.event, label: '오늘 일정 ${todayEvents.length}'),
-                    _StatChip(icon: Icons.flag, label: '진행 목표 ${goals.length}'),
+                    _StatChip(icon: Icons.event, label: l.chipTodayEvents(todayEvents.length)),
+                    _StatChip(icon: Icons.flag, label: l.chipActiveGoals(goals.length)),
                     if (overdue.isNotEmpty)
                       _StatChip(
                         icon: Icons.warning_amber_rounded,
-                        label: '밀림 ${overdue.length}',
+                        label: l.chipOverdue(overdue.length),
                         emphasized: true,
                       ),
                   ],

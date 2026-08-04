@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from core.rate_limit import rate_limit
 from core.security import verify_api_key
-from routers import coach, nudge, ocr, parse
+from routers import coach, nudge, ocr, parse, push
 
 app = FastAPI(title="D-AI-LY Backend")
 
@@ -30,6 +30,7 @@ app.include_router(parse.router, dependencies=_secured)
 app.include_router(coach.router, dependencies=_secured)
 app.include_router(nudge.router, dependencies=_secured)
 app.include_router(ocr.router, dependencies=_secured)
+app.include_router(push.router, dependencies=_secured)
 
 
 @app.get("/health")

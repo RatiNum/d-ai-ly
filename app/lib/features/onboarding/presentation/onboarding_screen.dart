@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 
 /// 4단계 온보딩(최초 1회). 완료 시 prefs 저장 후 메인으로.
@@ -15,12 +16,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final PageController _controller = PageController();
   int _page = 0;
 
-  static const _pages = [
-    (icon: Icons.bolt, title: '한 문장이면 끝', body: '일정·가계부·목표를 자연어 한 줄로 입력하세요.'),
-    (icon: Icons.flag, title: '목표는 코치가 분해', body: '목표를 주차별 태스크로 나누고 진행을 추적해요.'),
-    (icon: Icons.notifications_active, title: '놓치면 살짝 넛지', body: '이탈을 감지해 부드럽게 다시 시작하도록 도와요.'),
-    (icon: Icons.lock, title: '내 데이터는 내 기기에', body: '개인 정보는 기기 안에만 저장하고 PII는 마스킹해요.'),
-  ];
+  static const _icons = [Icons.bolt, Icons.flag, Icons.notifications_active, Icons.lock];
 
   @override
   void dispose() {
@@ -35,7 +31,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isLast = _page == _pages.length - 1;
+    final l = AppLocalizations.of(context)!;
+    final pages = [
+      (icon: _icons[0], title: l.onbTitle1, body: l.onbBody1),
+      (icon: _icons[1], title: l.onbTitle2, body: l.onbBody2),
+      (icon: _icons[2], title: l.onbTitle3, body: l.onbBody3),
+      (icon: _icons[3], title: l.onbTitle4, body: l.onbBody4),
+    ];
+    final isLast = _page == pages.length - 1;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -44,9 +47,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: PageView.builder(
                 controller: _controller,
                 onPageChanged: (i) => setState(() => _page = i),
-                itemCount: _pages.length,
+                itemCount: pages.length,
                 itemBuilder: (context, i) {
-                  final p = _pages[i];
+                  final p = pages[i];
                   return Padding(
                     padding: const EdgeInsets.all(32),
                     child: Column(
@@ -68,7 +71,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (var i = 0; i < _pages.length; i++)
+                for (var i = 0; i < pages.length; i++)
                   Container(
                     width: 8,
                     height: 8,
@@ -86,7 +89,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               padding: const EdgeInsets.all(24),
               child: Row(
                 children: [
-                  TextButton(onPressed: _finish, child: const Text('건너뛰기')),
+                  TextButton(onPressed: _finish, child: Text(l.onbSkip)),
                   const Spacer(),
                   FilledButton(
                     onPressed: () {
@@ -99,7 +102,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         );
                       }
                     },
-                    child: Text(isLast ? '시작하기' : '다음'),
+                    child: Text(isLast ? l.onbStart : l.onbNext),
                   ),
                 ],
               ),

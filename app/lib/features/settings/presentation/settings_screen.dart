@@ -2,45 +2,48 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/api_constants.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 import '../../backup/backup_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static String _themeLabel(ThemeChoice c) => switch (c) {
-        ThemeChoice.light => '라이트',
-        ThemeChoice.dark => '다크',
-        ThemeChoice.auto => '시간 자동',
+  static String _themeLabel(AppLocalizations l, ThemeChoice c) => switch (c) {
+        ThemeChoice.light => l.themeLight,
+        ThemeChoice.dark => l.themeDark,
+        ThemeChoice.auto => l.themeAuto,
       };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeControllerProvider);
+    final l = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: const Text('설정')),
+      appBar: AppBar(title: Text(l.setTitle)),
       body: ListView(
         children: [
-          const ListTile(
-            title: Text('테마', style: TextStyle(fontWeight: FontWeight.bold)),
+          ListTile(
+            title: Text(l.setTheme,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           for (final c in ThemeChoice.values)
             ListTile(
-              title: Text(_themeLabel(c)),
+              title: Text(_themeLabel(l, c)),
               trailing: c == theme ? const Icon(Icons.check) : null,
               onTap: () => ref.read(themeControllerProvider.notifier).set(c),
             ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.replay),
-            title: const Text('온보딩 다시 보기'),
-            subtitle: const Text('다음 실행 시 소개 화면을 표시합니다.'),
+            title: Text(l.setReplayOnboarding),
+            subtitle: Text(l.setReplayOnboardingSub),
             onTap: () async {
               await ref.read(appPrefsProvider).setOnboarded(false);
               ref.invalidate(onboardedProvider);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('다음 실행 시 온보딩이 표시됩니다.')),
+                  SnackBar(content: Text(l.setReplayOnboardingDone)),
                 );
               }
             },
@@ -48,35 +51,35 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.upload_file),
-            title: const Text('데이터 내보내기'),
-            subtitle: const Text('전체 데이터를 백업 파일로 저장'),
+            title: Text(l.setExport),
+            subtitle: Text(l.setExportSub),
             onTap: () async {
               final messenger = ScaffoldMessenger.of(context);
               final path = await BackupService().exportToFile();
-              messenger.showSnackBar(SnackBar(content: Text('백업 저장: $path')));
+              messenger.showSnackBar(SnackBar(content: Text(l.setExportDone(path))));
             },
           ),
           ListTile(
             leading: const Icon(Icons.download),
-            title: const Text('데이터 가져오기'),
-            subtitle: const Text('백업 파일로 복원(기존 데이터 대체)'),
+            title: Text(l.setImport),
+            subtitle: Text(l.setImportSub),
             onTap: () async {
               final messenger = ScaffoldMessenger.of(context);
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('데이터 가져오기'),
-                  content: const Text('현재 데이터를 백업 파일 내용으로 대체합니다. 계속할까요?'),
+                  title: Text(l.setImportConfirmTitle),
+                  content: Text(l.setImportConfirmBody),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-                    FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('복원')),
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.commonCancel)),
+                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.commonRestore)),
                   ],
                 ),
               );
               if (ok == true) {
                 final restored = await BackupService().importFromFile();
                 messenger.showSnackBar(SnackBar(
-                  content: Text(restored ? '복원 완료. 앱을 다시 시작해 주세요.' : '백업 파일이 없어요.'),
+                  content: Text(restored ? l.setImportDone : l.setImportMissing),
                 ));
               }
             },
@@ -84,13 +87,13 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.cloud),
-            title: const Text('백엔드 주소'),
+            title: Text(l.setBackend),
             subtitle: Text(ApiConstants.baseUrl),
           ),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('버전'),
-            subtitle: Text('D-AI-LY 1.0.0'),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(l.setVersion),
+            subtitle: const Text('D-AI-LY 1.0.0'),
           ),
         ],
       ),

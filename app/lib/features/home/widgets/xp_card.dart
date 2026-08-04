@@ -40,7 +40,16 @@ class XpCard extends ConsumerWidget {
                           Text('Lv.$level · ${s.xp} XP',
                               style: Theme.of(context).textTheme.titleMedium),
                           const SizedBox(height: 4),
-                          LinearProgressIndicator(value: progress),
+                          TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0, end: progress),
+                            duration: const Duration(milliseconds: 700),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, v, _) => LinearProgressIndicator(
+                              value: v,
+                              minHeight: 6,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
                         ],
                       ),
                     ),

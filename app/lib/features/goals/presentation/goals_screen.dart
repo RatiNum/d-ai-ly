@@ -111,22 +111,27 @@ class _ProgressRing extends StatelessWidget {
     return SizedBox(
       width: 44,
       height: 44,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          CircularProgressIndicator(
-            value: progress.clamp(0, 1),
-            strokeWidth: 4.5,
-            strokeCap: StrokeCap.round,
-            backgroundColor: scheme.surfaceContainerHighest,
-          ),
-          Center(
-            child: Text(
-              '${(progress * 100).round()}%',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: progress.clamp(0, 1)),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, _) => Stack(
+          fit: StackFit.expand,
+          children: [
+            CircularProgressIndicator(
+              value: value,
+              strokeWidth: 4.5,
+              strokeCap: StrokeCap.round,
+              backgroundColor: scheme.surfaceContainerHighest,
             ),
-          ),
-        ],
+            Center(
+              child: Text(
+                '${(value * 100).round()}%',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
