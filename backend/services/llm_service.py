@@ -30,7 +30,8 @@ Analyze the user's Korean input and call the appropriate function(s).
 Today's date is {today}.
 
 Rules:
-- Resolve relative dates ("내일", "다음 주 금요일") against today's date.
+- Resolve relative dates ("내일", "어제", "다음 주 금요일") against today's date.
+  This includes PAST dates: "어제 4500원 썼어" → add_expense with date = yesterday.
 - Extract only hints from natural language; the app resolves real DB records.
 - If a required value is missing or ambiguous, do NOT guess — call
   request_clarification instead.
