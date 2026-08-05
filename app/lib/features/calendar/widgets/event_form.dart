@@ -29,11 +29,11 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   String _repeat = 'none';
 
   List<(String, String)> _repeats(AppLocalizations l) => [
-        ('none', l.repeatNone),
-        ('daily', l.repeatDaily),
-        ('weekly', l.repeatWeekly),
-        ('monthly', l.repeatMonthly),
-      ];
+    ('none', l.repeatNone),
+    ('daily', l.repeatDaily),
+    ('weekly', l.repeatWeekly),
+    ('monthly', l.repeatMonthly),
+  ];
 
   @override
   void dispose() {
@@ -59,18 +59,23 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
 
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
-        context: context, initialTime: _time ?? TimeOfDay.now());
+      context: context,
+      initialTime: _time ?? TimeOfDay.now(),
+    );
     if (picked != null) setState(() => _time = picked);
   }
 
   Future<void> _save() async {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.enterTitle)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.enterTitle)),
+      );
       return;
     }
-    await ref.read(calendarRepositoryProvider).insertEvent(
+    await ref
+        .read(calendarRepositoryProvider)
+        .insertEvent(
           title: title,
           date: _dateStr,
           time: _timeStr,
@@ -85,7 +90,11 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     final l = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        16,
+        8,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

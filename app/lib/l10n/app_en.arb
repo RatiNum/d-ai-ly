@@ -336,5 +336,23 @@
         "type": "int"
       }
     }
+  },
+  "calAllDay": "All day",
+  "ddayToday": "Today",
+  "ddayBefore": "{days}d left",
+  "@ddayBefore": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ddayAfter": "{days}d overdue",
+  "@ddayAfter": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

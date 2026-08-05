@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/type_badge.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/goal_form.dart';
 import 'archived_goals_screen.dart';
@@ -66,7 +67,7 @@ class GoalsScreen extends ConsumerWidget {
                       horizontal: 16,
                       vertical: 6,
                     ),
-                    leading: _TypeBadge(type: g['type'] as String? ?? ''),
+                    leading: TypeBadge(type: g['type'] as String? ?? ''),
                     title: Text(
                       g['title'] as String? ?? '',
                       style: const TextStyle(fontWeight: FontWeight.w600),
@@ -103,47 +104,16 @@ String _subtitleFor(AppLocalizations l, Map<String, dynamic> g) {
   final d = DateTime.tryParse(deadline);
   if (d == null) return type;
   final today = DateTime.now();
-  final days = DateTime(
+  // UTC 자정 기준으로 빼야 DST 타임존에서도 일수 절삭이 없다.
+  final days = DateTime.utc(
     d.year,
     d.month,
     d.day,
-  ).difference(DateTime(today.year, today.month, today.day)).inDays;
-  final dday = days == 0 ? 'D-Day' : (days > 0 ? 'D-$days' : 'D+${-days}');
+  ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  final dday = days == 0
+      ? l.ddayToday
+      : (days > 0 ? l.ddayBefore(days) : l.ddayAfter(-days));
   return '$type · $dday';
-}
-
-/// 목표 유형 배지(아이콘 + 유형별 틴트).
-class _TypeBadge extends StatelessWidget {
-  const _TypeBadge({required this.type});
-
-  final String type;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final (icon, bg, fg) = switch (type) {
-      'habit' => (
-        Icons.repeat,
-        scheme.tertiaryContainer,
-        scheme.onTertiaryContainer,
-      ),
-      'saving' => (
-        Icons.savings,
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-      ),
-      _ => (Icons.flag, scheme.primaryContainer, scheme.onPrimaryContainer),
-    };
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Icon(icon, size: 20, color: fg),
-    );
-  }
 }
 
 /// 원형 진행 링(중앙 % 표기).

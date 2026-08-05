@@ -157,7 +157,9 @@ class ExpensesScreen extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 l.expenseListSection,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               if (expList.isEmpty) ListTile(title: Text(l.expensesEmpty)),
               for (final e in expList) _ExpenseTile(expense: e, month: month),
@@ -175,47 +177,97 @@ class _ExpenseTile extends ConsumerWidget {
   final Map<String, dynamic> expense;
   final String month;
 
+  /// 카테고리 문자열(한/영)로 아이콘 매핑. 미지정은 영수증 아이콘.
+  static IconData _categoryIcon(String? c) {
+    if (c == null || c.isEmpty) return Icons.receipt_long;
+    final s = c.toLowerCase();
+    bool has(List<String> keys) => keys.any(s.contains);
+    if (has(['식', '카페', '커피', 'food', 'meal', 'coffee', 'cafe'])) {
+      return Icons.restaurant;
+    }
+    if (has(['교통', '주유', 'transport', 'bus', 'taxi', 'fuel'])) {
+      return Icons.directions_bus;
+    }
+    if (has(['쇼핑', '의류', 'shopping', 'cloth'])) return Icons.shopping_bag;
+    if (has(['의료', '병원', '약국', 'medical', 'health'])) {
+      return Icons.local_hospital;
+    }
+    if (has(['문화', '여가', '영화', 'movie', 'entertain', 'leisure'])) {
+      return Icons.movie;
+    }
+    if (has(['주거', '관리', '월세', 'rent', 'house'])) return Icons.home;
+    if (has(['통신', 'phone', 'internet'])) return Icons.wifi;
+    if (has(['교육', '책', 'edu', 'book'])) return Icons.school;
+    return Icons.receipt_long;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = expense['id'] as int;
+    final scheme = Theme.of(context).colorScheme;
+    final category = expense['category'] as String?;
+    final subtitle = [
+      if (category != null && category.isNotEmpty) category,
+      expense['date'] as String? ?? '',
+    ].join(' · ');
     // Dismissible+비동기 provider 갱신 조합은 'still part of the tree' 예외를 유발해
     // 캘린더와 동일한 팝업 메뉴 방식으로 통일.
-    return ListTile(
-      dense: true,
-      title: Text(
-        expense['merchant'] as String? ??
-            expense['category'] as String? ??
-            AppLocalizations.of(context)!.expenseLabel,
-      ),
-      subtitle: Text(expense['date'] as String? ?? ''),
-      onTap: () => _editDialog(context, ref),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            '-${AppLocalizations.of(context)!.amountWon((expense['amount'] as num?)?.round() ?? 0)}',
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: ListTile(
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            color: scheme.secondaryContainer.withValues(alpha: 0.55),
           ),
-          PopupMenuButton<String>(
-            onSelected: (value) async {
-              if (value == 'delete') {
-                await ref.read(expensesRepositoryProvider).deleteExpense(id);
-                ref.invalidate(expensesProvider(month));
-              } else if (value == 'edit') {
-                await _editDialog(context, ref);
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'edit',
-                child: Text(AppLocalizations.of(context)!.commonEdit),
-              ),
-              PopupMenuItem(
-                value: 'delete',
-                child: Text(AppLocalizations.of(context)!.commonDelete),
-              ),
-            ],
+          child: Icon(
+            _categoryIcon(category),
+            size: 20,
+            color: scheme.onSecondaryContainer,
           ),
-        ],
+        ),
+        title: Text(
+          expense['merchant'] as String? ??
+              category ??
+              AppLocalizations.of(context)!.expenseLabel,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        onTap: () => _editDialog(context, ref),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '-${AppLocalizations.of(context)!.amountWon((expense['amount'] as num?)?.round() ?? 0)}',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: scheme.error,
+              ),
+            ),
+            PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'delete') {
+                  await ref.read(expensesRepositoryProvider).deleteExpense(id);
+                  ref.invalidate(expensesProvider(month));
+                } else if (value == 'edit') {
+                  await _editDialog(context, ref);
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'edit',
+                  child: Text(AppLocalizations.of(context)!.commonEdit),
+                ),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(AppLocalizations.of(context)!.commonDelete),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

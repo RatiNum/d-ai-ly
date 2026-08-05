@@ -623,4 +623,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String xpAmount(int xp) {
     return '$xp XP';
   }
+
+  @override
+  String get calAllDay => '종일';
+
+  @override
+  String get ddayToday => 'D-Day';
+
+  @override
+  String ddayBefore(int days) {
+    return 'D-$days';
+  }
+
+  @override
+  String ddayAfter(int days) {
+    return 'D+$days';
+  }
 }

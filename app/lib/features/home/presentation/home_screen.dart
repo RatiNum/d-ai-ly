@@ -7,6 +7,7 @@ import '../../../providers/nudge_provider.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../../shared/widgets/type_badge.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
 import '../widgets/xp_card.dart';
@@ -25,26 +26,29 @@ class HomeScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: unread > 0
-                ? Badge(label: Text('$unread'), child: const Icon(Icons.notifications))
+                ? Badge(
+                    label: Text('$unread'),
+                    child: const Icon(Icons.notifications),
+                  )
                 : const Icon(Icons.notifications_none),
             tooltip: l.tooltipNudge,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const NudgeInboxScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const NudgeInboxScreen())),
           ),
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: l.tooltipSearch,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: l.tooltipSettings,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SettingsScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
       ),
@@ -60,8 +64,12 @@ class HomeScreen extends ConsumerWidget {
               const OverdueBanner(),
               const XpCard(),
               const SizedBox(height: 12),
-              Text(AppLocalizations.of(context)!.homeGoalsSection,
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                AppLocalizations.of(context)!.homeGoalsSection,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 8),
               if (list.isEmpty)
                 Padding(
@@ -72,11 +80,27 @@ class HomeScreen extends ConsumerWidget {
                 for (final g in list)
                   Card(
                     child: ListTile(
-                      title: Text(g['title'] as String? ?? ''),
-                      subtitle: LinearProgressIndicator(
-                        value: ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
+                      leading: TypeBadge(type: g['type'] as String? ?? ''),
+                      title: Text(
+                        g['title'] as String? ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      trailing: Text('${((g['progress'] as num?)?.round() ?? 0)}%'),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: LinearProgressIndicator(
+                          value:
+                              ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
+                          minHeight: 6,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      trailing: Text(
+                        '${((g['progress'] as num?)?.round() ?? 0)}%',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
             ],

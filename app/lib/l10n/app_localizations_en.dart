@@ -632,4 +632,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String xpAmount(int xp) {
     return '$xp XP';
   }
+
+  @override
+  String get calAllDay => 'All day';
+
+  @override
+  String get ddayToday => 'Today';
+
+  @override
+  String ddayBefore(int days) {
+    return '${days}d left';
+  }
+
+  @override
+  String ddayAfter(int days) {
+    return '${days}d overdue';
+  }
 }

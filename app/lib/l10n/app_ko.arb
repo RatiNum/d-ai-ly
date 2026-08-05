@@ -336,5 +336,23 @@
         "type": "int"
       }
     }
+  },
+  "calAllDay": "종일",
+  "ddayToday": "D-Day",
+  "ddayBefore": "D-{days}",
+  "@ddayBefore": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ddayAfter": "D+{days}",
+  "@ddayAfter": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
   }
 }

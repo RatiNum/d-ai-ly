@@ -24,13 +24,20 @@ class CalendarRepository {
   /// 반복 규칙이 있는 일정(정기 일정 템플릿).
   Future<List<Map<String, dynamic>>> getRecurringTemplates() async {
     final db = await DatabaseHelper.database;
-    return db.query('calendar', where: "repeat IS NOT NULL AND repeat != 'none'");
+    return db.query(
+      'calendar',
+      where: "repeat IS NOT NULL AND repeat != 'none'",
+    );
   }
 
   Future<bool> existsByTitleDate(String title, String date) async {
     final db = await DatabaseHelper.database;
-    final rows = await db.query('calendar',
-        where: 'title = ? AND date = ?', whereArgs: [title, date], limit: 1);
+    final rows = await db.query(
+      'calendar',
+      where: 'title = ? AND date = ?',
+      whereArgs: [title, date],
+      limit: 1,
+    );
     return rows.isNotEmpty;
   }
 
@@ -41,7 +48,12 @@ class CalendarRepository {
 
   Future<List<Map<String, dynamic>>> getEventsByDate(String date) async {
     final db = await DatabaseHelper.database;
-    return db.query('calendar', where: 'date = ?', whereArgs: [date], orderBy: 'time ASC');
+    return db.query(
+      'calendar',
+      where: 'date = ?',
+      whereArgs: [date],
+      orderBy: 'time ASC',
+    );
   }
 
   Future<void> updateEvent(

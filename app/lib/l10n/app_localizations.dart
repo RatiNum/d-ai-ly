@@ -1237,6 +1237,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{xp} XP'**
   String xpAmount(int xp);
+
+  /// No description provided for @calAllDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'종일'**
+  String get calAllDay;
+
+  /// No description provided for @ddayToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'D-Day'**
+  String get ddayToday;
+
+  /// No description provided for @ddayBefore.
+  ///
+  /// In ko, this message translates to:
+  /// **'D-{days}'**
+  String ddayBefore(int days);
+
+  /// No description provided for @ddayAfter.
+  ///
+  /// In ko, this message translates to:
+  /// **'D+{days}'**
+  String ddayAfter(int days);
 }
 
 class _AppLocalizationsDelegate
