@@ -84,8 +84,11 @@ class CoachRepository {
     List<String> blockedDates = const [],
   }) async {
     final db = await DatabaseHelper.database;
-    final rows = await db.query('tasks',
-        where: 'goal_id = ? AND is_done = 0', whereArgs: [goalId]);
+    final rows = await db.query(
+      'tasks',
+      where: 'goal_id = ? AND is_done = 0',
+      whereArgs: [goalId],
+    );
     final remaining = rows.map(GoalTask.fromJson).toList();
 
     return api.reschedule(
@@ -107,7 +110,11 @@ class CoachRepository {
   }) async {
     final db = await DatabaseHelper.database;
     final batch = db.batch();
-    batch.delete('tasks', where: 'goal_id = ? AND is_done = 0', whereArgs: [goalId]);
+    batch.delete(
+      'tasks',
+      where: 'goal_id = ? AND is_done = 0',
+      whereArgs: [goalId],
+    );
     for (final t in tasks) {
       batch.insert('tasks', {
         'goal_id': goalId,
@@ -120,8 +127,12 @@ class CoachRepository {
       });
     }
     if (newDeadline != null) {
-      batch.update('goals', {'deadline': newDeadline},
-          where: 'id = ?', whereArgs: [goalId]);
+      batch.update(
+        'goals',
+        {'deadline': newDeadline},
+        where: 'id = ?',
+        whereArgs: [goalId],
+      );
     }
     await batch.commit(noResult: true);
   }

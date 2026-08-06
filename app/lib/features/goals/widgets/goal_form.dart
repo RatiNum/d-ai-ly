@@ -27,10 +27,10 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   DateTime? _deadline;
 
   List<(String, String)> _types(AppLocalizations l) => [
-        ('habit', l.typeHabit),
-        ('saving', l.typeSaving),
-        ('project', l.typeProject),
-      ];
+    ('habit', l.typeHabit),
+    ('saving', l.typeSaving),
+    ('project', l.typeProject),
+  ];
 
   @override
   void dispose() {
@@ -51,11 +51,14 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   Future<void> _save() async {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.enterGoalTitle)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.enterGoalTitle)),
+      );
       return;
     }
-    await ref.read(goalsRepositoryProvider).insertGoal(
+    await ref
+        .read(goalsRepositoryProvider)
+        .insertGoal(
           title: title,
           type: _type,
           deadline: _deadline?.toIso8601String().substring(0, 10),
@@ -69,7 +72,11 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
     final l = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        16,
+        8,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,9 +103,11 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
               const Spacer(),
               TextButton.icon(
                 icon: const Icon(Icons.event, size: 18),
-                label: Text(_deadline == null
-                    ? l.deadlineBtn
-                    : _deadline!.toIso8601String().substring(0, 10)),
+                label: Text(
+                  _deadline == null
+                      ? l.deadlineBtn
+                      : _deadline!.toIso8601String().substring(0, 10),
+                ),
                 onPressed: _pickDeadline,
               ),
             ],

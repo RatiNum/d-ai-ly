@@ -28,10 +28,10 @@ class RescheduleSheet extends ConsumerStatefulWidget {
 
 class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
   List<(String, String)> _modes(AppLocalizations l) => [
-        ('redistribute', l.modeRedistribute),
-        ('sprint', l.modeSprint),
-        ('extend', l.modeExtend),
-      ];
+    ('redistribute', l.modeRedistribute),
+    ('sprint', l.modeSprint),
+    ('extend', l.modeExtend),
+  ];
 
   String _mode = 'redistribute';
   int _extendWeeks = 2;
@@ -47,7 +47,10 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
     final base = _deadline != null
         ? (DateTime.tryParse(_deadline!) ?? DateTime.now())
         : DateTime.now();
-    return base.add(Duration(days: _extendWeeks * 7)).toIso8601String().substring(0, 10);
+    return base
+        .add(Duration(days: _extendWeeks * 7))
+        .toIso8601String()
+        .substring(0, 10);
   }
 
   Future<void> _preview() async {
@@ -57,7 +60,9 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
       _proposed = null;
     });
     try {
-      final res = await ref.read(coachRepositoryProvider).rescheduleGoal(
+      final res = await ref
+          .read(coachRepositoryProvider)
+          .rescheduleGoal(
             goalId: _goalId,
             title: widget.goal['title'] as String? ?? '',
             type: widget.goal['type'] as String? ?? 'project',
@@ -67,16 +72,18 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
           );
       if (!res.success || res.tasks.isEmpty) {
         // 백엔드 계약: 실패도 HTTP 200 + success:false 로 온다 — 빈 제안을 적용하면 안 됨.
-        setState(() =>
-            _error = res.message.isNotEmpty
-                ? res.message
-                : AppLocalizations.of(context)!.rescheduleFailed);
+        setState(
+          () => _error = res.message.isNotEmpty
+              ? res.message
+              : AppLocalizations.of(context)!.rescheduleFailed,
+        );
       } else {
         setState(() => _proposed = res);
       }
     } catch (e) {
-      setState(() => _error =
-          '${AppLocalizations.of(context)!.rescheduleFailed} ($e)');
+      setState(
+        () => _error = '${AppLocalizations.of(context)!.rescheduleFailed} ($e)',
+      );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -87,7 +94,9 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
     if (proposed == null) return;
     setState(() => _loading = true);
     try {
-      await ref.read(coachRepositoryProvider).applyReschedule(
+      await ref
+          .read(coachRepositoryProvider)
+          .applyReschedule(
             goalId: _goalId,
             tasks: proposed.tasks,
             newDeadline: _newDeadline(),
@@ -113,9 +122,14 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.rescheduleTitle, style: Theme.of(context).textTheme.titleLarge),
-            Text(widget.goal['title'] as String? ?? '',
-                style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              l.rescheduleTitle,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            Text(
+              widget.goal['title'] as String? ?? '',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -152,8 +166,10 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
               ),
             if (proposed != null) ...[
               const SizedBox(height: 8),
-              Text(l.proposalN(proposed.tasks.length),
-                  style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                l.proposalN(proposed.tasks.length),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
@@ -162,10 +178,12 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
                       ListTile(
                         dense: true,
                         title: Text(t.title),
-                        subtitle: Text([
-                          'W${t.weekNumber}',
-                          if (t.scheduledDate != null) t.scheduledDate!,
-                        ].join(' · ')),
+                        subtitle: Text(
+                          [
+                            'W${t.weekNumber}',
+                            if (t.scheduledDate != null) t.scheduledDate!,
+                          ].join(' · '),
+                        ),
                       ),
                   ],
                 ),
@@ -175,7 +193,9 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
             Row(
               children: [
                 TextButton(
-                  onPressed: _loading ? null : () => Navigator.of(context).pop(),
+                  onPressed: _loading
+                      ? null
+                      : () => Navigator.of(context).pop(),
                   child: Text(l.commonClose),
                 ),
                 const Spacer(),
@@ -183,7 +203,10 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
                   const Padding(
                     padding: EdgeInsets.all(8),
                     child: SizedBox(
-                      width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   )
                 else if (proposed == null)
                   FilledButton(onPressed: _preview, child: Text(l.previewBtn))

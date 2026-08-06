@@ -32,8 +32,10 @@ class ArchivedGoalsScreen extends ConsumerWidget {
               final g = list[i];
               final done = g['status'] == 'completed';
               return ListTile(
-                leading: Icon(done ? Icons.emoji_events : Icons.cancel,
-                    color: done ? Colors.amber : Colors.grey),
+                leading: Icon(
+                  done ? Icons.emoji_events : Icons.cancel,
+                  color: done ? Colors.amber : Colors.grey,
+                ),
                 title: Text(g['title'] as String? ?? ''),
                 subtitle: Text(done ? l.statusCompleted : l.statusAbandoned),
                 trailing: Text('${(g['progress'] as num?)?.round() ?? 0}%'),

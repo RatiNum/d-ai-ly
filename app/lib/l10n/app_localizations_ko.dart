@@ -639,4 +639,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String ddayAfter(int days) {
     return 'D+$days';
   }
+
+  @override
+  String get addIncomeBtn => '수입 등록';
+
+  @override
+  String get addExpenseBtn => '지출 등록';
+
+  @override
+  String get allListSection => '전체 내역';
+
+  @override
+  String get incomeListSection => '수입 내역';
+
+  @override
+  String get historyEmpty => '이번 달 내역이 없어요.';
+
+  @override
+  String get incomesEmpty => '이번 달 수입이 없어요.';
+
+  @override
+  String get tasksSection => '태스크';
+
+  @override
+  String get otherCategory => '기타';
+
+  @override
+  String moreTasksN(int n) {
+    return '외 $n개 태스크';
+  }
 }

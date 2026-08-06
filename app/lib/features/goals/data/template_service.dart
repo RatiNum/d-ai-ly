@@ -47,10 +47,12 @@ class TemplateService {
           keywords: (m['keywords'] as List).cast<String>(),
           weeks: (m['weeks'] as num).toInt(),
           tasks: (m['tasks'] as List)
-              .map((t) => GoalTask(
-                    weekNumber: (t['week'] as num).toInt(),
-                    title: t['title'] as String,
-                  ))
+              .map(
+                (t) => GoalTask(
+                  weekNumber: (t['week'] as num).toInt(),
+                  title: t['title'] as String,
+                ),
+              )
               .toList(),
         ),
       );

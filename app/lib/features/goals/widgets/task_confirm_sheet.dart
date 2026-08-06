@@ -36,7 +36,9 @@ class TaskConfirmSheet extends ConsumerWidget {
     if (state.error != null) {
       return Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(AppLocalizations.of(context)!.decomposeFailed('${state.error}')),
+        child: Text(
+          AppLocalizations.of(context)!.decomposeFailed('${state.error}'),
+        ),
       );
     }
 
@@ -56,10 +58,11 @@ class TaskConfirmSheet extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                    state.message == '@templateLoaded'
-                        ? AppLocalizations.of(context)!.templateLoadedMsg
-                        : state.message,
-                    style: Theme.of(context).textTheme.bodySmall),
+                  state.message == '@templateLoaded'
+                      ? AppLocalizations.of(context)!.templateLoadedMsg
+                      : state.message,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
             const SizedBox(height: 8),
             Flexible(
@@ -100,9 +103,15 @@ class TaskConfirmSheet extends ConsumerWidget {
                       ? null
                       : () async {
                           final ok = await controller.confirm();
-                          if (ok && context.mounted) Navigator.of(context).pop();
+                          if (ok && context.mounted) {
+                            Navigator.of(context).pop();
+                          }
                         },
-                  child: Text(AppLocalizations.of(context)!.confirmCount(state.selectedCount)),
+                  child: Text(
+                    AppLocalizations.of(
+                      context,
+                    )!.confirmCount(state.selectedCount),
+                  ),
                 ),
               ],
             ),

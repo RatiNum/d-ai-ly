@@ -42,14 +42,21 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   Future<void> _save() async {
     final amount = double.tryParse(_amount.text.trim());
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.invalidAmount)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.invalidAmount)),
+      );
       return;
     }
-    await ref.read(expensesRepositoryProvider).insertExpense(
+    await ref
+        .read(expensesRepositoryProvider)
+        .insertExpense(
           amount: amount,
-          category: _category.text.trim().isEmpty ? null : _category.text.trim(),
-          merchant: _merchant.text.trim().isEmpty ? null : _merchant.text.trim(),
+          category: _category.text.trim().isEmpty
+              ? null
+              : _category.text.trim(),
+          merchant: _merchant.text.trim().isEmpty
+              ? null
+              : _merchant.text.trim(),
           isRecurring: _recurring ? 1 : 0,
           recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
         );
@@ -62,12 +69,19 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     final l = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        16,
+        8,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.addExpenseTitle, style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            l.addExpenseTitle,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           TextField(
             controller: _amount,

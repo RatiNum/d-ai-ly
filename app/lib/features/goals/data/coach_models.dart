@@ -26,19 +26,19 @@ class GoalTask {
   }
 
   Map<String, dynamic> toJson() => {
-        'week_number': weekNumber,
-        'title': title,
-        'scheduled_date': scheduledDate,
-        'is_done': isDone,
-      };
+    'week_number': weekNumber,
+    'title': title,
+    'scheduled_date': scheduledDate,
+    'is_done': isDone,
+  };
 
   GoalTask copyWith({bool? selected, bool? isDone}) => GoalTask(
-        weekNumber: weekNumber,
-        title: title,
-        scheduledDate: scheduledDate,
-        isDone: isDone ?? this.isDone,
-        selected: selected ?? this.selected,
-      );
+    weekNumber: weekNumber,
+    title: title,
+    scheduledDate: scheduledDate,
+    isDone: isDone ?? this.isDone,
+    selected: selected ?? this.selected,
+  );
 }
 
 class DecomposeResult {
@@ -54,7 +54,8 @@ class DecomposeResult {
     this.message = '',
   });
 
-  factory DecomposeResult.fromJson(Map<String, dynamic> json) => DecomposeResult(
+  factory DecomposeResult.fromJson(Map<String, dynamic> json) =>
+      DecomposeResult(
         success: json['success'] == true,
         totalWeeks: (json['total_weeks'] as num?)?.toInt() ?? 0,
         tasks: ((json['tasks'] as List?) ?? const [])
@@ -79,7 +80,8 @@ class RescheduleResult {
     this.message = '',
   });
 
-  factory RescheduleResult.fromJson(Map<String, dynamic> json) => RescheduleResult(
+  factory RescheduleResult.fromJson(Map<String, dynamic> json) =>
+      RescheduleResult(
         success: json['success'] == true,
         mode: (json['mode'] as String?) ?? 'redistribute',
         tasks: ((json['tasks'] as List?) ?? const [])

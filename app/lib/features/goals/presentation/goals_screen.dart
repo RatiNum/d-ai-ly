@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
+import '../../../shared/goal_labels.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../widgets/goal_detail_sheet.dart';
@@ -55,35 +57,7 @@ class GoalsScreen extends ConsumerWidget {
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 120),
-            children: [
-              for (final g in list)
-                Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    leading: TypeBadge(type: g['type'] as String? ?? ''),
-                    title: Text(
-                      g['title'] as String? ?? '',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(_subtitleFor(l, g)),
-                    ),
-                    trailing: _ProgressRing(
-                      progress:
-                          ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
-                    ),
-                    onTap: () => GoalDetailSheet.show(context, g),
-                  ),
-                ),
-            ],
+            children: [for (final g in list) _GoalCard(goal: g)],
           );
         },
       ),
@@ -91,29 +65,129 @@ class GoalsScreen extends ConsumerWidget {
   }
 }
 
-/// '유형 · D-day' 형태의 부제.
-String _subtitleFor(AppLocalizations l, Map<String, dynamic> g) {
-  final type = switch (g['type'] as String? ?? '') {
-    'habit' => l.typeHabit,
-    'saving' => l.typeSaving,
-    'project' => l.typeProject,
-    final t => t,
-  };
-  final deadline = g['deadline'] as String?;
-  if (deadline == null) return type;
-  final d = DateTime.tryParse(deadline);
-  if (d == null) return type;
-  final today = DateTime.now();
-  // UTC 자정 기준으로 빼야 DST 타임존에서도 일수 절삭이 없다.
-  final days = DateTime.utc(
-    d.year,
-    d.month,
-    d.day,
-  ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
-  final dday = days == 0
-      ? l.ddayToday
-      : (days > 0 ? l.ddayBefore(days) : l.ddayAfter(-days));
-  return '$type · $dday';
+/// 목표 카드: 헤더(배지·제목·진행 링) + 아래에 '해야 할 일' 태스크 타일이 붙는다.
+class _GoalCard extends ConsumerWidget {
+  const _GoalCard({required this.goal});
+
+  final Map<String, dynamic> goal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final goalId = goal['id'] as int;
+    final tasks = ref.watch(tasksProvider(goalId)).asData?.value ?? const [];
+    final pending = tasks.where((t) => t['is_done'] != 1).toList()
+      ..sort(
+        (a, b) => ((a['scheduled_date'] as String?) ?? '9999').compareTo(
+          (b['scheduled_date'] as String?) ?? '9999',
+        ),
+      );
+    final shown = pending.take(3).toList();
+    final rest = pending.length - shown.length;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 6,
+            ),
+            leading: TypeBadge(type: goal['type'] as String? ?? ''),
+            title: Text(
+              goal['title'] as String? ?? '',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(goalSubtitle(l, goal)),
+            ),
+            trailing: _ProgressRing(
+              progress: ((goal['progress'] as num?)?.toDouble() ?? 0) / 100,
+            ),
+            onTap: () => GoalDetailSheet.show(context, goal),
+          ),
+          if (shown.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final t in shown)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Material(
+                        color: scheme.surfaceContainerHighest.withValues(
+                          alpha: 0.4,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          // 탭 = 완료 처리
+                          onTap: () async {
+                            await ref
+                                .read(tasksRepositoryProvider)
+                                .completeTask(t['id'] as int);
+                            invalidateTaskRelated(ref, goalId: goalId);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 9,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.radio_button_unchecked,
+                                  size: 18,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    t['title'] as String? ?? '',
+                                    style: const TextStyle(fontSize: 13),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (t['scheduled_date'] != null)
+                                  Text(
+                                    (t['scheduled_date'] as String).substring(
+                                      5,
+                                    ),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (rest > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 2),
+                      child: Text(
+                        l.moreTasksN(rest),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 원형 진행 링(중앙 % 표기).

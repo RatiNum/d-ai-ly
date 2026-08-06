@@ -648,4 +648,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String ddayAfter(int days) {
     return '${days}d overdue';
   }
+
+  @override
+  String get addIncomeBtn => 'Add income';
+
+  @override
+  String get addExpenseBtn => 'Add expense';
+
+  @override
+  String get allListSection => 'All activity';
+
+  @override
+  String get incomeListSection => 'Income history';
+
+  @override
+  String get historyEmpty => 'No activity this month.';
+
+  @override
+  String get incomesEmpty => 'No income this month.';
+
+  @override
+  String get tasksSection => 'Tasks';
+
+  @override
+  String get otherCategory => 'Other';
+
+  @override
+  String moreTasksN(int n) {
+    return '+$n more tasks';
+  }
 }

@@ -20,11 +20,11 @@ class AllocStrategy {
 
   static const all = [waterfall, ratio, even, manual];
   static String label(String s) => switch (s) {
-        waterfall => '우선순위(워터폴)',
-        ratio => '비율',
-        even => '균등',
-        _ => '수동',
-      };
+    waterfall => '우선순위(워터폴)',
+    ratio => '비율',
+    even => '균등',
+    _ => '수동',
+  };
 }
 
 /// 우선순위 순서대로 각 목표를 목표액까지 채우고 초과분을 다음으로 흘림. [goals]는 우선순위 정렬.
@@ -46,7 +46,10 @@ List<SavingAllocation> computeWaterfall(List<SavingRec> goals, double amount) {
 List<SavingAllocation> computeRatio(List<SavingRec> goals, double amount) {
   final withRoom = goals.where((g) => g.target - g.current > 0).toList();
   if (withRoom.isEmpty || amount <= 0) return const [];
-  final totalW = withRoom.fold<double>(0, (s, g) => s + (g.weight > 0 ? g.weight : 0));
+  final totalW = withRoom.fold<double>(
+    0,
+    (s, g) => s + (g.weight > 0 ? g.weight : 0),
+  );
   final out = <SavingAllocation>[];
   for (final g in withRoom) {
     final share = totalW > 0
@@ -60,14 +63,20 @@ List<SavingAllocation> computeRatio(List<SavingRec> goals, double amount) {
 }
 
 List<SavingAllocation> allocateByStrategy(
-    String strategy, List<SavingRec> goals, double amount) {
+  String strategy,
+  List<SavingRec> goals,
+  double amount,
+) {
   switch (strategy) {
     case AllocStrategy.waterfall:
       return computeWaterfall(goals, amount);
     case AllocStrategy.ratio:
       return computeRatio(goals, amount);
     case AllocStrategy.even:
-      return computeRatio([for (final g in goals) (id: g.id, target: g.target, current: g.current, weight: 1)], amount);
+      return computeRatio([
+        for (final g in goals)
+          (id: g.id, target: g.target, current: g.current, weight: 1),
+      ], amount);
     default:
       return const [];
   }
@@ -79,24 +88,31 @@ class SavingService {
 
   Future<List<Map<String, dynamic>>> topLevelSavingGoals() async {
     final db = await _db;
-    return db.query('goals',
-        where:
-            "type = 'saving' AND parent_id IS NULL AND status IN ('not_started','active')",
-        orderBy: 'priority IS NULL, priority ASC, created_at ASC');
+    return db.query(
+      'goals',
+      where:
+          "type = 'saving' AND parent_id IS NULL AND status IN ('not_started','active')",
+      orderBy: 'priority IS NULL, priority ASC, created_at ASC',
+    );
   }
 
   Future<List<Map<String, dynamic>>> subGoals(int parentId) async {
     final db = await _db;
-    return db.query('goals',
-        where: "parent_id = ? AND type = 'saving'",
-        whereArgs: [parentId],
-        orderBy: 'priority IS NULL, priority ASC, created_at ASC');
+    return db.query(
+      'goals',
+      where: "parent_id = ? AND type = 'saving'",
+      whereArgs: [parentId],
+      orderBy: 'priority IS NULL, priority ASC, created_at ASC',
+    );
   }
 
-  Future<bool> hasChildren(int goalId) async => (await subGoals(goalId)).isNotEmpty;
+  Future<bool> hasChildren(int goalId) async =>
+      (await subGoals(goalId)).isNotEmpty;
 
   /// 목표의 (목표액, 현재액) — 하위가 있으면 합산.
-  Future<({double target, double current})> aggregate(Map<String, dynamic> g) async {
+  Future<({double target, double current})> aggregate(
+    Map<String, dynamic> g,
+  ) async {
     final kids = await subGoals(g['id'] as int);
     if (kids.isEmpty) {
       return (
@@ -130,7 +146,12 @@ class SavingService {
   Future<void> depositTo(int goalId, double amount) async {
     if (amount <= 0) return;
     final db = await _db;
-    final rows = await db.query('goals', where: 'id = ?', whereArgs: [goalId], limit: 1);
+    final rows = await db.query(
+      'goals',
+      where: 'id = ?',
+      whereArgs: [goalId],
+      limit: 1,
+    );
     if (rows.isEmpty) return;
     final g = rows.first;
     final kids = await subGoals(goalId);
@@ -146,7 +167,10 @@ class SavingService {
   }
 
   Future<bool> _distribute(
-      List<Map<String, dynamic>> goals, String strategy, double amount) async {
+    List<Map<String, dynamic>> goals,
+    String strategy,
+    double amount,
+  ) async {
     if (strategy == AllocStrategy.manual) return false;
     final recs = <SavingRec>[];
     for (final g in goals) {
@@ -168,7 +192,12 @@ class SavingService {
   /// 부모의 current/target/progress 를 자식 합산으로 갱신.
   Future<void> recomputeParent(int parentId) async {
     final db = await _db;
-    final rows = await db.query('goals', where: 'id = ?', whereArgs: [parentId], limit: 1);
+    final rows = await db.query(
+      'goals',
+      where: 'id = ?',
+      whereArgs: [parentId],
+      limit: 1,
+    );
     if (rows.isEmpty) return;
     final agg = await aggregate(rows.first);
     final progress = agg.target > 0 ? (agg.current / agg.target * 100) : 0.0;
@@ -206,7 +235,12 @@ class SavingService {
       'created_at': DateTime.now().toIso8601String(),
     });
     // 부모가 saving 으로 동작하도록 보장 + 집계 갱신
-    await db.update('goals', {'type': 'saving'}, where: 'id = ?', whereArgs: [parentId]);
+    await db.update(
+      'goals',
+      {'type': 'saving'},
+      where: 'id = ?',
+      whereArgs: [parentId],
+    );
     await recomputeParent(parentId);
     return id;
   }
@@ -216,8 +250,12 @@ class SavingService {
       await _setTopStrategy(strategy);
     } else {
       final db = await _db;
-      await db.update('goals', {'alloc_strategy': strategy},
-          where: 'id = ?', whereArgs: [goalId]);
+      await db.update(
+        'goals',
+        {'alloc_strategy': strategy},
+        where: 'id = ?',
+        whereArgs: [goalId],
+      );
     }
   }
 
@@ -225,20 +263,35 @@ class SavingService {
     final db = await _db;
     final batch = db.batch();
     for (var i = 0; i < orderedGoalIds.length; i++) {
-      batch.update('goals', {'priority': i}, where: 'id = ?', whereArgs: [orderedGoalIds[i]]);
+      batch.update(
+        'goals',
+        {'priority': i},
+        where: 'id = ?',
+        whereArgs: [orderedGoalIds[i]],
+      );
     }
     await batch.commit(noResult: true);
   }
 
   Future<void> setRatio(int goalId, double ratio) async {
     final db = await _db;
-    await db.update('goals', {'alloc_ratio': ratio}, where: 'id = ?', whereArgs: [goalId]);
+    await db.update(
+      'goals',
+      {'alloc_ratio': ratio},
+      where: 'id = ?',
+      whereArgs: [goalId],
+    );
   }
 
   Future<void> deleteSubGoal(int goalId) async {
     final db = await _db;
-    final rows = await db.query('goals',
-        columns: ['parent_id'], where: 'id = ?', whereArgs: [goalId], limit: 1);
+    final rows = await db.query(
+      'goals',
+      columns: ['parent_id'],
+      where: 'id = ?',
+      whereArgs: [goalId],
+      limit: 1,
+    );
     await db.delete('goals', where: 'id = ?', whereArgs: [goalId]);
     final parentId = rows.isEmpty ? null : rows.first['parent_id'] as int?;
     if (parentId != null) await recomputeParent(parentId);
@@ -259,13 +312,22 @@ class SavingService {
     await p.setString(_topStrategyKey, s);
   }
 
-  Future<void> _depositLeaf(Database db, Map<String, dynamic> g, double amount) async {
+  Future<void> _depositLeaf(
+    Database db,
+    Map<String, dynamic> g,
+    double amount,
+  ) async {
     final target = (g['target_value'] as num?)?.toDouble();
     final current = (g['current_value'] as num?)?.toDouble() ?? 0;
     var next = current + amount;
     if (target != null && next > target) next = target;
-    final progress = (target != null && target > 0) ? (next / target * 100) : 0.0;
-    final updates = <String, Object?>{'current_value': next, 'progress': progress};
+    final progress = (target != null && target > 0)
+        ? (next / target * 100)
+        : 0.0;
+    final updates = <String, Object?>{
+      'current_value': next,
+      'progress': progress,
+    };
     if (target != null && next >= target) {
       updates['status'] = 'completed';
     } else if (g['status'] == 'not_started') {

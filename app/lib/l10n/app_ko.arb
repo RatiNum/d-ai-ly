@@ -354,5 +354,21 @@
         "type": "int"
       }
     }
+  },
+  "addIncomeBtn": "수입 등록",
+  "addExpenseBtn": "지출 등록",
+  "allListSection": "전체 내역",
+  "incomeListSection": "수입 내역",
+  "historyEmpty": "이번 달 내역이 없어요.",
+  "incomesEmpty": "이번 달 수입이 없어요.",
+  "tasksSection": "태스크",
+  "otherCategory": "기타",
+  "moreTasksN": "외 {n}개 태스크",
+  "@moreTasksN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

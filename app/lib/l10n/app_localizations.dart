@@ -1261,6 +1261,60 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'D+{days}'**
   String ddayAfter(int days);
+
+  /// No description provided for @addIncomeBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입 등록'**
+  String get addIncomeBtn;
+
+  /// No description provided for @addExpenseBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 등록'**
+  String get addExpenseBtn;
+
+  /// No description provided for @allListSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 내역'**
+  String get allListSection;
+
+  /// No description provided for @incomeListSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입 내역'**
+  String get incomeListSection;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 내역이 없어요.'**
+  String get historyEmpty;
+
+  /// No description provided for @incomesEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 수입이 없어요.'**
+  String get incomesEmpty;
+
+  /// No description provided for @tasksSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'태스크'**
+  String get tasksSection;
+
+  /// No description provided for @otherCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get otherCategory;
+
+  /// No description provided for @moreTasksN.
+  ///
+  /// In ko, this message translates to:
+  /// **'외 {n}개 태스크'**
+  String moreTasksN(int n);
 }
 
 class _AppLocalizationsDelegate

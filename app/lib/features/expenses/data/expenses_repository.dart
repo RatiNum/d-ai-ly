@@ -27,17 +27,26 @@ class ExpensesRepository {
 
   Future<List<Map<String, dynamic>>> getRecurringExpenses() async {
     final db = await DatabaseHelper.database;
-    return db.query('expenses', where: 'is_recurring = 1 AND recur_day IS NOT NULL');
+    return db.query(
+      'expenses',
+      where: 'is_recurring = 1 AND recur_day IS NOT NULL',
+    );
   }
 
-  Future<bool> expenseExistsByDateCategory(String date, String? category,
-      {double? amount}) async {
+  Future<bool> expenseExistsByDateCategory(
+    String date,
+    String? category, {
+    double? amount,
+  }) async {
     final db = await DatabaseHelper.database;
-    final rows = await db.query('expenses',
-        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
-            "${amount != null ? ' AND amount = ?' : ''}",
-        whereArgs: [date, category, ?amount],
-        limit: 1);
+    final rows = await db.query(
+      'expenses',
+      where:
+          "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
+          "${amount != null ? ' AND amount = ?' : ''}",
+      whereArgs: [date, category, ?amount],
+      limit: 1,
+    );
     return rows.isNotEmpty;
   }
 
@@ -64,14 +73,22 @@ class ExpensesRepository {
   /// month 형식: 'YYYY-MM'
   Future<List<Map<String, dynamic>>> getExpensesByMonth(String month) async {
     final db = await DatabaseHelper.database;
-    return db.query('expenses',
-        where: "date LIKE ?", whereArgs: ['$month%'], orderBy: 'date DESC');
+    return db.query(
+      'expenses',
+      where: "date LIKE ?",
+      whereArgs: ['$month%'],
+      orderBy: 'date DESC',
+    );
   }
 
   Future<List<Map<String, dynamic>>> getIncomesByMonth(String month) async {
     final db = await DatabaseHelper.database;
-    return db.query('incomes',
-        where: "date LIKE ?", whereArgs: ['$month%'], orderBy: 'date DESC');
+    return db.query(
+      'incomes',
+      where: "date LIKE ?",
+      whereArgs: ['$month%'],
+      orderBy: 'date DESC',
+    );
   }
 
   Future<void> updateExpense(
@@ -94,22 +111,35 @@ class ExpensesRepository {
     await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<void> deleteIncome(int id) async {
+    final db = await DatabaseHelper.database;
+    await db.delete('incomes', where: 'id = ?', whereArgs: [id]);
+  }
+
   /// 정기 수입 템플릿(is_recurring=1, recur_day 보유).
   Future<List<Map<String, dynamic>>> getRecurringIncomes() async {
     final db = await DatabaseHelper.database;
-    return db.query('incomes',
-        where: 'is_recurring = 1 AND recur_day IS NOT NULL');
+    return db.query(
+      'incomes',
+      where: 'is_recurring = 1 AND recur_day IS NOT NULL',
+    );
   }
 
-  Future<bool> incomeExistsByDateCategory(String date, String? category,
-      {double? amount}) async {
+  Future<bool> incomeExistsByDateCategory(
+    String date,
+    String? category, {
+    double? amount,
+  }) async {
     final db = await DatabaseHelper.database;
     // NOTE: SQLite 문자열 리터럴은 작은따옴표(큰따옴표는 식별자로 해석돼 DQS off 빌드에서 실패)
-    final rows = await db.query('incomes',
-        where: "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
-            "${amount != null ? ' AND amount = ?' : ''}",
-        whereArgs: [date, category, ?amount],
-        limit: 1);
+    final rows = await db.query(
+      'incomes',
+      where:
+          "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
+          "${amount != null ? ' AND amount = ?' : ''}",
+      whereArgs: [date, category, ?amount],
+      limit: 1,
+    );
     return rows.isNotEmpty;
   }
 

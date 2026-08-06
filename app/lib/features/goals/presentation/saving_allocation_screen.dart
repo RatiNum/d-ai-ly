@@ -10,10 +10,12 @@ class SavingAllocationScreen extends ConsumerStatefulWidget {
   const SavingAllocationScreen({super.key});
 
   @override
-  ConsumerState<SavingAllocationScreen> createState() => _SavingAllocationScreenState();
+  ConsumerState<SavingAllocationScreen> createState() =>
+      _SavingAllocationScreenState();
 }
 
-class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen> {
+class _SavingAllocationScreenState
+    extends ConsumerState<SavingAllocationScreen> {
   String? _strategy;
   List<Map<String, dynamic>>? _goals;
   final Map<int, TextEditingController> _weights = {};
@@ -31,7 +33,8 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
     return _weights.putIfAbsent(
       id,
       () => TextEditingController(
-          text: (g['alloc_ratio'] as num?)?.toString() ?? '1'),
+        text: (g['alloc_ratio'] as num?)?.toString() ?? '1',
+      ),
     );
   }
 
@@ -61,7 +64,9 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
     if (goalsAsync.isLoading || stratAsync.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final goals = _goals ??= List<Map<String, dynamic>>.from(goalsAsync.value ?? const []);
+    final goals = _goals ??= List<Map<String, dynamic>>.from(
+      goalsAsync.value ?? const [],
+    );
     final strategy = _strategy ??= stratAsync.value ?? AllocStrategy.manual;
 
     final l = AppLocalizations.of(context)!;
@@ -88,7 +93,10 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
             padding: const EdgeInsets.all(16),
             child: SizedBox(
               width: double.infinity,
-              child: FilledButton(onPressed: _save, child: Text(AppLocalizations.of(context)!.commonSave)),
+              child: FilledButton(
+                onPressed: _save,
+                child: Text(AppLocalizations.of(context)!.commonSave),
+              ),
             ),
           ),
         ],
@@ -129,7 +137,9 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
                   child: TextField(
                     controller: _weightCtrl(g),
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.weightLabel),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context)!.weightLabel,
+                    ),
                   ),
                 ),
               ),
@@ -138,14 +148,16 @@ class _SavingAllocationScreenState extends ConsumerState<SavingAllocationScreen>
       case AllocStrategy.even:
         return Center(child: Text(AppLocalizations.of(context)!.allocEvenDesc));
       default:
-        return Center(child: Text(AppLocalizations.of(context)!.allocManualDesc));
+        return Center(
+          child: Text(AppLocalizations.of(context)!.allocManualDesc),
+        );
     }
   }
 }
 
 String _stratLabel(AppLocalizations l, String s) => switch (s) {
-      AllocStrategy.waterfall => l.stratWaterfall,
-      AllocStrategy.ratio => l.stratRatio,
-      AllocStrategy.even => l.stratEven,
-      _ => l.stratManual,
-    };
+  AllocStrategy.waterfall => l.stratWaterfall,
+  AllocStrategy.ratio => l.stratRatio,
+  AllocStrategy.even => l.stratEven,
+  _ => l.stratManual,
+};

@@ -354,5 +354,21 @@
         "type": "int"
       }
     }
+  },
+  "addIncomeBtn": "Add income",
+  "addExpenseBtn": "Add expense",
+  "allListSection": "All activity",
+  "incomeListSection": "Income history",
+  "historyEmpty": "No activity this month.",
+  "incomesEmpty": "No income this month.",
+  "tasksSection": "Tasks",
+  "otherCategory": "Other",
+  "moreTasksN": "+{n} more tasks",
+  "@moreTasksN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

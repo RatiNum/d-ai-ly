@@ -13,8 +13,26 @@ import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
 import '../widgets/income_form.dart';
 
-class ExpensesScreen extends ConsumerWidget {
+/// 수입 틴트(bg, fg) — 밝기별.
+(Color, Color) incomeTint(bool isDark) => isDark
+    ? (const Color(0xFF223B2A), const Color(0xFF8FD9A8))
+    : (const Color(0xFFE3F4E6), const Color(0xFF1B7A38));
+
+/// 지출 틴트(bg, fg) — 밝기별.
+(Color, Color) expenseTint(bool isDark) => isDark
+    ? (const Color(0xFF43292B), const Color(0xFFF2B8B5))
+    : (const Color(0xFFFDE9E7), const Color(0xFFB3261E));
+
+class ExpensesScreen extends ConsumerStatefulWidget {
   const ExpensesScreen({super.key});
+
+  @override
+  ConsumerState<ExpensesScreen> createState() => _ExpensesScreenState();
+}
+
+class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
+  /// 내역 필터: all | income | expense. 수입/지출 타일 탭으로 토글.
+  String _filter = 'all';
 
   Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -68,7 +86,7 @@ class ExpensesScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final month = DateTime.now().toIso8601String().substring(0, 7);
     final expenses = ref.watch(expensesProvider(month));
     final incomes = ref.watch(incomesProvider(month));
@@ -78,16 +96,6 @@ class ExpensesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l.expensesTitleOf(month)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.remove),
-            tooltip: l.tooltipAddExpense,
-            onPressed: () => ExpenseFormSheet.show(context, month),
-          ),
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: l.tooltipAddIncome,
-            onPressed: () => IncomeFormSheet.show(context, month),
-          ),
           IconButton(
             icon: const Icon(Icons.document_scanner),
             tooltip: l.tooltipScan,
@@ -108,61 +116,179 @@ class ExpensesScreen extends ConsumerWidget {
             0,
             (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0),
           );
+          final scheme = Theme.of(context).colorScheme;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final (incBg, incFg) = incomeTint(isDark);
+          final (expBg, expFg) = expenseTint(isDark);
+
+          // 전체 내역: kind 태그 후 날짜(동일 날짜는 등록순) 내림차순 병합.
+          final merged =
+              <Map<String, dynamic>>[
+                for (final e in expList) {'kind': 'expense', ...e},
+                for (final e in incList) {'kind': 'income', ...e},
+              ]..sort((a, b) {
+                final d = ((b['date'] as String?) ?? '').compareTo(
+                  (a['date'] as String?) ?? '',
+                );
+                if (d != 0) return d;
+                return ((b['created_at'] as String?) ?? '').compareTo(
+                  (a['created_at'] as String?) ?? '',
+                );
+              });
+
+          final sectionTitle = switch (_filter) {
+            'income' => l.incomeListSection,
+            'expense' => l.expenseListSection,
+            _ => l.allListSection,
+          };
+
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
-              Builder(
-                builder: (context) {
-                  final isDark =
-                      Theme.of(context).brightness == Brightness.dark;
-                  return Row(
-                    children: [
-                      _StatTile(
-                        icon: Icons.south_west,
-                        label: l.incomeLabel,
-                        value: incSum,
-                        bg: isDark
-                            ? const Color(0xFF223B2A)
-                            : const Color(0xFFE3F4E6),
-                        fg: isDark
-                            ? const Color(0xFF8FD9A8)
-                            : const Color(0xFF1B7A38),
+              // 잔액 히어로 타일(전체 폭)
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.surface.withValues(alpha: 0.35),
                       ),
-                      const SizedBox(width: 8),
-                      _StatTile(
-                        icon: Icons.north_east,
-                        label: l.expenseLabel,
-                        value: expSum,
-                        bg: isDark
-                            ? const Color(0xFF43292B)
-                            : const Color(0xFFFDE9E7),
-                        fg: isDark
-                            ? const Color(0xFFF2B8B5)
-                            : const Color(0xFFB3261E),
+                      child: Icon(
+                        Icons.account_balance_wallet,
+                        size: 22,
+                        color: scheme.onPrimaryContainer,
                       ),
-                      const SizedBox(width: 8),
-                      _StatTile(
-                        icon: Icons.account_balance_wallet,
-                        label: l.balanceLabel,
-                        value: incSum - expSum,
-                        bg: Theme.of(context).colorScheme.primaryContainer,
-                        fg: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
-                    ],
-                  );
-                },
+                    ),
+                    const SizedBox(width: 14),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l.balanceLabel,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: scheme.onPrimaryContainer.withValues(
+                              alpha: 0.8,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l.amountWon((incSum - expSum).round()),
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            color: scheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 8),
-              CategoryPie(expenses: expList),
+              // 수입/지출 타일 — 탭하면 해당 내역만 필터
+              Row(
+                children: [
+                  _StatTile(
+                    icon: Icons.south_west,
+                    label: l.incomeLabel,
+                    value: incSum,
+                    bg: incBg,
+                    fg: incFg,
+                    selected: _filter == 'income',
+                    onTap: () => setState(
+                      () => _filter = _filter == 'income' ? 'all' : 'income',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _StatTile(
+                    icon: Icons.north_east,
+                    label: l.expenseLabel,
+                    value: expSum,
+                    bg: expBg,
+                    fg: expFg,
+                    selected: _filter == 'expense',
+                    onTap: () => setState(
+                      () => _filter = _filter == 'expense' ? 'all' : 'expense',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // 등록 버튼(명확한 CTA)
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: incBg,
+                        foregroundColor: incFg,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      icon: const Icon(Icons.add_rounded, size: 20),
+                      label: Text(
+                        l.addIncomeBtn,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      onPressed: () => IncomeFormSheet.show(context, month),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: expBg,
+                        foregroundColor: expFg,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      icon: const Icon(Icons.remove_rounded, size: 20),
+                      label: Text(
+                        l.addExpenseBtn,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                      onPressed: () => ExpenseFormSheet.show(context, month),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_filter != 'income') CategoryPie(expenses: expList),
               const SizedBox(height: 8),
               Text(
-                l.expenseListSection,
+                sectionTitle,
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
-              if (expList.isEmpty) ListTile(title: Text(l.expensesEmpty)),
-              for (final e in expList) _ExpenseTile(expense: e, month: month),
+              if (_filter == 'expense') ...[
+                if (expList.isEmpty) ListTile(title: Text(l.expensesEmpty)),
+                for (final e in expList) _ExpenseTile(expense: e, month: month),
+              ] else if (_filter == 'income') ...[
+                if (incList.isEmpty) ListTile(title: Text(l.incomesEmpty)),
+                for (final e in incList) _IncomeTile(income: e, month: month),
+              ] else ...[
+                if (merged.isEmpty) ListTile(title: Text(l.historyEmpty)),
+                for (final e in merged)
+                  if (e['kind'] == 'income')
+                    _IncomeTile(income: e, month: month)
+                  else
+                    _ExpenseTile(expense: e, month: month),
+              ],
             ],
           );
         },
@@ -328,7 +454,83 @@ class _ExpenseTile extends ConsumerWidget {
   }
 }
 
-/// 월 요약 스탯 타일(수입·지출·잔액). 각 항목을 틴트 배경으로 구분.
+/// 수입 내역 타일(+금액, 초록 틴트). 팝업으로 삭제만 지원.
+class _IncomeTile extends ConsumerWidget {
+  const _IncomeTile({required this.income, required this.month});
+
+  final Map<String, dynamic> income;
+  final String month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final id = income['id'] as int;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final (bg, fg) = incomeTint(isDark);
+    final recurring = income['is_recurring'] == 1;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: ListTile(
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            color: bg,
+          ),
+          child: Icon(Icons.payments, size: 20, color: fg),
+        ),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                (income['category'] as String?) ?? l.incomeLabel,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (recurring) ...[
+              const SizedBox(width: 6),
+              Icon(
+                Icons.repeat,
+                size: 14,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ],
+        ),
+        subtitle: Text(
+          income['date'] as String? ?? '',
+          style: const TextStyle(fontSize: 12),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '+${l.amountWon((income['amount'] as num?)?.round() ?? 0)}',
+              style: TextStyle(fontWeight: FontWeight.w700, color: fg),
+            ),
+            PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'delete') {
+                  await ref.read(expensesRepositoryProvider).deleteIncome(id);
+                  ref.invalidate(incomesProvider(month));
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(value: 'delete', child: Text(l.commonDelete)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 월 요약 스탯 타일(수입·지출). 탭 필터 + 선택 테두리.
 class _StatTile extends StatelessWidget {
   const _StatTile({
     required this.icon,
@@ -336,6 +538,8 @@ class _StatTile extends StatelessWidget {
     required this.value,
     required this.bg,
     required this.fg,
+    this.selected = false,
+    this.onTap,
   });
 
   final IconData icon;
@@ -343,38 +547,61 @@ class _StatTile extends StatelessWidget {
   final double value;
   final Color bg;
   final Color fg;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-        decoration: BoxDecoration(
-          color: bg,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
           borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 16, color: fg),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.8)),
-            ),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                AppLocalizations.of(context)!.amountWon(value.round()),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: fg,
-                ),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              // 선택 시 테두리(투명 테두리로 레이아웃 흔들림 방지)
+              border: Border.all(
+                color: selected ? fg : Colors.transparent,
+                width: 2,
               ),
             ),
-          ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 16, color: fg),
+                    const Spacer(),
+                    if (selected) Icon(Icons.filter_alt, size: 14, color: fg),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: fg.withValues(alpha: 0.8),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    AppLocalizations.of(context)!.amountWon(value.round()),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
