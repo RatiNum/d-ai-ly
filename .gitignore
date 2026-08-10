@@ -22,3 +22,6 @@ app/.flutter-plugins-dependencies
 *.iml
 .DS_Store
 Thumbs.db
+
+# 온디바이스 LLM 모델(대용량 — HF에서 별도 다운로드)
+models/

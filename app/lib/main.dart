@@ -3,6 +3,8 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -12,6 +14,8 @@ import 'core/services/push_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // 온디바이스 LLM(.litertlm) 엔진 등록 — 모델 파일이 없으면 아무것도 안 함.
+  FlutterGemma.initialize(inferenceEngines: const [LiteRtLmEngine()]);
   // 데스크톱(Windows/Linux/macOS)에서는 sqflite FFI 로 SQLite 를 사용한다.
   // (모바일은 기본 sqflite 플러그인 사용 — 이 분기를 타지 않음.)
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {

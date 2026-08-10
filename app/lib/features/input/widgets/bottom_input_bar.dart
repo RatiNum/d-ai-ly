@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/api_service.dart';
 import '../../../core/services/connectivity_service.dart';
+import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../l10n/app_localizations.dart';
@@ -40,11 +41,19 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
     final l = AppLocalizations.of(context)!; // async 이전에 캡처
     setState(() => _isLoading = true);
     try {
-      // 오프라인 폴백: 규칙 기반 온디바이스 파서로 BASIC 함수 처리.
-      // (FunctionGemma 온디바이스 모델 준비 시 같은 인터페이스로 교체)
+      // 오프라인 폴백: FunctionGemma(모델 탑재 시) → 규칙 파서 체이닝.
       if (!await ConnectivityService().isConnected()) {
         _controller.clear();
-        final funcs = await const RuleBasedOfflineLlm().parse(text, basicOnly: true);
+        var funcs = await FunctionGemmaLlm.instance.parse(
+          text,
+          basicOnly: true,
+        );
+        if (funcs.isEmpty) {
+          funcs = await const RuleBasedOfflineLlm().parse(
+            text,
+            basicOnly: true,
+          );
+        }
         if (funcs.isEmpty) {
           _snack(l.offlineFail, error: true);
         } else {
@@ -89,7 +98,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
   Future<void> _applyFunction(String name, Map<String, dynamic> args) async {
     switch (name) {
       case 'add_calendar':
-        await ref.read(calendarRepositoryProvider).insertEvent(
+        await ref
+            .read(calendarRepositoryProvider)
+            .insertEvent(
               title: (args['title'] as String?) ?? '',
               date: (args['date'] as String?) ?? _today(),
               time: args['time'] as String?,
@@ -98,7 +109,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
         invalidateCalendarRelated(ref); // 캘린더 탭 + 홈 '오늘 일정' 카운트
         break;
       case 'add_expense':
-        await ref.read(expensesRepositoryProvider).insertExpense(
+        await ref
+            .read(expensesRepositoryProvider)
+            .insertExpense(
               amount: _asDouble(args['amount']),
               category: args['category'] as String?,
               merchant: args['merchant'] as String?,
@@ -108,15 +121,21 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
         break;
       case 'add_income':
         final incomeAmount = _asDouble(args['amount']);
-        await ref.read(expensesRepositoryProvider).insertIncome(
+        await ref
+            .read(expensesRepositoryProvider)
+            .insertIncome(
               amount: incomeAmount,
               category: args['category'] as String?,
               isRecurring: _asInt(args['is_recurring']),
-              recurDay: args['recur_day'] == null ? null : _asInt(args['recur_day']),
+              recurDay: args['recur_day'] == null
+                  ? null
+                  : _asInt(args['recur_day']),
             );
         ref.invalidate(incomesProvider(_month()));
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
-        if (await ref.read(savingServiceProvider).allocateIncome(incomeAmount)) {
+        if (await ref
+            .read(savingServiceProvider)
+            .allocateIncome(incomeAmount)) {
           invalidateTaskRelated(ref);
         }
         break;
@@ -124,8 +143,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
         final title = (args['title'] as String?) ?? '';
         final type = (args['type'] as String?) ?? 'project';
         final deadline = args['deadline'] as String?;
-        final targetValue =
-            args['target_value'] == null ? null : _asDouble(args['target_value']);
+        final targetValue = args['target_value'] == null
+            ? null
+            : _asDouble(args['target_value']);
         final ctrl = ref.read(goalPlanControllerProvider.notifier);
         // 자격증 등 템플릿이 매칭되면 백엔드 없이 즉시 분해(오프라인 가능).
         final template = await TemplateService.instance.match(title);
@@ -172,10 +192,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: error ? Colors.red : null,
-      ),
+      SnackBar(content: Text(msg), backgroundColor: error ? Colors.red : null),
     );
   }
 
@@ -204,8 +221,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
       child: Row(
         children: [
           const SizedBox(width: 4),
-          Icon(Icons.auto_awesome,
-              size: 18, color: Theme.of(context).colorScheme.primary),
+          Icon(
+            Icons.auto_awesome,
+            size: 18,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -224,7 +244,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
               ? const Padding(
                   padding: EdgeInsets.all(10),
                   child: SizedBox(
-                      width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 )
               : IconButton.filled(
                   icon: const Icon(Icons.arrow_upward_rounded),

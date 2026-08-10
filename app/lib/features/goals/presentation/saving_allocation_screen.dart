@@ -111,8 +111,8 @@ class _SavingAllocationScreenState
     switch (strategy) {
       case AllocStrategy.waterfall:
         return ReorderableListView(
-          onReorder: (oldI, newI) => setState(() {
-            if (newI > oldI) newI -= 1;
+          // 3.44+: onReorderItem 은 newIndex 보정이 내장돼 있다.
+          onReorderItem: (oldI, newI) => setState(() {
             final item = goals.removeAt(oldI);
             goals.insert(newI, item);
           }),
