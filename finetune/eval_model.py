@@ -40,8 +40,9 @@ def main():
     model.eval()
 
     rows = [
-        json.loads(l)
-        for l in open("data/eval.jsonl", encoding="utf-8")
+        r
+        for r in (json.loads(l) for l in open("data/eval.jsonl", encoding="utf-8"))
+        if "tool_calls" in r["messages"][1]  # 무호출(음성) 예시는 challenge 쪽에서 채점
     ][:limit]
 
     n = name_ok = args_ok = 0

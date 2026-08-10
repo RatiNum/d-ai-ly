@@ -178,6 +178,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       '내일 오후 3시에 팀 회의 있어',
       '매일 아침 7시에 기상 알람 맞춰줘',
       '매월 25일에 월급 300만원 들어와',
+      // 멀티 호출 + 무호출(도전 세트 대표)
+      '내일 오후 2시에 병원 예약 잡고 어제 약값 12000원도 기록해줘',
+      '오늘 날씨 진짜 좋다',
     ];
     for (final c in cases) {
       final r = await instance.parse(c);
@@ -194,6 +197,31 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     if (kIsWeb || !Platform.isAndroid) return const [];
     final model = await _ensureModel();
     if (model == null) return const [];
+
+    // 1차: 전체 문장 파싱.
+    final whole = await _parseOnce(model, text);
+    if (whole.length >= 2) return whole;
+
+    // 멀티 의도 신호가 있으면 절 분할 후 절별 파싱(단일 의도로 환원).
+    // 과잉 분할 방지: '행동 동사'를 가진 절이 2개 이상일 때만 발동하고,
+    // 자격 있는 절만 파싱한다(미끼 절이 가짜 호출을 만들지 않게).
+    final clauses =
+        splitKoreanClauses(text).where(clauseQualifies).toList();
+    if (clauses.length >= 2) {
+      final combined = <Map<String, dynamic>>[];
+      for (final c in clauses) {
+        combined.addAll(await _parseOnce(model, c));
+      }
+      if (combined.length >= 2) return combined;
+      if (whole.isEmpty && combined.isNotEmpty) return combined;
+    }
+    return whole;
+  }
+
+  Future<List<Map<String, dynamic>>> _parseOnce(
+    InferenceModel model,
+    String text,
+  ) async {
     try {
       final chat = await model.createChat(
         tools: _tools,
@@ -242,13 +270,15 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         calls.addAll(_parseLenient(textBuf.toString()));
       }
       // 파인튜닝 데모 함수 등 정의 밖 호출은 걸러내고, 날짜·시각은 코드로 보정.
-      return calls
-          .where((c) => _allowed.contains(c['name']))
+      final filtered =
+          calls.where((c) => _allowed.contains(c['name'])).toList();
+      return filtered
           .map(
             (c) => _fixDateTime(
               c['name'] as String,
               c['arguments'] as Map<String, dynamic>,
               text,
+              totalCalls: filtered.length,
             ),
           )
           .toList();
@@ -285,24 +315,29 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   }
 
   /// 날짜 산술은 270M 이 월말/연말 롤오버에서 틀리므로 결정적 코드로 덮어쓴다.
-  /// 텍스트에 날짜 표현이 없으면: 지출은 date 제거(앱이 오늘 처리),
-  /// 일정은 모델 값 유지(best effort).
+  /// 단, 안전한 경우에만: 단일 호출이고 해당 표현이 텍스트에 정확히 1개일 때.
+  /// (멀티 호출·방해 숫자 문장에서 전역 덮어쓰기가 오히려 오염시키는 것 방지)
   Map<String, dynamic> _fixDateTime(
     String name,
     Map<String, dynamic> args,
-    String text,
-  ) {
+    String text, {
+    required int totalCalls,
+  }) {
+    final single = totalCalls == 1;
     if (name == 'add_calendar' || name == 'add_expense') {
-      final d = extractKoreanDate(text);
-      if (d != null) {
-        args['date'] = d;
-      } else if (name == 'add_expense') {
+      final dateCount = countKoreanDateExprs(text);
+      if (single && dateCount == 1) {
+        final d = extractKoreanDate(text);
+        if (d != null) args['date'] = d;
+      } else if (name == 'add_expense' && dateCount == 0) {
         args.remove('date'); // 환각 방지 — 언급 없으면 오늘로
       }
     }
     if (name == 'add_calendar' || name == 'set_alarm') {
-      final tm = extractKoreanTime(text);
-      if (tm != null) args['time'] = tm;
+      if (single && countKoreanTimeExprs(text) == 1) {
+        final tm = extractKoreanTime(text);
+        if (tm != null) args['time'] = tm;
+      }
     }
     return {'name': name, 'arguments': args};
   }

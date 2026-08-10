@@ -243,13 +243,122 @@ def gen_set_alarm(today):
 GENS = [gen_add_expense, gen_add_income, gen_add_calendar, gen_set_alarm]
 
 
+# ── 멀티 호출: 단일 의도 2개를 연결 ─────────────────────────────────────────
+_CONNECTORS = [" 그리고 ", ". 그리고 ", ", 그리고 ", ". "]
+
+
+def gen_multi(today):
+    g1, g2 = random.sample(GENS, 2) if random.random() < 0.85 else (
+        gen_add_expense, gen_add_expense)
+    e1, e2 = g1(today), g2(today)
+    t1 = e1["messages"][0]["content"].split(". ", 1)[1]
+    t2 = e2["messages"][0]["content"].split(". ", 1)[1]
+    text = t1 + random.choice(_CONNECTORS) + t2
+    return {
+        "messages": [
+            {"role": "user", "content": f"Today is {today.isoformat()}. {text}"},
+            {
+                "role": "assistant",
+                "tool_calls": e1["messages"][1]["tool_calls"]
+                + e2["messages"][1]["tool_calls"],
+            },
+        ],
+        "tools": TOOLS,
+    }
+
+
+# ── 방해 요소: 미끼 숫자·시각이 섞인 단일 의도 ──────────────────────────────
+def gen_distractor(today):
+    kind = random.randint(0, 5)
+    amt_t, amt_v = random.choice(AMOUNTS)
+    cat, item = random.choice(EXP_CATS)
+    if kind == 0:  # 총액 vs 내 몫
+        n = random.choice([2, 3, 4])
+        total_t, _ = random.choice(AMOUNTS)
+        return _ex(today,
+                   f"{n}명이서 {item} 먹고 총 {total_t} 나왔는데 내 몫 {amt_t}만 적어줘",
+                   "add_expense", {"amount": amt_v, "category": cat})
+    if kind == 1:  # 정가 vs 결제가
+        orig_t, _ = random.choice(BIG_AMOUNTS)
+        return _ex(today,
+                   f"원래 {orig_t}짜리 {item}인데 할인받아서 {amt_t}에 샀어, 결제 금액으로 기록해줘",
+                   "add_expense", {"amount": amt_v, "category": cat})
+    if kind == 2:  # 무관 시각(입·퇴장) — 지출만
+        t1, _ = random.choice(TIMES)
+        t2, _ = random.choice(TIMES)
+        return _ex(today,
+                   f"{t1}에 갔다가 {t2}에 나왔는데 {item}로 {amt_t} 썼어",
+                   "add_expense", {"amount": amt_v, "category": cat})
+    if kind == 3:  # 수면 시각 미끼 vs 기상 알람
+        decoy_t, _ = random.choice(TIMES)
+        time_t, time_v = random.choice(TIMES)
+        label = random.choice(ALARM_LABELS)
+        return _ex(today,
+                   f"요즘 {decoy_t}에 자는데 그래도 {time_t}에는 {label} 알람 울려줘",
+                   "set_alarm", {"label": label, "time": time_v})
+    if kind == 4:  # 변경 전 시각 미끼 vs 확정 시각
+        decoy_t, _ = random.choice(TIMES)
+        time_t, time_v = random.choice(TIMES)
+        title = random.choice(EVENT_TITLES)
+        rel, d, past = _rel_date(today)
+        while past:
+            rel, d, past = _rel_date(today)
+        return _ex(today,
+                   f"{title} 원래 {decoy_t}였는데 {time_t}로 바뀜, {rel}로 잡아줘",
+                   "add_calendar",
+                   {"title": title, "date": d.isoformat(), "time": time_v})
+    # kind 5: 별도 수입 미끼
+    decoy_t, _ = random.choice(BIG_AMOUNTS)
+    amt2_t, amt2_v = random.choice(BIG_AMOUNTS)
+    return _ex(today,
+               f"월급 {decoy_t}랑 별도로 보너스 {amt2_t} 받았어, 보너스만 기록해줘",
+               "add_income", {"amount": amt2_v, "category": "보너스"})
+
+
+# ── 무호출(음성): 잡담·질문·고민·목표 → 텍스트 응답 ─────────────────────────
+_NEGATIVES = [
+    "오늘 날씨 진짜 좋다", "아 피곤하다 커피 마시고 싶네", "주말에 뭐 하지",
+    "요즘 지출이 너무 많은 것 같아", "이번 달에 얼마나 썼지?",
+    "내일 일정 뭐 있었더라?", "이번 주 목표 진행률 어때?",
+    "3개월 안에 토익 900점 만드는 게 목표야", "다이어트 시작해야 하는데",
+    "새 노트북 살까 말까 고민 중이야", "12만원짜리 이어폰 살지 말지 모르겠다",
+    "어제 영화 진짜 재밌었어", "월급날이 빨리 왔으면 좋겠다",
+    "저축을 더 해야 하나", "알람 소리 좀 바꾸고 싶다",
+    "가계부 쓰는 게 습관이 됐네", "오늘 하루도 수고했다",
+    "내년에는 여행 많이 다니고 싶다", "운동을 언제 가는 게 좋을까",
+    "커피값 아끼려면 어떻게 해야 하지", "요즘 잠을 너무 늦게 자",
+    "이번 달 예산 얼마나 남았어?", "지난주에 뭐 샀는지 기억이 안 나",
+    "정보처리기사 준비를 시작해볼까 해", "부자 되고 싶다",
+    "스트레칭 하는 습관 들이고 싶은데", "하루에 만원만 쓰기로 결심했다",
+    "약속이 있었는지 확인 좀 하고 싶네", "생활비가 부족한 느낌이야",
+    "오늘 점심 뭐 먹지?",
+]
+_NEG_REPLY = "기록할 항목이 없어요."
+
+
+def gen_negative(today):
+    text = random.choice(_NEGATIVES)
+    return {
+        "messages": [
+            {"role": "user", "content": f"Today is {today.isoformat()}. {text}"},
+            {"role": "assistant", "content": _NEG_REPLY},
+        ],
+        "tools": TOOLS,
+    }
+
+
 def main(n_per_fn=280, eval_frac=0.1):
     seen = set()
     rows = []
-    for gen in GENS:
+    plan = [(g, n_per_fn) for g in GENS] + [
+        (gen_multi, 220),
+        (gen_distractor, 130),
+        (gen_negative, 120),
+    ]
+    for gen, target in plan:
         made = 0
         tries = 0
-        while made < n_per_fn and tries < n_per_fn * 30:
+        while made < target and tries < target * 40:
             tries += 1
             today = random.choice(TODAYS)
             ex = gen(today)

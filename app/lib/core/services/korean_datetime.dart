@@ -29,6 +29,64 @@ String? extractKoreanDate(String text, {DateTime? now}) {
   return null;
 }
 
+final _clauseAnchor = RegExp(
+  r'원|\d\s*시|알람|알림|일정|예약|회의|약속|미팅|수입|월급|급여|용돈|지출|썼|결제|샀|냈|기록|입금',
+);
+
+/// 절이 독립 의도로 인정받으려면 행동 동사가 필요(미끼 절 과잉 분할 방지).
+final _clauseAction = RegExp(
+  r'기록|적어|넣어|잡아|잡고|맞춰|추가|설정|등록|올려|올리고|만들|해줘|해달|부탁|처리|'
+  r'썼|결제|샀|냈|들어왔|받았|입금|울려|해놔|해라|박아|ㄱㄱ',
+);
+
+/// 절이 개별 파싱 대상 자격이 있는가(의도 신호 + 행동 동사).
+bool clauseQualifies(String clause) =>
+    _clauseAnchor.hasMatch(clause) && _clauseAction.hasMatch(clause);
+
+/// 멀티 의도 문장을 절 단위로 분할('~하고/그리고/쉼표/마침표' 경계).
+/// 의도 신호가 없는 조각은 앞 절에 도로 붙인다. 분할 불가면 원문 1개.
+List<String> splitKoreanClauses(String text) {
+  final parts = text
+      .split(RegExp(r'\s*그리고\s+|(?<=고),?\s+|\.\s+|,\s+'))
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList();
+  final merged = <String>[];
+  for (final p in parts) {
+    if (merged.isNotEmpty && !_clauseAnchor.hasMatch(p)) {
+      merged[merged.length - 1] = '${merged.last} $p';
+    } else if (merged.isEmpty && !_clauseAnchor.hasMatch(p)) {
+      merged.add(p); // 첫 조각은 일단 보존(다음 조각과 병합될 수 있음)
+    } else {
+      merged.add(p);
+    }
+  }
+  // 앞 절에 의도 신호가 없으면 다음 절과 병합
+  final out = <String>[];
+  for (final p in merged) {
+    if (out.isNotEmpty && !_clauseAnchor.hasMatch(out.last)) {
+      out[out.length - 1] = '${out.last} $p';
+    } else {
+      out.add(p);
+    }
+  }
+  return out.isEmpty ? [text] : out;
+}
+
+/// 텍스트 안의 날짜 표현 개수(상대어 + N월 N일). 보정 적용 판단용.
+int countKoreanDateExprs(String text) {
+  var n = 0;
+  for (final k in ['오늘', '내일', '모레', '그저께', '그제', '어제']) {
+    n += k.allMatches(text).length;
+  }
+  n += RegExp(r'\d{1,2}\s*월\s*\d{1,2}\s*일').allMatches(text).length;
+  return n;
+}
+
+/// 텍스트 안의 시각 표현 개수. 보정 적용 판단용.
+int countKoreanTimeExprs(String text) =>
+    RegExp(r'\d{1,2}\s*시').allMatches(text).length;
+
 /// '오후 3시' '7시 반' '아침 8시 30분' → HH:MM. 표현이 없으면 null.
 String? extractKoreanTime(String text) {
   final m = RegExp(
