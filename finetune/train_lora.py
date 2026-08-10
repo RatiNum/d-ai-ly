@@ -1,0 +1,104 @@
+# -*- coding: utf-8 -*-
+"""train_lora.py — FunctionGemma 270M 한국어 BASIC 4함수 LoRA SFT.
+
+베이스: Kaggle google/functiongemma/transformers/functiongemma-270m-it
+포맷: tokenizer.apply_chat_template(messages, tools=...) — 공식 템플릿 그대로.
+출력: out/adapter (LoRA), out/merged (병합 fp16/bf16 — 변환·평가용)
+"""
+import json
+import os
+
+import kagglehub
+import torch
+from datasets import load_dataset
+from peft import LoraConfig, get_peft_model
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from trl import SFTConfig, SFTTrainer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+
+
+def main():
+    model_dir = kagglehub.model_download(
+        "google/functiongemma/transformers/functiongemma-270m-it"
+    )
+    print("model_dir:", model_dir)
+
+    tokenizer = AutoTokenizer.from_pretrained(model_dir)
+    model = AutoModelForCausalLM.from_pretrained(
+        model_dir,
+        torch_dtype=torch.bfloat16,
+        attn_implementation="eager",
+    ).to("cuda")
+
+    def to_text(ex):
+        return {
+            "text": tokenizer.apply_chat_template(
+                ex["messages"], tools=ex["tools"], tokenize=False
+            )
+        }
+
+    ds = load_dataset(
+        "json",
+        data_files={
+            "train": os.path.join(HERE, "data", "train.jsonl"),
+            "eval": os.path.join(HERE, "data", "eval.jsonl"),
+        },
+    )
+    train = ds["train"].map(to_text, remove_columns=ds["train"].column_names)
+    print("sample formatted:\n", train[0]["text"][:800])
+
+    peft_cfg = LoraConfig(
+        r=16,
+        lora_alpha=32,
+        lora_dropout=0.05,
+        bias="none",
+        task_type="CAUSAL_LM",
+        target_modules=[
+            "q_proj", "k_proj", "v_proj", "o_proj",
+            "gate_proj", "up_proj", "down_proj",
+        ],
+    )
+    model = get_peft_model(model, peft_cfg)
+    model.print_trainable_parameters()
+
+    args = SFTConfig(
+        output_dir=os.path.join(OUT, "ckpt"),
+        per_device_train_batch_size=8,
+        gradient_accumulation_steps=2,
+        num_train_epochs=3,
+        learning_rate=2e-4,
+        lr_scheduler_type="cosine",
+        warmup_ratio=0.05,
+        logging_steps=20,
+        save_strategy="no",
+        bf16=True,
+        max_length=640,
+        report_to=[],
+        dataset_text_field="text",
+    )
+    trainer = SFTTrainer(
+        model=model,
+        args=args,
+        train_dataset=train,
+        processing_class=tokenizer,
+    )
+    trainer.train()
+
+    adapter_dir = os.path.join(OUT, "adapter")
+    trainer.model.save_pretrained(adapter_dir)
+    print("adapter saved:", adapter_dir)
+
+    merged = trainer.model.merge_and_unload()
+    merged_dir = os.path.join(OUT, "merged")
+    merged.save_pretrained(merged_dir)
+    tokenizer.save_pretrained(merged_dir)
+    print("merged saved:", merged_dir)
+
+    with open(os.path.join(OUT, "base_dir.json"), "w", encoding="utf-8") as f:
+        json.dump({"base_model_dir": model_dir}, f)
+
+
+if __name__ == "__main__":
+    main()

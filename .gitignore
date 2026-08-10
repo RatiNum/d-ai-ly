@@ -25,3 +25,8 @@ Thumbs.db
 
 # 온디바이스 LLM 모델(대용량 — HF에서 별도 다운로드)
 models/
+
+# 파인튜닝 산출물(대용량)
+finetune/.venv/
+finetune/out/
+finetune/data/
