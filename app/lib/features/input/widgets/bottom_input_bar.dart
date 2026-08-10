@@ -5,6 +5,7 @@ import '../../../core/services/api_service.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/services/prewarm_service.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
@@ -27,10 +28,21 @@ class BottomInputBar extends ConsumerStatefulWidget {
 
 class _BottomInputBarState extends ConsumerState<BottomInputBar> {
   final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
   bool _isLoading = false;
 
   @override
+  void initState() {
+    super.initState();
+    // 포커스 = 곧 제출할 신호 → 백엔드 프리웜(콜드 웨이크업 비용 선지불).
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus) PrewarmService.ping();
+    });
+  }
+
+  @override
   void dispose() {
+    _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -230,6 +242,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
           Expanded(
             child: TextField(
               controller: _controller,
+              focusNode: _focusNode,
               decoration: InputDecoration(
                 hintText: AppLocalizations.of(context)!.inputHint,
                 border: InputBorder.none,

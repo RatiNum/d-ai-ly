@@ -132,9 +132,28 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     }
   }
 
-  /// 개발용: adb reverse 로컬 서버 등에서 모델을 받게 하는 URL 오버라이드.
-  /// 예: --dart-define=FG_MODEL_URL=http://localhost:8123/model.litertlm
-  static const String _modelUrl = String.fromEnvironment('FG_MODEL_URL');
+  /// 모델 배포 URL — 기본은 GitHub Release(정식), dart-define 으로 오버라이드
+  /// 가능(개발: adb reverse 로컬 서버 등).
+  static const String _releaseUrl =
+      'https://github.com/RatiNum/d-ai-ly/releases/download/'
+      'functiongemma-ko-v1/functiongemma-ko_q8_ekv1024.litertlm';
+  static const String _modelUrl = String.fromEnvironment(
+    'FG_MODEL_URL',
+    defaultValue: _releaseUrl,
+  );
+
+  /// 설정 화면에서 쓰는 공개 다운로드 URL·예상 크기.
+  static String get modelUrl => _modelUrl;
+  static const int modelSizeBytes = 284277120;
+
+  /// 모델 파일 삭제·교체 후 재초기화 허용.
+  Future<void> reset() async {
+    try {
+      await _model?.close();
+    } catch (_) {}
+    _model = null;
+    _initFailed = false;
+  }
 
   Future<InferenceModel?> _ensureModel() async {
     if (_model != null) return _model;

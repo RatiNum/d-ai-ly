@@ -370,5 +370,12 @@
         "type": "int"
       }
     }
-  }
+  },
+  "setOfflineModel": "오프라인 AI 모델",
+  "setOfflineModelOff": "네트워크 없이 기본 기능 처리 (약 284MB)",
+  "setOfflineModelOn": "설치됨 · 오프라인 입력 처리 활성",
+  "modelDownloadBtn": "다운로드",
+  "modelDownloadDone": "오프라인 모델 설치 완료!",
+  "modelDownloadFail": "다운로드에 실패했어요. 네트워크를 확인해 주세요.",
+  "modelDeleted": "오프라인 모델을 삭제했어요."
 }

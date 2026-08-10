@@ -1315,6 +1315,48 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'외 {n}개 태스크'**
   String moreTasksN(int n);
+
+  /// No description provided for @setOfflineModel.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인 AI 모델'**
+  String get setOfflineModel;
+
+  /// No description provided for @setOfflineModelOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'네트워크 없이 기본 기능 처리 (약 284MB)'**
+  String get setOfflineModelOff;
+
+  /// No description provided for @setOfflineModelOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'설치됨 · 오프라인 입력 처리 활성'**
+  String get setOfflineModelOn;
+
+  /// No description provided for @modelDownloadBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'다운로드'**
+  String get modelDownloadBtn;
+
+  /// No description provided for @modelDownloadDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인 모델 설치 완료!'**
+  String get modelDownloadDone;
+
+  /// No description provided for @modelDownloadFail.
+  ///
+  /// In ko, this message translates to:
+  /// **'다운로드에 실패했어요. 네트워크를 확인해 주세요.'**
+  String get modelDownloadFail;
+
+  /// No description provided for @modelDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인 모델을 삭제했어요.'**
+  String get modelDeleted;
 }
 
 class _AppLocalizationsDelegate

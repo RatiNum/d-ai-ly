@@ -370,5 +370,12 @@
         "type": "int"
       }
     }
-  }
+  },
+  "setOfflineModel": "Offline AI model",
+  "setOfflineModelOff": "Handle basic inputs without network (~284MB)",
+  "setOfflineModelOn": "Installed · offline input processing active",
+  "modelDownloadBtn": "Download",
+  "modelDownloadDone": "Offline model installed!",
+  "modelDownloadFail": "Download failed. Please check your network.",
+  "modelDeleted": "Offline model removed."
 }

@@ -677,4 +677,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String moreTasksN(int n) {
     return '+$n more tasks';
   }
+
+  @override
+  String get setOfflineModel => 'Offline AI model';
+
+  @override
+  String get setOfflineModelOff =>
+      'Handle basic inputs without network (~284MB)';
+
+  @override
+  String get setOfflineModelOn => 'Installed · offline input processing active';
+
+  @override
+  String get modelDownloadBtn => 'Download';
+
+  @override
+  String get modelDownloadDone => 'Offline model installed!';
+
+  @override
+  String get modelDownloadFail => 'Download failed. Please check your network.';
+
+  @override
+  String get modelDeleted => 'Offline model removed.';
 }

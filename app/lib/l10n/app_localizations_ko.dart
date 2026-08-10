@@ -668,4 +668,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String moreTasksN(int n) {
     return '외 $n개 태스크';
   }
+
+  @override
+  String get setOfflineModel => '오프라인 AI 모델';
+
+  @override
+  String get setOfflineModelOff => '네트워크 없이 기본 기능 처리 (약 284MB)';
+
+  @override
+  String get setOfflineModelOn => '설치됨 · 오프라인 입력 처리 활성';
+
+  @override
+  String get modelDownloadBtn => '다운로드';
+
+  @override
+  String get modelDownloadDone => '오프라인 모델 설치 완료!';
+
+  @override
+  String get modelDownloadFail => '다운로드에 실패했어요. 네트워크를 확인해 주세요.';
+
+  @override
+  String get modelDeleted => '오프라인 모델을 삭제했어요.';
 }

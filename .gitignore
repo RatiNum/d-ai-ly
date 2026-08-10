@@ -31,3 +31,7 @@ finetune/.venv/
 finetune/out/
 finetune/data/
 !finetune/data/challenge*.jsonl
+
+# 릴리스 서명(비밀 — 백업 필수)
+app/android/key.properties
+app/android/upload-keystore.jks
