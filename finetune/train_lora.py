@@ -32,12 +32,18 @@ def main():
         attn_implementation="eager",
     ).to("cuda")
 
-    def to_text(ex):
-        return {
-            "text": tokenizer.apply_chat_template(
-                ex["messages"], tools=ex["tools"], tokenize=False
-            )
-        }
+    def to_prompt_completion(ex):
+        full = tokenizer.apply_chat_template(
+            ex["messages"], tools=ex["tools"], tokenize=False
+        )
+        prompt = tokenizer.apply_chat_template(
+            ex["messages"][:1],
+            tools=ex["tools"],
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        assert full.startswith(prompt), "template prefix mismatch"
+        return {"prompt": prompt, "completion": full[len(prompt):]}
 
     ds = load_dataset(
         "json",
@@ -46,8 +52,10 @@ def main():
             "eval": os.path.join(HERE, "data", "eval.jsonl"),
         },
     )
-    train = ds["train"].map(to_text, remove_columns=ds["train"].column_names)
-    print("sample formatted:\n", train[0]["text"][:800])
+    train = ds["train"].map(
+        to_prompt_completion, remove_columns=ds["train"].column_names
+    )
+    print("sample completion:\n", train[0]["completion"][:300])
 
     peft_cfg = LoraConfig(
         r=16,
@@ -76,7 +84,8 @@ def main():
         bf16=True,
         max_length=640,
         report_to=[],
-        dataset_text_field="text",
+        # 프롬프트(선언부) 토큰은 손실에서 제외 — declaration: 문법 누출 방지.
+        completion_only_loss=True,
     )
     trainer = SFTTrainer(
         model=model,

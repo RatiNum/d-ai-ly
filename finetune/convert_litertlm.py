@@ -8,10 +8,10 @@
 import os
 import sys
 
-from ai_edge_torch.generative.examples.gemma3 import gemma3
-from ai_edge_torch.generative.layers import kv_cache
-from ai_edge_torch.generative.utilities import converter
-from ai_edge_torch.generative.utilities.export_config import ExportConfig
+from litert_torch.generative.examples.gemma3 import gemma3
+from litert_torch.generative.layers import kv_cache
+from litert_torch.generative.utilities import converter
+from litert_torch.generative.utilities.export_config import ExportConfig
 
 LLM_METADATA = r"""start_token: {
     token_ids: {

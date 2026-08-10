@@ -10,12 +10,16 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
 import 'core/services/background_worker.dart';
+import 'core/services/function_gemma_llm.dart';
 import 'core/services/push_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // 온디바이스 LLM(.litertlm) 엔진 등록 — 모델 파일이 없으면 아무것도 안 함.
-  FlutterGemma.initialize(inferenceEngines: const [LiteRtLmEngine()]);
+  // 온디바이스 LLM(.litertlm) 엔진 등록. runApp 전에 await 하면 플랫폼 채널
+  // 준비 전이라 멈출 수 있어 Future 를 서비스에 주입하고 사용 시점에 기다린다.
+  FunctionGemmaLlm.gemmaReady = FlutterGemma.initialize(
+    inferenceEngines: const [LiteRtLmEngine()],
+  );
   // 데스크톱(Windows/Linux/macOS)에서는 sqflite FFI 로 SQLite 를 사용한다.
   // (모바일은 기본 sqflite 플러그인 사용 — 이 분기를 타지 않음.)
   if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
@@ -26,5 +30,7 @@ void main() {
   registerDailyNudgeWorker();
   // FCM 토큰 등록·포그라운드 수신(비차단 — 실패해도 앱 동작 무관).
   unawaited(PushService.init());
+  // 온디바이스 LLM 스모크 테스트(FG_SMOKE define 시에만 동작).
+  unawaited(FunctionGemmaLlm.maybeRunSmokeTest());
   runApp(const ProviderScope(child: DailyApp()));
 }

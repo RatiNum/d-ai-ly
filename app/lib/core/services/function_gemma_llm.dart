@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:io' show File, Platform;
+import 'dart:io' show Directory, File, Platform;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:path_provider/path_provider.dart';
@@ -17,6 +18,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   FunctionGemmaLlm._();
 
   static final FunctionGemmaLlm instance = FunctionGemmaLlm._();
+
+  /// main 에서 주입되는 FlutterGemma.initialize() Future — 사용 전 완료 대기.
+  static Future<void>? gemmaReady;
 
   static const _fileName = 'functiongemma.litertlm';
 
@@ -128,12 +132,27 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     }
   }
 
+  /// 개발용: adb reverse 로컬 서버 등에서 모델을 받게 하는 URL 오버라이드.
+  /// 예: --dart-define=FG_MODEL_URL=http://localhost:8123/model.litertlm
+  static const String _modelUrl = String.fromEnvironment('FG_MODEL_URL');
+
   Future<InferenceModel?> _ensureModel() async {
     if (_model != null) return _model;
     if (_initFailed) return null;
     try {
+      await (gemmaReady ?? Future<void>.value());
       final path = await modelPath();
-      if (!await File(path).exists()) return null;
+      if (!await File(path).exists()) {
+        if (_modelUrl.isEmpty) {
+          return null; // 모델 미탑재 — 규칙 파서 폴백
+        }
+        // 개발 편의: Dio 로 직접 받는다(플러그인 다운로더는 네트워크 제약·
+        // 실패 레코드 이슈가 있어 회피 — localhost/adb reverse 도 그대로 동작).
+        debugPrint('FunctionGemma: downloading $_modelUrl');
+        await Directory(File(path).parent.path).create(recursive: true);
+        await Dio().download(_modelUrl, path);
+        debugPrint('FunctionGemma: download done');
+      }
       debugPrint('FunctionGemma: loading $path');
       await FlutterGemma.installModel(
         modelType: ModelType.functionGemma,
@@ -147,6 +166,24 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       _initFailed = true;
       return null;
     }
+  }
+
+  /// 개발용 스모크 테스트(--dart-define=FG_SMOKE=true): 한국어 대표 입력을
+  /// 온디바이스로 파싱해 logcat 으로 결과를 확인한다(IME 없이 E2E 검증).
+  static Future<void> maybeRunSmokeTest() async {
+    const enabled = bool.fromEnvironment('FG_SMOKE');
+    if (!enabled) return;
+    const cases = [
+      '스타벅스에서 4500원 썼어',
+      '내일 오후 3시에 팀 회의 있어',
+      '매일 아침 7시에 기상 알람 맞춰줘',
+      '매월 25일에 월급 300만원 들어와',
+    ];
+    for (final c in cases) {
+      final r = await instance.parse(c);
+      debugPrint('FG_SMOKE ▶ $c → $r');
+    }
+    debugPrint('FG_SMOKE done');
   }
 
   @override
@@ -171,12 +208,16 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         Message.text(text: 'Today is $today. $text', isUser: true),
       );
       final calls = <Map<String, dynamic>>[];
+      final textBuf = StringBuffer();
       // 에뮬레이터 ARM 변환 실행은 매우 느릴 수 있어 타임아웃을 넉넉히 둔다.
       final stream = chat.generateChatResponseAsync().timeout(
         const Duration(seconds: 180),
         onTimeout: (sink) => sink.close(),
       );
       await for (final r in stream) {
+        if (r is TextResponse) {
+          textBuf.write(r.token);
+        }
         if (r is FunctionCallResponse) {
           calls.add({
             'name': r.name,
@@ -190,6 +231,15 @@ class FunctionGemmaLlm implements OnDeviceLlm {
             });
           }
         }
+      }
+      if (kDebugMode) {
+        debugPrint(
+          'FunctionGemma raw calls: $calls | text: "${textBuf.toString().trim()}"',
+        );
+      }
+      // 관대 파서: 모델이 call: 대신 declaration: 접두어로 새는 경우를 구제.
+      if (calls.isEmpty) {
+        calls.addAll(_parseLenient(textBuf.toString()));
       }
       // 파인튜닝 데모 함수 등 정의 밖 호출은 걸러내고, 날짜·시각은 코드로 보정.
       return calls
@@ -206,6 +256,32 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       debugPrint('FunctionGemma parse failed: $e');
       return const [];
     }
+  }
+
+  /// FunctionGemma 원시 출력에서 함수 호출을 직접 파싱(폴백).
+  /// `<start_function_call>(call|declaration):name{k:<escape>v<escape>,n:123}` 형태.
+  static List<Map<String, dynamic>> _parseLenient(String text) {
+    final out = <Map<String, dynamic>>[];
+    final callRe = RegExp(
+      r'<start_function_call>(?:call|declaration):(\w+)\{(.*?)\}(?:<end_function_call>|$)',
+      dotAll: true,
+    );
+    final argRe = RegExp(r'(\w+):(?:<escape>(.*?)<escape>|([-\d.]+))');
+    for (final m in callRe.allMatches(text)) {
+      final name = m.group(1)!;
+      final args = <String, dynamic>{};
+      for (final a in argRe.allMatches(m.group(2)!)) {
+        final key = a.group(1)!;
+        final strVal = a.group(2);
+        if (strVal != null) {
+          args[key] = strVal;
+        } else {
+          args[key] = num.tryParse(a.group(3)!) ?? a.group(3);
+        }
+      }
+      out.add({'name': name, 'arguments': args});
+    }
+    return out;
   }
 
   /// 날짜 산술은 270M 이 월말/연말 롤오버에서 틀리므로 결정적 코드로 덮어쓴다.
