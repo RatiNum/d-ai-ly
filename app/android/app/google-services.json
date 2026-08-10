@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "443125920460",
+    "project_id": "gen-lang-client-0301722218",
+    "storage_bucket": "gen-lang-client-0301722218.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:443125920460:android:d55b70538d552625240869",
+        "android_client_info": {
+          "package_name": "com.ratinum.daily"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBTC0XVkO80gO3s9UUtDMbRlkEyFopTzVw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

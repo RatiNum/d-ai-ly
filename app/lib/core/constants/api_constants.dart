@@ -23,4 +23,5 @@ class ApiConstants {
   static const String nudgeCheck = '/nudge/check';
   static const String nudgeGenerate = '/nudge/generate';
   static const String ocrParse = '/ocr/parse';
+  static const String pushRegister = '/push/register';
 }
