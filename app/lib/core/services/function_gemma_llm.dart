@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'korean_datetime.dart';
 import 'on_device_llm.dart';
 
 /// FunctionGemma 270M(LiteRT-LM, q8 ~289MB) 온디바이스 구현 — BASIC 4함수.
@@ -190,11 +191,43 @@ class FunctionGemmaLlm implements OnDeviceLlm {
           }
         }
       }
-      // 파인튜닝 데모 함수 등 정의 밖 호출은 걸러낸다.
-      return calls.where((c) => _allowed.contains(c['name'])).toList();
+      // 파인튜닝 데모 함수 등 정의 밖 호출은 걸러내고, 날짜·시각은 코드로 보정.
+      return calls
+          .where((c) => _allowed.contains(c['name']))
+          .map(
+            (c) => _fixDateTime(
+              c['name'] as String,
+              c['arguments'] as Map<String, dynamic>,
+              text,
+            ),
+          )
+          .toList();
     } catch (e) {
       debugPrint('FunctionGemma parse failed: $e');
       return const [];
     }
+  }
+
+  /// 날짜 산술은 270M 이 월말/연말 롤오버에서 틀리므로 결정적 코드로 덮어쓴다.
+  /// 텍스트에 날짜 표현이 없으면: 지출은 date 제거(앱이 오늘 처리),
+  /// 일정은 모델 값 유지(best effort).
+  Map<String, dynamic> _fixDateTime(
+    String name,
+    Map<String, dynamic> args,
+    String text,
+  ) {
+    if (name == 'add_calendar' || name == 'add_expense') {
+      final d = extractKoreanDate(text);
+      if (d != null) {
+        args['date'] = d;
+      } else if (name == 'add_expense') {
+        args.remove('date'); // 환각 방지 — 언급 없으면 오늘로
+      }
+    }
+    if (name == 'add_calendar' || name == 'set_alarm') {
+      final tm = extractKoreanTime(text);
+      if (tm != null) args['time'] = tm;
+    }
+    return {'name': name, 'arguments': args};
   }
 }

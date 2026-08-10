@@ -24,11 +24,15 @@ class NotificationService {
       const settings = InitializationSettings(android: android, iOS: darwin);
       await _plugin.initialize(settings);
 
-      final android13 = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android13 = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       await android13?.requestNotificationsPermission();
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
       await ios?.requestPermissions(alert: true, badge: true, sound: true);
 
       _supported = true;
@@ -43,7 +47,8 @@ class NotificationService {
 
   static const NotificationDetails _alarmDetails = NotificationDetails(
     android: AndroidNotificationDetails(
-      'alarms', '알람',
+      'alarms',
+      '알람',
       channelDescription: 'D-AI-LY 알람',
       importance: Importance.max,
       priority: Priority.high,
@@ -51,7 +56,11 @@ class NotificationService {
   );
 
   static const NotificationDetails _nudgeDetails = NotificationDetails(
-    android: AndroidNotificationDetails('nudges', '넛지', channelDescription: '목표 이탈 넛지'),
+    android: AndroidNotificationDetails(
+      'nudges',
+      '넛지',
+      channelDescription: '목표 이탈 넛지',
+    ),
   );
 
   /// set_alarm: HH:MM 에 알람. repeat 계약(backend functions.py):
@@ -109,7 +118,10 @@ class NotificationService {
     }
   }
 
-  static Future<void> showNudge({required int id, required String message}) async {
+  static Future<void> showNudge({
+    required int id,
+    required String message,
+  }) async {
     await init();
     if (!_supported) return;
     try {
@@ -121,7 +133,14 @@ class NotificationService {
 
   static tz.TZDateTime _nextInstanceOf(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var scheduled = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
     if (!scheduled.isAfter(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
@@ -129,7 +148,11 @@ class NotificationService {
   }
 
   /// [weekday]: DateTime.monday(1)~sunday(7) 의 다음 발생 시각.
-  static tz.TZDateTime _nextInstanceOfWeekday(int weekday, int hour, int minute) {
+  static tz.TZDateTime _nextInstanceOfWeekday(
+    int weekday,
+    int hour,
+    int minute,
+  ) {
     var scheduled = _nextInstanceOf(hour, minute);
     while (scheduled.weekday != weekday) {
       scheduled = scheduled.add(const Duration(days: 1));
@@ -145,8 +168,20 @@ List<int>? parseRepeatWeekdays(String? repeat) {
   if (r.isEmpty || r == 'daily' || r.contains('매일')) return null;
   if (r == 'weekdays' || r.contains('평일')) return [1, 2, 3, 4, 5];
   const tokens = {
-    'mon': 1, 'tue': 2, 'wed': 3, 'thu': 4, 'fri': 5, 'sat': 6, 'sun': 7,
-    '월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6, '일': 7,
+    'mon': 1,
+    'tue': 2,
+    'wed': 3,
+    'thu': 4,
+    'fri': 5,
+    'sat': 6,
+    'sun': 7,
+    '월': 1,
+    '화': 2,
+    '수': 3,
+    '목': 4,
+    '금': 5,
+    '토': 6,
+    '일': 7,
   };
   // '월요일'의 '일'이 일요일로 오인되지 않게 '요일' 접미사를 먼저 제거.
   final r2 = r.replaceAll('요일', '');

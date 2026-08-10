@@ -1,3 +1,4 @@
+import 'korean_datetime.dart';
 import 'on_device_llm.dart';
 
 /// 규칙 기반 오프라인 파서 — BASIC 4함수(add_expense/add_income/set_alarm/add_calendar).
@@ -9,8 +10,10 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
   const RuleBasedOfflineLlm();
 
   @override
-  Future<List<Map<String, dynamic>>> parse(String text,
-      {bool basicOnly = true}) async {
+  Future<List<Map<String, dynamic>>> parse(
+    String text, {
+    bool basicOnly = true,
+  }) async {
     final t = text.trim();
     if (t.isEmpty) return const [];
 
@@ -28,7 +31,7 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
             if (_hasAny(t, ['월급', '급여'])) 'category': '급여',
             if (_hasAny(t, ['매월', '매달'])) 'is_recurring': 1,
           },
-        }
+        },
       ];
     }
     if (amount != null && _hasAny(t, ['썼', '지출', '결제', '샀', '냈'])) {
@@ -36,12 +39,8 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
       return [
         {
           'name': 'add_expense',
-          'arguments': {
-            'amount': amount,
-            'merchant': ?merchant,
-            'date': ?date,
-          },
-        }
+          'arguments': {'amount': amount, 'merchant': ?merchant, 'date': ?date},
+        },
       ];
     }
     if (time != null && _hasAny(t, ['알람', '깨워', '기상'])) {
@@ -51,9 +50,10 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
           'arguments': {
             'label': _hasAny(t, ['기상', '깨워']) ? '기상' : '알람',
             'time': time,
-            if (_hasAny(t, ['매일', '평일'])) 'repeat': _hasAny(t, ['평일']) ? 'weekdays' : 'daily',
+            if (_hasAny(t, ['매일', '평일']))
+              'repeat': _hasAny(t, ['평일']) ? 'weekdays' : 'daily',
           },
-        }
+        },
       ];
     }
     if (date != null && _hasAny(t, ['일정', '약속', '미팅', '회의', '예약'])) {
@@ -62,12 +62,8 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
         return [
           {
             'name': 'add_calendar',
-            'arguments': {
-              'title': title,
-              'date': date,
-              'time': ?time,
-            },
-          }
+            'arguments': {'title': title, 'date': date, 'time': ?time},
+          },
         ];
       }
     }
@@ -78,8 +74,9 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
 
   /// '4500원' '3만원' '9천원' '3만 5천원' → 원 단위 double.
   double? _extractAmount(String t) {
-    final compound =
-        RegExp(r'(\d+)\s*만\s*(\d+)\s*천\s*원').firstMatch(t); // 3만 5천원
+    final compound = RegExp(
+      r'(\d+)\s*만\s*(\d+)\s*천\s*원',
+    ).firstMatch(t); // 3만 5천원
     if (compound != null) {
       return int.parse(compound.group(1)!) * 10000 +
           int.parse(compound.group(2)!) * 1000.0;
@@ -99,46 +96,11 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     return null;
   }
 
-  /// '오후 3시' '7시 반' '아침 8시 30분' → HH:MM.
-  String? _extractTime(String t) {
-    final m = RegExp(r'(오전|오후|아침|저녁|밤)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?')
-        .firstMatch(t);
-    if (m == null) return null;
-    var hour = int.parse(m.group(2)!);
-    final meridiem = m.group(1);
-    if ((meridiem == '오후' || meridiem == '저녁' || meridiem == '밤') && hour < 12) {
-      hour += 12;
-    }
-    if (hour > 23) return null;
-    var minute = 0;
-    if (m.group(3) == '반') {
-      minute = 30;
-    } else if (m.group(4) != null) {
-      minute = int.parse(m.group(4)!);
-    }
-    return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
-  }
+  /// '오후 3시' '7시 반' '아침 8시 30분' → HH:MM. (공용 헬퍼 위임)
+  String? _extractTime(String t) => extractKoreanTime(t);
 
-  /// '오늘/내일/모레/N월 N일' → YYYY-MM-DD.
-  String? _extractDate(String t) {
-    final now = DateTime.now();
-    String ymd(DateTime d) => d.toIso8601String().substring(0, 10);
-    if (t.contains('오늘')) return ymd(now);
-    if (t.contains('내일')) return ymd(now.add(const Duration(days: 1)));
-    if (t.contains('모레')) return ymd(now.add(const Duration(days: 2)));
-    if (t.contains('어제')) return ymd(now.subtract(const Duration(days: 1)));
-    final md = RegExp(r'(\d{1,2})\s*월\s*(\d{1,2})\s*일').firstMatch(t);
-    if (md != null) {
-      final month = int.parse(md.group(1)!);
-      final day = int.parse(md.group(2)!);
-      var d = DateTime(now.year, month, day);
-      if (d.isBefore(DateTime(now.year, now.month, now.day))) {
-        d = DateTime(now.year + 1, month, day); // 지난 날짜면 내년으로
-      }
-      return ymd(d);
-    }
-    return null;
-  }
+  /// '오늘/내일/모레/N월 N일' → YYYY-MM-DD. (공용 헬퍼 위임)
+  String? _extractDate(String t) => extractKoreanDate(t);
 
   /// 'OO에서 ... 썼어' 의 사용처.
   String? _extractMerchant(String t) {

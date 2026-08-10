@@ -13,10 +13,10 @@ class NudgeApiService {
     List<Map<String, dynamic>> goals, {
     List<int> alreadyNudgedToday = const [],
   }) async {
-    final res = await _dio.post(ApiConstants.nudgeCheck, data: {
-      'goals': goals,
-      'already_nudged_today': alreadyNudgedToday,
-    });
+    final res = await _dio.post(
+      ApiConstants.nudgeCheck,
+      data: {'goals': goals, 'already_nudged_today': alreadyNudgedToday},
+    );
     final data = res.data as Map<String, dynamic>;
     return ((data['deviating'] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
@@ -31,14 +31,17 @@ class NudgeApiService {
     double? progress,
     String? deadline,
   }) async {
-    final res = await _dio.post(ApiConstants.nudgeGenerate, data: {
-      'title': title,
-      'type': type,
-      'days_inactive': daysInactive,
-      'frequency': frequency,
-      'progress': progress,
-      'deadline': deadline,
-    });
+    final res = await _dio.post(
+      ApiConstants.nudgeGenerate,
+      data: {
+        'title': title,
+        'type': type,
+        'days_inactive': daysInactive,
+        'frequency': frequency,
+        'progress': progress,
+        'deadline': deadline,
+      },
+    );
     final data = res.data as Map<String, dynamic>;
     return data['success'] == true ? data['message'] as String? : null;
   }

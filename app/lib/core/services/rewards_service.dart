@@ -28,8 +28,8 @@ class RewardsService {
   static double levelProgress(int xp) => xpIntoLevel(xp) / xpPerLevel;
 
   static List<RewardBadge> badgesFor(RewardStats s) => [
-        RewardBadge('first_task', '첫 태스크 완료', unlocked: s.doneTasks >= 1),
-        RewardBadge('ten_tasks', '태스크 10개 완료', unlocked: s.doneTasks >= 10),
-        RewardBadge('first_goal', '첫 목표 달성', unlocked: s.completedGoals >= 1),
-      ];
+    RewardBadge('first_task', '첫 태스크 완료', unlocked: s.doneTasks >= 1),
+    RewardBadge('ten_tasks', '태스크 10개 완료', unlocked: s.doneTasks >= 10),
+    RewardBadge('first_goal', '첫 목표 달성', unlocked: s.completedGoals >= 1),
+  ];
 }
