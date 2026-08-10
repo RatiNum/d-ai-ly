@@ -45,10 +45,14 @@ def main():
         assert full.startswith(prompt), "template prefix mismatch"
         return {"prompt": prompt, "completion": full[len(prompt):]}
 
+    train_files = [os.path.join(HERE, "data", "train.jsonl")]
+    para = os.path.join(HERE, "data", "train_para.jsonl")
+    if os.path.exists(para):  # 페르소나 패러프레이즈 증강분(라벨 상속)
+        train_files.append(para)
     ds = load_dataset(
         "json",
         data_files={
-            "train": os.path.join(HERE, "data", "train.jsonl"),
+            "train": train_files,
             "eval": os.path.join(HERE, "data", "eval.jsonl"),
         },
     )
