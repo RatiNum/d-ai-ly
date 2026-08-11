@@ -689,4 +689,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modelDeleted => '오프라인 모델을 삭제했어요.';
+
+  @override
+  String get setLicenses => '오픈소스 라이선스';
+
+  @override
+  String get setLicensesSub => '사용된 패키지·폰트·AI 모델 고지';
+
+  @override
+  String get setExportShare => '공유하기';
+
+  @override
+  String get setImportPick => '파일 선택';
+
+  @override
+  String get inputAlarmDefaultLabel => '알람';
 }

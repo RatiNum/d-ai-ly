@@ -1,7 +1,12 @@
 """
-live_smoke.py — 실행 중인 백엔드(localhost:8000)에 실제 요청을 보내 LLM 경로를 점검.
+live_smoke.py — 실행 중인 백엔드에 실제 요청을 보내 LLM 경로를 점검.
 서버가 떠 있어야 한다. 결과/오류를 출력한다.
+
+    python scripts/live_smoke.py                  # 로컬(127.0.0.1:8000)
+    BASE_URL=https://... python scripts/live_smoke.py   # 배포본 대상
+    (보호된 배포본이면 SMOKE_API_KEY=... 로 x-api-key 헤더 전송)
 """
+import os
 import sys
 import time
 
@@ -12,7 +17,10 @@ except Exception:
 
 import requests
 
-BASE = "http://127.0.0.1:8000"
+BASE = os.getenv("BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+_HEADERS = (
+    {"x-api-key": os.environ["SMOKE_API_KEY"]} if os.getenv("SMOKE_API_KEY") else {}
+)
 
 
 def wait_health(timeout=30):
@@ -31,7 +39,7 @@ def wait_health(timeout=30):
 def post(path, payload):
     t0 = time.time()
     try:
-        r = requests.post(f"{BASE}{path}", json=payload, timeout=60)
+        r = requests.post(f"{BASE}{path}", json=payload, headers=_HEADERS, timeout=60)
         ms = (time.time() - t0) * 1000
         print(f"\n### POST {path}  [{r.status_code}]  {ms:.0f}ms")
         try:

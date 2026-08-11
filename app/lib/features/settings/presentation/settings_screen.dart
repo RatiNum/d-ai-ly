@@ -1,14 +1,21 @@
 import 'dart:io' show Directory, File;
 
 import 'package:dio/dio.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 import '../../backup/backup_service.dart';
+
+/// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
+final packageInfoProvider =
+    FutureProvider<PackageInfo>((_) => PackageInfo.fromPlatform());
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -77,6 +84,11 @@ class SettingsScreen extends ConsumerWidget {
               final messenger = ScaffoldMessenger.of(context);
               final path = await BackupService().exportToFile();
               messenger.showSnackBar(SnackBar(content: Text(l.setExportDone(path))));
+              // 앱 전용 저장소는 기기 밖으로 못 나가므로 공유 시트로 내보낸다.
+              await Share.shareXFiles(
+                [XFile(path, mimeType: 'application/json')],
+                subject: 'D-AI-LY backup',
+              );
             },
           ),
           ListTile(
@@ -92,15 +104,24 @@ class SettingsScreen extends ConsumerWidget {
                   content: Text(l.setImportConfirmBody),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.commonCancel)),
-                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.commonRestore)),
+                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.setImportPick)),
                   ],
                 ),
               );
-              if (ok == true) {
-                final restored = await BackupService().importFromFile();
-                messenger.showSnackBar(SnackBar(
-                  content: Text(restored ? l.setImportDone : l.setImportMissing),
-                ));
+              if (ok != true) return;
+              const jsonGroup = XTypeGroup(
+                label: 'JSON',
+                extensions: ['json'],
+                mimeTypes: ['application/json'],
+              );
+              final picked = await openFile(acceptedTypeGroups: [jsonGroup]);
+              if (picked == null) return;
+              try {
+                await BackupService().importFromJson(await picked.readAsString());
+                messenger.showSnackBar(SnackBar(content: Text(l.setImportDone)));
+              } catch (e) {
+                debugPrint('backup import failed: $e');
+                messenger.showSnackBar(SnackBar(content: Text(l.setImportMissing)));
               }
             },
           ),
@@ -115,7 +136,24 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l.setVersion),
-            subtitle: const Text('D-AI-LY 1.0.0'),
+            subtitle: Text(switch (ref.watch(packageInfoProvider)) {
+              AsyncData(:final value) =>
+                'D-AI-LY ${value.version}+${value.buildNumber}',
+              _ => 'D-AI-LY',
+            }),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(l.setLicenses),
+            subtitle: Text(l.setLicensesSub),
+            onTap: () {
+              final info = ref.read(packageInfoProvider).valueOrNull;
+              showLicensePage(
+                context: context,
+                applicationName: 'D-AI-LY',
+                applicationVersion: info?.version,
+              );
+            },
           ),
         ],
       ),

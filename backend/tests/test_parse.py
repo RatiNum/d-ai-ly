@@ -1,0 +1,155 @@
+"""test_parse.py — /parse 파이프라인 회귀 테스트 (네트워크·API 키 불필요, LLM 스텁).
+
+앱의 메인 경로: PII 마스킹 → LLM Function Calling → 인자·메시지 복원.
+비동기 서비스는 asyncio.run 으로 호출한다(플러그인 불요).
+"""
+import asyncio
+import os
+from types import SimpleNamespace
+
+os.environ.setdefault("GEMINI_API_KEY", "test-key")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+import main  # noqa: E402
+from routers import parse as parse_router  # noqa: E402
+from services.llm_service import LLMService  # noqa: E402
+
+
+# ── /parse 라우터 (LLM 스텁) ──────────────────────────────────────────────
+
+
+def _client():
+    return TestClient(main.app)
+
+
+def test_parse_pii_roundtrip_restores_string_args_only(monkeypatch):
+    """전화번호가 마스킹되어 LLM에 전달되고, 문자열 인자·메시지에서만 복원된다."""
+    seen = {}
+
+    async def fake_call(text, context_tab, mode, offline):
+        seen["masked_text"] = text
+        return {
+            # LLM 은 플레이스홀더를 그대로 인자에 되돌려준다고 가정
+            "functions_called": [
+                {
+                    "name": "add_calendar",
+                    "arguments": {"title": f"{text.split()[0]} 미팅", "memo": "[PHONE_1] 연락", "alarm_yn": 1},
+                }
+            ],
+            "message": "[PHONE_1] 로 안내했어요.",
+            "needs_clarification": False,
+        }
+
+    monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
+    r = _client().post(
+        "/parse",
+        json={"text": "010-1234-5678 로 미팅 연락", "context_tab": "home", "mode": "coach"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["success"] is True
+    # LLM 에는 마스킹된 텍스트가 전달됨
+    assert "010-1234-5678" not in seen["masked_text"]
+    assert "[PHONE_1]" in seen["masked_text"]
+    # 문자열 인자·메시지의 플레이스홀더는 원복
+    args = body["functions_called"][0]["arguments"]
+    assert args["memo"] == "010-1234-5678 연락"
+    assert body["message"] == "010-1234-5678 로 안내했어요."
+    # 비문자열 인자는 그대로(복원 시도로 형이 깨지지 않아야 함)
+    assert args["alarm_yn"] == 1
+
+
+def test_parse_exception_returns_error_code_and_korean_fallback(monkeypatch):
+    async def boom(text, context_tab, mode, offline):
+        raise RuntimeError("gemini down")
+
+    monkeypatch.setattr(parse_router.llm, "call_function", boom)
+    r = _client().post("/parse", json={"text": "내일 회의", "context_tab": "home", "mode": "coach"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["success"] is False
+    assert body["error_code"] == "PARSE_FAILED:RuntimeError"
+    assert "다시 입력" in body["message"]
+
+
+# ── LLMService.call_function 분기 (fake response) ─────────────────────────
+
+
+def _fake_response(parts=None, text=None, candidates=True):
+    content = SimpleNamespace(parts=parts or [])
+    cand = SimpleNamespace(content=content)
+    resp = SimpleNamespace(candidates=[cand] if candidates else None)
+    # response.text 는 프로퍼티처럼 접근되므로 속성으로 흉내
+    resp.text = text
+    return resp
+
+
+def _fn_part(name, args):
+    return SimpleNamespace(function_call=SimpleNamespace(name=name, args=args))
+
+
+def test_clarification_branch_exposes_question(monkeypatch):
+    svc = LLMService(api_key="test-key")
+
+    async def fake_generate(prompt, mode, offline):
+        return _fake_response(
+            parts=[_fn_part("request_clarification", {"intent": "add_calendar", "question_ko": "언제로 잡을까요?"})]
+        )
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    out = asyncio.run(svc.call_function(text="회의 등록해줘"))
+    assert out["needs_clarification"] is True
+    assert out["message"] == "언제로 잡을까요?"
+    assert out["functions_called"][0]["name"] == "request_clarification"
+
+
+def test_no_candidates_defensive_fallback(monkeypatch):
+    svc = LLMService(api_key="test-key")
+
+    async def fake_generate(prompt, mode, offline):
+        return _fake_response(candidates=False)
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    out = asyncio.run(svc.call_function(text="아무 말"))
+    assert out["functions_called"] == []
+    assert out["needs_clarification"] is False
+    assert out["message"] == "처리를 완료했습니다."
+
+
+# ── gemini_retry 폴백 ─────────────────────────────────────────────────────
+
+
+class _FakeClient:
+    """1회차(기본 모델) 실패 → 2회차(폴백 모델) 성공하는 가짜 클라이언트."""
+
+    def __init__(self, fail_times):
+        self.fail_times = fail_times
+        self.models_called = []
+        self.aio = SimpleNamespace(models=SimpleNamespace(generate_content=self._gen))
+
+    async def _gen(self, model, contents, config):
+        self.models_called.append(model)
+        if len(self.models_called) <= self.fail_times:
+            raise RuntimeError("503 overloaded")
+        return SimpleNamespace(ok=True)
+
+
+def test_retry_falls_back_to_flash_after_primary_failure():
+    from services import gemini_retry
+
+    client = _FakeClient(fail_times=1)
+    resp = asyncio.run(gemini_retry.generate_with_retry(client, contents="p", config=None))
+    assert resp.ok is True
+    assert client.models_called[0] == gemini_retry.PRIMARY_MODEL
+    assert client.models_called[1] == gemini_retry.FALLBACK_MODEL
+
+
+def test_retry_raises_last_error_when_all_attempts_fail():
+    from services import gemini_retry
+
+    client = _FakeClient(fail_times=99)
+    with pytest.raises(RuntimeError):
+        asyncio.run(gemini_retry.generate_with_retry(client, contents="p", config=None))
+    assert len(client.models_called) == 3  # 기본 1회 + 폴백 2회

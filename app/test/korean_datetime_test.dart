@@ -1,0 +1,122 @@
+import 'package:daily_app/core/services/korean_datetime.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('extractKoreanDate — 상대 날짜', () {
+    final base = DateTime(2026, 8, 11);
+
+    test('오늘/내일/모레/어제/그저께', () {
+      expect(extractKoreanDate('오늘 회의 잡아줘', now: base), '2026-08-11');
+      expect(extractKoreanDate('내일 병원 예약', now: base), '2026-08-12');
+      expect(extractKoreanDate('모레 출장 감', now: base), '2026-08-13');
+      expect(extractKoreanDate('어제 커피값 기록', now: base), '2026-08-10');
+      expect(extractKoreanDate('그저께 저녁값', now: base), '2026-08-09');
+    });
+
+    test("'그제'는 '어제'보다 먼저 매칭된다", () {
+      expect(extractKoreanDate('그제 쓴 돈 기록해줘', now: base), '2026-08-09');
+    });
+
+    test('연말 롤오버 — 12/31의 내일은 이듬해 1/1 (모델이 틀리던 케이스)', () {
+      final eve = DateTime(2026, 12, 31);
+      expect(extractKoreanDate('내일 신년회 일정', now: eve), '2027-01-01');
+      expect(extractKoreanDate('모레 첫 출근', now: eve), '2027-01-02');
+    });
+
+    test('월말 롤오버 — 1/31의 내일은 2/1', () {
+      expect(
+        extractKoreanDate('내일 월세 내야 해', now: DateTime(2026, 1, 31)),
+        '2026-02-01',
+      );
+    });
+
+    test('표현 없으면 null', () {
+      expect(extractKoreanDate('점심값 8000원 기록', now: base), isNull);
+    });
+  });
+
+  group('extractKoreanDate — N월 N일', () {
+    final base = DateTime(2026, 8, 11);
+
+    test('미래 날짜는 올해로', () {
+      expect(extractKoreanDate('12월 25일 크리스마스 파티', now: base), '2026-12-25');
+      expect(extractKoreanDate('8월 11일 기념일', now: base), '2026-08-11');
+    });
+
+    test('지난 날짜는 내년으로 롤오버', () {
+      expect(extractKoreanDate('3월 5일에 건강검진', now: base), '2027-03-05');
+      expect(extractKoreanDate('8월 10일 회의', now: base), '2027-08-10');
+    });
+
+    test('공백 변형 허용', () {
+      expect(extractKoreanDate('9월15일 약속', now: base), '2026-09-15');
+    });
+  });
+
+  group('extractKoreanTime', () {
+    test('오전/오후/저녁/밤 변환', () {
+      expect(extractKoreanTime('오후 3시에 회의'), '15:00');
+      expect(extractKoreanTime('오전 7시 알람'), '07:00');
+      expect(extractKoreanTime('저녁 9시 저녁 약속'), '21:00');
+      expect(extractKoreanTime('밤 11시까지'), '23:00');
+    });
+
+    test('오후 12시는 +12 하지 않는다', () {
+      expect(extractKoreanTime('오후 12시 점심'), '12:00');
+    });
+
+    test('반/분 처리', () {
+      expect(extractKoreanTime('7시 반 기상'), '07:30');
+      expect(extractKoreanTime('아침 8시 30분 출근'), '08:30');
+      expect(extractKoreanTime('오후 2시 15분 미팅'), '14:15');
+    });
+
+    test('24시간 표기·범위 밖', () {
+      expect(extractKoreanTime('15시 회의'), '15:00');
+      expect(extractKoreanTime('25시라는 건 없다'), isNull);
+      expect(extractKoreanTime('시각 언급 없음'), isNull);
+    });
+  });
+
+  group('countKoreanDateExprs / countKoreanTimeExprs', () {
+    test('상대어와 N월 N일을 함께 센다', () {
+      expect(countKoreanDateExprs('내일 회의, 어제 지출'), 2);
+      expect(countKoreanDateExprs('12월 25일 파티'), 1);
+      expect(countKoreanDateExprs('날짜 없음'), 0);
+    });
+
+    test('시각 표현 개수', () {
+      expect(countKoreanTimeExprs('오후 3시에 회의하고 7시에 저녁'), 2);
+      expect(countKoreanTimeExprs('시각 없음'), 0);
+    });
+  });
+
+  group('splitKoreanClauses', () {
+    test('멀티 의도 문장을 절로 분할', () {
+      final clauses = splitKoreanClauses('내일 오후 2시에 병원 예약 잡고 어제 약값 12000원도 기록해줘');
+      expect(clauses, hasLength(2));
+      expect(clauses[0], contains('병원 예약'));
+      expect(clauses[1], contains('약값'));
+    });
+
+    test('의도 신호 없는 조각은 앞 절에 병합', () {
+      final clauses = splitKoreanClauses('내일 3시에 회의 잡아줘, 꼭 좀 부탁해');
+      expect(clauses, hasLength(1));
+    });
+
+    test('분할 불가면 원문 1개', () {
+      expect(splitKoreanClauses('오늘 날씨 진짜 좋다'), hasLength(1));
+    });
+  });
+
+  group('clauseQualifies — 미끼 절 필터', () {
+    test('행동 동사가 있는 절만 자격', () {
+      expect(clauseQualifies('어제 약값 12000원도 기록해줘'), isTrue);
+      expect(clauseQualifies('내일 오후 2시에 병원 예약 잡고'), isTrue);
+      // 의도 신호(원)는 있지만 행동 동사가 없는 서술 절
+      expect(clauseQualifies('친구는 커피가 5000원이래'), isFalse);
+      // 의도 신호 자체가 없는 잡담
+      expect(clauseQualifies('오늘 날씨 진짜 좋다'), isFalse);
+    });
+  });
+}

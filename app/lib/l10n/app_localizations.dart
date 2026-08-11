@@ -1357,6 +1357,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'오프라인 모델을 삭제했어요.'**
   String get modelDeleted;
+
+  /// No description provided for @setLicenses.
+  ///
+  /// In ko, this message translates to:
+  /// **'오픈소스 라이선스'**
+  String get setLicenses;
+
+  /// No description provided for @setLicensesSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'사용된 패키지·폰트·AI 모델 고지'**
+  String get setLicensesSub;
+
+  /// No description provided for @setExportShare.
+  ///
+  /// In ko, this message translates to:
+  /// **'공유하기'**
+  String get setExportShare;
+
+  /// No description provided for @setImportPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 선택'**
+  String get setImportPick;
+
+  /// No description provided for @inputAlarmDefaultLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람'**
+  String get inputAlarmDefaultLabel;
 }
 
 class _AppLocalizationsDelegate

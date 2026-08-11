@@ -377,5 +377,10 @@
   "modelDownloadBtn": "다운로드",
   "modelDownloadDone": "오프라인 모델 설치 완료!",
   "modelDownloadFail": "다운로드에 실패했어요. 네트워크를 확인해 주세요.",
-  "modelDeleted": "오프라인 모델을 삭제했어요."
+  "modelDeleted": "오프라인 모델을 삭제했어요.",
+  "setLicenses": "오픈소스 라이선스",
+  "setLicensesSub": "사용된 패키지·폰트·AI 모델 고지",
+  "setExportShare": "공유하기",
+  "setImportPick": "파일 선택",
+  "inputAlarmDefaultLabel": "알람"
 }

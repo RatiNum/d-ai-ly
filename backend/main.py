@@ -15,7 +15,10 @@ app = FastAPI(title="D-AI-LY Backend")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 개발 중 전체 허용. 배포 시 도메인 제한.
+    # 클라이언트가 모바일 앱 전용(브라우저 origin 없음)이라 CORS 제한은 무의미 —
+    # 접근 통제는 x-api-key + 분당 한도가 담당한다. 웹 클라이언트를 추가하게 되면
+    # 그때 환경변수 기반 origin 화이트리스트로 전환할 것.
+    allow_origins=["*"],
     # 인가는 x-api-key 헤더로 처리(쿠키 미사용) → credentials 불필요.
     # ["*"] + credentials=True 조합은 브라우저가 거부하므로 False 로 둔다.
     allow_credentials=False,

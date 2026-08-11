@@ -1,17 +1,79 @@
-# daily_app
+# D-AI-LY Flutter 앱
 
-A new Flutter project.
+LLM Function Calling 기반 일상·목표 관리 앱의 클라이언트. 4탭(홈·목표·캘린더·가계부) +
+하단 자연어 입력바가 중심이고, 입력은 백엔드 `/parse`(온라인) 또는 온디바이스
+FunctionGemma → 규칙 파서 체인(오프라인)으로 처리된다.
 
-## Getting Started
+## 빌드·실행
 
-This project is a starting point for a Flutter application.
+```powershell
+cd C:\D-AI-LY\app
+flutter pub get
+flutter analyze                    # No issues
+flutter run                        # 연결된 기기/에뮬레이터
+```
 
-A few resources to get you started if this is your first Flutter project:
+- **릴리스(서명)**: `android/key.properties` + `upload-keystore.jks` 필요(git 미포함 — 분실 주의).
+  `flutter build apk --release --target-platform android-arm64 --split-per-abi`
+- **x86_64 에뮬레이터에서 온디바이스 모델 검증**: LiteRT-LM 네이티브가 arm64 전용이라
+  arm64 전용 APK 로 빌드해야 한다(fat APK 는 x86_64 로 설치돼 크래시):
+  `flutter build apk --debug --target-platform android-arm64 --split-per-abi`
+- **백엔드 주소**: 기본값은 Railway 배포 URL. 로컬 개발은 `--dart-define=API_BASE=http://10.0.2.2:8000`
+- **API 키**: 백엔드가 `BACKEND_API_KEY` 를 쓰면 `--dart-define=API_KEY=...`
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## 테스트
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+flutter test                       # 단위 53종
+flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
+```
+
+Windows 로컬에서 사용자명이 한글이면 `flutter test` 가 전부 "Connection closed" 로 실패
+→ `TMP=C:/tmp/ftest TEMP=C:/tmp/ftest` 주입(루트 README 참조).
+
+## 폴더 구조 (lib/)
+
+```
+core/
+├─ constants/api_constants.dart    백엔드 URL·API 키(dart-define)
+├─ database/database_helper.dart   SQLite(FTS5 trigram 검색 포함)
+├─ licenses.dart                   Pretendard OFL·Gemma 고지 등록(설정 > 오픈소스 라이선스)
+├─ network/dio_factory.dart        공통 Dio(x-api-key 자동)
+└─ services/
+   ├─ function_gemma_llm.dart      ⭐ 온디바이스 FunctionGemma(LiteRT-LM q8)
+   ├─ korean_datetime.dart         ⭐ 한국어 날짜·시각 결정적 파싱(절 분할 포함)
+   ├─ rule_based_offline_llm.dart  규칙 기반 오프라인 파서(체인 2차)
+   ├─ fg_eval_cases.dart           FG_EVAL 도전 52케이스(finetune 과 동기)
+   ├─ prewarm_service.dart         입력 포커스 시 /health 핑(3분 디바운스)
+   ├─ push_service.dart            FCM 토큰 등록·포그라운드 수신
+   ├─ notification_service.dart    로컬 알림(set_alarm·넛지)
+   └─ background_worker.dart       workmanager 매일 넛지 점검
+features/
+├─ home/       히어로 카드(무드)·XP 카드·진행 목표
+├─ goals/      목표 카드+태스크 연결·상세 시트·재조정·저축 분배(saving_service)
+├─ calendar/   타일형 월간 달력·일정 카드
+├─ expenses/   잔액 히어로·수입/지출 필터 타일·파이차트·OCR 스캔
+├─ input/      하단 자연어 입력바(온라인/오프라인 분기·함수 실행 분배)
+├─ settings/   테마·언어·백업/복원·오프라인 모델 다운로드·라이선스·버전
+├─ backup/     전체 테이블 JSON 내보내기(공유 시트)/복원(파일 선택)
+└─ onboarding/ 4페이지 소개
+l10n/          ko/en ARB(210+키) — 신규 문자열은 반드시 ARB 로
+```
+
+## 온디바이스 모델 동작
+
+1. 설정 > '오프라인 AI 모델' [다운로드] → GitHub Release(공개, 284MB) → 앱 지원 디렉터리
+   `models/functiongemma.litertlm`
+2. 오프라인 입력 시: FunctionGemma 파싱 → 절 분할(멀티 의도) → 날짜·시각 코드 보정 →
+   실패 시 규칙 파서
+3. 통합 함정(재현 시 필수): `installModel(fileType: ModelFileType.litertlm)` 명시,
+   `createChat(supportsFunctionCalls: true)` 명시, `FlutterGemma.initialize()` 는 runApp 전
+   await 금지(gemmaReady Future 주입 패턴 — main.dart 참조)
+
+## 검증 훅 (dart-define)
+
+- `FG_SMOKE=true` — 한국어 대표 6케이스 온디바이스 파싱을 logcat 으로 확인
+- `FG_EVAL=true` — 도전 52케이스 일괄 실행(기대 앵커 2026-08-10 고정) →
+  `adb logcat -d | grep FG_EVAL# > device_eval.log` →
+  `python finetune/score_device_eval.py device_eval.log`
+- `FG_MODEL_URL=...` — 모델 다운로드 URL 오버라이드(adb reverse 로컬 서버 등)

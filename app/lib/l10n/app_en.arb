@@ -377,5 +377,10 @@
   "modelDownloadBtn": "Download",
   "modelDownloadDone": "Offline model installed!",
   "modelDownloadFail": "Download failed. Please check your network.",
-  "modelDeleted": "Offline model removed."
+  "modelDeleted": "Offline model removed.",
+  "setLicenses": "Open source licenses",
+  "setLicensesSub": "Notices for packages, fonts, and the AI model",
+  "setExportShare": "Share",
+  "setImportPick": "Choose file",
+  "inputAlarmDefaultLabel": "Alarm"
 }

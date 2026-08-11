@@ -1,37 +1,48 @@
 # D-AI-LY (정식 버전)
 
 LLM Function Calling 기반 통합 일상·목표 관리 모바일 AI 코치 앱. MVP(`C:\dev`)를 참고해
-새로 작성하는 정식 버전. 전체 SOT 는 Notion '클로드 기록 정리'.
+새로 작성한 정식 버전. 전체 SOT 는 Notion '클로드 기록 정리'.
+
+라이선스: [LICENSE](LICENSE)(자체 코드, MIT) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)(Gemma·Pretendard 등 고지)
 
 ## 구조
 
 ```
-backend/                FastAPI 백엔드
+backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-826a.up.railway.app)
 ├─ functions.py         ⭐ Function Calling 단일 진실(9개 함수)
-├─ main.py              진입점 (/health, /parse, /coach/*, /nudge/*, /ocr/*)
-├─ core/security.py     API Key 인증(x-api-key)
+├─ main.py              진입점 (/health, /parse, /coach/*, /nudge/*, /ocr/*, /push/*)
+├─ core/security.py     API Key 인증(x-api-key) · core/rate_limit.py 분당 한도
 ├─ routers/
-│  ├─ parse.py          자연어 → 마스킹 → LLM → 복원
+│  ├─ parse.py          자연어 → PII 마스킹 → LLM → 복원
 │  ├─ coach.py          COACH 실행(/coach/decompose, /coach/reschedule)
 │  ├─ nudge.py          이탈 감지·넛지(/nudge/check, /nudge/generate)
-│  └─ ocr.py            영수증 텍스트 → 지출(/ocr/parse)
-├─ services/
-│  ├─ llm_service.py    Gemini 2.5 Flash-Lite Function Calling
-│  ├─ coach_service.py  목표 분해·재조정 (구조화 JSON 출력)
-│  ├─ nudge_service.py  이탈 감지 + 넛지 문구 생성
-│  ├─ ocr_service.py    영수증 텍스트 → add_expense/add_income
-│  └─ pii_masking.py    PII 정규식 마스킹
+│  ├─ ocr.py            영수증 텍스트 → 지출(/ocr/parse)
+│  └─ push.py           FCM 토큰 등록·발송(push_tokens SQLite 영속화)
+├─ services/            llm_service(flash-lite) · gemini_retry(flash 폴백) · coach · nudge · ocr · pii
 ├─ schemas/             parse · coach · nudge · ocr
-├─ scripts/measure_coach.py  COACH/넛지 라이브 측정(키 필요)
-└─ tests/  test_functions · test_coach · test_nudge · test_security · test_ocr (키 불필요)
+├─ scripts/
+│  ├─ eval_100.py       ⭐ 함수 선택 100케이스 실측(+ eval_cases_100.json)
+│  ├─ eval_functions.py 함수 선택 20케이스(v8 방식)
+│  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정
+│  └─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
+└─ tests/               pytest 37종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
 
-app/                    Flutter 앱(정식)
-└─ lib/
-   ├─ core/database/database_helper.dart   SQLite 8테이블
-   ├─ core/services/coach_api_service.dart  /coach/* dio 클라이언트
-   ├─ features/goals/data/                  coach_models · coach_repository
-   ├─ features/goals/widgets/task_confirm_sheet.dart  추천 태스크 확정 UI
-   └─ providers/coach_provider.dart         분해→확정 흐름(Riverpod)
+app/                    Flutter 앱 — 상세는 app/README.md
+├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)
+│                       rule_based_offline_llm · prewarm · push · notification ...
+├─ lib/features/        home · goals · calendar · expenses · input · settings · backup · onboarding
+└─ test/                단위 테스트 53종 + integration_test/ 통합 4종
+
+finetune/               FunctionGemma 270M 한국어 파인튜닝 파이프라인 — 상세는 finetune/README.md
+├─ gen_dataset.py       한국어 슬롯 템플릿 합성(BASIC 4함수·무호출·월말 롤오버)
+├─ paraphrase.py        Gemini 6페르소나 패러프레이즈 증강(토큰 보존 검증)
+├─ train_lora.py        TRL SFT + LoRA r16, completion-only loss
+├─ eval_model.py / challenge_eval.py   홀드아웃·도전 52케이스 평가
+├─ convert_litertlm.py  litert-torch 로 .litertlm 변환(WSL)
+└─ score_device_eval.py 온디바이스(FG_EVAL) 실행 결과 채점
+
+models/                 온디바이스 모델 로컬 산출물(git 미포함) — 배포는 GitHub Release
+                        RatiNum/d-ai-ly-models · functiongemma-ko-v1 (q8, 284MB)
 ```
 
 ## COACH 실행 라우터 (LLM 의존 생성)
@@ -53,55 +64,50 @@ app/                    Flutter 앱(정식)
 
 ```powershell
 cd C:\D-AI-LY\backend
-venv\Scripts\activate
+python scripts\eval_100.py          # ⭐ 함수 선택 100케이스(BASIC·COACH·경계)
+python scripts\eval_functions.py    # 함수 선택 20케이스(v8 방식)
 python scripts\measure_coach.py     # 분해·재조정·넛지 지연/토큰/비용/품질
-python scripts\eval_functions.py    # 함수 선택 정확도(v8 방식 20케이스+allow 채점)
+python scripts\live_smoke.py        # 전체 엔드포인트 스모크(서버 기동 필요)
 ```
 
-최근 실측(2026-07, gemini-2.5-flash-lite, recur_day 포함 정식 스키마):
-**함수 선택 20/20 = 100%** (되묻기 포함 100%) · 지연 avg 752ms / p95 805ms.
-배포(Railway) 경로는 과부하 시 flash 폴백으로 신뢰성 확보(services/gemini_retry.py).
+실측 기록 (gemini-2.5-flash-lite, coach 모드):
+
+- **함수 선택 100케이스**(2026-08-11): **89.0%** · 되묻기 포함 **91.0%** · avg 801ms / p50 755 / p95 975ms
+  (20케이스 v8 방식은 100% — 100케이스는 난도 상승분 포함한 정직 수치)
+- **COACH/넛지**(2026-08-11, measure_coach): 분해 2.5~3.0초(출력 ~730tok, $0.00033/호출) ·
+  재조정 1.1초 · 넛지 1.0초 — 호출당 비용 최대 $0.0003 수준
+- **live_smoke**(2026-08-11): 로컬·Railway 배포본 양쪽에서 /parse×5·/coach/decompose·
+  /nudge/generate·/ocr/parse 전부 200 통과
+- 배포(Railway) 경로는 과부하 시 flash 폴백으로 신뢰성 확보(services/gemini_retry.py)
 
 ## 보안 — API Key 인증
 
 `BACKEND_API_KEY` 환경변수를 설정하면 보호 엔드포인트(`/parse`·`/coach/*`·`/nudge/*`)가
 `x-api-key` 헤더를 요구한다(`/health` 는 공개). 미설정 시 인증 비활성(로컬 개발).
-앱은 `ApiConstants.apiKey` 를 같은 값으로 두면 자동으로 헤더를 보낸다.
+앱은 `--dart-define=API_KEY=...` 로 같은 값을 주면 자동으로 헤더를 보낸다.
+CORS 는 모바일 전용 클라이언트(브라우저 origin 없음)라 제한하지 않는다 — main.py 주석 참조.
 
 ## Flutter 앱 (app/)
 
-4탭(홈·목표·캘린더·가계부) + 하단 자연어 입력바 스캐폴드. 입력바가 `/parse` 결과를
-로컬 SQLite 로 분배하고, `create_goal` 은 COACH 분해 흐름(추천 → `TaskConfirmSheet` 확정)으로,
-`complete_task` 는 로컬 태스크 완료 + 진행률 재계산, 목표 탭의 **재조정** 버튼은
-`RescheduleSheet`(재분배/집중/연장 미리보기 → 적용)로 처리한다.
+4탭(홈·목표·캘린더·가계부) + 하단 자연어 입력바. 입력바가 `/parse` 결과를 로컬 SQLite 로
+분배하고, `create_goal` 은 COACH 분해 흐름(추천 → 확정 시트)으로 이어진다.
+빌드·실행·기능 상세는 [app/README.md](app/README.md).
 
-## OCR (영수증 → 지출)
+핵심 축:
 
-`POST /ocr/parse` — 앱 ML Kit 가 기기에서 추출한 영수증 **텍스트만** 받아(이미지 미전송,
-처리 후 즉시 삭제) Gemini Function Calling 으로 `add_expense`/`add_income` 에 매핑.
-
-추가 기능:
-- **로컬 알림**(`notification_service.dart`): `set_alarm` → 시각/반복 예약, 넛지 즉시 표시
-- **OCR 진입**(`ocr_capture_service.dart`): 카메라/갤러리 → ML Kit 텍스트 추출(이미지 즉시 삭제) → `/ocr/parse` → 지출 자동 기록 (가계부 탭 스캔 버튼)
-- **게임화**(`rewards_service.dart`): 태스크/목표 기반 XP·레벨·배지, 홈 XP 카드
-- **무드 로깅**(`mood_selector.dart`): 홈 히어로에서 기분 1~5 기록(`mood_log`)
-- **가계부 차트**(`category_pie.dart`): fl_chart 카테고리별 지출 파이
-- **넛지 러너**(`nudge_runner.dart`): 무활동 일수 계산 → `/nudge/check`·`/nudge/generate` → 알림+nudge_log
-- **백그라운드 워커**(`background_worker.dart`): workmanager 매일 넛지 점검 등록(앱 시작 시)
-- **오프라인 폴백**(`rule_based_offline_llm.dart`): 미연결 시 규칙 기반 한국어 파서로 BASIC 4함수 실동작(금액·시간·날짜·사용처 추출). FunctionGemma(LiteRT)는 같은 `OnDeviceLlm` 인터페이스로 교체 예정
-- **i18n**(`lib/l10n/`): ko/en ARB + gen-l10n — 내비·온보딩·홈·히어로·설정 현지화(기기 언어 따름, 기본 ko)
-- **앱 아이콘**: 인디고+볼트 브랜드 아이콘(adaptive, `flutter_launcher_icons`)
-- **FCM 스캐폴드**(backend `/push/*`): Firebase 미구성 시 안전 no-op — `FIREBASE_CREDENTIALS_JSON` 설정 시 발송 활성
-
-플랫폼: `flutter create`(android/ios), 권한(카메라·알림·인터넷·워커), applicationId `com.ratinum.daily`, core library desugaring 설정.
-
-```powershell
-cd C:\D-AI-LY\app
-flutter pub get
-flutter analyze   # No issues
-flutter test      # 단위 테스트(모델·컨트롤러·보상)
-flutter create .  # 안드로이드/iOS 플랫폼 폴더 추가 후 flutter run
-```
+- **온디바이스 오프라인 폴백**: 미연결 시 FunctionGemma 270M **한국어 파인튜닝 모델**
+  (`function_gemma_llm.dart`, LiteRT-LM q8) → 실패 시 규칙 파서(`rule_based_offline_llm.dart`)
+  체이닝. 날짜·시각 산술은 LLM 에 맡기지 않고 `korean_datetime.dart` 가 결정적으로 보정.
+  모델은 APK 미번들 — 설정 > '오프라인 AI 모델'에서 GitHub Release 로 다운로드(284MB).
+- **FCM 푸시**(활성): 앱 시작 시 토큰 발급 → `/push/register`, 백엔드 firebase-admin 발송,
+  토큰은 서버 SQLite 영속화. 포그라운드/백그라운드 수신 실증 완료.
+- **입력 프리웜**: 입력창 포커스 시 `/health` 핑(3분 디바운스)으로 서버 콜드스타트 선지불.
+- **OCR 영수증**: ML Kit 한국어 온디바이스 인식(이미지 미전송·즉시 삭제) → `/ocr/parse`.
+- **i18n**: ko/en ARB(210+키), 설정 > 언어(한국어/English/시스템, 기본 한국어).
+- **백업/복원**: 전체 테이블 JSON 내보내기 → 공유 시트로 기기 밖 보관, 복원은 파일 선택.
+- 게임화(XP·배지) · 무드 로깅(홈 히어로 카드) · 넛지 러너 + workmanager · 정기 일정/수입/지출
+  (recurrence_log 원장) · 저축 계층 분배 · FTS5 한국어 부분검색 · 다크/라이트/시간자동 테마 ·
+  브랜드 스플래시(flutter_native_splash) · 인앱 오픈소스 라이선스 화면(설정).
 
 ## 함수 (functions.py = 단일 진실)
 
@@ -110,6 +116,17 @@ flutter create .  # 안드로이드/iOS 플랫폼 폴더 추가 후 flutter run
 + 입력 보조 1(`request_clarification`).
 
 함수는 자연어에서 *hint* 만 추출하고, 실제 DB id 는 앱이 해소한다(함수 파라미터 ≠ DB 컬럼).
+
+## 온디바이스 모델 (finetune/ → models/)
+
+Kaggle `google/functiongemma`(270M) 베이스를 로컬 RTX 5070 Ti 로 한국어 파인튜닝.
+합성 1,280 + 페르소나 증강 663, completion-only LoRA. fp16 기준 표준 홀드아웃 90.9%,
+도전 52케이스 name 80.8%(범위밖 100%). **실배포 q8 양자화본 온디바이스 실측**(FG_EVAL,
+2026-08-11): 도전 name 67.3% / full 48.1% — 양자화 열화 약 13pt, 단 범위밖(무호출) 100%
+유지(잡담에 가짜 호출 없음). 압축 금액 표기('만 2천원')가 최대 약점으로 재확인.
+재현 절차는 [finetune/README.md](finetune/README.md).
+배포: 공개 저장소 [RatiNum/d-ai-ly-models](https://github.com/RatiNum/d-ai-ly-models) 릴리스
+(Built with Gemma — Gemma Terms of Use 고지 포함).
 
 ## 실행
 
@@ -126,5 +143,11 @@ uvicorn main:app --reload --port 8000
 
 ```powershell
 cd C:\D-AI-LY\backend
-venv\Scripts\python.exe -m pytest tests/test_functions.py -q
+venv\Scripts\python.exe -m pytest tests/ -q          # 37 passed
+cd C:\D-AI-LY\app
+flutter test                                          # 53 passed
 ```
+
+주의(로컬 Windows): 사용자명이 한글이면 `flutter test` 가 전부
+"Connection closed before test suite loaded" 로 실패한다 — ASCII 임시 경로를 주입해 실행:
+`TMP=C:/tmp/ftest TEMP=C:/tmp/ftest flutter test` (PUB_CACHE=C:\pub_cache 와 같은 뿌리).

@@ -9,12 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
+import 'core/licenses.dart';
 import 'core/services/background_worker.dart';
 import 'core/services/function_gemma_llm.dart';
 import 'core/services/push_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // 번들 자산(Pretendard 폰트·Gemma 파생 모델) 고지를 라이선스 화면에 등록.
+  registerAppLicenses();
   // 온디바이스 LLM(.litertlm) 엔진 등록. runApp 전에 await 하면 플랫폼 채널
   // 준비 전이라 멈출 수 있어 Future 를 서비스에 주입하고 사용 시점에 기다린다.
   FunctionGemmaLlm.gemmaReady = FlutterGemma.initialize(
@@ -30,7 +33,8 @@ void main() {
   registerDailyNudgeWorker();
   // FCM 토큰 등록·포그라운드 수신(비차단 — 실패해도 앱 동작 무관).
   unawaited(PushService.init());
-  // 온디바이스 LLM 스모크 테스트(FG_SMOKE define 시에만 동작).
+  // 온디바이스 LLM 스모크/도전 세트 평가(FG_SMOKE·FG_EVAL define 시에만 동작).
   unawaited(FunctionGemmaLlm.maybeRunSmokeTest());
+  unawaited(FunctionGemmaLlm.maybeRunChallengeEval());
   runApp(const ProviderScope(child: DailyApp()));
 }

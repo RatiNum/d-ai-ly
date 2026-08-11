@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonEncode;
 import 'dart:io' show Directory, File, Platform;
 
 import 'package:dio/dio.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'fg_eval_cases.dart';
 import 'korean_datetime.dart';
 import 'on_device_llm.dart';
 
@@ -21,6 +23,11 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
   /// main 에서 주입되는 FlutterGemma.initialize() Future — 사용 전 완료 대기.
   static Future<void>? gemmaReady;
+
+  /// 평가/테스트용 '오늘' 고정(도전 세트 기대값과 앵커 일치). null 이면 실제 시각.
+  @visibleForTesting
+  static DateTime? debugNow;
+  static DateTime get _now => debugNow ?? DateTime.now();
 
   static const _fileName = 'functiongemma.litertlm';
 
@@ -208,6 +215,31 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     debugPrint('FG_SMOKE done');
   }
 
+  /// 도전 52케이스 온디바이스 일괄 평가(--dart-define=FG_EVAL=true).
+  /// 실배포 q8 양자화본의 열화 측정용 — 결과는 logcat JSON 라인으로 출력하고
+  /// PC 의 finetune/score_device_eval.py 가 채점한다(기대값 앵커 2026-08-10 고정).
+  static Future<void> maybeRunChallengeEval() async {
+    const enabled = bool.fromEnvironment('FG_EVAL');
+    if (!enabled) return;
+    debugNow = DateTime(2026, 8, 10);
+    for (var i = 0; i < fgEvalCases.length; i++) {
+      final input = fgEvalCases[i];
+      List<Map<String, dynamic>> calls;
+      try {
+        calls = await instance.parse(input);
+      } catch (e) {
+        calls = const [];
+        debugPrint('FG_EVAL case $i error: $e');
+      }
+      // debugPrint 는 긴 줄을 감아 JSON 이 깨지므로 print 사용.
+      // ignore: avoid_print
+      print('FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls})}');
+    }
+    // ignore: avoid_print
+    print('FG_EVAL done ${fgEvalCases.length}');
+    debugNow = null;
+  }
+
   @override
   Future<List<Map<String, dynamic>>> parse(
     String text, {
@@ -250,7 +282,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         topK: 1,
       );
       // 상대 날짜('내일' 등) 환산을 돕기 위해 오늘 날짜를 함께 전달.
-      final today = DateTime.now().toIso8601String().substring(0, 10);
+      final today = _now.toIso8601String().substring(0, 10);
       await chat.addQuery(
         Message.text(text: 'Today is $today. $text', isUser: true),
       );
@@ -286,14 +318,14 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       }
       // 관대 파서: 모델이 call: 대신 declaration: 접두어로 새는 경우를 구제.
       if (calls.isEmpty) {
-        calls.addAll(_parseLenient(textBuf.toString()));
+        calls.addAll(parseLenient(textBuf.toString()));
       }
       // 파인튜닝 데모 함수 등 정의 밖 호출은 걸러내고, 날짜·시각은 코드로 보정.
       final filtered =
           calls.where((c) => _allowed.contains(c['name'])).toList();
       return filtered
           .map(
-            (c) => _fixDateTime(
+            (c) => fixDateTime(
               c['name'] as String,
               c['arguments'] as Map<String, dynamic>,
               text,
@@ -309,7 +341,8 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
   /// FunctionGemma 원시 출력에서 함수 호출을 직접 파싱(폴백).
   /// `<start_function_call>(call|declaration):name{k:<escape>v<escape>,n:123}` 형태.
-  static List<Map<String, dynamic>> _parseLenient(String text) {
+  @visibleForTesting
+  static List<Map<String, dynamic>> parseLenient(String text) {
     final out = <Map<String, dynamic>>[];
     final callRe = RegExp(
       r'<start_function_call>(?:call|declaration):(\w+)\{(.*?)\}(?:<end_function_call>|$)',
@@ -336,7 +369,8 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 날짜 산술은 270M 이 월말/연말 롤오버에서 틀리므로 결정적 코드로 덮어쓴다.
   /// 단, 안전한 경우에만: 단일 호출이고 해당 표현이 텍스트에 정확히 1개일 때.
   /// (멀티 호출·방해 숫자 문장에서 전역 덮어쓰기가 오히려 오염시키는 것 방지)
-  Map<String, dynamic> _fixDateTime(
+  @visibleForTesting
+  Map<String, dynamic> fixDateTime(
     String name,
     Map<String, dynamic> args,
     String text, {
@@ -346,7 +380,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     if (name == 'add_calendar' || name == 'add_expense') {
       final dateCount = countKoreanDateExprs(text);
       if (single && dateCount == 1) {
-        final d = extractKoreanDate(text);
+        final d = extractKoreanDate(text, now: _now);
         if (d != null) args['date'] = d;
       } else if (name == 'add_expense' && dateCount == 0) {
         args.remove('date'); // 환각 방지 — 언급 없으면 오늘로

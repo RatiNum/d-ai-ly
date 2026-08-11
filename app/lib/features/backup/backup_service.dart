@@ -5,8 +5,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/database/database_helper.dart';
 
-/// 로컬 데이터 백업/복원(JSON). 기기 분실 대비 — 8개 테이블 전체를 파일로 내보내고
-/// 같은 파일에서 복원한다.
+/// 로컬 데이터 백업/복원(JSON). 기기 분실 대비 — 전체 테이블을 파일로 내보낸 뒤
+/// 공유 시트로 기기 밖에 보관하고, 복원은 파일 선택기로 고른 백업을 읽는다.
 class BackupService {
   static const _tables = [
     'goals',
@@ -44,7 +44,17 @@ class BackupService {
   Future<bool> importFromFile() async {
     final file = File(await backupPath());
     if (!await file.exists()) return false;
-    final data = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    await importFromJson(await file.readAsString());
+    return true;
+  }
+
+  /// 백업 JSON 문자열에서 복원(기존 데이터 대체). 형식이 다르면 FormatException.
+  Future<void> importFromJson(String jsonString) async {
+    final decoded = jsonDecode(jsonString);
+    if (decoded is! Map<String, dynamic> || decoded['version'] is! int) {
+      throw const FormatException('not a D-AI-LY backup file');
+    }
+    final data = decoded;
     final db = await DatabaseHelper.database;
     await db.transaction((txn) async {
       for (final t in _tables) {
@@ -55,6 +65,5 @@ class BackupService {
         }
       }
     });
-    return true;
   }
 }

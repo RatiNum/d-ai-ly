@@ -699,4 +699,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modelDeleted => 'Offline model removed.';
+
+  @override
+  String get setLicenses => 'Open source licenses';
+
+  @override
+  String get setLicensesSub => 'Notices for packages, fonts, and the AI model';
+
+  @override
+  String get setExportShare => 'Share';
+
+  @override
+  String get setImportPick => 'Choose file';
+
+  @override
+  String get inputAlarmDefaultLabel => 'Alarm';
 }

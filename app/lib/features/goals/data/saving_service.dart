@@ -19,12 +19,6 @@ class AllocStrategy {
   static const manual = 'manual'; // 자동 분배 없음
 
   static const all = [waterfall, ratio, even, manual];
-  static String label(String s) => switch (s) {
-    waterfall => '우선순위(워터폴)',
-    ratio => '비율',
-    even => '균등',
-    _ => '수동',
-  };
 }
 
 /// 우선순위 순서대로 각 목표를 목표액까지 채우고 초과분을 다음으로 흘림. [goals]는 우선순위 정렬.

@@ -108,6 +108,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
   }
 
   Future<void> _applyFunction(String name, Map<String, dynamic> args) async {
+    if (!mounted) return;
+    final l = AppLocalizations.of(context)!; // async 이전에 캡처
     switch (name) {
       case 'add_calendar':
         await ref
@@ -192,7 +194,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
       case 'set_alarm':
         await NotificationService.scheduleAlarm(
           id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
-          label: (args['label'] as String?) ?? '알람',
+          label: (args['label'] as String?) ?? l.inputAlarmDefaultLabel,
           time: (args['time'] as String?) ?? '08:00',
           repeat: args['repeat'] as String?,
         );
