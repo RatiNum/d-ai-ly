@@ -135,7 +135,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 모델 배포 URL — 기본은 GitHub Release(정식), dart-define 으로 오버라이드
   /// 가능(개발: adb reverse 로컬 서버 등).
   static const String _releaseUrl =
-      'https://github.com/RatiNum/d-ai-ly/releases/download/'
+      'https://github.com/RatiNum/d-ai-ly-models/releases/download/'
       'functiongemma-ko-v1/functiongemma-ko_q8_ekv1024.litertlm';
   static const String _modelUrl = String.fromEnvironment(
     'FG_MODEL_URL',
