@@ -143,7 +143,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 가능(개발: adb reverse 로컬 서버 등).
   static const String _releaseUrl =
       'https://github.com/RatiNum/d-ai-ly-models/releases/download/'
-      'functiongemma-ko-v1/functiongemma-ko_q8_ekv1024.litertlm';
+      'functiongemma-ko-v2/functiongemma-ko_q8_ekv1024.litertlm';
   static const String _modelUrl = String.fromEnvironment(
     'FG_MODEL_URL',
     defaultValue: _releaseUrl,
@@ -390,6 +390,13 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       if (single && countKoreanTimeExprs(text) == 1) {
         final tm = extractKoreanTime(text);
         if (tm != null) args['time'] = tm;
+      }
+    }
+    // 압축 금액('만 2천원'·'45만원')의 자릿수 산술도 날짜와 같은 이유로 덮어쓴다.
+    if (name == 'add_expense' || name == 'add_income') {
+      if (single && countKoreanAmountExprs(text) == 1) {
+        final a = extractKoreanAmount(text);
+        if (a != null) args['amount'] = a;
       }
     }
     return {'name': name, 'arguments': args};

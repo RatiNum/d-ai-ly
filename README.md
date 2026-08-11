@@ -120,11 +120,11 @@ CORS 는 모바일 전용 클라이언트(브라우저 origin 없음)라 제한�
 ## 온디바이스 모델 (finetune/ → models/)
 
 Kaggle `google/functiongemma`(270M) 베이스를 로컬 RTX 5070 Ti 로 한국어 파인튜닝.
-합성 1,280 + 페르소나 증강 663, completion-only LoRA. fp16 기준 표준 홀드아웃 90.9%,
-도전 52케이스 name 80.8%(범위밖 100%). **실배포 q8 양자화본 온디바이스 실측**(FG_EVAL,
-2026-08-11): 도전 name 67.3% / full 48.1% — 양자화 열화 약 13pt, 단 범위밖(무호출) 100%
-유지(잡담에 가짜 호출 없음). 압축 금액 표기('만 2천원')가 최대 약점으로 재확인.
-재현 절차는 [finetune/README.md](finetune/README.md).
+합성 1,280 + 페르소나 증강 663 + 압축 금액 균형 증강 100(v2), completion-only LoRA.
+fp16 표준 홀드아웃 90.9% · 도전 name 80.8%/full 65.4%. **실배포 q8(v2) 온디바이스
+실측**(FG_EVAL, 2026-08-11): 도전 name 69.2% / full 57.7% · 범위밖(무호출) 100% —
+압축 금액('만 2천원')은 `korean_datetime.dart` 결정적 금액 보정 + 표적 증강으로 해소
+(v1 대비 full +9.6pt·방해 +28pt). 재현 절차는 [finetune/README.md](finetune/README.md).
 배포: 공개 저장소 [RatiNum/d-ai-ly-models](https://github.com/RatiNum/d-ai-ly-models) 릴리스
 (Built with Gemma — Gemma Terms of Use 고지 포함).
 

@@ -5,8 +5,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/goal_labels.dart';
+import '../../../shared/round_check.dart';
+import '../../../shared/widgets/due_chip.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/type_badge.dart';
+import '../../../shared/xp_feedback.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/goal_form.dart';
 import 'archived_goals_screen.dart';
@@ -53,6 +56,9 @@ class GoalsScreen extends ConsumerWidget {
               icon: Icons.flag_outlined,
               title: l.goalsEmptyTitle,
               subtitle: l.goalsEmptySub,
+              // Things 3 식 빈 상태: 안내에서 끝내지 않고 첫 행동으로 직행.
+              actionLabel: l.emptyCtaAddGoal,
+              onAction: () => GoalFormSheet.show(context),
             );
           }
           return ListView(
@@ -117,58 +123,12 @@ class _GoalCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final t in shown)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Material(
-                        color: scheme.surfaceContainerHighest.withValues(
-                          alpha: 0.4,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          // 탭 = 완료 처리
-                          onTap: () async {
-                            await ref
-                                .read(tasksRepositoryProvider)
-                                .completeTask(t['id'] as int);
-                            invalidateTaskRelated(ref, goalId: goalId);
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 9,
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.radio_button_unchecked,
-                                  size: 18,
-                                  color: scheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    t['title'] as String? ?? '',
-                                    style: const TextStyle(fontSize: 13),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (t['scheduled_date'] != null)
-                                  Text(
-                                    (t['scheduled_date'] as String).substring(
-                                      5,
-                                    ),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                    // key 로 태스크-상태를 고정해 완료 후 리스트가 줄 때
+                    // 다른 태스크가 체크된 상태를 물려받지 않게 한다.
+                    _TaskTile(
+                      key: ValueKey('goal-task-${t['id']}'),
+                      task: t,
+                      goalId: goalId,
                     ),
                   if (rest > 0)
                     Padding(
@@ -190,7 +150,77 @@ class _GoalCard extends ConsumerWidget {
   }
 }
 
-/// 원형 진행 링(중앙 % 표기).
+/// 목표 카드 하단의 '해야 할 일' 태스크 타일.
+/// Todoist 식 지연 커밋: 탭 → 체크 채움 애니메이션이 보인 뒤 완료를 커밋해
+/// 행이 즉시 사라지는 허전함을 없앤다. 로컬 checked 상태가 그 간극을 담당.
+class _TaskTile extends ConsumerStatefulWidget {
+  const _TaskTile({super.key, required this.task, required this.goalId});
+
+  final Map<String, dynamic> task;
+  final int goalId;
+
+  @override
+  ConsumerState<_TaskTile> createState() => _TaskTileState();
+}
+
+class _TaskTileState extends ConsumerState<_TaskTile> {
+  bool _checked = false;
+
+  Future<void> _complete() async {
+    if (_checked) return; // 연타 방지
+    setState(() => _checked = true);
+    // 채움 애니메이션이 보인 다음 커밋 → invalidate 로 행이 사라진다.
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+    final repo = ref.read(tasksRepositoryProvider);
+    await repo.completeTask(widget.task['id'] as int);
+    // 방금 완료로 목표가 100% 됐는지 확인해 보상 문구의 격을 나눈다.
+    final all = await repo.getTasksByGoal(widget.goalId);
+    final goalCompleted = all.isNotEmpty && all.every((t) => t['is_done'] == 1);
+    if (!mounted) return;
+    invalidateTaskRelated(ref, goalId: widget.goalId);
+    showXpSnack(context, goalCompleted: goalCompleted);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = widget.task;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Material(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
+          onTap: _complete,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            child: Row(
+              children: [
+                RoundCheck(checked: _checked, size: 18, onTap: _complete),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    t['title'] as String? ?? '',
+                    style: const TextStyle(fontSize: 13),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (t['scheduled_date'] != null)
+                  DueChip(scheduledDate: t['scheduled_date'] as String?),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 원형 진행 링(중앙 % 표기, 100% 는 체크로 전환).
 class _ProgressRing extends StatelessWidget {
   const _ProgressRing({required this.progress});
 
@@ -216,12 +246,26 @@ class _ProgressRing extends StatelessWidget {
               backgroundColor: scheme.surfaceContainerHighest,
             ),
             Center(
-              child: Text(
-                '${(value * 100).round()}%',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
+              // Things 3 식 완결 표기: 가득 차면 %가 체크로 스케일 전환된다.
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                transitionBuilder: (child, anim) =>
+                    ScaleTransition(scale: anim, child: child),
+                child: value >= 1.0
+                    ? Icon(
+                        Icons.check_rounded,
+                        key: const ValueKey(true),
+                        size: 20,
+                        color: scheme.primary,
+                      )
+                    : Text(
+                        '${(value * 100).round()}%',
+                        key: const ValueKey(false),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
               ),
             ),
           ],

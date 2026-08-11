@@ -28,6 +28,50 @@ class CategoryPie extends StatelessWidget {
     Color(0xFF008300),
   ];
 
+  /// 카테고리 합계를 내림차순 정렬하고 팔레트 초과분을 otherLabel 로 폴드.
+  /// 파이 본체와 리스트 칩 색 매핑이 같은 순서를 공유하기 위한 단일 진입점.
+  static List<MapEntry<String, double>> _aggregate(
+    List<Map<String, dynamic>> expenses,
+    String otherLabel,
+    int paletteLength,
+  ) {
+    final byCategory = <String, double>{};
+    for (final e in expenses) {
+      final cat = (e['category'] as String?) ?? otherLabel;
+      final amount = (e['amount'] as num?)?.toDouble() ?? 0;
+      byCategory[cat] = (byCategory[cat] ?? 0) + amount;
+    }
+    var entries = byCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    // 상위 5개 초과는 '기타'로 폴드(마지막 슬롯 고정).
+    if (entries.length > paletteLength) {
+      final folded = entries
+          .skip(paletteLength - 1)
+          .fold<double>(0, (s, e) => s + e.value);
+      entries = [
+        ...entries.take(paletteLength - 1),
+        MapEntry(otherLabel, folded),
+      ];
+    }
+    return entries;
+  }
+
+  /// 리스트 leading 칩 틴트용 카테고리→팔레트 색 매핑.
+  /// 파이와 동일한 정렬·폴드 로직이라 범례 색점과 항상 일치한다.
+  /// otherLabel(기타 폴드·미분류)은 매핑에서 제외 — 호출부가 폴백 칩 유지.
+  static Map<String, Color> colorMap(
+    List<Map<String, dynamic>> expenses, {
+    required bool isDark,
+    required String otherLabel,
+  }) {
+    final palette = isDark ? _paletteDark : _paletteLight;
+    final entries = _aggregate(expenses, otherLabel, palette.length);
+    return {
+      for (var i = 0; i < entries.length; i++)
+        if (entries[i].key != otherLabel) entries[i].key: palette[i],
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -35,26 +79,8 @@ class CategoryPie extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = isDark ? _paletteDark : _paletteLight;
 
-    final byCategory = <String, double>{};
-    for (final e in expenses) {
-      final cat = (e['category'] as String?) ?? l.otherCategory;
-      final amount = (e['amount'] as num?)?.toDouble() ?? 0;
-      byCategory[cat] = (byCategory[cat] ?? 0) + amount;
-    }
-    if (byCategory.isEmpty) return const SizedBox.shrink();
-
-    var entries = byCategory.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    // 상위 5개 초과는 '기타'로 폴드(마지막 슬롯 고정).
-    if (entries.length > palette.length) {
-      final folded = entries
-          .skip(palette.length - 1)
-          .fold<double>(0, (s, e) => s + e.value);
-      entries = [
-        ...entries.take(palette.length - 1),
-        MapEntry(l.otherCategory, folded),
-      ];
-    }
+    if (expenses.isEmpty) return const SizedBox.shrink();
+    final entries = _aggregate(expenses, l.otherCategory, palette.length);
     final total = entries.fold<double>(0, (s, e) => s + e.value);
 
     return Card(

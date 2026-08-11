@@ -74,7 +74,38 @@
   },
   "homeGoalsSection": "진행 중인 목표",
   "homeEmpty": "아래 입력창에 자연어로 일정·가계부·목표를 입력해 보세요.",
+  "todayCardTitle": "오늘 할 일",
+  "todayAllDone": "오늘 몫 끝! 잘했어요",
+  "nextTaskPrefix": "다음: {title}",
+  "@nextTaskPrefix": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "overdueMoveToday": "오늘로",
+  "overdueMovedN": "{n}개를 오늘로 옮겼어요",
+  "@overdueMovedN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "xpSuffix": "XP",
+  "xpToNextLevel": "다음 레벨까지 {n} XP",
+  "@xpToNextLevel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "inputHint": "무엇이든 자연어로 입력해보세요",
+  "inputHintGoals": "예: 토익 900점 목표 만들어줘",
+  "inputHintCalendar": "예: 내일 3시 회의 추가해줘",
+  "inputHintExpenses": "예: 점심 12,000원 썼어",
   "moodDialogTitle": "오늘 기분은 어때요?",
   "moodTrend": "추이 보기",
   "commonEdit": "수정",
@@ -104,6 +135,7 @@
   "goalsTitle": "목표",
   "goalsEmptyTitle": "아직 목표가 없어요",
   "goalsEmptySub": "아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"",
+  "emptyCtaAddGoal": "첫 목표 만들기",
   "tooltipSavingAlloc": "저축 배분",
   "tooltipArchive": "아카이브",
   "tooltipAddGoal": "목표 추가",
@@ -190,6 +222,9 @@
   "calTitle": "캘린더",
   "tooltipAddEvent": "일정 추가",
   "calDayEmpty": "이 날 일정이 없어요.",
+  "calJumpToday": "오늘로 이동",
+  "calTodayLabel": "오늘",
+  "calAddForDay": "이 날에 일정 추가",
   "eventsOf": "{date} 일정",
   "@eventsOf": {
     "placeholders": {
@@ -242,6 +277,32 @@
   "addIncomeTitle": "수입 추가",
   "categoryHintIncome": "분류 (예: 급여)",
   "recurringMonthlyIncome": "매월 정기 수입",
+  "wonSuffix": "원",
+  "todayLabel": "오늘",
+  "yesterdayLabel": "어제",
+  "dateHeaderMd": "{m}월 {d}일",
+  "@dateHeaderMd": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      },
+      "d": {
+        "type": "int"
+      }
+    }
+  },
+  "vsLastMonth": "지난달 대비 {n}원",
+  "@vsLastMonth": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "quickAdd10k": "+1만",
+  "quickAdd50k": "+5만",
+  "quickAdd100k": "+10만",
   "searchTitle": "검색",
   "searchHint": "일정·지출·목표 검색",
   "searchEmptySub": "일정·지출·목표·태스크를 부분 단어로 찾아보세요.",
@@ -355,6 +416,9 @@
       }
     }
   },
+  "dueTomorrow": "내일",
+  "taskDoneXp": "완료! +10 XP",
+  "goalDoneXp": "목표 달성! +100 XP 🎉",
   "addIncomeBtn": "수입 등록",
   "addExpenseBtn": "지출 등록",
   "allListSection": "전체 내역",

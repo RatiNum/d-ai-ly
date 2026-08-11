@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 
@@ -39,8 +40,19 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     super.dispose();
   }
 
+  /// 퀵칩: 현재 금액에 delta 가산 후 콤마 포맷 재적용(커서는 끝으로).
+  void _bump(int delta) {
+    final cur = int.tryParse(_amount.text.replaceAll(',', '').trim()) ?? 0;
+    final text = ThousandsInputFormatter.format(cur + delta);
+    _amount.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
   Future<void> _save() async {
-    final amount = double.tryParse(_amount.text.trim());
+    // 콤마 포맷터가 붙어 있으므로 파싱 전에 구분자 제거.
+    final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.invalidAmount)),
@@ -86,7 +98,29 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           TextField(
             controller: _amount,
             keyboardType: TextInputType.number,
+            inputFormatters: [ThousandsInputFormatter()],
             decoration: InputDecoration(labelText: l.amountRequired),
+          ),
+          // 만원 단위 퀵 가산 칩 — 큰 금액 입력 축약.
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 6,
+              children: [
+                ActionChip(
+                  label: Text(l.quickAdd10k),
+                  onPressed: () => _bump(10000),
+                ),
+                ActionChip(
+                  label: Text(l.quickAdd50k),
+                  onPressed: () => _bump(50000),
+                ),
+                ActionChip(
+                  label: Text(l.quickAdd100k),
+                  onPressed: () => _bump(100000),
+                ),
+              ],
+            ),
           ),
           TextField(
             controller: _category,

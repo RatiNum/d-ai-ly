@@ -155,7 +155,43 @@ class AppLocalizationsKo extends AppLocalizations {
   String get homeEmpty => '아래 입력창에 자연어로 일정·가계부·목표를 입력해 보세요.';
 
   @override
+  String get todayCardTitle => '오늘 할 일';
+
+  @override
+  String get todayAllDone => '오늘 몫 끝! 잘했어요';
+
+  @override
+  String nextTaskPrefix(String title) {
+    return '다음: $title';
+  }
+
+  @override
+  String get overdueMoveToday => '오늘로';
+
+  @override
+  String overdueMovedN(int n) {
+    return '$n개를 오늘로 옮겼어요';
+  }
+
+  @override
+  String get xpSuffix => 'XP';
+
+  @override
+  String xpToNextLevel(int n) {
+    return '다음 레벨까지 $n XP';
+  }
+
+  @override
   String get inputHint => '무엇이든 자연어로 입력해보세요';
+
+  @override
+  String get inputHintGoals => '예: 토익 900점 목표 만들어줘';
+
+  @override
+  String get inputHintCalendar => '예: 내일 3시 회의 추가해줘';
+
+  @override
+  String get inputHintExpenses => '예: 점심 12,000원 썼어';
 
   @override
   String get moodDialogTitle => '오늘 기분은 어때요?';
@@ -207,6 +243,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get goalsEmptySub => '아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"';
+
+  @override
+  String get emptyCtaAddGoal => '첫 목표 만들기';
 
   @override
   String get tooltipSavingAlloc => '저축 배분';
@@ -334,6 +373,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calDayEmpty => '이 날 일정이 없어요.';
 
   @override
+  String get calJumpToday => '오늘로 이동';
+
+  @override
+  String get calTodayLabel => '오늘';
+
+  @override
+  String get calAddForDay => '이 날에 일정 추가';
+
+  @override
   String eventsOf(String date) {
     return '$date 일정';
   }
@@ -450,6 +498,39 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recurringMonthlyIncome => '매월 정기 수입';
+
+  @override
+  String get wonSuffix => '원';
+
+  @override
+  String get todayLabel => '오늘';
+
+  @override
+  String get yesterdayLabel => '어제';
+
+  @override
+  String dateHeaderMd(int m, int d) {
+    return '$m월 $d일';
+  }
+
+  @override
+  String vsLastMonth(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '지난달 대비 $nString원';
+  }
+
+  @override
+  String get quickAdd10k => '+1만';
+
+  @override
+  String get quickAdd50k => '+5만';
+
+  @override
+  String get quickAdd100k => '+10만';
 
   @override
   String get searchTitle => '검색';
@@ -639,6 +720,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String ddayAfter(int days) {
     return 'D+$days';
   }
+
+  @override
+  String get dueTomorrow => '내일';
+
+  @override
+  String get taskDoneXp => '완료! +10 XP';
+
+  @override
+  String get goalDoneXp => '목표 달성! +100 XP 🎉';
 
   @override
   String get addIncomeBtn => '수입 등록';

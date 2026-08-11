@@ -5,7 +5,10 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/goal_labels.dart';
+import '../../../shared/round_check.dart';
+import '../../../shared/widgets/due_chip.dart';
 import '../../../shared/widgets/type_badge.dart';
+import '../../../shared/xp_feedback.dart';
 import '../data/saving_service.dart';
 import 'reschedule_sheet.dart';
 
@@ -98,73 +101,6 @@ class GoalDetailSheet extends ConsumerWidget {
       if (context.mounted) Navigator.of(context).pop();
     }
     titleCtrl.dispose();
-  }
-
-  /// 태스크 행: 원형 체크(탭=완료) + 취소선 + W주차·날짜 + 삭제.
-  Widget _taskRow(BuildContext context, WidgetRef ref, Map<String, dynamic> t) {
-    final scheme = Theme.of(context).colorScheme;
-    final done = t['is_done'] == 1;
-    final goalId = goal['id'] as int;
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: done
-          ? null
-          : () async {
-              await ref
-                  .read(tasksRepositoryProvider)
-                  .completeTask(t['id'] as int);
-              invalidateTaskRelated(ref, goalId: goalId);
-            },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
-        child: Row(
-          children: [
-            Icon(
-              done ? Icons.check_circle : Icons.radio_button_unchecked,
-              size: 20,
-              color: done ? scheme.primary : scheme.outline,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t['title'] as String? ?? '',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      decoration: done ? TextDecoration.lineThrough : null,
-                      color: done ? scheme.onSurfaceVariant : null,
-                    ),
-                  ),
-                  Text(
-                    [
-                      'W${t['week_number'] ?? '-'}',
-                      if (t['scheduled_date'] != null)
-                        t['scheduled_date'] as String,
-                    ].join(' · '),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, size: 19),
-              onPressed: () async {
-                await ref
-                    .read(tasksRepositoryProvider)
-                    .deleteTask(t['id'] as int);
-                invalidateTaskRelated(ref, goalId: goalId);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -270,7 +206,12 @@ class GoalDetailSheet extends ConsumerWidget {
                         child: ListView(
                           shrinkWrap: true,
                           children: [
-                            for (final t in taskList) _taskRow(context, ref, t),
+                            for (final t in taskList)
+                              _TaskRow(
+                                key: ValueKey('detail-task-${t['id']}'),
+                                task: t,
+                                goalId: goalId,
+                              ),
                           ],
                         ),
                       ),
@@ -301,6 +242,113 @@ class GoalDetailSheet extends ConsumerWidget {
                   },
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 태스크 행: 라운드 체크(탭=완료) + 취소선 페이드 + W주차·D-day 칩 + 삭제.
+/// Todoist 식 지연 커밋 — 로컬 완료 상태로 채움·취소선 애니메이션을 먼저 보여준 뒤
+/// 커밋해, provider 갱신 전에도 완료감이 즉각 전달된다.
+class _TaskRow extends ConsumerStatefulWidget {
+  const _TaskRow({super.key, required this.task, required this.goalId});
+
+  final Map<String, dynamic> task;
+  final int goalId;
+
+  @override
+  ConsumerState<_TaskRow> createState() => _TaskRowState();
+}
+
+class _TaskRowState extends ConsumerState<_TaskRow> {
+  bool _localDone = false;
+
+  bool get _done => widget.task['is_done'] == 1 || _localDone;
+
+  Future<void> _complete() async {
+    if (_done) return; // 완료 행·연타 방지
+    setState(() => _localDone = true);
+    // 체크 채움·취소선 페이드가 보인 다음 커밋한다.
+    await Future.delayed(const Duration(milliseconds: 350));
+    if (!mounted) return;
+    final repo = ref.read(tasksRepositoryProvider);
+    await repo.completeTask(widget.task['id'] as int);
+    // 방금 완료로 목표가 100% 됐는지 확인해 보상 문구의 격을 나눈다.
+    final all = await repo.getTasksByGoal(widget.goalId);
+    final goalCompleted = all.isNotEmpty && all.every((t) => t['is_done'] == 1);
+    if (!mounted) return;
+    invalidateTaskRelated(ref, goalId: widget.goalId);
+    showXpSnack(context, goalCompleted: goalCompleted);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final t = widget.task;
+    final done = _done;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: done ? null : _complete,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        child: Row(
+          children: [
+            RoundCheck(
+              checked: done,
+              size: 20,
+              onTap: done ? null : _complete,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 완료 전환 시 취소선·색이 뚝 바뀌지 않고 페이드되게.
+                  AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOut,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      decoration: done
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                      color: done ? scheme.onSurfaceVariant : scheme.onSurface,
+                    ),
+                    child: Text(t['title'] as String? ?? ''),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Text(
+                        'W${t['week_number'] ?? '-'}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (t['scheduled_date'] != null) ...[
+                        const SizedBox(width: 6),
+                        DueChip(
+                          scheduledDate: t['scheduled_date'] as String?,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, size: 19),
+              onPressed: () async {
+                await ref
+                    .read(tasksRepositoryProvider)
+                    .deleteTask(widget.task['id'] as int);
+                invalidateTaskRelated(ref, goalId: widget.goalId);
+              },
             ),
           ],
         ),

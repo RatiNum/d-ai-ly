@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,22 +28,32 @@ class BottomInputBar extends ConsumerStatefulWidget {
   ConsumerState<BottomInputBar> createState() => _BottomInputBarState();
 }
 
-class _BottomInputBarState extends ConsumerState<BottomInputBar> {
+class _BottomInputBarState extends ConsumerState<BottomInputBar>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   bool _isLoading = false;
+
+  // 로딩 중 스파클 아이콘 펄스용(왕복 반복). 평상시에는 정지 상태.
+  late final AnimationController _sparkleCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
 
   @override
   void initState() {
     super.initState();
     // 포커스 = 곧 제출할 신호 → 백엔드 프리웜(콜드 웨이크업 비용 선지불).
+    // 같은 리스너에서 setState 로 포커스 그라데이션 보더도 토글한다.
     _focusNode.addListener(() {
       if (_focusNode.hasFocus) PrewarmService.ping();
+      if (mounted) setState(() {});
     });
   }
 
   @override
   void dispose() {
+    _sparkleCtrl.dispose();
     _focusNode.dispose();
     _controller.dispose();
     super.dispose();
@@ -52,6 +64,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
     if (text.isEmpty) return;
     final l = AppLocalizations.of(context)!; // async 이전에 캡처
     setState(() => _isLoading = true);
+    _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
     try {
       // 오프라인 폴백: FunctionGemma(모델 탑재 시) → 규칙 파서 체이닝.
       if (!await ConnectivityService().isConnected()) {
@@ -103,7 +116,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
       debugPrint('parse error: $e');
       _snack(l.errorMsg, error: true);
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        _sparkleCtrl
+          ..stop()
+          ..reset();
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -215,60 +233,115 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar> {
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
   static String _month() => DateTime.now().toIso8601String().substring(0, 7);
 
+  /// 탭별 컨텍스트 힌트 — 각 탭에서 무엇을 말할 수 있는지 예시로 학습시킨다.
+  String _hintFor(AppLocalizations l) {
+    switch (widget.contextTab) {
+      case 'goals':
+        return l.inputHintGoals;
+      case 'calendar':
+        return l.inputHintCalendar;
+      case 'expenses':
+        return l.inputHintExpenses;
+      default:
+        return l.inputHint;
+    }
+  }
+
+  /// 좌측 스파클 아이콘. 로딩 중에는 크기·색(primary→tertiary) 펄스로 'AI 작업 중' 시그널.
+  Widget _sparkleIcon(ColorScheme scheme) {
+    if (!_isLoading) {
+      return Icon(Icons.auto_awesome, size: 18, color: scheme.primary);
+    }
+    return AnimatedBuilder(
+      animation: _sparkleCtrl,
+      builder: (context, _) {
+        final t = Curves.easeInOut.transform(_sparkleCtrl.value);
+        return Transform.scale(
+          scale: 0.85 + 0.30 * t,
+          child: Icon(
+            Icons.auto_awesome,
+            size: 18,
+            color: Color.lerp(scheme.primary, scheme.tertiary, t),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final focused = _focusNode.hasFocus;
+    // 최외곽 1.4px 레이어가 보더 역할: 포커스 시 그라데이션, 평시 outlineVariant.
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.all(1.4),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        gradient: focused
+            ? LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [scheme.primary, scheme.tertiary, scheme.primary],
+              )
+            : null,
+        color: focused ? null : scheme.outlineVariant,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: scheme.shadow.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          const SizedBox(width: 4),
-          Icon(
-            Icons.auto_awesome,
-            size: 18,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              focusNode: _focusNode,
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)!.inputHint,
-                border: InputBorder.none,
-                filled: false,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-              onSubmitted: (_) => _onSubmit(),
-              textInputAction: TextInputAction.send,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26.6),
+        child: BackdropFilter(
+          // 입력바가 스크롤 콘텐츠 위에 떠 있어 뒤 내용이 실제로 비쳐 보인다.
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              color: scheme.surface.withValues(alpha: isLight ? 0.75 : 0.65),
+              borderRadius: BorderRadius.circular(26.6),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 4),
+                _sparkleIcon(scheme),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    decoration: InputDecoration(
+                      hintText: _hintFor(AppLocalizations.of(context)!),
+                      border: InputBorder.none,
+                      filled: false,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onSubmitted: (_) => _onSubmit(),
+                    textInputAction: TextInputAction.send,
+                  ),
+                ),
+                _isLoading
+                    ? const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton.filled(
+                        icon: const Icon(Icons.arrow_upward_rounded),
+                        onPressed: _onSubmit,
+                      ),
+              ],
             ),
           ),
-          _isLoading
-              ? const Padding(
-                  padding: EdgeInsets.all(10),
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              : IconButton.filled(
-                  icon: const Icon(Icons.arrow_upward_rounded),
-                  onPressed: _onSubmit,
-                ),
-        ],
+        ),
       ),
     );
   }

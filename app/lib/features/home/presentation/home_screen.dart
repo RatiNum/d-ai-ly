@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/nudge_provider.dart';
+import '../../goals/widgets/goal_detail_sheet.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
+import '../widgets/today_card.dart';
 import '../widgets/xp_card.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -62,6 +64,8 @@ class HomeScreen extends ConsumerWidget {
               const HomeHeroCard(),
               const SizedBox(height: 12),
               const OverdueBanner(),
+              // 밀림 배너의 '오늘로 옮기기'와 짝을 이루는 오늘 요약 카드.
+              const TodayCard(),
               const XpCard(),
               const SizedBox(height: 12),
               Text(
@@ -77,35 +81,88 @@ class HomeScreen extends ConsumerWidget {
                   child: Text(AppLocalizations.of(context)!.homeEmpty),
                 )
               else
-                for (final g in list)
-                  Card(
-                    child: ListTile(
-                      leading: TypeBadge(type: g['type'] as String? ?? ''),
-                      title: Text(
-                        g['title'] as String? ?? '',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: LinearProgressIndicator(
-                          value:
-                              ((g['progress'] as num?)?.toDouble() ?? 0) / 100,
-                          minHeight: 6,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      trailing: Text(
-                        '${((g['progress'] as num?)?.round() ?? 0)}%',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
+                for (final g in list) _HomeGoalCard(goal: g),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// 홈 목표 카드 — 탭 시 목표 상세 시트로 진입하고,
+/// 진행 바 아래에 '다음 할 일' 한 줄을 미리 보여준다(Todoist 프로젝트 행 패턴).
+class _HomeGoalCard extends ConsumerWidget {
+  const _HomeGoalCard({required this.goal});
+
+  final Map<String, dynamic> goal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final goalId = goal['id'] as int;
+    // goals_screen 과 동일 규칙: 미완료를 예정일 오름차순으로 정렬해 첫 건 사용.
+    final tasks = ref.watch(tasksProvider(goalId)).asData?.value ?? const [];
+    final pending = tasks.where((t) => t['is_done'] != 1).toList()
+      ..sort(
+        (a, b) => ((a['scheduled_date'] as String?) ?? '9999').compareTo(
+          (b['scheduled_date'] as String?) ?? '9999',
+        ),
+      );
+    final next = pending.isEmpty
+        ? null
+        : (pending.first['title'] as String? ?? '');
+
+    return Card(
+      child: ListTile(
+        onTap: () => GoalDetailSheet.show(context, goal),
+        leading: TypeBadge(type: goal['type'] as String? ?? ''),
+        title: Text(
+          goal['title'] as String? ?? '',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LinearProgressIndicator(
+                value: ((goal['progress'] as num?)?.toDouble() ?? 0) / 100,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(3),
+              ),
+              if (next != null && next.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        l.nextTaskPrefix(next),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        trailing: Text(
+          '${((goal['progress'] as num?)?.round() ?? 0)}%',
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

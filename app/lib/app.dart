@@ -51,8 +51,21 @@ class MainScreen extends ConsumerStatefulWidget {
   ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends ConsumerState<MainScreen> {
+class _MainScreenState extends ConsumerState<MainScreen>
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
+
+  // 탭 전환 페이드-스루. AnimatedSwitcher 는 element 재생성으로 각 탭 state 를
+  // 잃기 때문에, IndexedStack 을 유지한 채 컨트롤러만 재트리거하는 방식을 쓴다.
+  late final AnimationController _tabAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+  late final CurvedAnimation _tabCurve = CurvedAnimation(
+    parent: _tabAnim,
+    curve: Curves.easeOutCubic,
+  );
 
   @override
   void initState() {
@@ -75,6 +88,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    _tabCurve.dispose();
+    _tabAnim.dispose();
+    super.dispose();
+  }
+
   static const _screens = [
     HomeScreen(),
     GoalsScreen(),
@@ -88,7 +108,14 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          IndexedStack(index: _currentIndex, children: _screens),
+          // 입력바는 별도 레이어라 페이드 대상에서 제외 — IndexedStack 만 감싼다.
+          FadeTransition(
+            opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
+            child: ScaleTransition(
+              scale: Tween(begin: 0.99, end: 1.0).animate(_tabCurve),
+              child: IndexedStack(index: _currentIndex, children: _screens),
+            ),
+          ),
           Positioned(
             bottom: 8,
             left: 0,
@@ -99,7 +126,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
+        onDestinationSelected: (index) {
+          if (index == _currentIndex) return;
+          setState(() => _currentIndex = index);
+          _tabAnim.forward(from: 0);
+        },
         destinations: [
           NavigationDestination(
               icon: const Icon(Icons.home_outlined),

@@ -158,7 +158,43 @@ class AppLocalizationsEn extends AppLocalizations {
       'Type a schedule, expense, or goal in the input bar below.';
 
   @override
+  String get todayCardTitle => 'Today';
+
+  @override
+  String get todayAllDone => 'All done for today — nice work!';
+
+  @override
+  String nextTaskPrefix(String title) {
+    return 'Next: $title';
+  }
+
+  @override
+  String get overdueMoveToday => 'Move to today';
+
+  @override
+  String overdueMovedN(int n) {
+    return 'Moved $n tasks to today';
+  }
+
+  @override
+  String get xpSuffix => 'XP';
+
+  @override
+  String xpToNextLevel(int n) {
+    return 'To next level: $n XP';
+  }
+
+  @override
   String get inputHint => 'Type anything in natural language';
+
+  @override
+  String get inputHintGoals => 'e.g. Create a goal for TOEIC 900';
+
+  @override
+  String get inputHintCalendar => 'e.g. Add a meeting tomorrow at 3pm';
+
+  @override
+  String get inputHintExpenses => 'e.g. Spent 12,000 won on lunch';
 
   @override
   String get moodDialogTitle => 'How do you feel today?';
@@ -211,6 +247,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get goalsEmptySub =>
       'Try the input bar below.\ne.g. \"Pass the exam in 3 months\"';
+
+  @override
+  String get emptyCtaAddGoal => 'Create your first goal';
 
   @override
   String get tooltipSavingAlloc => 'Savings split';
@@ -338,6 +377,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calDayEmpty => 'No events this day.';
 
   @override
+  String get calJumpToday => 'Go to today';
+
+  @override
+  String get calTodayLabel => 'Today';
+
+  @override
+  String get calAddForDay => 'Add event on this day';
+
+  @override
   String eventsOf(String date) {
     return 'Events on $date';
   }
@@ -455,6 +503,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recurringMonthlyIncome => 'Monthly recurring';
+
+  @override
+  String get wonSuffix => ' KRW';
+
+  @override
+  String get todayLabel => 'Today';
+
+  @override
+  String get yesterdayLabel => 'Yesterday';
+
+  @override
+  String dateHeaderMd(int m, int d) {
+    return '$m/$d';
+  }
+
+  @override
+  String vsLastMonth(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return 'vs last month: $nString KRW';
+  }
+
+  @override
+  String get quickAdd10k => '+10k';
+
+  @override
+  String get quickAdd50k => '+50k';
+
+  @override
+  String get quickAdd100k => '+100k';
 
   @override
   String get searchTitle => 'Search';
@@ -648,6 +729,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String ddayAfter(int days) {
     return '${days}d overdue';
   }
+
+  @override
+  String get dueTomorrow => 'Tomorrow';
+
+  @override
+  String get taskDoneXp => 'Done! +10 XP';
+
+  @override
+  String get goalDoneXp => 'Goal achieved! +100 XP 🎉';
 
   @override
   String get addIncomeBtn => 'Add income';

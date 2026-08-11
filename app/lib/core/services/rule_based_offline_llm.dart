@@ -72,29 +72,8 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
 
   bool _hasAny(String t, List<String> keys) => keys.any(t.contains);
 
-  /// '4500원' '3만원' '9천원' '3만 5천원' → 원 단위 double.
-  double? _extractAmount(String t) {
-    final compound = RegExp(
-      r'(\d+)\s*만\s*(\d+)\s*천\s*원',
-    ).firstMatch(t); // 3만 5천원
-    if (compound != null) {
-      return int.parse(compound.group(1)!) * 10000 +
-          int.parse(compound.group(2)!) * 1000.0;
-    }
-    final man = RegExp(r'(\d[\d,]*)\s*만\s*원').firstMatch(t);
-    if (man != null) {
-      return double.parse(man.group(1)!.replaceAll(',', '')) * 10000;
-    }
-    final chun = RegExp(r'(\d[\d,]*)\s*천\s*원').firstMatch(t);
-    if (chun != null) {
-      return double.parse(chun.group(1)!.replaceAll(',', '')) * 1000;
-    }
-    final won = RegExp(r'(\d[\d,]*)\s*원').firstMatch(t);
-    if (won != null) {
-      return double.parse(won.group(1)!.replaceAll(',', ''));
-    }
-    return null;
-  }
+  /// '4500원' '3만원' '만 2천원' '3만 5천원' → 원 단위 double. (공용 헬퍼 위임)
+  double? _extractAmount(String t) => extractKoreanAmount(t)?.toDouble();
 
   /// '오후 3시' '7시 반' '아침 8시 30분' → HH:MM. (공용 헬퍼 위임)
   String? _extractTime(String t) => extractKoreanTime(t);

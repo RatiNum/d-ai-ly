@@ -12,6 +12,8 @@ class MonthCalendar extends StatelessWidget {
     required this.onSelect,
     required this.onPrev,
     required this.onNext,
+    this.onTitleTap,
+    this.slideDirection = 1,
   });
 
   final DateTime month; // 해당 월의 아무 날(연/월만 사용)
@@ -21,6 +23,8 @@ class MonthCalendar extends StatelessWidget {
   final ValueChanged<DateTime> onSelect;
   final VoidCallback onPrev;
   final VoidCallback onNext;
+  final VoidCallback? onTitleTap; // 월 타이틀 탭(연/월 점프). null 이면 기존 정적 표기.
+  final int slideDirection; // 월 전환 슬라이드 방향(+1 다음 달, -1 이전 달)
 
   String _ymd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -55,38 +59,44 @@ class MonthCalendar extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.all(2.5),
-      child: Material(
-        // 다크는 카드(surfaceContainerLow)보다 한 단계 밝게 해 셀 경계를 확보.
-        color: isSelected
-            ? scheme.primary
-            : (isToday
-                  ? scheme.primaryContainer.withValues(
-                      alpha: isDark ? 0.45 : 0.35,
-                    )
-                  : (isDark ? scheme.surfaceContainerHigh : scheme.surface)),
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
+      // 선택 이동 시 채움색·테두리가 150ms 로 부드럽게 전환(iOS 캘린더식 마이크로 전환).
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          // 다크는 카드(surfaceContainerLow)보다 한 단계 밝게 해 셀 경계를 확보.
+          color: isSelected
+              ? scheme.primary
+              : (isToday
+                    ? scheme.primaryContainer.withValues(
+                        alpha: isDark ? 0.45 : 0.35,
+                      )
+                    : (isDark ? scheme.surfaceContainerHigh : scheme.surface)),
           borderRadius: BorderRadius.circular(12),
-          onTap: () => onSelect(date),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: isSelected
-                  ? null
-                  : Border.all(
-                      color: isToday
-                          ? scheme.primary
-                          : scheme.outlineVariant.withValues(
-                              alpha: isDark ? 0.9 : 0.5,
-                            ),
-                      width: isToday ? 1.4 : 1,
-                    ),
-            ),
+          border: isSelected
+              ? null
+              : Border.all(
+                  color: isToday
+                      ? scheme.primary
+                      : scheme.outlineVariant.withValues(
+                          alpha: isDark ? 0.9 : 0.5,
+                        ),
+                  width: isToday ? 1.4 : 1,
+                ),
+        ),
+        // 리플이 애니메이션 배경 위에 그려지도록 투명 Material 을 안쪽에 둠.
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => onSelect(date),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  '$day',
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 150),
+                  curve: Curves.easeOut,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: (isToday || isSelected)
@@ -94,10 +104,13 @@ class MonthCalendar extends StatelessWidget {
                         : FontWeight.w500,
                     color: textColor,
                   ),
+                  child: Text('$day'),
                 ),
                 const SizedBox(height: 3),
                 // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
-                Container(
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  curve: Curves.easeOut,
                   width: 5,
                   height: 5,
                   decoration: BoxDecoration(
@@ -144,13 +157,40 @@ class MonthCalendar extends StatelessWidget {
                   padding: EdgeInsets.zero,
                 ),
               ),
-              Text(
-                DateFormat.yMMM(
-                  Localizations.localeOf(context).toString(),
-                ).format(month),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              Builder(
+                builder: (context) {
+                  final title = Text(
+                    DateFormat.yMMM(
+                      Localizations.localeOf(context).toString(),
+                    ).format(month),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  );
+                  if (onTitleTap == null) return title;
+                  // 타이틀 탭 → 연/월 점프(구글 캘린더식). 드롭다운 화살표로 탭 가능성을 암시.
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: onTitleTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          title,
+                          Icon(
+                            Icons.arrow_drop_down,
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
               IconButton.filledTonal(
                 icon: const Icon(Icons.chevron_right, size: 20),
@@ -183,12 +223,43 @@ class MonthCalendar extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        GridView.count(
-          crossAxisCount: 7,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 0.95,
-          children: cells,
+        // 5주/6주 달 높이 차이는 AnimatedSize 로 완충, 월 전환은 방향성 슬라이드+페이드.
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            transitionBuilder: (child, animation) {
+              final curved = CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+              );
+              return FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: Offset(slideDirection * 0.15, 0),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+            // 이전/새 그리드를 상단 정렬로 겹쳐 전환 중 점프 방지.
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...previousChildren, ?currentChild],
+            ),
+            child: GridView.count(
+              key: ValueKey('${month.year}-${month.month}'),
+              crossAxisCount: 7,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: 0.95,
+              children: cells,
+            ),
+          ),
         ),
       ],
     );

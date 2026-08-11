@@ -7,11 +7,17 @@ class EmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
+    this.actionLabel,
+    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
+
+  /// 다음 행동을 바로 제안하는 CTA(둘 다 넘겨야 렌더 — 기존 호출부 회귀 없음).
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +51,15 @@ class EmptyState extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
+              ),
+            ],
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 16),
+              // tonal 이라 primaryContainer 토큰 기반 — 다크 대비 자동.
+              FilledButton.tonalIcon(
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(actionLabel!),
+                onPressed: onAction,
               ),
             ],
           ],

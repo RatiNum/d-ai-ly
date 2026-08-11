@@ -97,6 +97,26 @@ void main() {
       expect(fixed['arguments']['amount'], 8000);
     });
 
+    test('압축 금액 자릿수 오류를 코드 값으로 덮어씀', () {
+      final fixed = llm.fixDateTime(
+        'add_expense',
+        {'amount': 80000}, // 모델이 '8천원'을 80000으로 오출력
+        '점심값 8천원 기록해줘',
+        totalCalls: 1,
+      );
+      expect(fixed['arguments']['amount'], 8000);
+    });
+
+    test('금액 표현이 2개면 덮어쓰지 않는다 (더치페이 등 방해 문장)', () {
+      final fixed = llm.fixDateTime(
+        'add_expense',
+        {'amount': 15000},
+        '3만원 나왔는데 반씩 내서 15000원 냈어',
+        totalCalls: 1,
+      );
+      expect(fixed['arguments']['amount'], 15000);
+    });
+
     test('알람은 시각만 보정하고 날짜는 건드리지 않는다', () {
       final fixed = llm.fixDateTime(
         'set_alarm',

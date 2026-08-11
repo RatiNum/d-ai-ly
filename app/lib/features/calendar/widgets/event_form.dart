@@ -7,14 +7,17 @@ import '../../../providers/home_refresh.dart';
 
 /// 수동 일정 입력(오프라인 폴백/직접 추가).
 class EventFormSheet extends ConsumerStatefulWidget {
-  const EventFormSheet({super.key});
+  const EventFormSheet({super.key, this.initialDate});
 
-  static Future<void> show(BuildContext context) {
+  /// 폼의 날짜 초기값(캘린더 선택일 프리필). null 이면 오늘.
+  final DateTime? initialDate;
+
+  static Future<void> show(BuildContext context, {DateTime? initialDate}) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => const EventFormSheet(),
+      builder: (_) => EventFormSheet(initialDate: initialDate),
     );
   }
 
@@ -24,7 +27,7 @@ class EventFormSheet extends ConsumerStatefulWidget {
 
 class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   final _title = TextEditingController();
-  DateTime _date = DateTime.now();
+  late DateTime _date = widget.initialDate ?? DateTime.now();
   TimeOfDay? _time;
   String _repeat = 'none';
 

@@ -49,6 +49,9 @@ def main():
     para = os.path.join(HERE, "data", "train_para.jsonl")
     if os.path.exists(para):  # 페르소나 패러프레이즈 증강분(라벨 상속)
         train_files.append(para)
+    amount = os.path.join(HERE, "data", "train_amount.jsonl")
+    if os.path.exists(amount):  # 압축 금액 표적 슬라이스(gen_amount_aug.py)
+        train_files.append(amount)
     ds = load_dataset(
         "json",
         data_files={

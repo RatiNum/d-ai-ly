@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
@@ -17,9 +18,51 @@ class CalendarScreen extends ConsumerStatefulWidget {
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   DateTime _month = DateTime.now();
   DateTime _selected = DateTime.now();
+  int _navDir = 1; // 월 전환 슬라이드 방향(+1 다음, -1 이전)
 
   String _ymd(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  void _goPrevMonth() => setState(() {
+    _navDir = -1;
+    _month = DateTime(_month.year, _month.month - 1);
+  });
+
+  void _goNextMonth() => setState(() {
+    _navDir = 1;
+    _month = DateTime(_month.year, _month.month + 1);
+  });
+
+  /// 오늘로 점프(구글 캘린더 Today 버튼).
+  void _jumpToToday() {
+    final now = DateTime.now();
+    setState(() {
+      _navDir = now.isBefore(_month) ? -1 : 1;
+      _month = now;
+      _selected = now;
+    });
+  }
+
+  /// 월 타이틀 탭 → 연/월 점프 피커.
+  Future<void> _pickMonth() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selected,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      initialDatePickerMode: DatePickerMode.year,
+    );
+    if (picked == null) return;
+    setState(() {
+      _navDir = picked.isBefore(_month) ? -1 : 1;
+      _month = picked;
+      _selected = picked;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +72,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       appBar: AppBar(
         title: Text(l.calTitle),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.today),
+            tooltip: l.calJumpToday,
+            onPressed: _jumpToToday,
+          ),
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: l.tooltipAddEvent,
@@ -50,21 +98,30 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
-                    child: MonthCalendar(
-                      month: _month,
-                      weekdayLabels: l.weekdaysNarrow.split(','),
-                      eventDates: eventDates,
-                      selected: _selected,
-                      onSelect: (d) => setState(() => _selected = d),
-                      onPrev: () => setState(
-                        () => _month = DateTime(_month.year, _month.month - 1),
-                      ),
-                      onNext: () => setState(
-                        () => _month = DateTime(_month.year, _month.month + 1),
+                // 좌우 스와이프로 월 전환(시스템 캘린더 공통 제스처).
+                child: GestureDetector(
+                  onHorizontalDragEnd: (details) {
+                    final v = details.primaryVelocity ?? 0;
+                    if (v < -200) {
+                      _goNextMonth();
+                    } else if (v > 200) {
+                      _goPrevMonth();
+                    }
+                  },
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+                      child: MonthCalendar(
+                        month: _month,
+                        weekdayLabels: l.weekdaysNarrow.split(','),
+                        eventDates: eventDates,
+                        selected: _selected,
+                        onSelect: (d) => setState(() => _selected = d),
+                        onPrev: _goPrevMonth,
+                        onNext: _goNextMonth,
+                        onTitleTap: _pickMonth,
+                        slideDirection: _navDir,
                       ),
                     ),
                   ),
@@ -72,11 +129,42 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                child: Text(
-                  l.eventsOf(selYmd),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Row(
+                  children: [
+                    // 오늘이면 '오늘' 칩으로 시점을 즉시 인지시킴.
+                    if (_sameDay(_selected, DateTime.now())) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          l.calTodayLabel,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    // ISO 'YYYY-MM-DD' 대신 사람 친화 표기('8월 11일 (화)').
+                    Text(
+                      DateFormat.MMMEd(
+                        Localizations.localeOf(context).toString(),
+                      ).format(_selected),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (dayEvents.isEmpty)
@@ -97,6 +185,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      // 빈 날에서 바로 등록 유도 — 선택일이 폼에 미리 채워짐.
+                      TextButton.icon(
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(l.calAddForDay),
+                        onPressed: () =>
+                            EventFormSheet.show(context, initialDate: _selected),
                       ),
                     ],
                   ),
@@ -124,32 +220,39 @@ class _EventTile extends ConsumerWidget {
     final time = event['time'] as String?;
     final repeat = event['repeat'] as String?;
     final hasRepeat = repeat != null && repeat != 'none';
+    final hasAlarm = event['alarm_yn'] == 1;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
-            // 시간 배지(시간 없으면 '종일')
-            Container(
-              width: 56,
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Text(
-                  time ?? l.calAllDay,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onPrimaryContainer,
-                  ),
+            // 좌측 고정폭 시간 컬럼(시간 없으면 '종일') — 세로 정렬로 스캔 속도 확보.
+            SizedBox(
+              width: 48,
+              child: Text(
+                time ?? l.calAllDay,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: time != null
+                      ? scheme.onSurface
+                      : scheme.onSurfaceVariant,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
+            // 이벤트 컬러 액센트 바(구글 캘린더 리스트 관례).
+            Container(
+              width: 4,
+              height: 36,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
             Expanded(
               child: Row(
                 children: [
@@ -165,6 +268,15 @@ class _EventTile extends ConsumerWidget {
                     const SizedBox(width: 6),
                     Icon(
                       Icons.repeat,
+                      size: 14,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ],
+                  // 저장만 되고 안 보이던 alarm_yn 을 아이콘으로 노출.
+                  if (hasAlarm) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.notifications_none,
                       size: 14,
                       color: scheme.onSurfaceVariant,
                     ),

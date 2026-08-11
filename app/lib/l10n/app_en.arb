@@ -74,7 +74,38 @@
   },
   "homeGoalsSection": "Goals in progress",
   "homeEmpty": "Type a schedule, expense, or goal in the input bar below.",
+  "todayCardTitle": "Today",
+  "todayAllDone": "All done for today — nice work!",
+  "nextTaskPrefix": "Next: {title}",
+  "@nextTaskPrefix": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "overdueMoveToday": "Move to today",
+  "overdueMovedN": "Moved {n} tasks to today",
+  "@overdueMovedN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "xpSuffix": "XP",
+  "xpToNextLevel": "To next level: {n} XP",
+  "@xpToNextLevel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "inputHint": "Type anything in natural language",
+  "inputHintGoals": "e.g. Create a goal for TOEIC 900",
+  "inputHintCalendar": "e.g. Add a meeting tomorrow at 3pm",
+  "inputHintExpenses": "e.g. Spent 12,000 won on lunch",
   "moodDialogTitle": "How do you feel today?",
   "moodTrend": "View trend",
   "commonEdit": "Edit",
@@ -104,6 +135,7 @@
   "goalsTitle": "Goals",
   "goalsEmptyTitle": "No goals yet",
   "goalsEmptySub": "Try the input bar below.\ne.g. \"Pass the exam in 3 months\"",
+  "emptyCtaAddGoal": "Create your first goal",
   "tooltipSavingAlloc": "Savings split",
   "tooltipArchive": "Archive",
   "tooltipAddGoal": "Add goal",
@@ -190,6 +222,9 @@
   "calTitle": "Calendar",
   "tooltipAddEvent": "Add event",
   "calDayEmpty": "No events this day.",
+  "calJumpToday": "Go to today",
+  "calTodayLabel": "Today",
+  "calAddForDay": "Add event on this day",
   "eventsOf": "Events on {date}",
   "@eventsOf": {
     "placeholders": {
@@ -242,6 +277,32 @@
   "addIncomeTitle": "Add income",
   "categoryHintIncome": "Category (e.g. Salary)",
   "recurringMonthlyIncome": "Monthly recurring",
+  "wonSuffix": " KRW",
+  "todayLabel": "Today",
+  "yesterdayLabel": "Yesterday",
+  "dateHeaderMd": "{m}/{d}",
+  "@dateHeaderMd": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      },
+      "d": {
+        "type": "int"
+      }
+    }
+  },
+  "vsLastMonth": "vs last month: {n} KRW",
+  "@vsLastMonth": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "quickAdd10k": "+10k",
+  "quickAdd50k": "+50k",
+  "quickAdd100k": "+100k",
   "searchTitle": "Search",
   "searchHint": "Search events, money, goals",
   "searchEmptySub": "Find events, expenses, goals, and tasks by partial words.",
@@ -355,6 +416,9 @@
       }
     }
   },
+  "dueTomorrow": "Tomorrow",
+  "taskDoneXp": "Done! +10 XP",
+  "goalDoneXp": "Goal achieved! +100 XP 🎉",
   "addIncomeBtn": "Add income",
   "addExpenseBtn": "Add expense",
   "allListSection": "All activity",

@@ -91,6 +91,39 @@ void main() {
     });
   });
 
+  group('extractKoreanAmount — 압축 금액 결정적 파싱', () {
+    test('만+천 복합(만 앞 생략 포함)', () {
+      expect(extractKoreanAmount('만 2천원 나옴'), 12000);
+      expect(extractKoreanAmount('3만 5천원 결제'), 35000);
+      expect(extractKoreanAmount('1만 2천원'), 12000);
+    });
+
+    test('만원·천원 단위', () {
+      expect(extractKoreanAmount('45만원 꽂힘'), 450000);
+      expect(extractKoreanAmount('월급 280만원'), 2800000);
+      expect(extractKoreanAmount('점심값 8천원'), 8000);
+      expect(extractKoreanAmount('만원 썼다'), 10000);
+    });
+
+    test('숫자 표기·콤마', () {
+      expect(extractKoreanAmount('커피 4500원'), 4500);
+      expect(extractKoreanAmount('4,500원 결제'), 4500);
+    });
+
+    test('한글 수사는 모델 담당(null) — 오파싱 방지', () {
+      expect(extractKoreanAmount('오만원 냈어'), isNull);
+      expect(extractKoreanAmount('천오백원'), isNull);
+      expect(extractKoreanAmount('금액 없음'), isNull);
+    });
+
+    test('개수 세기 — 방해 문장 가드용', () {
+      expect(countKoreanAmountExprs('점심 8000원 저녁 12000원'), 2);
+      expect(countKoreanAmountExprs('만 2천원 나옴'), 1);
+      expect(countKoreanAmountExprs('45만원'), 1);
+      expect(countKoreanAmountExprs('숫자 없음'), 0);
+    });
+  });
+
   group('splitKoreanClauses', () {
     test('멀티 의도 문장을 절로 분할', () {
       final clauses = splitKoreanClauses('내일 오후 2시에 병원 예약 잡고 어제 약값 12000원도 기록해줘');

@@ -374,11 +374,71 @@ abstract class AppLocalizations {
   /// **'아래 입력창에 자연어로 일정·가계부·목표를 입력해 보세요.'**
   String get homeEmpty;
 
+  /// No description provided for @todayCardTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 할 일'**
+  String get todayCardTitle;
+
+  /// No description provided for @todayAllDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 몫 끝! 잘했어요'**
+  String get todayAllDone;
+
+  /// No description provided for @nextTaskPrefix.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음: {title}'**
+  String nextTaskPrefix(String title);
+
+  /// No description provided for @overdueMoveToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘로'**
+  String get overdueMoveToday;
+
+  /// No description provided for @overdueMovedN.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}개를 오늘로 옮겼어요'**
+  String overdueMovedN(int n);
+
+  /// No description provided for @xpSuffix.
+  ///
+  /// In ko, this message translates to:
+  /// **'XP'**
+  String get xpSuffix;
+
+  /// No description provided for @xpToNextLevel.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 레벨까지 {n} XP'**
+  String xpToNextLevel(int n);
+
   /// No description provided for @inputHint.
   ///
   /// In ko, this message translates to:
   /// **'무엇이든 자연어로 입력해보세요'**
   String get inputHint;
+
+  /// No description provided for @inputHintGoals.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 토익 900점 목표 만들어줘'**
+  String get inputHintGoals;
+
+  /// No description provided for @inputHintCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 내일 3시 회의 추가해줘'**
+  String get inputHintCalendar;
+
+  /// No description provided for @inputHintExpenses.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 점심 12,000원 썼어'**
+  String get inputHintExpenses;
 
   /// No description provided for @moodDialogTitle.
   ///
@@ -463,6 +523,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"'**
   String get goalsEmptySub;
+
+  /// No description provided for @emptyCtaAddGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 목표 만들기'**
+  String get emptyCtaAddGoal;
 
   /// No description provided for @tooltipSavingAlloc.
   ///
@@ -685,6 +751,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'이 날 일정이 없어요.'**
   String get calDayEmpty;
+
+  /// No description provided for @calJumpToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘로 이동'**
+  String get calJumpToday;
+
+  /// No description provided for @calTodayLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘'**
+  String get calTodayLabel;
+
+  /// No description provided for @calAddForDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 날에 일정 추가'**
+  String get calAddForDay;
 
   /// No description provided for @eventsOf.
   ///
@@ -913,6 +997,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'매월 정기 수입'**
   String get recurringMonthlyIncome;
+
+  /// No description provided for @wonSuffix.
+  ///
+  /// In ko, this message translates to:
+  /// **'원'**
+  String get wonSuffix;
+
+  /// No description provided for @todayLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘'**
+  String get todayLabel;
+
+  /// No description provided for @yesterdayLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'어제'**
+  String get yesterdayLabel;
+
+  /// No description provided for @dateHeaderMd.
+  ///
+  /// In ko, this message translates to:
+  /// **'{m}월 {d}일'**
+  String dateHeaderMd(int m, int d);
+
+  /// No description provided for @vsLastMonth.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난달 대비 {n}원'**
+  String vsLastMonth(int n);
+
+  /// No description provided for @quickAdd10k.
+  ///
+  /// In ko, this message translates to:
+  /// **'+1만'**
+  String get quickAdd10k;
+
+  /// No description provided for @quickAdd50k.
+  ///
+  /// In ko, this message translates to:
+  /// **'+5만'**
+  String get quickAdd50k;
+
+  /// No description provided for @quickAdd100k.
+  ///
+  /// In ko, this message translates to:
+  /// **'+10만'**
+  String get quickAdd100k;
 
   /// No description provided for @searchTitle.
   ///
@@ -1261,6 +1393,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'D+{days}'**
   String ddayAfter(int days);
+
+  /// No description provided for @dueTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일'**
+  String get dueTomorrow;
+
+  /// No description provided for @taskDoneXp.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료! +10 XP'**
+  String get taskDoneXp;
+
+  /// No description provided for @goalDoneXp.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 달성! +100 XP 🎉'**
+  String get goalDoneXp;
 
   /// No description provided for @addIncomeBtn.
   ///

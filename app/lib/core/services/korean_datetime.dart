@@ -73,6 +73,38 @@ List<String> splitKoreanClauses(String text) {
   return out.isEmpty ? [text] : out;
 }
 
+// 한글 수사(오만원 등)는 값이 모호해 모델에 맡긴다 — 숫자 기반 표기만 결정적 파싱.
+final _amountExpr = RegExp(
+  r'\d*\s*만\s*\d+\s*천\s*원' // 3만 5천원 · 만 2천원(만 앞 생략=1만)
+  r'|\d[\d,]*\s*만\s*원' // 45만원 · 280만원
+  r'|(?<![일이삼사오육칠팔구십백천\d,])만\s*원' // 만원 단독(=1만)
+  r'|\d[\d,]*\s*천\s*원' // 8천원
+  r'|\d[\d,]*\s*원', // 4500원 · 4,500원
+);
+
+/// '만 2천원' '8천원' '45만원' '4,500원' → 원 단위 정수. 표현이 없으면 null.
+/// 270M 모델이 압축 표기의 자릿수 산술을 자주 틀려 코드로 보정한다(날짜와 동일 철학).
+int? extractKoreanAmount(String text) {
+  final m = _amountExpr.firstMatch(text);
+  if (m == null) return null;
+  final s = m.group(0)!.replaceAll(',', '');
+  final compound = RegExp(r'(\d*)\s*만\s*(\d+)\s*천').firstMatch(s);
+  if (compound != null) {
+    final man = compound.group(1)!.isEmpty ? 1 : int.parse(compound.group(1)!);
+    return man * 10000 + int.parse(compound.group(2)!) * 1000;
+  }
+  final man = RegExp(r'(\d*)\s*만').firstMatch(s);
+  if (man != null) {
+    return (man.group(1)!.isEmpty ? 1 : int.parse(man.group(1)!)) * 10000;
+  }
+  final chun = RegExp(r'(\d+)\s*천').firstMatch(s);
+  if (chun != null) return int.parse(chun.group(1)!) * 1000;
+  return int.parse(RegExp(r'\d+').firstMatch(s)!.group(0)!);
+}
+
+/// 텍스트 안의 금액 표현 개수. 보정 적용 판단용(방해 숫자 문장 오염 방지).
+int countKoreanAmountExprs(String text) => _amountExpr.allMatches(text).length;
+
 /// 텍스트 안의 날짜 표현 개수(상대어 + N월 N일). 보정 적용 판단용.
 int countKoreanDateExprs(String text) {
   var n = 0;
