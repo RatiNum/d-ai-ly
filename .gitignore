@@ -35,3 +35,7 @@ finetune/data/
 # 릴리스 서명(비밀 — 백업 필수)
 app/android/key.properties
 app/android/upload-keystore.jks
+
+# oh-my-claudecode 런타임 상태(운영 아티팩트 — skills 제외 커밋 금지)
+.omc/
+!.omc/skills/
