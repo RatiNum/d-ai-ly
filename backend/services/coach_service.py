@@ -9,7 +9,7 @@ create_goal / reschedule_goal 은 functions.py 에서 자연어 *hint* 만 추�
 complete_task / check_progress 는 앱 로컬 SQLite 연산이라 백엔드를 거치지 않는다.
 
 구조화 출력(JSON)을 위해 function calling 이 아니라 response_schema 를 쓴다.
-모델/설정은 llm_service 와 동일: gemini-2.5-flash-lite, temperature 0, thinking off.
+모델/설정은 llm_service 와 동일: GEMINI_MODEL(기본 gemini-3.5-flash-lite), temperature 0, thinking off.
 """
 import json
 import os

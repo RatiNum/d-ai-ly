@@ -1,8 +1,8 @@
 """
 measure_coach.py — COACH/넛지 라이브 측정 (실제 Gemini 호출).
 
-지연·토큰·비용·산출물 품질을 눈으로 확인하기 위한 스크립트. v8 측정과 같은 모델
-설정(gemini-2.5-flash-lite, temperature 0, thinking off)을 쓴다.
+지연·토큰·비용·산출물 품질을 눈으로 확인하기 위한 스크립트. 운영과 같은 모델
+설정(GEMINI_MODEL 기본 gemini-3.5-flash-lite, temperature 0, thinking off)을 쓴다.
 
 실행 (GEMINI_API_KEY 필요):
     cd C:\\D-AI-LY\\backend
@@ -37,9 +37,10 @@ from google import genai  # noqa: E402
 from google.genai import types  # noqa: E402
 
 from services import coach_service, nudge_service  # noqa: E402
+from services.gemini_retry import generate_with_retry  # noqa: E402
 
-IN_PRICE = 0.10 / 1_000_000   # $/token (flash-lite 입력)
-OUT_PRICE = 0.40 / 1_000_000  # $/token (flash-lite 출력)
+IN_PRICE = 0.30 / 1_000_000   # $/token (gemini-3.5-flash-lite 입력, 2026-08)
+OUT_PRICE = 2.50 / 1_000_000  # $/token (gemini-3.5-flash-lite 출력)
 
 client = genai.Client()
 
@@ -52,9 +53,9 @@ def _cost(um) -> float:
 
 async def _run(label: str, prompt: str, config) -> dict:
     t0 = time.perf_counter()
-    resp = await client.aio.models.generate_content(
-        model=coach_service.MODEL_ID, contents=prompt, config=config
-    )
+    # 직접 generate_content 를 부르면 세대별 thinking 정규화를 못 받아
+    # 3.5+ 모델에서 400 이 난다 — 운영과 동일하게 공용 재시도 경로를 쓴다.
+    resp = await generate_with_retry(client, contents=prompt, config=config)
     ms = (time.perf_counter() - t0) * 1000
     um = resp.usage_metadata
     print(f"\n=== {label} ===")

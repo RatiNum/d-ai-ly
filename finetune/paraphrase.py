@@ -72,7 +72,8 @@ def call_gemini(batch):
 - 각 문장당 1개 결과. JSON 배열만 출력: ["문장1", "문장2", ...]
 
 {lines}"""
-    for model in ("gemini-2.5-flash-lite", "gemini-2.5-flash"):
+    # 2.5 세대 단종(2026-10) 대비 3.5 세대로 갱신 — 503 시 상위 폴백 패턴 유지.
+    for model in ("gemini-3.5-flash-lite", "gemini-3.5-flash"):
         try:
             res = client.models.generate_content(
                 model=model, contents=prompt,

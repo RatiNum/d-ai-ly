@@ -1,9 +1,9 @@
 """
 llm_service.py — Gemini Function Calling 호출 래퍼.
 
-- 모델: gemini-2.5-flash-lite (SOT 메인 선정 모델)
+- 모델: gemini-3.5-flash-lite (2026-08 실측 97%/632ms 로 선정 — 2.5 단종 대응)
 - 시스템 프롬프트: 영문 + "한국어로 응답" 지시 구조
-- temperature 0, thinking 기본 off(thinking_budget=0)
+- temperature 0, thinking off(세대별 표현은 gemini_retry.thinking_off 가 정규화)
 - 함수 스키마의 단일 진실은 functions.py (이 파일은 호출만 담당)
 """
 import os
@@ -19,8 +19,8 @@ from services.gemini_retry import generate_with_retry
 
 load_dotenv()
 
-# SOT: gemini-2.5-flash-lite (GA). 프리뷰 체크포인트
-# gemini-2.5-flash-lite-preview-09-2025 는 2026-07-09 단종 → GA 별칭 사용.
+# 2026-08 마이그레이션: 2.5 세대 단종(2.5-flash 10-16 셧다운 게시)에 따라
+# gemini-3.5-flash-lite(GA 2026-07-21) 채택 — 100케이스 실측 97.0%/avg 632ms.
 MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # flash-lite 과부하(503/5xx) 지속 시 마지막 시도에 쓰는 상위 폴백 모델.
 FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")

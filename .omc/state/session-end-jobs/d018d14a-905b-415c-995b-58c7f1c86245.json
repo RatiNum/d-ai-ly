@@ -1,0 +1,262 @@
+{
+  "version": 1,
+  "jobId": "1fd46776-4b90-4957-bf8a-761910b77f74",
+  "sessionId": "d018d14a-905b-415c-995b-58c7f1c86245",
+  "scopeKey": "5b0767bbe684b50d846f4197998582b1a14746b1dd2d2980f9edd4f4f359dce3",
+  "revision": 2,
+  "createdAt": "2026-08-12T22:24:08.692Z",
+  "updatedAt": "2026-08-12T22:24:08.763Z",
+  "producerGraceExpiresAt": "2026-08-12T22:24:38.692Z",
+  "bestEffortDeadlineAt": "2026-08-12T22:25:29.692Z",
+  "producers": {
+    "core": {
+      "state": "sealed",
+      "intentKey": "04755eed20f2da841b3b535f98e14f5e5e97d12a3008099d926641a155cfbead",
+      "payloadDigest": "04755eed20f2da841b3b535f98e14f5e5e97d12a3008099d926641a155cfbead",
+      "sealedAt": "2026-08-12T22:24:08.763Z",
+      "sealedBy": "foreground"
+    },
+    "wiki": {
+      "state": "no-op",
+      "sealedAt": "2026-08-12T22:24:08.692Z",
+      "sealedBy": "wiki-producer"
+    }
+  },
+  "actions": {
+    "foreground-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "completed",
+      "attempts": 0,
+      "idempotencyKey": "febf6dba2f2536433960a07f7cedce72e946b43ced0896570df80f017b8914d2",
+      "payload": {
+        "transcriptPath": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+        "cwd": "C:\\D-AI-LY",
+        "reason": "other",
+        "input": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "transcript_path": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+          "cwd": "C:\\D-AI-LY",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "metrics": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "ended_at": "2026-08-12T22:24:08.687Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        },
+        "initialTeamNames": [],
+        "openClawEnabled": false,
+        "openClawRouting": {},
+        "foregroundResult": {
+          "removedTransientFiles": 1,
+          "completedAt": "2026-08-12T22:24:08.761Z"
+        }
+      },
+      "budgetMs": 9000,
+      "completedAt": "2026-08-12T22:24:08.763Z",
+      "lastOutcomeCode": "completed"
+    },
+    "wiki-capture": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "completed",
+      "attempts": 0,
+      "idempotencyKey": "1719cd1ef5b51e0269b78c4cb8c9308c9c1f7b82fd1c067fc034c060f23863f5",
+      "payload": {},
+      "budgetMs": 9000,
+      "completedAt": "2026-08-12T22:24:08.692Z"
+    },
+    "team-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "pending",
+      "attempts": 0,
+      "idempotencyKey": "cee6ac31df545408e1e822247ac249b3f8182a98a5fe8e448ae3b251e55bdee1",
+      "payload": {
+        "transcriptPath": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+        "cwd": "C:\\D-AI-LY",
+        "reason": "other",
+        "input": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "transcript_path": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+          "cwd": "C:\\D-AI-LY",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "metrics": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "ended_at": "2026-08-12T22:24:08.687Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        },
+        "initialTeamNames": [],
+        "openClawEnabled": false,
+        "openClawRouting": {}
+      },
+      "budgetMs": 9000
+    },
+    "python-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "pending",
+      "attempts": 0,
+      "idempotencyKey": "1f1370c4ac056606059d517e2f106b602d8cbcb04587b3fcc5f3b9f89e649cd0",
+      "payload": {
+        "transcriptPath": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+        "cwd": "C:\\D-AI-LY",
+        "reason": "other",
+        "input": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "transcript_path": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+          "cwd": "C:\\D-AI-LY",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "metrics": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "ended_at": "2026-08-12T22:24:08.687Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        },
+        "initialTeamNames": [],
+        "openClawEnabled": false,
+        "openClawRouting": {}
+      },
+      "budgetMs": 9000
+    },
+    "reply-cleanup": {
+      "class": "required",
+      "phase": "deferred-required",
+      "status": "pending",
+      "attempts": 0,
+      "idempotencyKey": "0b3a8b47c28b26d56aca004d4f572b96c118f16819c0d35162418816f9a5420a",
+      "payload": {
+        "transcriptPath": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+        "cwd": "C:\\D-AI-LY",
+        "reason": "other",
+        "input": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "transcript_path": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+          "cwd": "C:\\D-AI-LY",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "metrics": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "ended_at": "2026-08-12T22:24:08.687Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        },
+        "initialTeamNames": [],
+        "openClawEnabled": false,
+        "openClawRouting": {}
+      },
+      "budgetMs": 9000
+    },
+    "callback": {
+      "class": "best-effort",
+      "phase": "deferred-best-effort",
+      "status": "pending",
+      "attempts": 0,
+      "idempotencyKey": "d068ede2655bf89e0c0950e087d0603d7dcf45538e94f20a654d08c6f4841895",
+      "payload": {
+        "transcriptPath": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+        "cwd": "C:\\D-AI-LY",
+        "reason": "other",
+        "input": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "transcript_path": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+          "cwd": "C:\\D-AI-LY",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "metrics": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "ended_at": "2026-08-12T22:24:08.687Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        },
+        "initialTeamNames": [],
+        "openClawEnabled": false,
+        "openClawRouting": {}
+      },
+      "budgetMs": 2000
+    },
+    "notification": {
+      "class": "best-effort",
+      "phase": "deferred-best-effort",
+      "status": "pending",
+      "attempts": 0,
+      "idempotencyKey": "89c0438ff63097ce04beb60efb87292ff68a7af350a0ee331f3de9dbf42d62fc",
+      "payload": {
+        "transcriptPath": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+        "cwd": "C:\\D-AI-LY",
+        "reason": "other",
+        "input": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "transcript_path": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+          "cwd": "C:\\D-AI-LY",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "metrics": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "ended_at": "2026-08-12T22:24:08.687Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        },
+        "initialTeamNames": [],
+        "openClawEnabled": false,
+        "openClawRouting": {}
+      },
+      "budgetMs": 2000
+    },
+    "openclaw": {
+      "class": "best-effort",
+      "phase": "deferred-best-effort",
+      "status": "pending",
+      "attempts": 0,
+      "idempotencyKey": "31fe8f6e1cf204e27006de511df257326fdd98655122ca437013e8779ffc735b",
+      "payload": {
+        "transcriptPath": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+        "cwd": "C:\\D-AI-LY",
+        "reason": "other",
+        "input": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "transcript_path": "C:\\Users\\이윤수\\.claude\\projects\\C--D-AI-LY\\d018d14a-905b-415c-995b-58c7f1c86245.jsonl",
+          "cwd": "C:\\D-AI-LY",
+          "hook_event_name": "SessionEnd",
+          "reason": "other"
+        },
+        "metrics": {
+          "session_id": "d018d14a-905b-415c-995b-58c7f1c86245",
+          "ended_at": "2026-08-12T22:24:08.687Z",
+          "reason": "other",
+          "agents_spawned": 0,
+          "agents_completed": 0,
+          "modes_used": []
+        },
+        "initialTeamNames": [],
+        "openClawEnabled": false,
+        "openClawRouting": {}
+      },
+      "budgetMs": 2000
+    }
+  },
+  "owner": null,
+  "phase": "ready"
+}
