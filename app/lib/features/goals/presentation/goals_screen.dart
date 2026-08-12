@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../data/streak_service.dart';
 import '../../../shared/goal_labels.dart';
 import '../../../shared/round_check.dart';
 import '../../../shared/widgets/due_chip.dart';
@@ -92,6 +93,22 @@ class _GoalCard extends ConsumerWidget {
     final shown = pending.take(3).toList();
     final rest = pending.length - shown.length;
 
+    // habit 목표만 스트릭 라벨 계산: 매일형은 'N일 연속'(≥2 부터),
+    // 주 N회형은 일 연속이 무의미하므로 '이번 주 N회'로 표기.
+    String? streakLabel;
+    if (goal['type'] == 'habit') {
+      final info = ref.watch(goalStreakProvider(goalId)).asData?.value;
+      if (info != null) {
+        if (info.isDailyCadence) {
+          if (info.dailyStreak >= 2) {
+            streakLabel = l.streakDaysChip(info.dailyStreak);
+          }
+        } else if (info.weekDone >= 1) {
+          streakLabel = l.streakWeekChip(info.weekDone);
+        }
+      }
+    }
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: Column(
@@ -109,7 +126,21 @@ class _GoalCard extends ConsumerWidget {
             ),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(goalSubtitle(l, goal)),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      goalSubtitle(l, goal),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (streakLabel != null) ...[
+                    const SizedBox(width: 6),
+                    _StreakChip(label: streakLabel),
+                  ],
+                ],
+              ),
             ),
             trailing: _ProgressRing(
               progress: ((goal['progress'] as num?)?.toDouble() ?? 0) / 100,
@@ -144,6 +175,41 @@ class _GoalCard extends ConsumerWidget {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// habit 카드의 🔥 스트릭 칩. Duolingo 표준처럼 연속 달성을 즉시 보이게 해
+/// 습관 유지 동기를 준다. habit 배지와 같은 tertiary 계열로 색 리듬 통일.
+class _StreakChip extends StatelessWidget {
+  const _StreakChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.local_fire_department, size: 13, color: scheme.tertiary),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: scheme.onTertiaryContainer,
+            ),
+          ),
         ],
       ),
     );

@@ -151,6 +151,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String chipStreak(int n) {
+    return 'Streak ${n}d';
+  }
+
+  @override
   String get homeGoalsSection => 'Goals in progress';
 
   @override
@@ -538,6 +543,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickAdd100k => '+100k';
 
   @override
+  String get budgetSectionTitle => 'Monthly budget';
+
+  @override
+  String get budgetSetCta => 'Set a budget';
+
+  @override
+  String get budgetOverLabel => 'Over budget';
+
+  @override
+  String get budgetEditTitle => 'Budget settings';
+
+  @override
+  String get budgetOverallLabel => 'Overall monthly budget';
+
+  @override
+  String get budgetCategorySection => 'Category budgets';
+
+  @override
+  String get budgetAddCategory => 'Add category budget';
+
+  @override
+  String budgetRemaining(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString KRW left';
+  }
+
+  @override
+  String get monthlyTrendSection => 'Monthly trend';
+
+  @override
   String get searchTitle => 'Search';
 
   @override
@@ -769,6 +808,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String streakDaysChip(int n) {
+    return '$n-day streak';
+  }
+
+  @override
+  String streakWeekChip(int n) {
+    return '${n}x this week';
+  }
+
+  @override
   String get setOfflineModel => 'Offline AI model';
 
   @override
@@ -801,6 +850,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setImportPick => 'Choose file';
+
+  @override
+  String get setAppLock => 'App lock';
+
+  @override
+  String get setAppLockSub =>
+      'Confirm with biometrics or device lock at app start';
+
+  @override
+  String get appLockReason => 'Verify it\'s you to unlock D-AI-LY';
+
+  @override
+  String get appLockLockedMsg => 'The app is locked';
+
+  @override
+  String get appLockUnlockBtn => 'Unlock';
 
   @override
   String get inputAlarmDefaultLabel => 'Alarm';

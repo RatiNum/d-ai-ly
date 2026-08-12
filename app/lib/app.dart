@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/services/app_lock_service.dart';
 import 'core/services/notification_service.dart';
 import 'l10n/app_localizations.dart';
 import 'core/theme/app_theme.dart';
@@ -35,10 +36,109 @@ class DailyApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: resolveThemeMode(themeChoice),
-      home: onboarded.when(
-        loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-        error: (_, _) => const MainScreen(),
-        data: (done) => done ? const MainScreen() : const OnboardingScreen(),
+      home: _AppLockGate(
+        child: onboarded.when(
+          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          error: (_, _) => const MainScreen(),
+          data: (done) => done ? const MainScreen() : const OnboardingScreen(),
+        ),
+      ),
+    );
+  }
+}
+
+/// 앱 시작 시 잠금 게이트 — 설정이 켜진 모바일에서만 인증 화면을 먼저 보여준다.
+/// resume 재잠금은 범위 밖(시작 시 1회만 검사).
+class _AppLockGate extends StatefulWidget {
+  final Widget child;
+  const _AppLockGate({required this.child});
+
+  @override
+  State<_AppLockGate> createState() => _AppLockGateState();
+}
+
+class _AppLockGateState extends State<_AppLockGate> {
+  bool? _locked; // null=설정 로딩 중, true=잠김, false=통과
+  bool _authInFlight = false; // 자동 시도와 버튼 재시도의 프롬프트 중복 방지
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    final enabled =
+        AppLockService.supported && await AppLockService().isEnabled();
+    if (!mounted) return;
+    setState(() => _locked = enabled);
+    if (enabled) {
+      // 첫 프레임 뒤에 자동으로 1회 인증 — 실패해도 버튼으로 재시도 가능.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tryUnlock());
+    }
+  }
+
+  Future<void> _tryUnlock() async {
+    if (_authInFlight || _locked != true || !mounted) return;
+    _authInFlight = true;
+    try {
+      final reason = AppLocalizations.of(context)!.appLockReason;
+      final ok = await AppLockService().authenticate(reason);
+      if (ok && mounted) setState(() => _locked = false);
+    } finally {
+      _authInFlight = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_locked == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_locked == false) return widget.child;
+
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.offline_bolt, size: 48, color: scheme.primary),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'D-AI-LY',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.2,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              l.appLockLockedMsg,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: _tryUnlock,
+              icon: const Icon(Icons.lock_open_rounded, size: 18),
+              label: Text(l.appLockUnlockBtn),
+            ),
+          ],
+        ),
       ),
     );
   }

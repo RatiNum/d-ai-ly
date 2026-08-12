@@ -18,7 +18,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 7,
+      version: 8,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -57,6 +57,18 @@ class DatabaseHelper {
     }
   }
 
+  /// 월 예산: category NULL 행이 '전체 월 예산', 나머지는 카테고리별 예산.
+  /// 월별 이력 없이 현재 설정 1세트만 유지(뱅크샐러드식 단순 모델).
+  static Future<void> _createBudgets(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS budgets (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        category TEXT,
+        amount   REAL NOT NULL
+      )
+    ''');
+  }
+
   static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       // 정기 일정: calendar 에 반복 규칙 컬럼 추가
@@ -84,6 +96,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 7) {
       await _createRecurrenceLog(db);
+    }
+    if (oldVersion < 8) {
+      await _createBudgets(db);
     }
   }
 
@@ -202,5 +217,6 @@ class DatabaseHelper {
 
     await _createSearchFts(db);
     await _createRecurrenceLog(db);
+    await _createBudgets(db);
   }
 }

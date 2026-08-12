@@ -9,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/mood_provider.dart';
+import '../../goals/data/streak_service.dart';
 import '../../mood/presentation/mood_trend_screen.dart';
 
 /// 홈 히어로 카드(SOT 확정 UX): 인사말 + 오늘 요약, 우상단 '점선 원형' 무드 로깅.
@@ -100,6 +101,8 @@ class HomeHeroCard extends ConsumerWidget {
         ref.watch(todayEventsProvider).asData?.value ?? const [];
     final overdue = ref.watch(overdueTasksProvider).asData?.value ?? const [];
     final goals = ref.watch(activeGoalsProvider).asData?.value ?? const [];
+    // 전 habit 목표 최대 스트릭 — 2일 이상일 때만 칩으로 보여 준다.
+    final maxStreak = ref.watch(maxHabitStreakProvider).asData?.value ?? 0;
     final mood = _todayMood(ref.watch(latestMoodProvider).asData?.value);
 
     return ClipRRect(
@@ -187,6 +190,11 @@ class HomeHeroCard extends ConsumerWidget {
                               icon: Icons.flag,
                               label: l.chipActiveGoals(goals.length),
                             ),
+                            if (maxStreak >= 2)
+                              _StatChip(
+                                icon: Icons.local_fire_department,
+                                label: l.chipStreak(maxStreak),
+                              ),
                             if (overdue.isNotEmpty)
                               _StatChip(
                                 icon: Icons.warning_amber_rounded,

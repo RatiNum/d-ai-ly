@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/api_constants.dart';
+import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
@@ -125,6 +126,11 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
+          // 백업(내보내기/가져오기)과 같은 '데이터 보호' 묶음이라 이 위치에 둔다.
+          if (AppLockService.supported) ...[
+            const Divider(),
+            const _AppLockTile(),
+          ],
           const Divider(),
           const _OfflineModelTile(),
           const Divider(),
@@ -157,6 +163,48 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 앱 잠금(생체인증) 토글 — 모바일에서만 노출.
+class _AppLockTile extends StatefulWidget {
+  const _AppLockTile();
+
+  @override
+  State<_AppLockTile> createState() => _AppLockTileState();
+}
+
+class _AppLockTileState extends State<_AppLockTile> {
+  bool? _enabled; // null=저장값 로딩 중
+
+  @override
+  void initState() {
+    super.initState();
+    AppLockService().isEnabled().then((v) {
+      if (mounted) setState(() => _enabled = v);
+    });
+  }
+
+  Future<void> _toggle(bool value) async {
+    final l = AppLocalizations.of(context)!;
+    // 켤 때 즉시 인증을 요구해 '잠갔는데 못 여는' 사고를 막고,
+    // 끌 때도 본인 확인 없이는 보안이 해제되지 않게 한다.
+    final ok = await AppLockService().authenticate(l.appLockReason);
+    if (!ok) return;
+    await AppLockService().setEnabled(value);
+    if (mounted) setState(() => _enabled = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return SwitchListTile(
+      secondary: const Icon(Icons.fingerprint),
+      title: Text(l.setAppLock),
+      subtitle: Text(l.setAppLockSub),
+      value: _enabled ?? false,
+      onChanged: _enabled == null ? null : _toggle,
     );
   }
 }

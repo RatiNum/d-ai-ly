@@ -11,9 +11,11 @@ import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
+import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
 import '../widgets/income_form.dart';
+import '../widgets/monthly_trend.dart';
 
 /// 수입 틴트(bg, fg) — 밝기별.
 (Color, Color) incomeTint(bool isDark) => isDark
@@ -369,6 +371,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   ),
                 ],
               ),
+              // 월 예산 카드 — 예산은 '현재' 설정 1세트라 과거 월 조회와는 안 맞아
+              // 이번 달 조회 중에만 노출한다.
+              if (isCurrentMonth) ...[
+                const SizedBox(height: 6),
+                BudgetCard(expenses: expList),
+              ],
               const SizedBox(height: 10),
               // 등록 버튼(명확한 CTA) — 폼 date 기본값이 오늘이라 과거 월 조회 중엔 숨김.
               if (isCurrentMonth) ...[
@@ -415,7 +423,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 ),
                 const SizedBox(height: 8),
               ],
-              if (_filter != 'income') CategoryPie(expenses: expList),
+              if (_filter != 'income') ...[
+                CategoryPie(expenses: expList),
+                const SizedBox(height: 8),
+                // 지출 전용 차트라 카테고리 카드와 노출 조건을 공유한다.
+                MonthlyTrend(anchorMonth: month),
+              ],
               const SizedBox(height: 8),
               Text(
                 sectionTitle,

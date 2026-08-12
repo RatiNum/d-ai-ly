@@ -362,6 +362,12 @@ abstract class AppLocalizations {
   /// **'밀림 {n}'**
   String chipOverdue(int n);
 
+  /// No description provided for @chipStreak.
+  ///
+  /// In ko, this message translates to:
+  /// **'연속 {n}일'**
+  String chipStreak(int n);
+
   /// No description provided for @homeGoalsSection.
   ///
   /// In ko, this message translates to:
@@ -1046,6 +1052,60 @@ abstract class AppLocalizations {
   /// **'+10만'**
   String get quickAdd100k;
 
+  /// No description provided for @budgetSectionTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 예산'**
+  String get budgetSectionTitle;
+
+  /// No description provided for @budgetSetCta.
+  ///
+  /// In ko, this message translates to:
+  /// **'예산 설정하기'**
+  String get budgetSetCta;
+
+  /// No description provided for @budgetOverLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'예산 초과'**
+  String get budgetOverLabel;
+
+  /// No description provided for @budgetEditTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'예산 설정'**
+  String get budgetEditTitle;
+
+  /// No description provided for @budgetOverallLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 월 예산'**
+  String get budgetOverallLabel;
+
+  /// No description provided for @budgetCategorySection.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리별 예산'**
+  String get budgetCategorySection;
+
+  /// No description provided for @budgetAddCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리 예산 추가'**
+  String get budgetAddCategory;
+
+  /// No description provided for @budgetRemaining.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}원 남음'**
+  String budgetRemaining(int n);
+
+  /// No description provided for @monthlyTrendSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'월별 추이'**
+  String get monthlyTrendSection;
+
   /// No description provided for @searchTitle.
   ///
   /// In ko, this message translates to:
@@ -1466,6 +1526,18 @@ abstract class AppLocalizations {
   /// **'외 {n}개 태스크'**
   String moreTasksN(int n);
 
+  /// No description provided for @streakDaysChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}일 연속'**
+  String streakDaysChip(int n);
+
+  /// No description provided for @streakWeekChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 주 {n}회'**
+  String streakWeekChip(int n);
+
   /// No description provided for @setOfflineModel.
   ///
   /// In ko, this message translates to:
@@ -1531,6 +1603,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'파일 선택'**
   String get setImportPick;
+
+  /// No description provided for @setAppLock.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 잠금'**
+  String get setAppLock;
+
+  /// No description provided for @setAppLockSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 시작 시 생체인증 또는 기기 잠금으로 확인'**
+  String get setAppLockSub;
+
+  /// No description provided for @appLockReason.
+  ///
+  /// In ko, this message translates to:
+  /// **'D-AI-LY 잠금을 해제하려면 본인 확인이 필요해요'**
+  String get appLockReason;
+
+  /// No description provided for @appLockLockedMsg.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱이 잠겨 있어요'**
+  String get appLockLockedMsg;
+
+  /// No description provided for @appLockUnlockBtn.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠금 해제'**
+  String get appLockUnlockBtn;
 
   /// No description provided for @inputAlarmDefaultLabel.
   ///

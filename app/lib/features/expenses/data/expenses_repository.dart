@@ -143,5 +143,50 @@ class ExpensesRepository {
     return rows.isNotEmpty;
   }
 
+  // ── 월 예산 ──────────────────────────────────────────────
+  // category IS NULL 행이 '전체 월 예산' 단일 행, 나머지는 카테고리별 행.
+
+  Future<List<Map<String, dynamic>>> getBudgets() async {
+    final db = await DatabaseHelper.database;
+    return db.query('budgets');
+  }
+
+  /// 전체 월 예산 upsert — UNIQUE 제약 없이 단일 행을 보장하기 위해
+  /// update 시도 후 미존재 시 insert 하는 2단계 방식.
+  Future<void> upsertOverallBudget(double amount) async {
+    final db = await DatabaseHelper.database;
+    final updated = await db.update(
+      'budgets',
+      {'amount': amount},
+      where: 'category IS NULL',
+    );
+    if (updated == 0) {
+      await db.insert('budgets', {'category': null, 'amount': amount});
+    }
+  }
+
+  Future<void> deleteOverallBudget() async {
+    final db = await DatabaseHelper.database;
+    await db.delete('budgets', where: 'category IS NULL');
+  }
+
+  Future<void> upsertCategoryBudget(String category, double amount) async {
+    final db = await DatabaseHelper.database;
+    final updated = await db.update(
+      'budgets',
+      {'amount': amount},
+      where: 'category = ?',
+      whereArgs: [category],
+    );
+    if (updated == 0) {
+      await db.insert('budgets', {'category': category, 'amount': amount});
+    }
+  }
+
+  Future<void> deleteCategoryBudget(String category) async {
+    final db = await DatabaseHelper.database;
+    await db.delete('budgets', where: 'category = ?', whereArgs: [category]);
+  }
+
   static String _today() => DateTime.now().toIso8601String().substring(0, 10);
 }

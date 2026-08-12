@@ -149,6 +149,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String chipStreak(int n) {
+    return '연속 $n일';
+  }
+
+  @override
   String get homeGoalsSection => '진행 중인 목표';
 
   @override
@@ -533,6 +538,40 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickAdd100k => '+10만';
 
   @override
+  String get budgetSectionTitle => '이번 달 예산';
+
+  @override
+  String get budgetSetCta => '예산 설정하기';
+
+  @override
+  String get budgetOverLabel => '예산 초과';
+
+  @override
+  String get budgetEditTitle => '예산 설정';
+
+  @override
+  String get budgetOverallLabel => '전체 월 예산';
+
+  @override
+  String get budgetCategorySection => '카테고리별 예산';
+
+  @override
+  String get budgetAddCategory => '카테고리 예산 추가';
+
+  @override
+  String budgetRemaining(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '$nString원 남음';
+  }
+
+  @override
+  String get monthlyTrendSection => '월별 추이';
+
+  @override
   String get searchTitle => '검색';
 
   @override
@@ -760,6 +799,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String streakDaysChip(int n) {
+    return '$n일 연속';
+  }
+
+  @override
+  String streakWeekChip(int n) {
+    return '이번 주 $n회';
+  }
+
+  @override
   String get setOfflineModel => '오프라인 AI 모델';
 
   @override
@@ -791,6 +840,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setImportPick => '파일 선택';
+
+  @override
+  String get setAppLock => '앱 잠금';
+
+  @override
+  String get setAppLockSub => '앱 시작 시 생체인증 또는 기기 잠금으로 확인';
+
+  @override
+  String get appLockReason => 'D-AI-LY 잠금을 해제하려면 본인 확인이 필요해요';
+
+  @override
+  String get appLockLockedMsg => '앱이 잠겨 있어요';
+
+  @override
+  String get appLockUnlockBtn => '잠금 해제';
 
   @override
   String get inputAlarmDefaultLabel => '알람';

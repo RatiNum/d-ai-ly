@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/constants/korean_holidays.dart';
+
 /// 월간 달력 그리드(일요일 시작). 날짜별 라운드 타일(테두리) + 오늘/선택/이벤트 상태.
 class MonthCalendar extends StatelessWidget {
   const MonthCalendar({
@@ -51,11 +53,15 @@ class MonthCalendar extends StatelessWidget {
         today.year == date.year &&
         today.month == date.month &&
         today.day == date.day;
+    // 공휴일은 요일과 무관하게 일요일과 같은 빨간 숫자(네이버·구글 캘린더 관례).
+    // 숫자 색만으로 충분히 구분되므로 별도 표식 점은 두지 않아 이벤트 점과의 혼동을 피함.
+    final isHoliday = holidayName(ymd) != null;
     final weekend = _weekendColor(scheme, date.weekday % 7);
+    final restColor = isHoliday ? scheme.error : weekend;
 
     final textColor = isSelected
         ? scheme.onPrimary
-        : (weekend ?? scheme.onSurface);
+        : (restColor ?? scheme.onSurface);
 
     return Padding(
       padding: const EdgeInsets.all(2.5),

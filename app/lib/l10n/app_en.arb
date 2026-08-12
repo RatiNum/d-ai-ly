@@ -72,6 +72,14 @@
       }
     }
   },
+  "chipStreak": "Streak {n}d",
+  "@chipStreak": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "homeGoalsSection": "Goals in progress",
   "homeEmpty": "Type a schedule, expense, or goal in the input bar below.",
   "todayCardTitle": "Today",
@@ -303,6 +311,23 @@
   "quickAdd10k": "+10k",
   "quickAdd50k": "+50k",
   "quickAdd100k": "+100k",
+  "budgetSectionTitle": "Monthly budget",
+  "budgetSetCta": "Set a budget",
+  "budgetOverLabel": "Over budget",
+  "budgetEditTitle": "Budget settings",
+  "budgetOverallLabel": "Overall monthly budget",
+  "budgetCategorySection": "Category budgets",
+  "budgetAddCategory": "Add category budget",
+  "budgetRemaining": "{n} KRW left",
+  "@budgetRemaining": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "monthlyTrendSection": "Monthly trend",
   "searchTitle": "Search",
   "searchHint": "Search events, money, goals",
   "searchEmptySub": "Find events, expenses, goals, and tasks by partial words.",
@@ -435,6 +460,22 @@
       }
     }
   },
+  "streakDaysChip": "{n}-day streak",
+  "@streakDaysChip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "streakWeekChip": "{n}x this week",
+  "@streakWeekChip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "setOfflineModel": "Offline AI model",
   "setOfflineModelOff": "Handle basic inputs without network (~284MB)",
   "setOfflineModelOn": "Installed · offline input processing active",
@@ -446,5 +487,10 @@
   "setLicensesSub": "Notices for packages, fonts, and the AI model",
   "setExportShare": "Share",
   "setImportPick": "Choose file",
+  "setAppLock": "App lock",
+  "setAppLockSub": "Confirm with biometrics or device lock at app start",
+  "appLockReason": "Verify it's you to unlock D-AI-LY",
+  "appLockLockedMsg": "The app is locked",
+  "appLockUnlockBtn": "Unlock",
   "inputAlarmDefaultLabel": "Alarm"
 }
