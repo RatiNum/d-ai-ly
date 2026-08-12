@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/database/database_helper.dart';
+import 'backup_crypto.dart';
 
 /// 로컬 데이터 백업/복원(JSON). 기기 분실 대비 — 전체 테이블을 파일로 내보낸 뒤
 /// 공유 시트로 기기 밖에 보관하고, 복원은 파일 선택기로 고른 백업을 읽는다.
+/// 비밀번호를 설정하면 내보내기는 BackupCrypto 포맷으로 암호화된다.
 class BackupService {
   static const _tables = [
     'goals',
@@ -18,15 +21,23 @@ class BackupService {
     'mood_log',
     'user_rewards',
     'recurrence_log', // 정기 생성 원장(삭제한 인스턴스 부활 방지 상태 유지)
+    'budgets', // v8: 월 예산(전체+카테고리별) — 누락 시 복원에서 예산만 증발
   ];
+
+  // 비밀번호 자체는 저장하지 않는다(평문 금지) — 단방향 검증값만 보관.
+  static const _kAutoBackupEnabled = 'backup_auto_enabled';
+  static const _kPassphraseVerifier = 'backup_passphrase_verifier';
+
+  /// 자동 백업 보관 개수 상한 — 초과분은 오래된 것부터 삭제.
+  static const maxAutoBackups = 7;
 
   Future<String> backupPath() async {
     final dir = await getApplicationDocumentsDirectory();
     return '${dir.path}/daily_backup.json';
   }
 
-  /// 전체 테이블을 JSON 파일로 내보내고 경로를 반환.
-  Future<String> exportToFile() async {
+  /// 전체 테이블 스냅샷 JSON(비밀번호가 있으면 암호화 포맷으로 감싼다).
+  Future<String> _snapshotJson({String? passphrase}) async {
     final db = await DatabaseHelper.database;
     final data = <String, dynamic>{
       'version': 1,
@@ -35,8 +46,16 @@ class BackupService {
     for (final t in _tables) {
       data[t] = await db.query(t);
     }
+    final json = jsonEncode(data);
+    if (passphrase == null || passphrase.isEmpty) return json;
+    return BackupCrypto.encrypt(json, passphrase);
+  }
+
+  /// 전체 테이블을 JSON 파일로 내보내고 경로를 반환.
+  /// [passphrase] 지정 시 암호화 포맷(daily-backup-enc-v1)으로 저장.
+  Future<String> exportToFile({String? passphrase}) async {
     final path = await backupPath();
-    await File(path).writeAsString(jsonEncode(data));
+    await File(path).writeAsString(await _snapshotJson(passphrase: passphrase));
     return path;
   }
 
@@ -49,8 +68,17 @@ class BackupService {
   }
 
   /// 백업 JSON 문자열에서 복원(기존 데이터 대체). 형식이 다르면 FormatException.
-  Future<void> importFromJson(String jsonString) async {
-    final decoded = jsonDecode(jsonString);
+  /// 암호화 백업(fmt 필드)이면 [passphrase] 로 복호화 후 동일 검증을 재사용 —
+  /// 비밀번호 없음/불일치는 BackupPassphraseException 으로 구분한다.
+  Future<void> importFromJson(String jsonString, {String? passphrase}) async {
+    var raw = jsonString;
+    if (BackupCrypto.isEncrypted(raw)) {
+      if (passphrase == null || passphrase.isEmpty) {
+        throw const BackupPassphraseException();
+      }
+      raw = await BackupCrypto.decrypt(raw, passphrase);
+    }
+    final decoded = jsonDecode(raw);
     if (decoded is! Map<String, dynamic> || decoded['version'] is! int) {
       throw const FormatException('not a D-AI-LY backup file');
     }
@@ -65,5 +93,74 @@ class BackupService {
         }
       }
     });
+  }
+
+  // ---- 백업 설정(자동 백업 스위치 · 비밀번호 검증값) ----
+
+  Future<bool> isAutoBackupEnabled() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getBool(_kAutoBackupEnabled) ?? false;
+  }
+
+  Future<void> setAutoBackupEnabled(bool value) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_kAutoBackupEnabled, value);
+  }
+
+  /// 저장된 비밀번호 검증값(null=비밀번호 미설정).
+  Future<String?> passphraseVerifier() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString(_kPassphraseVerifier);
+  }
+
+  /// 검증값 저장(null 이면 해제).
+  Future<void> setPassphraseVerifier(String? verifier) async {
+    final p = await SharedPreferences.getInstance();
+    if (verifier == null) {
+      await p.remove(_kPassphraseVerifier);
+    } else {
+      await p.setString(_kPassphraseVerifier, verifier);
+    }
+  }
+
+  // ---- 자동 백업 ----
+
+  Future<Directory> _autoBackupDir() async {
+    final docs = await getApplicationDocumentsDirectory();
+    return Directory('${docs.path}${Platform.pathSeparator}backups');
+  }
+
+  /// 자동 백업 1회: backups/daily_backup_YYYYMMDD.json 저장 후 초과분 정리.
+  /// 비밀번호는 보관하지 않으므로 평문 저장 — 파일은 앱 전용 저장소 안에만
+  /// 남아 다른 앱이 읽을 수 없다(설정 부제의 '기기 내 보관'이 이 지점).
+  Future<String> runAutoBackup() async {
+    final dir = await _autoBackupDir();
+    await dir.create(recursive: true);
+    final now = DateTime.now();
+    final stamp = '${now.year}'
+        '${now.month.toString().padLeft(2, '0')}'
+        '${now.day.toString().padLeft(2, '0')}';
+    final path = '${dir.path}${Platform.pathSeparator}daily_backup_$stamp.json';
+    await File(path).writeAsString(await _snapshotJson());
+    await _pruneAutoBackups(dir);
+    return path;
+  }
+
+  Future<void> _pruneAutoBackups(Directory dir) async {
+    final pattern = RegExp(r'daily_backup_\d{8}\.json$');
+    final files = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) => pattern.hasMatch(f.path))
+        .toList()
+      // 파일명이 날짜라 사전순 정렬 = 시간순 정렬.
+      ..sort((a, b) => a.path.compareTo(b.path));
+    for (var i = 0; i < files.length - maxAutoBackups; i++) {
+      try {
+        await files[i].delete();
+      } catch (_) {
+        // 삭제 실패는 다음 실행에서 재시도되므로 무시.
+      }
+    }
   }
 }

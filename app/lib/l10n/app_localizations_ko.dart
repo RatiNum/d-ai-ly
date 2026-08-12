@@ -110,6 +110,63 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setImportMissing => '백업 파일이 없어요.';
 
   @override
+  String get setExportSubEncrypted => '전체 데이터를 백업 파일로 저장 · 암호화됨';
+
+  @override
+  String get backupPassTitle => '백업 비밀번호';
+
+  @override
+  String get backupPassOn => '설정됨 · 내보내기 파일을 암호화';
+
+  @override
+  String get backupPassOff => '미설정 · 내보내기 파일을 암호화하지 않음';
+
+  @override
+  String get backupPassSetTitle => '백업 비밀번호 설정';
+
+  @override
+  String get backupPassNew => '새 비밀번호';
+
+  @override
+  String get backupPassConfirmField => '비밀번호 확인';
+
+  @override
+  String get backupPassTooShort => '4자 이상 입력해 주세요.';
+
+  @override
+  String get backupPassMismatch => '비밀번호가 일치하지 않아요.';
+
+  @override
+  String get backupPassEnterTitle => '백업 비밀번호 입력';
+
+  @override
+  String get backupPassField => '비밀번호';
+
+  @override
+  String get backupPassWrong => '비밀번호가 올바르지 않아요.';
+
+  @override
+  String get backupPassChange => '변경';
+
+  @override
+  String get backupPassClear => '해제';
+
+  @override
+  String get backupPassClearConfirm => '백업 비밀번호를 해제할까요? 이후 내보내기는 암호화되지 않아요.';
+
+  @override
+  String get backupPassSaved => '백업 비밀번호를 설정했어요.';
+
+  @override
+  String get backupPassCleared => '백업 비밀번호를 해제했어요.';
+
+  @override
+  String get backupAutoTitle => '자동 백업';
+
+  @override
+  String get backupAutoSub => '매일 자동 저장 · 기기 내 보관(최근 7개)';
+
+  @override
   String get commonCancel => '취소';
 
   @override
@@ -566,6 +623,36 @@ class AppLocalizationsKo extends AppLocalizations {
     final String nString = nNumberFormat.format(n);
 
     return '$nString원 남음';
+  }
+
+  @override
+  String widgetTasksLeft(int n) {
+    return '오늘 할 일 $n개 남음';
+  }
+
+  @override
+  String get widgetAllDone => '오늘 몫 끝!';
+
+  @override
+  String widgetSpent(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return '이번 달 지출 $nString원';
+  }
+
+  @override
+  String widgetSpentWithBudget(int spent, int budget) {
+    final intl.NumberFormat spentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String spentString = spentNumberFormat.format(spent);
+    final intl.NumberFormat budgetNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String budgetString = budgetNumberFormat.format(budget);
+
+    return '$spentString / 예산 $budgetString원';
   }
 
   @override

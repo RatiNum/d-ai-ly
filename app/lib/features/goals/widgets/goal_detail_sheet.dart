@@ -270,11 +270,12 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
 
   Future<void> _complete() async {
     if (_done) return; // 완료 행·연타 방지
+    // ref 는 dispose 후 사용 불가 — 애니메이션 대기 전에 미리 읽어둔다.
+    final repo = ref.read(tasksRepositoryProvider);
     setState(() => _localDone = true);
     // 체크 채움·취소선 페이드가 보인 다음 커밋한다.
     await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted) return;
-    final repo = ref.read(tasksRepositoryProvider);
+    // 시트를 350ms 안에 닫아도 탭한 완료는 반드시 DB 에 반영돼야 한다.
     await repo.completeTask(widget.task['id'] as int);
     // 방금 완료로 목표가 100% 됐는지 확인해 보상 문구의 격을 나눈다.
     final all = await repo.getTasksByGoal(widget.goalId);

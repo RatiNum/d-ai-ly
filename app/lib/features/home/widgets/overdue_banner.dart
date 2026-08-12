@@ -19,6 +19,9 @@ class OverdueBanner extends ConsumerWidget {
     if (!context.mounted) return;
     // 배너 소멸 + 홈 '오늘 할 일' 카드에 즉시 반영.
     invalidateTaskRelated(ref);
+    // 여러 목표의 scheduled_date 를 일괄 변경했으므로 keep-alive 인
+    // tasksProvider family 전체를 무효화(목표 탭 D+n 칩·스트릭 스테일 방지).
+    ref.invalidate(tasksProvider);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

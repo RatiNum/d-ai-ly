@@ -112,6 +112,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setImportMissing => 'No backup file found.';
 
   @override
+  String get setExportSubEncrypted =>
+      'Save all data to a backup file · Encrypted';
+
+  @override
+  String get backupPassTitle => 'Backup password';
+
+  @override
+  String get backupPassOn => 'Set · exports are encrypted';
+
+  @override
+  String get backupPassOff => 'Not set · exports are not encrypted';
+
+  @override
+  String get backupPassSetTitle => 'Set backup password';
+
+  @override
+  String get backupPassNew => 'New password';
+
+  @override
+  String get backupPassConfirmField => 'Confirm password';
+
+  @override
+  String get backupPassTooShort => 'Use at least 4 characters.';
+
+  @override
+  String get backupPassMismatch => 'Passwords don\'t match.';
+
+  @override
+  String get backupPassEnterTitle => 'Enter backup password';
+
+  @override
+  String get backupPassField => 'Password';
+
+  @override
+  String get backupPassWrong => 'Incorrect password.';
+
+  @override
+  String get backupPassChange => 'Change';
+
+  @override
+  String get backupPassClear => 'Remove';
+
+  @override
+  String get backupPassClearConfirm =>
+      'Remove the backup password? Future exports won\'t be encrypted.';
+
+  @override
+  String get backupPassSaved => 'Backup password set.';
+
+  @override
+  String get backupPassCleared => 'Backup password removed.';
+
+  @override
+  String get backupAutoTitle => 'Auto backup';
+
+  @override
+  String get backupAutoSub =>
+      'Daily automatic backup · kept on device (last 7)';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -571,6 +631,36 @@ class AppLocalizationsEn extends AppLocalizations {
     final String nString = nNumberFormat.format(n);
 
     return '$nString KRW left';
+  }
+
+  @override
+  String widgetTasksLeft(int n) {
+    return '$n tasks left today';
+  }
+
+  @override
+  String get widgetAllDone => 'All done for today!';
+
+  @override
+  String widgetSpent(int n) {
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String nString = nNumberFormat.format(n);
+
+    return 'Spent this month: $nString KRW';
+  }
+
+  @override
+  String widgetSpentWithBudget(int spent, int budget) {
+    final intl.NumberFormat spentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String spentString = spentNumberFormat.format(spent);
+    final intl.NumberFormat budgetNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String budgetString = budgetNumberFormat.format(budget);
+
+    return '$spentString / budget $budgetString KRW';
   }
 
   @override

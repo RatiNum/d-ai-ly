@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 배경: 어떤 배경화면에서도 읽히도록 반투명 카드 + radius 16.
+     색은 리소스 참조라 다크 모드(values-night)에서 자동 전환된다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/daily_widget_bg" />
+    <corners android:radius="16dp" />
+</shape>

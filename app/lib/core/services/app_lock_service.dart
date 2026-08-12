@@ -20,6 +20,24 @@ class AppLockService {
   Future<void> setEnabled(bool value) async {
     final p = await SharedPreferences.getInstance();
     await p.setBool(_kEnabled, value);
+    // 설정 화면을 건드리지 않고 토글 ↔ 캡처 방지를 여기서 동기화 —
+    // 잠금 상태 변경의 단일 진입점이 서비스이기 때문.
+    await setSecureFlag(value);
+  }
+
+  static const _secureChannel = MethodChannel('daily/secure');
+
+  /// 화면 캡처 방지(FLAG_SECURE) 동기화 — 잠금이 켜진 동안만 활성화한다.
+  /// 네이티브 핸들러가 Android 에만 있으므로 그 외 플랫폼은 no-op 이고,
+  /// 캡처 방지는 부가 방어라 채널 실패도 잠금 동작에 영향 없이 무해해야 한다.
+  Future<void> setSecureFlag(bool value) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _secureChannel.invokeMethod<void>('setSecure', value);
+    } catch (e) {
+      // MissingPluginException·PlatformException 등 — 잠금 자체와 무관하므로 삼킨다.
+      debugPrint('setSecureFlag error: $e');
+    }
   }
 
   /// 생체인증 또는 기기 PIN/패턴으로 본인 확인.
@@ -40,8 +58,11 @@ class AppLockService {
         ),
       );
     } on PlatformException catch (e) {
-      debugPrint('app lock auth unavailable: ${e.code}');
-      return true;
+      debugPrint('app lock auth error: ${e.code}');
+      // '잠금 수단이 아예 없는 기기'만 통과. 그 외(LockedOut·auth_in_progress 등)를
+      // 통과 처리하면 인증 0회로 잠금 해제/비활성화가 가능해진다(보안 결함).
+      const passCodes = {'NotAvailable', 'NotEnrolled', 'PasscodeNotSet'};
+      return passCodes.contains(e.code);
     }
   }
 }

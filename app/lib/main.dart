@@ -13,6 +13,7 @@ import 'core/licenses.dart';
 import 'core/services/background_worker.dart';
 import 'core/services/function_gemma_llm.dart';
 import 'core/services/push_service.dart';
+import 'core/services/widget_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +34,8 @@ void main() {
   registerDailyNudgeWorker();
   // FCM 토큰 등록·포그라운드 수신(비차단 — 실패해도 앱 동작 무관).
   unawaited(PushService.init());
+  // 홈스크린 위젯을 앱 시작 시 1회 최신화(Android 외 플랫폼은 내부에서 무시).
+  unawaited(WidgetService.update());
   // 온디바이스 LLM 스모크/도전 세트 평가(FG_SMOKE·FG_EVAL define 시에만 동작).
   unawaited(FunctionGemmaLlm.maybeRunSmokeTest());
   unawaited(FunctionGemmaLlm.maybeRunChallengeEval());

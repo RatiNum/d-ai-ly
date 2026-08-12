@@ -12,6 +12,7 @@ import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
+import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
@@ -77,55 +78,7 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.upload_file),
-            title: Text(l.setExport),
-            subtitle: Text(l.setExportSub),
-            onTap: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              final path = await BackupService().exportToFile();
-              messenger.showSnackBar(SnackBar(content: Text(l.setExportDone(path))));
-              // 앱 전용 저장소는 기기 밖으로 못 나가므로 공유 시트로 내보낸다.
-              await Share.shareXFiles(
-                [XFile(path, mimeType: 'application/json')],
-                subject: 'D-AI-LY backup',
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.download),
-            title: Text(l.setImport),
-            subtitle: Text(l.setImportSub),
-            onTap: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: Text(l.setImportConfirmTitle),
-                  content: Text(l.setImportConfirmBody),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.commonCancel)),
-                    FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.setImportPick)),
-                  ],
-                ),
-              );
-              if (ok != true) return;
-              const jsonGroup = XTypeGroup(
-                label: 'JSON',
-                extensions: ['json'],
-                mimeTypes: ['application/json'],
-              );
-              final picked = await openFile(acceptedTypeGroups: [jsonGroup]);
-              if (picked == null) return;
-              try {
-                await BackupService().importFromJson(await picked.readAsString());
-                messenger.showSnackBar(SnackBar(content: Text(l.setImportDone)));
-              } catch (e) {
-                debugPrint('backup import failed: $e');
-                messenger.showSnackBar(SnackBar(content: Text(l.setImportMissing)));
-              }
-            },
-          ),
+          const _BackupSection(),
           // 백업(내보내기/가져오기)과 같은 '데이터 보호' 묶음이라 이 위치에 둔다.
           if (AppLockService.supported) ...[
             const Divider(),
@@ -167,6 +120,331 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
+/// 백업 섹션: 내보내기/가져오기 + 백업 비밀번호 + 자동 백업.
+/// 비밀번호는 저장하지 않고(단방향 검증값만 보관) 사용할 때마다 입력받는다.
+class _BackupSection extends StatefulWidget {
+  const _BackupSection();
+
+  @override
+  State<_BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends State<_BackupSection> {
+  final _service = BackupService();
+  bool? _autoBackup; // null=저장값 로딩 중
+  bool _hasPassphrase = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final auto = await _service.isAutoBackupEnabled();
+    final verifier = await _service.passphraseVerifier();
+    if (mounted) {
+      setState(() {
+        _autoBackup = auto;
+        _hasPassphrase = verifier != null;
+      });
+    }
+  }
+
+  /// 비밀번호 1회 입력 다이얼로그. [verify]=true 면 저장된 검증값과 대조해
+  /// 오타로 암호화하면 본인도 못 여는 사고를 막는다. 취소 시 null.
+  Future<String?> _promptPassphrase({required bool verify}) async {
+    final l = AppLocalizations.of(context)!;
+    final controller = TextEditingController();
+    String? error;
+    bool checking = false;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(l.backupPassEnterTitle),
+          content: TextField(
+            controller: controller,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: l.backupPassField,
+              errorText: error,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonCancel),
+            ),
+            FilledButton(
+              onPressed: checking
+                  ? null
+                  : () async {
+                      final value = controller.text;
+                      if (value.isEmpty) return;
+                      if (verify) {
+                        setDialogState(() => checking = true);
+                        final verifier = await _service.passphraseVerifier();
+                        final ok = verifier != null &&
+                            await BackupCrypto.checkVerifier(value, verifier);
+                        if (!context.mounted) return;
+                        if (!ok) {
+                          setDialogState(() {
+                            checking = false;
+                            error = l.backupPassWrong;
+                          });
+                          return;
+                        }
+                      }
+                      if (context.mounted) Navigator.pop(context, value);
+                    },
+              child: Text(l.commonSave),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  /// 새 비밀번호 설정/변경 다이얼로그(입력 2회로 오타 방지). 취소 시 null.
+  Future<String?> _promptNewPassphrase() async {
+    final l = AppLocalizations.of(context)!;
+    final pw = TextEditingController();
+    final confirm = TextEditingController();
+    String? error;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(l.backupPassSetTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: pw,
+                obscureText: true,
+                autofocus: true,
+                decoration: InputDecoration(labelText: l.backupPassNew),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: confirm,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: l.backupPassConfirmField,
+                  errorText: error,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (pw.text.length < 4) {
+                  setDialogState(() => error = l.backupPassTooShort);
+                  return;
+                }
+                if (pw.text != confirm.text) {
+                  setDialogState(() => error = l.backupPassMismatch);
+                  return;
+                }
+                Navigator.pop(context, pw.text);
+              },
+              child: Text(l.commonSave),
+            ),
+          ],
+        ),
+      ),
+    );
+    pw.dispose();
+    confirm.dispose();
+    return result;
+  }
+
+  Future<void> _setOrChangePassphrase() async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final value = await _promptNewPassphrase();
+    if (value == null) return;
+    await _service.setPassphraseVerifier(await BackupCrypto.makeVerifier(value));
+    if (mounted) setState(() => _hasPassphrase = true);
+    messenger.showSnackBar(SnackBar(content: Text(l.backupPassSaved)));
+  }
+
+  Future<void> _clearPassphrase() async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.backupPassClear),
+        content: Text(l.backupPassClearConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.backupPassClear),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _service.setPassphraseVerifier(null);
+    if (mounted) setState(() => _hasPassphrase = false);
+    messenger.showSnackBar(SnackBar(content: Text(l.backupPassCleared)));
+  }
+
+  /// 비밀번호가 이미 있을 때: 변경/해제 중 선택.
+  Future<void> _managePassphrase() async {
+    final l = AppLocalizations.of(context)!;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.backupPassTitle),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'clear'),
+            child: Text(l.backupPassClear),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, 'change'),
+            child: Text(l.backupPassChange),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'change') await _setOrChangePassphrase();
+    if (action == 'clear') await _clearPassphrase();
+  }
+
+  Future<void> _export() async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    String? passphrase;
+    if (_hasPassphrase) {
+      // 비밀번호는 보관하지 않으므로 내보내기 시점마다 입력받아 암호화한다.
+      passphrase = await _promptPassphrase(verify: true);
+      if (passphrase == null) return;
+    }
+    final path = await BackupService().exportToFile(passphrase: passphrase);
+    messenger.showSnackBar(SnackBar(content: Text(l.setExportDone(path))));
+    // 앱 전용 저장소는 기기 밖으로 못 나가므로 공유 시트로 내보낸다.
+    await Share.shareXFiles(
+      [XFile(path, mimeType: 'application/json')],
+      subject: 'D-AI-LY backup',
+    );
+  }
+
+  Future<void> _import() async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.setImportConfirmTitle),
+        content: Text(l.setImportConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.setImportPick),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    const jsonGroup = XTypeGroup(
+      label: 'JSON',
+      extensions: ['json'],
+      mimeTypes: ['application/json'],
+    );
+    final picked = await openFile(acceptedTypeGroups: [jsonGroup]);
+    if (picked == null) return;
+    final content = await picked.readAsString();
+    String? passphrase;
+    if (BackupCrypto.isEncrypted(content)) {
+      if (!mounted) return;
+      // 파일에 쓰인 비밀번호는 현재 설정과 다를 수 있어 검증 없이 입력만 받는다.
+      passphrase = await _promptPassphrase(verify: false);
+      if (passphrase == null) return;
+    }
+    try {
+      await BackupService().importFromJson(content, passphrase: passphrase);
+      messenger.showSnackBar(SnackBar(content: Text(l.setImportDone)));
+    } on BackupPassphraseException {
+      messenger.showSnackBar(SnackBar(content: Text(l.backupPassWrong)));
+    } catch (e) {
+      debugPrint('backup import failed: $e');
+      messenger.showSnackBar(SnackBar(content: Text(l.setImportMissing)));
+    }
+  }
+
+  Future<void> _toggleAutoBackup(bool value) async {
+    setState(() => _autoBackup = value);
+    await _service.setAutoBackupEnabled(value);
+    if (!value) return;
+    // 켜는 즉시 오늘 자 백업을 하나 만들어 효과를 바로 보여준다.
+    try {
+      await _service.runAutoBackup();
+    } catch (e) {
+      debugPrint('auto backup failed: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          leading: const Icon(Icons.upload_file),
+          title: Text(l.setExport),
+          subtitle: Text(_hasPassphrase ? l.setExportSubEncrypted : l.setExportSub),
+          onTap: _export,
+        ),
+        ListTile(
+          leading: const Icon(Icons.download),
+          title: Text(l.setImport),
+          subtitle: Text(l.setImportSub),
+          onTap: _import,
+        ),
+        ListTile(
+          leading: const Icon(Icons.key_outlined),
+          title: Text(l.backupPassTitle),
+          subtitle: Text(_hasPassphrase ? l.backupPassOn : l.backupPassOff),
+          onTap: _hasPassphrase ? _managePassphrase : _setOrChangePassphrase,
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.backup_outlined),
+          title: Text(l.backupAutoTitle),
+          subtitle: Text(l.backupAutoSub),
+          value: _autoBackup ?? false,
+          onChanged: _autoBackup == null ? null : _toggleAutoBackup,
+        ),
+      ],
+    );
+  }
+}
+
 /// 앱 잠금(생체인증) 토글 — 모바일에서만 노출.
 class _AppLockTile extends StatefulWidget {
   const _AppLockTile();
@@ -177,6 +455,7 @@ class _AppLockTile extends StatefulWidget {
 
 class _AppLockTileState extends State<_AppLockTile> {
   bool? _enabled; // null=저장값 로딩 중
+  bool _busy = false; // 인증 진행 중 재탭 방지(auth_in_progress 예외 악용 차단)
 
   @override
   void initState() {
@@ -187,13 +466,19 @@ class _AppLockTileState extends State<_AppLockTile> {
   }
 
   Future<void> _toggle(bool value) async {
-    final l = AppLocalizations.of(context)!;
-    // 켤 때 즉시 인증을 요구해 '잠갔는데 못 여는' 사고를 막고,
-    // 끌 때도 본인 확인 없이는 보안이 해제되지 않게 한다.
-    final ok = await AppLockService().authenticate(l.appLockReason);
-    if (!ok) return;
-    await AppLockService().setEnabled(value);
-    if (mounted) setState(() => _enabled = value);
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final l = AppLocalizations.of(context)!;
+      // 켤 때 즉시 인증을 요구해 '잠갔는데 못 여는' 사고를 막고,
+      // 끌 때도 본인 확인 없이는 보안이 해제되지 않게 한다.
+      final ok = await AppLockService().authenticate(l.appLockReason);
+      if (!ok) return;
+      await AppLockService().setEnabled(value);
+      if (mounted) setState(() => _enabled = value);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -204,7 +489,7 @@ class _AppLockTileState extends State<_AppLockTile> {
       title: Text(l.setAppLock),
       subtitle: Text(l.setAppLockSub),
       value: _enabled ?? false,
-      onChanged: _enabled == null ? null : _toggle,
+      onChanged: (_enabled == null || _busy) ? null : _toggle,
     );
   }
 }

@@ -40,6 +40,25 @@
   "setImportConfirmBody": "This will replace current data with the backup. Continue?",
   "setImportDone": "Restored. Please restart the app.",
   "setImportMissing": "No backup file found.",
+  "setExportSubEncrypted": "Save all data to a backup file · Encrypted",
+  "backupPassTitle": "Backup password",
+  "backupPassOn": "Set · exports are encrypted",
+  "backupPassOff": "Not set · exports are not encrypted",
+  "backupPassSetTitle": "Set backup password",
+  "backupPassNew": "New password",
+  "backupPassConfirmField": "Confirm password",
+  "backupPassTooShort": "Use at least 4 characters.",
+  "backupPassMismatch": "Passwords don't match.",
+  "backupPassEnterTitle": "Enter backup password",
+  "backupPassField": "Password",
+  "backupPassWrong": "Incorrect password.",
+  "backupPassChange": "Change",
+  "backupPassClear": "Remove",
+  "backupPassClearConfirm": "Remove the backup password? Future exports won't be encrypted.",
+  "backupPassSaved": "Backup password set.",
+  "backupPassCleared": "Backup password removed.",
+  "backupAutoTitle": "Auto backup",
+  "backupAutoSub": "Daily automatic backup · kept on device (last 7)",
   "commonCancel": "Cancel",
   "commonRestore": "Restore",
   "setBackend": "Backend URL",
@@ -322,6 +341,37 @@
   "@budgetRemaining": {
     "placeholders": {
       "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "widgetTasksLeft": "{n} tasks left today",
+  "@widgetTasksLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetAllDone": "All done for today!",
+  "widgetSpent": "Spent this month: {n} KRW",
+  "@widgetSpent": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "widgetSpentWithBudget": "{spent} / budget {budget} KRW",
+  "@widgetSpentWithBudget": {
+    "placeholders": {
+      "spent": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "budget": {
         "type": "int",
         "format": "decimalPattern"
       }

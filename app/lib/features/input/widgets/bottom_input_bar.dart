@@ -60,6 +60,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   }
 
   Future<void> _onSubmit() async {
+    if (_isLoading) return; // IME send 연타로 인한 중복 제출 방지
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     final l = AppLocalizations.of(context)!; // async 이전에 캡처

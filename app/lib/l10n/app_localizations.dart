@@ -296,6 +296,120 @@ abstract class AppLocalizations {
   /// **'백업 파일이 없어요.'**
   String get setImportMissing;
 
+  /// No description provided for @setExportSubEncrypted.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 데이터를 백업 파일로 저장 · 암호화됨'**
+  String get setExportSubEncrypted;
+
+  /// No description provided for @backupPassTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 비밀번호'**
+  String get backupPassTitle;
+
+  /// No description provided for @backupPassOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'설정됨 · 내보내기 파일을 암호화'**
+  String get backupPassOn;
+
+  /// No description provided for @backupPassOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'미설정 · 내보내기 파일을 암호화하지 않음'**
+  String get backupPassOff;
+
+  /// No description provided for @backupPassSetTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 비밀번호 설정'**
+  String get backupPassSetTitle;
+
+  /// No description provided for @backupPassNew.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 비밀번호'**
+  String get backupPassNew;
+
+  /// No description provided for @backupPassConfirmField.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호 확인'**
+  String get backupPassConfirmField;
+
+  /// No description provided for @backupPassTooShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'4자 이상 입력해 주세요.'**
+  String get backupPassTooShort;
+
+  /// No description provided for @backupPassMismatch.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호가 일치하지 않아요.'**
+  String get backupPassMismatch;
+
+  /// No description provided for @backupPassEnterTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 비밀번호 입력'**
+  String get backupPassEnterTitle;
+
+  /// No description provided for @backupPassField.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호'**
+  String get backupPassField;
+
+  /// No description provided for @backupPassWrong.
+  ///
+  /// In ko, this message translates to:
+  /// **'비밀번호가 올바르지 않아요.'**
+  String get backupPassWrong;
+
+  /// No description provided for @backupPassChange.
+  ///
+  /// In ko, this message translates to:
+  /// **'변경'**
+  String get backupPassChange;
+
+  /// No description provided for @backupPassClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'해제'**
+  String get backupPassClear;
+
+  /// No description provided for @backupPassClearConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 비밀번호를 해제할까요? 이후 내보내기는 암호화되지 않아요.'**
+  String get backupPassClearConfirm;
+
+  /// No description provided for @backupPassSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 비밀번호를 설정했어요.'**
+  String get backupPassSaved;
+
+  /// No description provided for @backupPassCleared.
+  ///
+  /// In ko, this message translates to:
+  /// **'백업 비밀번호를 해제했어요.'**
+  String get backupPassCleared;
+
+  /// No description provided for @backupAutoTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동 백업'**
+  String get backupAutoTitle;
+
+  /// No description provided for @backupAutoSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'매일 자동 저장 · 기기 내 보관(최근 7개)'**
+  String get backupAutoSub;
+
   /// No description provided for @commonCancel.
   ///
   /// In ko, this message translates to:
@@ -1099,6 +1213,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{n}원 남음'**
   String budgetRemaining(int n);
+
+  /// No description provided for @widgetTasksLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 할 일 {n}개 남음'**
+  String widgetTasksLeft(int n);
+
+  /// No description provided for @widgetAllDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 몫 끝!'**
+  String get widgetAllDone;
+
+  /// No description provided for @widgetSpent.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 지출 {n}원'**
+  String widgetSpent(int n);
+
+  /// No description provided for @widgetSpentWithBudget.
+  ///
+  /// In ko, this message translates to:
+  /// **'{spent} / 예산 {budget}원'**
+  String widgetSpentWithBudget(int spent, int budget);
 
   /// No description provided for @monthlyTrendSection.
   ///

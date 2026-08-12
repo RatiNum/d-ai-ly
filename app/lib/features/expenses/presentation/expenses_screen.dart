@@ -59,24 +59,27 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         final funcs = (result['functions_called'] as List?) ?? const [];
         for (final f in funcs) {
           final args = Map<String, dynamic>.from(f['arguments'] as Map);
+          // LLM 출력은 무검증 신뢰 금지 — 금액이 없거나 0 이하면 스킵(수동 폼과
+          // 동일 불변식, 0원 쓰레기 행·파이 NaN 방지).
+          final amount = (args['amount'] as num?)?.toDouble() ?? 0;
+          if (amount <= 0) continue;
           if (f['name'] == 'add_expense') {
             await ref
                 .read(expensesRepositoryProvider)
                 .insertExpense(
-                  amount: (args['amount'] as num?)?.toDouble() ?? 0,
+                  amount: amount,
                   category: args['category'] as String?,
                   merchant: args['merchant'] as String?,
                   source: 'ocr',
                 );
           } else if (f['name'] == 'add_income') {
-            final inc = (args['amount'] as num?)?.toDouble() ?? 0;
             await ref
                 .read(expensesRepositoryProvider)
                 .insertIncome(
-                  amount: inc,
+                  amount: amount,
                   category: args['category'] as String?,
                 );
-            if (await ref.read(savingServiceProvider).allocateIncome(inc)) {
+            if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
               ref.invalidate(activeGoalsProvider);
             }
           }
@@ -728,7 +731,10 @@ class _ExpenseTile extends ConsumerWidget {
             amount: double.tryParse(
               amountCtrl.text.replaceAll(',', '').trim(),
             ),
-            merchant: merchantCtrl.text.trim(),
+            // 빈 문자열로 덮으면 타일 제목의 category 폴백이 죽는다 — 빈 값은 null.
+            merchant: merchantCtrl.text.trim().isEmpty
+                ? null
+                : merchantCtrl.text.trim(),
           );
       ref.invalidate(expensesProvider(month));
     }

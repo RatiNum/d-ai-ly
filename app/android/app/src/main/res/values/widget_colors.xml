@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈스크린 위젯 전용 색: 밝은 반투명 카드 + 앱 텍스트 톤(다크는 values-night 오버라이드) -->
+<resources>
+    <color name="daily_widget_bg">#F2FFFFFF</color>
+    <color name="daily_widget_text_primary">#FF20213A</color>
+    <color name="daily_widget_text_secondary">#9920213A</color>
+</resources>

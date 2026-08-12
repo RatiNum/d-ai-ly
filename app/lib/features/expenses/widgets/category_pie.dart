@@ -82,6 +82,8 @@ class CategoryPie extends StatelessWidget {
     if (expenses.isEmpty) return const SizedBox.shrink();
     final entries = _aggregate(expenses, l.otherCategory, palette.length);
     final total = entries.fold<double>(0, (s, e) => s + e.value);
+    // 합계 0(0원 행만 존재)이면 비율 계산이 NaN 이 되어 build 가 죽는다 — 차트 생략.
+    if (total <= 0) return const SizedBox.shrink();
 
     return Card(
       child: Padding(

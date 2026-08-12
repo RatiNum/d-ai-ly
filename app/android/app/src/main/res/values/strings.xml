@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 피커·최초 표시(앱 실행 전)용 문자열.
+     런타임 표시 문자열은 Flutter(ARB→WidgetService)가 공급한다. -->
+<resources>
+    <string name="daily_widget_label">D-AI-LY 오늘 요약</string>
+    <string name="daily_widget_description">오늘 할 일과 이번 달 지출을 홈 화면에서 바로 확인해요.</string>
+    <string name="daily_widget_default_headline">앱을 열면 오늘 요약이 채워져요</string>
+</resources>

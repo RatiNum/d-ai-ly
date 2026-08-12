@@ -48,7 +48,7 @@ class DailyApp extends ConsumerWidget {
 }
 
 /// 앱 시작 시 잠금 게이트 — 설정이 켜진 모바일에서만 인증 화면을 먼저 보여준다.
-/// resume 재잠금은 범위 밖(시작 시 1회만 검사).
+/// 백그라운드에 [_relockAfter] 이상 머물다 복귀하면 다시 잠근다(resume 재잠금).
 class _AppLockGate extends StatefulWidget {
   final Widget child;
   const _AppLockGate({required this.child});
@@ -57,25 +57,70 @@ class _AppLockGate extends StatefulWidget {
   State<_AppLockGate> createState() => _AppLockGateState();
 }
 
-class _AppLockGateState extends State<_AppLockGate> {
+class _AppLockGateState extends State<_AppLockGate>
+    with WidgetsBindingObserver {
+  /// 재잠금 유예. 60초: 앱 전환·알림 확인 같은 순간 이탈까지 매번 인증을
+  /// 요구하면 체감 마찰이 커서 통과시키되, 자리를 비운 사이 타인이 기기를
+  /// 집어 드는 시나리오(분 단위)는 막는 절충값.
+  static const _relockAfter = Duration(seconds: 60);
+
   bool? _locked; // null=설정 로딩 중, true=잠김, false=통과
   bool _authInFlight = false; // 자동 시도와 버튼 재시도의 프롬프트 중복 방지
+  DateTime? _pausedAt; // 실제 백그라운드(paused) 진입 시각
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _init();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   Future<void> _init() async {
     final enabled =
         AppLockService.supported && await AppLockService().isEnabled();
     if (!mounted) return;
+    // 잠금이 켜져 있으면 스크린샷·최근 앱 미리보기 노출도 함께 차단.
+    AppLockService().setSecureFlag(enabled);
     setState(() => _locked = enabled);
     if (enabled) {
       // 첫 프레임 뒤에 자동으로 1회 인증 — 실패해도 버튼으로 재시도 가능.
       WidgetsBinding.instance.addPostFrameCallback((_) => _tryUnlock());
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // stickyAuth 인증 프롬프트가 뜨면 앱이 inactive 로 빠지므로, inactive 는
+    // 무시하고 실제 백그라운드 진입(paused) 시각만 기록해 프롬프트 도중
+    // 전환이 재잠금을 유발하지 않게 한다.
+    if (state == AppLifecycleState.paused) {
+      _pausedAt = DateTime.now();
+      return;
+    }
+    if (state != AppLifecycleState.resumed) return;
+    final pausedAt = _pausedAt;
+    _pausedAt = null;
+    if (pausedAt == null) return;
+    _onResumed(DateTime.now().difference(pausedAt));
+  }
+
+  Future<void> _onResumed(Duration away) async {
+    // 세션 중 설정이 바뀌었을 수 있어 복귀 시점 값을 다시 읽는다.
+    final enabled =
+        AppLockService.supported && await AppLockService().isEnabled();
+    if (!mounted) return;
+    // 액티비티 재생성 등으로 FLAG_SECURE 가 풀렸을 수 있어 복귀마다 재동기화.
+    AppLockService().setSecureFlag(enabled);
+    if (!enabled || away < _relockAfter) return;
+    if (_locked == true) return; // 이미 잠김(인증 대기 중) — 프롬프트 중복 방지
+    setState(() => _locked = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tryUnlock());
   }
 
   Future<void> _tryUnlock() async {

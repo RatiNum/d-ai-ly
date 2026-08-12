@@ -109,10 +109,12 @@ class _TodayTaskRowState extends ConsumerState<_TodayTaskRow> {
 
   Future<void> _complete() async {
     if (_checked) return; // 연타 방지
+    // ref 는 dispose 후 사용 불가 — 애니메이션 대기 전에 미리 읽어둔다.
+    final repo = ref.read(tasksRepositoryProvider);
     setState(() => _checked = true);
     // 채움 애니메이션이 보인 다음 provider 무효화로 행이 사라지게 한다.
     await Future.delayed(const Duration(milliseconds: 350));
-    final repo = ref.read(tasksRepositoryProvider);
+    // DB 커밋은 unmount 와 무관하게 반드시 수행(탭한 완료가 유실되면 안 됨).
     await repo.completeTask(widget.task['id'] as int);
     // 방금 완료로 목표가 100% 됐는지 확인해 보상 문구의 격을 나눈다(목표 탭과 동일).
     final goalId = widget.task['goal_id'] as int?;
@@ -121,7 +123,7 @@ class _TodayTaskRowState extends ConsumerState<_TodayTaskRow> {
       final all = await repo.getTasksByGoal(goalId);
       goalCompleted = all.isNotEmpty && all.every((t) => t['is_done'] == 1);
     }
-    if (!mounted) return;
+    if (!mounted) return; // 이후는 UI 후처리뿐 — 유실돼도 무해
     invalidateTaskRelated(ref, goalId: goalId);
     showXpSnack(context, goalCompleted: goalCompleted);
   }

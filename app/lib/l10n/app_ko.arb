@@ -40,6 +40,25 @@
   "setImportConfirmBody": "현재 데이터를 백업 파일 내용으로 대체합니다. 계속할까요?",
   "setImportDone": "복원 완료. 앱을 다시 시작해 주세요.",
   "setImportMissing": "백업 파일이 없어요.",
+  "setExportSubEncrypted": "전체 데이터를 백업 파일로 저장 · 암호화됨",
+  "backupPassTitle": "백업 비밀번호",
+  "backupPassOn": "설정됨 · 내보내기 파일을 암호화",
+  "backupPassOff": "미설정 · 내보내기 파일을 암호화하지 않음",
+  "backupPassSetTitle": "백업 비밀번호 설정",
+  "backupPassNew": "새 비밀번호",
+  "backupPassConfirmField": "비밀번호 확인",
+  "backupPassTooShort": "4자 이상 입력해 주세요.",
+  "backupPassMismatch": "비밀번호가 일치하지 않아요.",
+  "backupPassEnterTitle": "백업 비밀번호 입력",
+  "backupPassField": "비밀번호",
+  "backupPassWrong": "비밀번호가 올바르지 않아요.",
+  "backupPassChange": "변경",
+  "backupPassClear": "해제",
+  "backupPassClearConfirm": "백업 비밀번호를 해제할까요? 이후 내보내기는 암호화되지 않아요.",
+  "backupPassSaved": "백업 비밀번호를 설정했어요.",
+  "backupPassCleared": "백업 비밀번호를 해제했어요.",
+  "backupAutoTitle": "자동 백업",
+  "backupAutoSub": "매일 자동 저장 · 기기 내 보관(최근 7개)",
   "commonCancel": "취소",
   "commonRestore": "복원",
   "setBackend": "백엔드 주소",
@@ -322,6 +341,37 @@
   "@budgetRemaining": {
     "placeholders": {
       "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "widgetTasksLeft": "오늘 할 일 {n}개 남음",
+  "@widgetTasksLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetAllDone": "오늘 몫 끝!",
+  "widgetSpent": "이번 달 지출 {n}원",
+  "@widgetSpent": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "widgetSpentWithBudget": "{spent} / 예산 {budget}원",
+  "@widgetSpentWithBudget": {
+    "placeholders": {
+      "spent": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "budget": {
         "type": "int",
         "format": "decimalPattern"
       }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 다크 모드: 어두운 반투명 카드 + 밝은 텍스트로 대비 유지 -->
+<resources>
+    <color name="daily_widget_bg">#EB1C1D2B</color>
+    <color name="daily_widget_text_primary">#FFEDEDF4</color>
+    <color name="daily_widget_text_secondary">#A8EDEDF4</color>
+</resources>
