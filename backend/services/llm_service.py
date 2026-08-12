@@ -21,9 +21,9 @@ load_dotenv()
 
 # SOT: gemini-2.5-flash-lite (GA). 프리뷰 체크포인트
 # gemini-2.5-flash-lite-preview-09-2025 는 2026-07-09 단종 → GA 별칭 사용.
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # flash-lite 과부하(503/5xx) 지속 시 마지막 시도에 쓰는 상위 폴백 모델.
-FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash")
+FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
 
 SYSTEM_PROMPT = """You are D-AI-LY, a personal daily-management assistant.
 Analyze the user's Korean input and call the appropriate function(s).

@@ -19,7 +19,7 @@ from services.gemini_retry import generate_with_retry
 
 load_dotenv()
 
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 OCR_SYSTEM = """You are D-AI-LY's receipt parser.
 Given raw OCR text from a receipt or a bank/card notification, extract the spending

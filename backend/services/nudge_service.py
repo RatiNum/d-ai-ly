@@ -19,7 +19,7 @@ from services.gemini_retry import generate_with_retry
 
 load_dotenv()
 
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # 넛지는 매번 똑같으면 안 되므로 약간의 다양성을 준다(함수호출의 temperature 0 과 별개).
 NUDGE_TEMPERATURE = float(os.getenv("NUDGE_TEMPERATURE", "0.8"))
 

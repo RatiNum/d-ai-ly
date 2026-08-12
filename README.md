@@ -18,7 +18,7 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 │  ├─ nudge.py          이탈 감지·넛지(/nudge/check, /nudge/generate)
 │  ├─ ocr.py            영수증 텍스트 → 지출(/ocr/parse)
 │  └─ push.py           FCM 토큰 등록·발송(push_tokens SQLite 영속화)
-├─ services/            llm_service(flash-lite) · gemini_retry(flash 폴백) · coach · nudge · ocr · pii
+├─ services/            llm_service(3.5-flash-lite) · gemini_retry(3.5-flash 폴백·세대별 thinking 정규화) · coach · nudge · ocr · pii
 ├─ schemas/             parse · coach · nudge · ocr
 ├─ scripts/
 │  ├─ eval_100.py       ⭐ 함수 선택 100케이스 실측(+ eval_cases_100.json)
@@ -70,10 +70,17 @@ python scripts\measure_coach.py     # 분해·재조정·넛지 지연/토큰/�
 python scripts\live_smoke.py        # 전체 엔드포인트 스모크(서버 기동 필요)
 ```
 
-실측 기록 (gemini-2.5-flash-lite, coach 모드):
+실측 기록 (coach 모드):
 
-- **함수 선택 100케이스**(2026-08-11): **89.0%** · 되묻기 포함 **91.0%** · avg 801ms / p50 755 / p95 975ms
-  (20케이스 v8 방식은 100% — 100케이스는 난도 상승분 포함한 정직 수치)
+- **모델 마이그레이션(2026-08-12)**: 2.5 세대 단종 수순(2.5-flash 2026-10-16 셧다운 게시)에
+  따라 기본 모델을 **gemini-3.5-flash-lite**(폴백 gemini-3.5-flash)로 교체.
+  100케이스 실측 비교(동일 하네스): 2.5-flash-lite 89.0%/801ms → **3.5-flash-lite
+  97.0%/632ms** (3.1-flash-lite 96.0%/751ms · 3.5-flash 97.0%/953ms · 3.6-flash
+  96.0%/1665ms). 호출당 비용 $0.000055→$0.00023(350/50tok 기준 — 절대액 무시 가능).
+  3.5+ 세대는 thinking_budget=0 을 거부하므로 gemini_retry.thinking_off() 가
+  세대별로 정규화(2.5/3.1: budget=0, 3.5+: thinking_level minimal).
+- 함수 선택 100케이스(2026-08-11, 구 2.5-flash-lite): 89.0% · 되묻기 포함 91.0% ·
+  avg 801ms (20케이스 v8 방식은 100% — 100케이스는 난도 상승분 포함한 정직 수치)
 - **COACH/넛지**(2026-08-11, measure_coach): 분해 2.5~3.0초(출력 ~730tok, $0.00033/호출) ·
   재조정 1.1초 · 넛지 1.0초 — 호출당 비용 최대 $0.0003 수준
 - **live_smoke**(2026-08-11): 로컬·Railway 배포본 양쪽에서 /parse×5·/coach/decompose·

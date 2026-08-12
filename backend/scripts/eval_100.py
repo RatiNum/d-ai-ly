@@ -39,12 +39,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 async def main():
     cases = json.load(open(os.path.join(HERE, "eval_cases_100.json"), encoding="utf-8"))
     llm = LLMService()
+    # 신형 모델 무료/저쿼터 티어(15 RPM 등) 대응: EVAL_DELAY_MS 로 케이스 간 간격 조절.
+    delay = float(os.getenv("EVAL_DELAY_MS", "0")) / 1000
     passed = clarified_ok = 0
     lat = []
     per_fn = defaultdict(lambda: [0, 0])  # required 대표 함수별 [pass, total]
     fails = []
     print(f"{'#':>3}  {'결과':4}  {'ms':>6}  입력 → 호출")
     for i, c in enumerate(cases, 1):
+        if delay and i > 1:
+            await asyncio.sleep(delay)
         text = c["text"]
         required, allow = set(c["required"]), set(c["allow"])
         t0 = time.perf_counter()

@@ -24,7 +24,7 @@ from services.gemini_retry import generate_with_retry
 
 load_dotenv()
 
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 DEFAULT_WEEKS = 4  # 마감일이 없을 때 기본 분해 주차 수
 
 _Type = types.Type
