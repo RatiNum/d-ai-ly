@@ -5,4 +5,6 @@
     <string name="daily_widget_label">D-AI-LY 오늘 요약</string>
     <string name="daily_widget_description">오늘 할 일과 이번 달 지출을 홈 화면에서 바로 확인해요.</string>
     <string name="daily_widget_default_headline">앱을 열면 오늘 요약이 채워져요</string>
+    <!-- 브랜드 워드마크 — 앱 이름은 번역하지 않으므로 리소스에 고정 -->
+    <string name="daily_widget_wordmark">⚡ D-AI-LY</string>
 </resources>

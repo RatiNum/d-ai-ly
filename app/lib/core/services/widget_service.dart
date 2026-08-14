@@ -7,6 +7,7 @@ import 'package:home_widget/home_widget.dart';
 import '../../l10n/app_localizations.dart';
 import '../database/database_helper.dart';
 import '../settings/app_prefs.dart';
+import '../utils/date_keys.dart';
 
 /// Android 홈스크린 4x2 위젯 데이터 공급자.
 ///
@@ -19,8 +20,13 @@ class WidgetService {
   // Kotlin 쪽 getString 키와 1:1 — 바꾸면 DailyWidgetProvider.kt 도 함께 수정.
   static const _kHeadline = 'widget_headline';
   static const _kNextTask = 'widget_next_task';
-  static const _kSpendLine = 'widget_spend_line';
   static const _kAllDone = 'widget_all_done';
+  static const _kDate = 'widget_date';
+  static const _kMoneyLabel = 'widget_money_label';
+  static const _kMoneyValue = 'widget_money_value';
+  static const _kPercent = 'widget_percent';
+  static const _kProgress = 'widget_progress'; // 0~100, -1 = 예산 미설정
+  static const _kOver = 'widget_over';
 
   /// 오늘 남은 태스크·다음 태스크·이번 달 지출(+예산)을 조회해 위젯을 갱신.
   static Future<void> update() async {
@@ -29,7 +35,7 @@ class WidgetService {
     try {
       final l = await _l10n();
       final db = await DatabaseHelper.database;
-      final today = DateTime.now().toIso8601String().substring(0, 10);
+      final today = todayYmd();
 
       // 홈의 '오늘 할 일' 카드(today_providers)와 동일 기준: 포기 목표 제외.
       final rows = await db.rawQuery(
@@ -64,20 +70,43 @@ class WidgetService {
           ? null
           : (budgetRows.first['amount'] as num?)?.round();
 
+      final now = DateTime.now();
+      // 예산이 있으면 사용률을 함께 보여준다(바는 100% 상한, 숫자는 실제값).
+      final ratio = (budget == null || budget <= 0)
+          ? null
+          : (spent / budget * 100).round();
+
       await HomeWidget.saveWidgetData<String>(
         _kHeadline,
         remaining > 0 ? l.widgetTasksLeft(remaining) : l.widgetAllDone,
       );
       await HomeWidget.saveWidgetData<String>(_kNextTask, nextTitle);
       await HomeWidget.saveWidgetData<String>(
-        _kSpendLine,
+        _kAllDone,
+        remaining == 0 ? '1' : '0',
+      );
+      await HomeWidget.saveWidgetData<String>(
+        _kDate,
+        l.dateHeaderMd(now.month, now.day),
+      );
+      await HomeWidget.saveWidgetData<String>(_kMoneyLabel, l.widgetMoneyLabel);
+      await HomeWidget.saveWidgetData<String>(
+        _kMoneyValue,
         budget == null
-            ? l.widgetSpent(spent)
+            ? l.amountWon(spent)
             : l.widgetSpentWithBudget(spent, budget),
       );
       await HomeWidget.saveWidgetData<String>(
-        _kAllDone,
-        remaining == 0 ? '1' : '0',
+        _kPercent,
+        ratio == null ? '' : l.widgetPercent(ratio),
+      );
+      await HomeWidget.saveWidgetData<String>(
+        _kProgress,
+        (ratio == null ? -1 : ratio.clamp(0, 100)).toString(),
+      );
+      await HomeWidget.saveWidgetData<String>(
+        _kOver,
+        (ratio != null && ratio > 100) ? '1' : '0',
       );
       // applicationId(com.ratinum.daily)와 코틀린 패키지(com.ratinum.daily_app)가
       // 달라 이름만으로는 클래스 탐색이 실패하므로 완전한 이름을 함께 전달.

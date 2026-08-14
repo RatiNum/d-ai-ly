@@ -4,4 +4,8 @@
     <color name="daily_widget_bg">#EB1C1D2B</color>
     <color name="daily_widget_text_primary">#FFEDEDF4</color>
     <color name="daily_widget_text_secondary">#A8EDEDF4</color>
+    <!-- 다크에서는 원색이 탁해 보여 앱과 같이 밝은 톤으로 올린다 -->
+    <color name="daily_widget_brand">#FFB9B7F5</color>
+    <color name="daily_widget_over">#FFFFB4AB</color>
+    <color name="daily_widget_track">#33EDEDF4</color>
 </resources>
