@@ -134,7 +134,8 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   Future<bool> isAvailable() async {
     if (kIsWeb || !Platform.isAndroid) return false;
     try {
-      return File(await modelPath()).exists();
+      // await 없이 반환하면 exists() 의 비동기 실패가 이 catch 를 통과해 버린다.
+      return await File(await modelPath()).exists();
     } catch (_) {
       return false;
     }

@@ -58,6 +58,24 @@ python replay_device_policy.py <fg_eval.log>
 82.7/67.3 과 q8 71.2/57.7 을 소수점까지 재현한다. 새 정책을 채택하기 전에
 반드시 이 재현성부터 확인할 것(하네스를 못 믿으면 실험 전부가 무의미하다).
 
+### 채점기 ↔ 앱 미러 일치 (수치가 앱 실동작을 뜻하려면)
+
+`challenge_eval.py` 의 보정·가드 함수는 앱 Dart 코드의 **손 옮김**이다. 조용히 갈라지면
+아래 표는 앱이 실제로 내는 값이 아니게 되는데, 양쪽 단위 테스트는 각자 자기 구현만 보므로
+그걸 잡지 못한다. 그래서 교차 대조를 고정했다(모델·GPU 불필요, 수 초).
+
+```powershell
+python parity_golden.py            # 골든 재생성 → app/test/fixtures/parity_golden.json
+python parity_golden.py --check    # 채점기 변경 시 스테일 감지(커밋 전)
+cd ..\app; flutter test test\parity_golden_test.dart   # 앱이 같은 값을 내는지 대조
+```
+
+대조 범위: 절 분할·행동 절·꼬리 절 판정·금액/날짜/시각 카운트와 추출·
+`dropGhostAmountCalls`·`fixDateTime` — 도전 52문장 + 경계 겨냥 17문장에 대해
+helpers 69 · ghost 69 · fix 552 케이스. 2026-08-15 최초 실행에서 **전 케이스 일치**
+(=v3+수정 수치는 앱 실동작 기준으로 유효). `challenge_eval.py` 는 이 대조가 GPU 없는
+환경에서 돌도록 torch/transformers 임포트를 `main()` 안으로 내렸다.
+
 ## 서빙 일치 3원칙 (학습·앱 불일치가 성능을 죽인다)
 
 1. 프롬프트에 `Today is YYYY-MM-DD.` 접두(앱 function_gemma_llm.dart 와 동일)

@@ -14,12 +14,11 @@ import sys
 from collections import Counter
 from datetime import date, timedelta
 
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
-from gen_dataset import TOOLS
-
 TODAY = date(2026, 8, 10)
+
+# torch/transformers 는 main() 안에서만 import 한다 — 이 파일의 보정·채점 헬퍼는
+# 앱 Dart 코드의 미러라서 ML 의존성 없이 임포트돼야 한다(파이프라인 정책 리플레이,
+# parity_golden.py 의 교차 언어 대조가 GPU 없는 환경에서 돌아야 하므로).
 
 CALL_RE = re.compile(
     r"<start_function_call>(?:call|declaration):(\w+)\{(.*?)\}"
@@ -317,6 +316,11 @@ def score(expected, got):
 
 
 def main():
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    from gen_dataset import TOOLS
+
     model_dir = sys.argv[1]
     path = sys.argv[2] if len(sys.argv) > 2 else "data/challenge.jsonl"
     tokenizer = AutoTokenizer.from_pretrained(model_dir)

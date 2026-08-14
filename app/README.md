@@ -24,9 +24,16 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 53종
+flutter test                       # 단위 75종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
+
+`test/parity_golden_test.dart` 는 **교차 언어 회귀 테스트**다. 앱의 한국어 보정·가드
+(korean_datetime.dart · dropGhostAmountCalls · fixDateTime)는 파인튜닝 채점기
+`finetune/challenge_eval.py` 에 손으로 옮겨져 있고, 두 벌이 갈라지면 finetune/README.md
+의 도전 세트 수치가 앱 실동작과 무관해진다. 골든(`test/fixtures/parity_golden.json`)은
+`python finetune/parity_golden.py` 가 파이썬 출력으로 생성한다 — 앱을 고치면 이 테스트가,
+채점기를 고치면 `parity_golden.py --check` 가 깨진다. 둘 다 초록이어야 수치가 유효하다.
 
 Windows 로컬에서 사용자명이 한글이면 `flutter test` 가 전부 "Connection closed" 로 실패
 → `TMP=C:/tmp/ftest TEMP=C:/tmp/ftest` 주입(루트 README 참조).
