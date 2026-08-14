@@ -20,6 +20,20 @@ jobs:
         env:
           GEMINI_API_KEY: test-key
 
+  # 채점기(Python) 미러가 앱(Dart)과 갈라졌는지 감시한다. Dart 쪽 이탈은 app 잡의
+  # parity_golden_test 가, 채점기 쪽 이탈은 이 잡이 잡는다. 모델·GPU 불필요.
+  parity:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: finetune
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python parity_golden.py --check
+
   app:
     runs-on: ubuntu-latest
     defaults:
