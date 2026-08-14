@@ -123,6 +123,26 @@ int? extractKoreanAmount(String text) {
 /// 텍스트 안의 금액 표현 개수. 보정 적용 판단용(방해 숫자 문장 오염 방지).
 int countKoreanAmountExprs(String text) => _amountExpr.allMatches(text).length;
 
+/// 본문에 실제로 등장한 금액 값 집합. 유령 금액 호출 판정용.
+Set<int> koreanAmountValues(String text) {
+  final out = <int>{};
+  for (final m in _amountExpr.allMatches(text)) {
+    final v = extractKoreanAmount(m.group(0)!);
+    if (v != null) out.add(v);
+  }
+  return out;
+}
+
+/// 금액·시각·날짜 중 하나라도 있는 절인가.
+///
+/// 없으면 앞 절을 다시 지시하는 꼬리 절이다('실제 결제한 금액으로 가계부에
+/// 올려줘', '수입으로 넣어줘'). 이런 절을 개별 파싱하면 근거 없는 금액의 유령
+/// 호출이 나와 이미 얻은 정답 단일 호출을 밀어낸다.
+bool clauseHasContent(String text) =>
+    countKoreanAmountExprs(text) > 0 ||
+    countKoreanTimeExprs(text) > 0 ||
+    countKoreanDateExprs(text) > 0;
+
 /// 텍스트 안의 날짜 표현 개수(상대어 + N월 N일). 보정 적용 판단용.
 int countKoreanDateExprs(String text) {
   var n = 0;

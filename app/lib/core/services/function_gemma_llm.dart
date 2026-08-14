@@ -226,15 +226,22 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     for (var i = 0; i < fgEvalCases.length; i++) {
       final input = fgEvalCases[i];
       List<Map<String, dynamic>> calls;
+      Map<String, dynamic> trace;
       try {
+        // calls = 앱이 실제로 돌려주는 최종값(채점 기준).
+        // trace = 중간 산출 — 재시도 정책을 오프라인에서 갈아 끼워 비교하기
+        // 위해 함께 남긴다(replay_device_policy.py). 추론이 두 배로 들지만
+        // 정책 실험 한 번당 기기 재실행을 통째로 아낀다.
         calls = await instance.parse(input);
+        trace = await instance.parseTrace(input);
       } catch (e) {
         calls = const [];
+        trace = const {'whole': [], 'clauses': []};
         debugPrint('FG_EVAL case $i error: $e');
       }
       // debugPrint 는 긴 줄을 감아 JSON 이 깨지므로 print 사용.
       // ignore: avoid_print
-      print('FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls})}');
+      print('FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls, ...trace})}');
     }
     // ignore: avoid_print
     print('FG_EVAL done ${fgEvalCases.length}');
@@ -276,14 +283,78 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     // (미끼 절이 가짜 호출을 만들지 않게).
     final clauses = actionClauses(text);
     if (clauses.length >= 2) {
-      final combined = <Map<String, dynamic>>[];
-      for (final c in clauses) {
-        combined.addAll(await _parseOnce(model, c));
+      // 이미 호출을 얻었다면 내용 없는 꼬리 절('수입으로 넣어줘')은 다시 묻지
+      // 않는다 — 근거 없는 금액의 유령 호출이 나와 정답 단일 호출을 밀어낸다.
+      // 전체 문장이 아무것도 못 냈을 때만 전 절을 질의해 무호출을 구제한다.
+      final targets = whole.isEmpty
+          ? clauses
+          : clauses.where(clauseHasContent).toList();
+      if (targets.length >= 2) {
+        var combined = <Map<String, dynamic>>[];
+        for (final c in targets) {
+          combined.addAll(await _parseOnce(model, c));
+        }
+        combined = dropGhostAmountCalls(combined, text);
+        if (combined.length >= 2) return combined;
+        if (whole.isEmpty && combined.isNotEmpty) return combined;
       }
-      if (combined.length >= 2) return combined;
-      if (whole.isEmpty && combined.isNotEmpty) return combined;
     }
     return whole;
+  }
+
+  /// 본문에 근거가 없는 금액 호출을 제거.
+  ///
+  /// 방해 문장에서 모델이 미끼 숫자를 금액으로 오독해 호출을 하나 더 만드는
+  /// 실패가 반복된다('5시에 나온' → amount 5000). 본문의 금액 표현과 대조해
+  /// 근거 없는 금액 호출만 지운다.
+  ///
+  /// 가드 두 겹: 본문에 금액 표현이 하나도 없으면 판단 근거가 없으므로 손대지
+  /// 않고, 금액 호출이 전부 지워지는 경우에도 적용하지 않는다(최소 1콜 보존).
+  /// 한계: [koreanAmountValues] 는 숫자 표기만 잡으므로 한글 수사 금액
+  /// ('삼만원')은 근거 집합에 안 잡힌다 — 숫자 금액과 한글 수사 금액이 섞인
+  /// 다중 호출에서는 정답 호출을 지울 수 있다.
+  @visibleForTesting
+  static List<Map<String, dynamic>> dropGhostAmountCalls(
+    List<Map<String, dynamic>> calls,
+    String text,
+  ) {
+    const moneyFns = {'add_expense', 'add_income'};
+    final money = [
+      for (var i = 0; i < calls.length; i++)
+        if (moneyFns.contains(calls[i]['name'])) i,
+    ];
+    if (money.length < 2) return calls;
+    final values = koreanAmountValues(text);
+    if (values.isEmpty) return calls;
+    final keep = money.where((i) {
+      final a = (calls[i]['arguments'] as Map)['amount'];
+      return a is num && values.contains(a.toInt());
+    }).toSet();
+    if (keep.isEmpty || keep.length == money.length) return calls;
+    final drop = money.toSet().difference(keep);
+    return [
+      for (var i = 0; i < calls.length; i++)
+        if (!drop.contains(i)) calls[i],
+    ];
+  }
+
+  /// 평가 계측용 — 파이프라인의 중간 산출을 그대로 돌려준다.
+  ///
+  /// [parse] 는 절 분할 재시도 정책까지 적용한 최종값만 주므로, 정책 자체를
+  /// 바꿔 보는 실험(재시도를 끄면 방해 문장이 어떻게 되는가)에는 쓸 수 없다.
+  /// 전체 문장 결과와 절별 결과를 따로 남겨 두면 PC 쪽 replay_policy.py 가
+  /// 추론 없이 임의 정책을 재적용해 채점할 수 있다. FG_EVAL 훅 전용.
+  Future<Map<String, dynamic>> parseTrace(String text) async {
+    const empty = <String, dynamic>{'whole': [], 'clauses': []};
+    if (kIsWeb || !Platform.isAndroid) return empty;
+    final model = await _ensureModel();
+    if (model == null) return empty;
+    final whole = await _parseOnce(model, text);
+    final clauses = <Map<String, dynamic>>[];
+    for (final c in actionClauses(text)) {
+      clauses.add({'text': c, 'calls': await _parseOnce(model, c)});
+    }
+    return {'whole': whole, 'clauses': clauses};
   }
 
   Future<List<Map<String, dynamic>>> _parseOnce(
@@ -338,8 +409,12 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         calls.addAll(parseLenient(textBuf.toString()));
       }
       // 파인튜닝 데모 함수 등 정의 밖 호출은 걸러내고, 날짜·시각은 코드로 보정.
-      final filtered =
-          calls.where((c) => _allowed.contains(c['name'])).toList();
+      // 유령 금액 호출은 보정 이전에 걷어낸다 — 1콜로 줄어야 fixDateTime 의
+      // single 가드가 다시 켜져 금액·날짜 덮어쓰기가 살아난다.
+      final filtered = dropGhostAmountCalls(
+        calls.where((c) => _allowed.contains(c['name'])).toList(),
+        text,
+      );
       return filtered
           .map(
             (c) => fixDateTime(

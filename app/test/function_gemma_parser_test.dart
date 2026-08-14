@@ -127,4 +127,53 @@ void main() {
       expect(fixed['arguments']['time'], '07:00');
     });
   });
+
+  group('dropGhostAmountCalls — 근거 없는 금액 호출 제거', () {
+    Map<String, dynamic> expense(int amount) => {
+      'name': 'add_expense',
+      'arguments': {'amount': amount},
+    };
+
+    test('미끼 시각을 금액으로 오독한 여분 호출을 지운다', () {
+      // '5시에 나온' → amount 5000 유령 호출. 본문 금액은 18000 뿐이다.
+      final out = FunctionGemmaLlm.dropGhostAmountCalls(
+        [expense(5000), expense(18000)],
+        '오후 3시에 갔다가 5시에 나온 미용실, 컷 값 18000원 기록해줘',
+      );
+      expect(out, hasLength(1));
+      expect(out.single['arguments']['amount'], 18000);
+    });
+
+    test('본문에 근거가 있는 금액은 둘 다 남긴다(진짜 멀티 보호)', () {
+      final out = FunctionGemmaLlm.dropGhostAmountCalls(
+        [expense(2800000), expense(23000)],
+        '월급 280만원 들어왔고 축하한다고 치킨 23000원 시켜먹었다',
+      );
+      expect(out, hasLength(2));
+    });
+
+    test('본문에 금액 표현이 없으면 판단 근거가 없어 손대지 않는다', () {
+      final calls = [expense(5000), expense(3000)];
+      expect(
+        FunctionGemmaLlm.dropGhostAmountCalls(calls, '커피 두 잔 기록해줘'),
+        hasLength(2),
+      );
+    });
+
+    test('전부 근거가 없으면 최소 1콜 보존을 위해 적용하지 않는다', () {
+      final calls = [expense(5000), expense(3000)];
+      expect(
+        FunctionGemmaLlm.dropGhostAmountCalls(calls, '18000원 썼어'),
+        hasLength(2),
+      );
+    });
+
+    test('금액 호출이 하나뿐이면 그대로 둔다', () {
+      final calls = [expense(5000)];
+      expect(
+        FunctionGemmaLlm.dropGhostAmountCalls(calls, '18000원 썼어'),
+        hasLength(1),
+      );
+    });
+  });
 }

@@ -187,6 +187,60 @@ def count_amount_exprs(text):
     return len(_AMOUNT_EXPR.findall(text))
 
 
+_AMOUNT_CALLS = ("add_expense", "add_income")
+
+
+def amount_values(text):
+    """본문에 실제로 등장한 금액 값 집합."""
+    out = set()
+    for m in _AMOUNT_EXPR.finditer(text):
+        v = extract_korean_amount(m.group(0))
+        if v is not None:
+            out.add(v)
+    return out
+
+
+def drop_ghost_amount_calls(calls, text):
+    """본문에 근거가 없는 금액 호출을 제거(앱 dropGhostAmountCalls 미러).
+
+    방해 문장에서 모델이 미끼 숫자를 금액으로 오독해 호출을 하나 더 만드는 실패가
+    반복된다('5시에 나온' → amount 5000). 본문의 금액 표현과 대조해 근거 없는
+    금액 호출만 지운다.
+
+    가드 두 겹: 본문에 금액 표현이 하나도 없으면 판단 근거가 없으므로 손대지 않고,
+    금액 호출이 전부 지워지는 경우에도 적용하지 않는다(최소 1콜 보존).
+    한계: _AMOUNT_EXPR 은 숫자 표기만 잡으므로 한글 수사 금액('삼만원')은 근거
+    집합에 안 잡힌다 — 숫자 금액과 한글 수사 금액이 섞인 다중 호출에서는
+    정답 호출을 지울 수 있다. 그 경우 첫 번째 가드가 못 막으므로 주의.
+    """
+    money_ids = {id(c) for c in calls if c["name"] in _AMOUNT_CALLS}
+    if len(money_ids) < 2:
+        return calls
+    vals = amount_values(text)
+    if not vals:
+        return calls
+    keep_ids = {
+        id(c)
+        for c in calls
+        if id(c) in money_ids and c["arguments"].get("amount") in vals
+    }
+    if not keep_ids or len(keep_ids) == len(money_ids):
+        return calls
+    return [c for c in calls if id(c) not in money_ids or id(c) in keep_ids]
+
+
+def clause_has_content(text):
+    """금액·시각·날짜 중 하나라도 있는 절인가.
+
+    없으면 앞 절을 다시 지시하는 꼬리 절이다('실제 결제한 금액으로 가계부에
+    올려줘', '수입으로 넣어줘'). 이런 절에 모델을 다시 태우면 근거 없는 금액의
+    유령 호출이 나와, 이미 얻은 정답 단일 호출을 밀어낸다.
+    """
+    return bool(
+        count_amount_exprs(text) or count_time_exprs(text) or count_date_exprs(text)
+    )
+
+
 def count_time_exprs(text):
     return len(re.findall(r"\d{1,2}\s*시", text))
 
@@ -290,6 +344,9 @@ def main():
             out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=False
         )
         raw = parse_calls(gen)
+        # 유령 금액 호출은 보정 이전에 걷어낸다 — 1콜로 줄어야 fix_datetime 의
+        # single 가드가 다시 켜져 금액·날짜 덮어쓰기가 살아난다.
+        raw = drop_ghost_amount_calls(raw, text)
         # 멀티 호출이면 전체 문장 기준으론 날짜·시각·금액 표현이 2개 이상이라
         # 보정 가드에 전부 막힌다 → 절 수와 호출 수가 같을 때만 절 문맥으로 좁혀
         # 호출별 보정을 살린다(모델은 문장 순서대로 호출을 내므로 순서 매칭).
@@ -307,10 +364,16 @@ def main():
         got = gen_calls(r["input"])
         if len(got) < 2:
             clauses = action_clauses(r["input"])
-            if len(clauses) >= 2:
+            # 이미 호출을 얻었다면 내용 없는 꼬리 절은 다시 묻지 않는다. 전체 문장이
+            # 아무것도 못 냈을 때만 전 절을 질의해 '무호출'을 구제한다.
+            targets = (
+                clauses if not got else [c for c in clauses if clause_has_content(c)]
+            )
+            if len(targets) >= 2:
                 combined = []
-                for c in clauses:
+                for c in targets:
                     combined.extend(gen_calls(c))
+                combined = drop_ghost_amount_calls(combined, r["input"])
                 if len(combined) >= 2 or (not got and combined):
                     got = combined
         name_ok, full_ok = score(r["expected"], got)

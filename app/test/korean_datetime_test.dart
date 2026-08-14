@@ -176,4 +176,28 @@ void main() {
       expect(clauseQualifies('오늘 날씨 진짜 좋다'), isFalse);
     });
   });
+
+  group('koreanAmountValues — 본문 금액 근거 집합', () {
+    test('여러 금액 표현을 모두 값으로 변환', () {
+      expect(koreanAmountValues('45,000원짜리를 31,500원에 샀어'), {45000, 31500});
+      expect(koreanAmountValues('총 36,000원 나왔는데 내 몫 만 2천원'), {36000, 12000});
+    });
+
+    test('금액 표현이 없으면 빈 집합 — 시각은 금액이 아니다', () {
+      expect(koreanAmountValues('오후 3시에 갔다가 5시에 나온 미용실'), isEmpty);
+    });
+  });
+
+  group('clauseHasContent — 재지시 꼬리 절 판별', () {
+    test('금액·시각·날짜가 있으면 내용 절', () {
+      expect(clauseHasContent('어제 약값 12000원도 기록해줘'), isTrue);
+      expect(clauseHasContent('내일 오후 2시에 병원 예약 잡고'), isTrue);
+    });
+
+    test('앞 절을 다시 지시하기만 하는 절은 내용 없음', () {
+      // 이런 절을 개별 파싱하면 근거 없는 금액의 유령 호출이 나온다.
+      expect(clauseHasContent('실제 결제한 금액으로 가계부에 올려줘'), isFalse);
+      expect(clauseHasContent('수입으로 넣어줘'), isFalse);
+    });
+  });
 }
