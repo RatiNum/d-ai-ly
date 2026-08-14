@@ -23,6 +23,13 @@ void invalidateTaskRelated(WidgetRef ref, {int? goalId}) {
   unawaited(WidgetService.update());
 }
 
+/// 가계부(지출·수입·예산) 변경 후: 홈스크린 위젯의 '이번 달 지출/예산' 최신화.
+/// 프로바이더 무효화는 대상 월(family)이 호출부마다 달라 각자 수행하고, 여기서는
+/// 화면 밖 동기화만 맡는다 — 변경 지점이 10곳 이상이라 누락 방지를 위해 중앙화한다.
+void notifyMoneyChanged() {
+  unawaited(WidgetService.update());
+}
+
 /// 일정 변경 후: 캘린더 탭 + 홈 '오늘 일정 N' 카운트.
 void invalidateCalendarRelated(WidgetRef ref) {
   ref.invalidate(calendarEventsProvider);

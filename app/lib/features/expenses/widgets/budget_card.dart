@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
+import '../../../providers/home_refresh.dart';
 
 /// budgets 테이블 전체(전체 월 예산 + 카테고리별). 편집 시트 저장 후 invalidate.
 final budgetsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -334,6 +335,7 @@ class _BudgetEditSheetState extends ConsumerState<BudgetEditSheet> {
       await repo.upsertCategoryBudget(e.key, e.value);
     }
     ref.invalidate(budgetsProvider);
+    notifyMoneyChanged(); // 위젯의 '지출 / 예산' 표기도 함께 갱신
     if (mounted) Navigator.of(context).pop();
   }
 

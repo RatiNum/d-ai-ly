@@ -151,6 +151,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               date: args['date'] as String?,
             );
         ref.invalidate(expensesProvider(_month()));
+        notifyMoneyChanged();
         break;
       case 'add_income':
         final incomeAmount = _asDouble(args['amount']);
@@ -165,6 +166,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                   : _asInt(args['recur_day']),
             );
         ref.invalidate(incomesProvider(_month()));
+        notifyMoneyChanged();
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
         if (await ref
             .read(savingServiceProvider)

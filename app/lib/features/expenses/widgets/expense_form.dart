@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
+import '../../../providers/home_refresh.dart';
 
 /// 수동 지출 입력(오프라인 폴백/직접 추가).
 class ExpenseFormSheet extends ConsumerStatefulWidget {
@@ -73,6 +74,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
         );
     ref.invalidate(expensesProvider(widget.month));
+    notifyMoneyChanged();
     if (mounted) Navigator.of(context).pop();
   }
 

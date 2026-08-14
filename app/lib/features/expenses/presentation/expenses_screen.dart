@@ -11,6 +11,7 @@ import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
@@ -87,6 +88,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         final month = DateTime.now().toIso8601String().substring(0, 7);
         ref.invalidate(expensesProvider(month));
         ref.invalidate(incomesProvider(month)); // add_income 결과도 반영
+        notifyMoneyChanged();
       }
       messenger.showSnackBar(
         SnackBar(
@@ -673,6 +675,7 @@ class _ExpenseTile extends ConsumerWidget {
     if (action == 'delete') {
       await ref.read(expensesRepositoryProvider).deleteExpense(id);
       ref.invalidate(expensesProvider(month));
+      notifyMoneyChanged();
     } else if (action == 'edit' && context.mounted) {
       await _editDialog(context, ref);
     }
@@ -737,6 +740,7 @@ class _ExpenseTile extends ConsumerWidget {
                 : merchantCtrl.text.trim(),
           );
       ref.invalidate(expensesProvider(month));
+      notifyMoneyChanged();
     }
     amountCtrl.dispose();
     merchantCtrl.dispose();
@@ -831,6 +835,7 @@ class _IncomeTile extends ConsumerWidget {
     if (action == 'delete') {
       await ref.read(expensesRepositoryProvider).deleteIncome(id);
       ref.invalidate(incomesProvider(month));
+      notifyMoneyChanged();
     }
   }
 }

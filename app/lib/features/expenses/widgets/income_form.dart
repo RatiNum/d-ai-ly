@@ -70,6 +70,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
           recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
         );
     ref.invalidate(incomesProvider(widget.month));
+    notifyMoneyChanged();
     if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
       invalidateTaskRelated(ref); // 목표 완료 가능 → XP 포함
     }

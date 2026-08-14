@@ -225,6 +225,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
       final month = DateTime.now().toIso8601String().substring(0, 7);
       ref.invalidate(expensesProvider(month));
       ref.invalidate(incomesProvider(month));
+      notifyMoneyChanged(); // 정기 생성분도 위젯에 반영
     });
     NudgeRunner().runDaily().then((_) {
       if (!mounted) return;
