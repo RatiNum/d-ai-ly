@@ -780,6 +780,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.';
 
   @override
+  String get offlineFallbackDone => '서버에 닿지 못해 기기에서 처리했어요.';
+
+  @override
   String get setLanguage => '언어';
 
   @override

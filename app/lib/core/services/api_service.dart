@@ -9,6 +9,12 @@ class ApiService {
 
   ApiService([Dio? dio]) : _dio = dio ?? buildDio();
 
+  /// /parse 는 사용자가 스피너를 보며 기다리는 대화형 경로라 공용 20초보다 짧게 끊는다.
+  /// 실측 p95 가 836ms · Railway 콜드 1회가 약 2.6초라 8초면 정상 응답을 자르지 않고,
+  /// 백엔드가 죽었을 때 온디바이스 폴백으로 넘어가는 시간을 벌어 준다.
+  /// (connectTimeout 은 Dio 가 BaseOptions 에서만 받으므로 공용값 10초를 그대로 쓴다.)
+  static const parseTimeout = Duration(seconds: 8);
+
   Future<Map<String, dynamic>> parse({
     required String text,
     String contextTab = 'home',
@@ -23,6 +29,10 @@ class ApiService {
         'mode': mode,
         'offline': offline,
       },
+      options: Options(
+        sendTimeout: parseTimeout,
+        receiveTimeout: parseTimeout,
+      ),
     );
     return res.data as Map<String, dynamic>;
   }

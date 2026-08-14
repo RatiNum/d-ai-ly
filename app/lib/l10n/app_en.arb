@@ -428,6 +428,7 @@
   "errorMsg": "Something went wrong. Please try again.",
   "offlineDone": "Saved offline.",
   "offlineFail": "Offline - couldn't parse. Include an amount or time, or use the + buttons in each tab.",
+  "offlineFallbackDone": "Server unreachable - handled on this device.",
   "setLanguage": "Language",
   "langKorean": "한국어",
   "langEnglish": "English",

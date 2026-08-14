@@ -1,5 +1,7 @@
+import 'dart:io' show SocketException;
 import 'dart:ui' show ImageFilter;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,6 +26,31 @@ class BottomInputBar extends ConsumerStatefulWidget {
   const BottomInputBar({super.key, this.contextTab = 'home'});
 
   final String contextTab;
+
+  /// 백엔드에 '닿지 못한' 실패인가 — 온디바이스로 강등할지 판정한다.
+  ///
+  /// 강등 대상은 사용자가 손쓸 수 없는 서버·망 사정뿐이다: 연결/타임아웃(Railway
+  /// 콜드 웨이크업 포함), 5xx, 인증서(캡티브 포털), 429(한도 소진).
+  /// 401·403·400 은 키·계약이 틀린 설정 오류라 조용히 강등하면 원인이 묻히므로
+  /// 그대로 에러로 노출한다.
+  static bool isBackendUnreachable(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+      case DioExceptionType.badCertificate:
+        return true;
+      case DioExceptionType.badResponse:
+        final code = e.response?.statusCode ?? 0;
+        return code >= 500 || code == 429;
+      case DioExceptionType.cancel:
+        return false;
+      case DioExceptionType.unknown:
+        // Dio 가 분류하지 못한 것 중 소켓 계열만 망 문제로 본다(그 외는 실버그).
+        return e.error is SocketException;
+    }
+  }
 
   @override
   ConsumerState<BottomInputBar> createState() => _BottomInputBarState();
@@ -68,38 +95,34 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     setState(() => _isLoading = true);
     _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
     try {
-      // 오프라인 폴백: FunctionGemma(모델 탑재 시) → 규칙 파서 체이닝.
+      // 링크가 아예 없으면 백엔드를 두드릴 이유가 없다(연결 타임아웃 대기 회피).
       if (!await ConnectivityService().isConnected()) {
-        _controller.clear();
-        var funcs = await FunctionGemmaLlm.instance.parse(
-          text,
-          basicOnly: true,
-        );
-        if (funcs.isEmpty) {
-          funcs = await const RuleBasedOfflineLlm().parse(
-            text,
-            basicOnly: true,
-          );
-        }
-        if (funcs.isEmpty) {
+        if (!await _runOfflineChain(text, doneMsg: l.offlineDone)) {
           _snack(l.offlineFail, error: true);
-        } else {
-          for (final f in funcs) {
-            await _applyFunction(
-              f['name'] as String,
-              Map<String, dynamic>.from(f['arguments'] as Map),
-            );
-          }
-          _snack(l.offlineDone);
         }
         return;
       }
 
-      final result = await ApiService().parse(
-        text: text,
-        contextTab: widget.contextTab,
-        mode: 'coach',
-      );
+      final Map<String, dynamic> result;
+      try {
+        result = await ApiService().parse(
+          text: text,
+          contextTab: widget.contextTab,
+          mode: 'coach',
+        );
+      } on DioException catch (e) {
+        // 링크가 붙어 있어도 백엔드가 죽어 있거나·깨우는 중이거나·한도를 넘겼으면
+        // 사용자 입장에선 오프라인과 다르지 않다. 여기서 강등하지 않으면 모델을
+        // 탑재해 두고도 정작 백엔드 장애 때 아무것도 못 한다.
+        if (!BottomInputBar.isBackendUnreachable(e)) rethrow;
+        debugPrint('parse unreachable(${e.type}) → 온디바이스 강등: $e');
+        if (!await _runOfflineChain(text, doneMsg: l.offlineFallbackDone)) {
+          _snack(l.errorMsg, error: true);
+        }
+        return;
+      }
+
+      // 백엔드가 응답한(=입력을 소비한) 경우에만 입력창을 비운다.
       _controller.clear();
 
       if (result['success'] == true) {
@@ -125,6 +148,28 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  /// 온디바이스 체인(FunctionGemma → 규칙 파서)으로 처리를 시도한다.
+  ///
+  /// 호출을 하나라도 얻어 반영했으면 입력창을 비우고 true. 아무것도 못 얻으면
+  /// **입력을 그대로 남기고** false — 사용자가 쓴 문장을 잃지 않게 한다(실패했는데
+  /// 문장까지 사라지면 다시 타이핑해야 한다).
+  Future<bool> _runOfflineChain(String text, {required String doneMsg}) async {
+    var funcs = await FunctionGemmaLlm.instance.parse(text, basicOnly: true);
+    if (funcs.isEmpty) {
+      funcs = await const RuleBasedOfflineLlm().parse(text, basicOnly: true);
+    }
+    if (funcs.isEmpty) return false;
+    _controller.clear();
+    for (final f in funcs) {
+      await _applyFunction(
+        f['name'] as String,
+        Map<String, dynamic>.from(f['arguments'] as Map),
+      );
+    }
+    _snack(doneMsg);
+    return true;
   }
 
   Future<void> _applyFunction(String name, Map<String, dynamic> args) async {

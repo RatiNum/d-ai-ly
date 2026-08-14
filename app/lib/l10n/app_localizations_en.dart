@@ -791,6 +791,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Offline - couldn\'t parse. Include an amount or time, or use the + buttons in each tab.';
 
   @override
+  String get offlineFallbackDone =>
+      'Server unreachable - handled on this device.';
+
+  @override
   String get setLanguage => 'Language';
 
   @override

@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 75종
+flutter test                       # 단위 80종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
 
@@ -73,7 +73,12 @@ l10n/          ko/en ARB(210+키) — 신규 문자열은 반드시 ARB 로
    `models/functiongemma.litertlm`
 2. 오프라인 입력 시: FunctionGemma 파싱 → 절 분할(멀티 의도) → 날짜·시각 코드 보정 →
    실패 시 규칙 파서
-3. 통합 함정(재현 시 필수): `installModel(fileType: ModelFileType.litertlm)` 명시,
+3. **언제 이 경로로 가는가**: 링크가 없을 때뿐 아니라 **백엔드에 닿지 못했을 때**도
+   강등한다(`BottomInputBar.isBackendUnreachable`) — 연결·타임아웃, 5xx, 인증서(캡티브
+   포털), 429. 링크 유무만 보면 Railway 가 죽었을 때 모델을 탑재하고도 못 쓴다.
+   401·403·400 은 키·계약 오류라 강등하지 않고 그대로 노출한다(원인이 묻히지 않게).
+   `/parse` 는 대화형이라 공용 20초 대신 8초에서 끊는다(`ApiService.parseTimeout`).
+4. 통합 함정(재현 시 필수): `installModel(fileType: ModelFileType.litertlm)` 명시,
    `createChat(supportsFunctionCalls: true)` 명시, `FlutterGemma.initialize()` 는 runApp 전
    await 금지(gemmaReady Future 주입 패턴 — main.dart 참조)
 
