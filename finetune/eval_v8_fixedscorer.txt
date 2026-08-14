@@ -1,0 +1,17 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/236 [00:00<?, ?it/s]Loading weights: 100%|██████████| 236/236 [00:00<00:00, 9389.19it/s]
+
+=== out/merged (n=165) ===
+function-name acc : 165/165 = 100.0%
+name+required-args: 164/165 = 99.4%
+  (그중 멀티 호출행: 18/19 = 94.7%)
+  add_calendar : 40/40
+  set_alarm    : 38/38
+  add_expense  : 52/52
+  add_income   : 35/35
+
+--- sample failures ---
+[ARGS] Today is 2026-08-10. 맥도날드 59000원 결제 기록해줘. 그리고 매월 25일에 용돈 25만원 들어와
+  기대: [{"name": "add_expense", "arguments": {"amount": 59000, "merchant": "맥도날드"}}, {"name": "add_income", "arguments": {"amount": 250000, "category": "용돈", "is_recurring": 1}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 59000, "merchant": "맥도날드"}}, {"name": "add_income", "arguments": {"amount": 25000, "category": "용돈", "is_recurring": 1}}]
+
