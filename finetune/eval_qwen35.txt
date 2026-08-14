@@ -1,0 +1,37 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+[transformers] The fast path is not available because one of the required library is not installed. Falling back to torch implementation. To install follow https://github.com/fla-org/flash-linear-attention#installation and https://github.com/Dao-AILab/causal-conv1d
+Loading weights:   0%|          | 0/320 [00:00<?, ?it/s]Loading weights: 100%|██████████| 320/320 [00:00<00:00, 10637.17it/s]
+
+=== out/qwen35/merged (n=165) ===
+function-name acc : 150/165 = 90.9%
+name+required-args: 150/165 = 90.9%
+  add_calendar : 38/40
+  set_alarm    : 37/38
+  add_expense  : 45/52
+  add_income   : 30/35
+
+--- sample failures ---
+[NAME] Today is 2027-01-05. 매월 25일에 이자 15000원 들어와. 그리고 아침 7시에 쓰레기 버리기 알림 울려줘
+  -> '<tool_call>\n<function=add_income>\n<parameter=amount>\n15000\n</parameter>\n<parameter=category>\n이자\n</parameter>\n<parameter=is_recurring>\n1\n</parameter>\n</function>'
+
+[NAME] Today is 2027-04-30. 6월 6일 오후 2시에 치과 예약 있어, 그리고 아침 7시에 물 마시기 알림 울려줘
+  -> '<tool_call>\n<function=add_calendar>\n<parameter=title>\n치과 예약\n</parameter>\n<parameter=date>\n2027-06-06\n</parameter>\n<parameter=time>\n14:00\n</parameter>\n</function'
+
+[NAME] Today is 2026-08-14. 3만원 환급 받았어 기록해줘. 맥도날드에서 1만 2천원 썼어
+  -> '<tool_call>\n<function=add_income>\n<parameter=amount>\n30000\n</parameter>\n<parameter=category>\n환급\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=add_'
+
+[NAME] Today is 2026-12-30. 공부 시작 알람 오후 2시로 해줘, 그리고 7만원 이자 받았어 기록해줘
+  -> '<tool_call>\n<function=set_alarm>\n<parameter=label>\n공부 시작\n</parameter>\n<parameter=time>\n14:00\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=add_inc'
+
+[NAME] Today is 2027-02-28. 매월 25일에 환급 5만원 들어와 그리고 무신사에서 9900원 썼어
+  -> '<tool_call>\n<function=add_income>\n<parameter=amount>\n50000\n</parameter>\n<parameter=category>\n환급\n</parameter>\n<parameter=is_recurring>\n1\n</parameter>\n</function>'
+
+[NAME] Today is 2026-12-31. CU에서 7만원 썼어, 그리고 2월 6일 저녁 8시 반에 면접 있어
+  -> '<tool_call>\n<function=add_expense>\n<parameter=amount>\n70000\n</parameter>\n<parameter=merchant>\nCU\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=add'
+
+[NAME] Today is 2026-09-03. 식비로 12000원 썼다 가계부에 적어줘 그리고 스트레칭 알람 오후 3시로 해줘
+  -> '<tool_call>\n<function=add_expense>\n<parameter=amount>\n12000\n</parameter>\n<parameter=category>\n식비\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=set'
+
+[NAME] Today is 2027-01-05. 맥도날드 3000원 결제 기록해줘, 그리고 보너스 50만원 들어왔어
+  -> '<tool_call>\n<function=add_expense>\n<parameter=amount>\n3000\n</parameter>\n<parameter=merchant>\n맥도날드\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=ad'
+

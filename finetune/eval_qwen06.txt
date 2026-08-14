@@ -1,0 +1,36 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 10611.04it/s]
+
+=== out/qwen06/merged (n=165) ===
+function-name acc : 150/165 = 90.9%
+name+required-args: 150/165 = 90.9%
+  add_calendar : 38/40
+  set_alarm    : 37/38
+  add_expense  : 45/52
+  add_income   : 30/35
+
+--- sample failures ---
+[NAME] Today is 2027-01-05. 매월 25일에 이자 15000원 들어와. 그리고 아침 7시에 쓰레기 버리기 알림 울려줘
+  -> '<tool_call>\n{"name": "add_income", "arguments": {"amount": 15000, "category": "이자", "is_recurring": 1}}\n</tool_call>\n<tool_call>\n{"name": "set_alarm", "argument'
+
+[NAME] Today is 2027-04-30. 6월 6일 오후 2시에 치과 예약 있어, 그리고 아침 7시에 물 마시기 알림 울려줘
+  -> '<tool_call>\n{"name": "add_calendar", "arguments": {"title": "치과 예약", "date": "2027-06-06", "time": "14:00"}}\n</tool_call>\n<tool_call>\n{"name": "set_alarm", "arg'
+
+[NAME] Today is 2026-08-14. 3만원 환급 받았어 기록해줘. 맥도날드에서 1만 2천원 썼어
+  -> '<tool_call>\n{"name": "add_income", "arguments": {"amount": 30000, "category": "환급"}}\n</tool_call>\n<tool_call>\n{"name": "add_expense", "arguments": {"amount": 12'
+
+[NAME] Today is 2026-12-30. 공부 시작 알람 오후 2시로 해줘, 그리고 7만원 이자 받았어 기록해줘
+  -> '<tool_call>\n{"name": "set_alarm", "arguments": {"label": "공부 시작", "time": "14:00"}}\n</tool_call>\n<tool_call>\n{"name": "add_income", "arguments": {"amount": 7000'
+
+[NAME] Today is 2027-02-28. 매월 25일에 환급 5만원 들어와 그리고 무신사에서 9900원 썼어
+  -> '<tool_call>\n{"name": "add_income", "arguments": {"amount": 50000, "category": "환급", "is_recurring": 1}}\n</tool_call>\n<tool_call>\n{"name": "add_expense", "argume'
+
+[NAME] Today is 2026-12-31. CU에서 7만원 썼어, 그리고 2월 6일 저녁 8시 반에 면접 있어
+  -> '<tool_call>\n{"name": "add_expense", "arguments": {"amount": 70000, "merchant": "CU"}}\n</tool_call>\n<tool_call>\n{"name": "add_calendar", "arguments": {"title": "'
+
+[NAME] Today is 2026-09-03. 식비로 12000원 썼다 가계부에 적어줘 그리고 스트레칭 알람 오후 3시로 해줘
+  -> '<tool_call>\n{"name": "add_expense", "arguments": {"amount": 12000, "category": "식비"}}\n</tool_call>\n<tool_call>\n{"name": "set_alarm", "arguments": {"label": "스트레'
+
+[NAME] Today is 2027-01-05. 맥도날드 3000원 결제 기록해줘, 그리고 보너스 50만원 들어왔어
+  -> '<tool_call>\n{"name": "add_expense", "arguments": {"amount": 3000, "merchant": "맥도날드"}}\n</tool_call>\n<tool_call>\n{"name": "add_income", "arguments": {"amount": 5'
+

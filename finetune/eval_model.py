@@ -54,11 +54,12 @@ def main():
         prompt = tokenizer.apply_chat_template(
             user_msg, tools=r["tools"], add_generation_prompt=True,
             tokenize=False,
+            enable_thinking=False,  # Qwen3 계열 thinking 차단(타 템플릿은 무시)
         )
         inputs = tokenizer(prompt, return_tensors="pt").to("cuda")
         with torch.no_grad():
             out = model.generate(
-                **inputs, max_new_tokens=96, do_sample=False,
+                **inputs, max_new_tokens=128, do_sample=False,
                 pad_token_id=tokenizer.eos_token_id,
             )
         gen = tokenizer.decode(

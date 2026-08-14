@@ -27,17 +27,46 @@ CALL_RE = re.compile(
     re.S,
 )
 ARG_RE = re.compile(r"(\w+):(?:<escape>(.*?)<escape>|([-\d.]+))")
+# Qwen/hermes 계열 포맷: <tool_call>{"name":..,"arguments":{..}}</tool_call>
+TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
+# Qwen3.5 신포맷: <function=name><parameter=k>v</parameter>...</function>
+QWEN35_FN_RE = re.compile(r"<function=(\w+)>(.*?)</function>", re.S)
+QWEN35_PARAM_RE = re.compile(r"<parameter=(\w+)>\s*(.*?)\s*</parameter>", re.S)
+
+
+def _coerce(v):
+    try:
+        return float(v) if "." in v else int(v)
+    except ValueError:
+        return v
 
 
 def parse_calls(text):
     out = []
-    for m in CALL_RE.finditer(text):
+    for m in CALL_RE.finditer(text):  # FunctionGemma 포맷
         args = {}
         for a in ARG_RE.finditer(m.group(2)):
             k, sv, nv = a.group(1), a.group(2), a.group(3)
             args[k] = sv if sv is not None else (
                 float(nv) if "." in nv else int(nv)
             )
+        out.append({"name": m.group(1), "arguments": args})
+    if out:
+        return out
+    for m in TOOL_CALL_RE.finditer(text):  # Qwen(hermes) 포맷 — 대체 베이스 비교용
+        try:
+            obj = json.loads(m.group(1))
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and obj.get("name"):
+            out.append({"name": obj["name"], "arguments": obj.get("arguments") or {}})
+    if out:
+        return out
+    for m in QWEN35_FN_RE.finditer(text):  # Qwen3.5 XML 포맷
+        args = {
+            a.group(1): _coerce(a.group(2))
+            for a in QWEN35_PARAM_RE.finditer(m.group(2))
+        }
         out.append({"name": m.group(1), "arguments": args})
     return out
 
@@ -232,11 +261,13 @@ def main():
             tools=TOOLS,
             add_generation_prompt=True,
             tokenize=False,
+            enable_thinking=False,  # Qwen3 계열 thinking 차단(타 템플릿은 무시)
         )
         inputs = tokenizer(prompt, return_tensors="pt").to("cuda")
         with torch.no_grad():
             out = model.generate(
-                **inputs, max_new_tokens=160, do_sample=False,
+                # Qwen JSON 포맷은 장황해 멀티콜이 160 을 넘을 수 있음.
+                **inputs, max_new_tokens=256, do_sample=False,
                 pad_token_id=tokenizer.eos_token_id,
             )
         gen = tokenizer.decode(
