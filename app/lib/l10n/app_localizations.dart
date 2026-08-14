@@ -98,12 +98,6 @@ abstract class AppLocalizations {
     Locale('ko'),
   ];
 
-  /// No description provided for @appTitle.
-  ///
-  /// In ko, this message translates to:
-  /// **'D-AI-LY'**
-  String get appTitle;
-
   /// No description provided for @navHome.
   ///
   /// In ko, this message translates to:
@@ -415,12 +409,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'취소'**
   String get commonCancel;
-
-  /// No description provided for @commonRestore.
-  ///
-  /// In ko, this message translates to:
-  /// **'복원'**
-  String get commonRestore;
 
   /// No description provided for @setBackend.
   ///
@@ -890,12 +878,6 @@ abstract class AppLocalizations {
   /// **'이 날에 일정 추가'**
   String get calAddForDay;
 
-  /// No description provided for @eventsOf.
-  ///
-  /// In ko, this message translates to:
-  /// **'{date} 일정'**
-  String eventsOf(String date);
-
   /// No description provided for @editEvent.
   ///
   /// In ko, this message translates to:
@@ -979,18 +961,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'가계부 · {month}'**
   String expensesTitleOf(String month);
-
-  /// No description provided for @tooltipAddExpense.
-  ///
-  /// In ko, this message translates to:
-  /// **'지출 추가'**
-  String get tooltipAddExpense;
-
-  /// No description provided for @tooltipAddIncome.
-  ///
-  /// In ko, this message translates to:
-  /// **'수입 추가'**
-  String get tooltipAddIncome;
 
   /// No description provided for @tooltipScan.
   ///
@@ -1226,16 +1196,22 @@ abstract class AppLocalizations {
   /// **'오늘 몫 끝!'**
   String get widgetAllDone;
 
-  /// No description provided for @widgetSpent.
+  /// No description provided for @widgetMoneyLabel.
   ///
   /// In ko, this message translates to:
-  /// **'이번 달 지출 {n}원'**
-  String widgetSpent(int n);
+  /// **'이번 달 지출'**
+  String get widgetMoneyLabel;
+
+  /// No description provided for @widgetPercent.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}%'**
+  String widgetPercent(int n);
 
   /// No description provided for @widgetSpentWithBudget.
   ///
   /// In ko, this message translates to:
-  /// **'{spent} / 예산 {budget}원'**
+  /// **'{spent}원 / 예산 {budget}원'**
   String widgetSpentWithBudget(int spent, int budget);
 
   /// No description provided for @monthlyTrendSection.
@@ -1448,12 +1424,6 @@ abstract class AppLocalizations {
   /// **'자동 배분 없이 목표 상세에서 수동 입금합니다.'**
   String get allocManualDesc;
 
-  /// No description provided for @waterfallHint.
-  ///
-  /// In ko, this message translates to:
-  /// **'위에 있는 목표부터 수입이 채워집니다. 드래그로 순서를 바꾸세요.'**
-  String get waterfallHint;
-
   /// No description provided for @weightLabel.
   ///
   /// In ko, this message translates to:
@@ -1549,12 +1519,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.'**
   String get templateLoadedMsg;
-
-  /// No description provided for @levelXp.
-  ///
-  /// In ko, this message translates to:
-  /// **'Lv.{level} · {xp} XP'**
-  String levelXp(int level, int xp);
 
   /// No description provided for @levelShort.
   ///
@@ -1729,12 +1693,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'사용된 패키지·폰트·AI 모델 고지'**
   String get setLicensesSub;
-
-  /// No description provided for @setExportShare.
-  ///
-  /// In ko, this message translates to:
-  /// **'공유하기'**
-  String get setExportShare;
 
   /// No description provided for @setImportPick.
   ///

@@ -3,7 +3,9 @@ import 'dart:async' show unawaited;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/services/widget_service.dart';
+import '../core/utils/date_keys.dart';
 import 'calendar_provider.dart';
+import 'expenses_provider.dart';
 import 'goals_provider.dart';
 import 'rewards_provider.dart';
 
@@ -23,9 +25,24 @@ void invalidateTaskRelated(WidgetRef ref, {int? goalId}) {
   unawaited(WidgetService.update());
 }
 
-/// 가계부(지출·수입·예산) 변경 후: 홈스크린 위젯의 '이번 달 지출/예산' 최신화.
-/// 프로바이더 무효화는 대상 월(family)이 호출부마다 달라 각자 수행하고, 여기서는
-/// 화면 밖 동기화만 맡는다 — 변경 지점이 10곳 이상이라 누락 방지를 위해 중앙화한다.
+/// 가계부(지출·수입) 변경 후: 대상 월 프로바이더 무효화 + 홈스크린 위젯 최신화.
+///
+/// [month] 는 'YYYY-MM' — 반드시 **저장한 레코드의 날짜**가 속한 월을 넘긴다.
+/// null 이면 이번 달. 변경 지점이 9곳이라 무효화 누락을 막으려 중앙화한다.
+void invalidateMoneyRelated(
+  WidgetRef ref, {
+  String? month,
+  bool income = true,
+  bool expense = true,
+}) {
+  final m = month ?? todayYm();
+  if (expense) ref.invalidate(expensesProvider(m));
+  if (income) ref.invalidate(incomesProvider(m));
+  // 홈스크린 위젯의 '이번 달 지출/예산' 도 같은 시점에 최신화(실패 무해 best-effort).
+  unawaited(WidgetService.update());
+}
+
+/// 프로바이더는 그대로 두고 홈스크린 위젯만 갱신(예산 설정 등 화면 밖 동기화 전용).
 void notifyMoneyChanged() {
   unawaited(WidgetService.update());
 }

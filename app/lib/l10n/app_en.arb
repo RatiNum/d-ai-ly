@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-  "appTitle": "D-AI-LY",
   "navHome": "Home",
   "navGoals": "Goals",
   "navCalendar": "Calendar",
@@ -60,7 +59,6 @@
   "backupAutoTitle": "Auto backup",
   "backupAutoSub": "Daily automatic backup · kept on device (last 7)",
   "commonCancel": "Cancel",
-  "commonRestore": "Restore",
   "setBackend": "Backend URL",
   "setVersion": "Version",
   "greetDawn": "Quiet early hours",
@@ -252,14 +250,6 @@
   "calJumpToday": "Go to today",
   "calTodayLabel": "Today",
   "calAddForDay": "Add event on this day",
-  "eventsOf": "Events on {date}",
-  "@eventsOf": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "editEvent": "Edit event",
   "titleLabel": "Title",
   "timeHHMM": "Time (HH:MM)",
@@ -281,8 +271,6 @@
       }
     }
   },
-  "tooltipAddExpense": "Add expense",
-  "tooltipAddIncome": "Add income",
   "tooltipScan": "Scan receipt",
   "incomeLabel": "Income",
   "expenseLabel": "Spending",
@@ -355,12 +343,12 @@
     }
   },
   "widgetAllDone": "All done for today!",
-  "widgetSpent": "Spent this month: {n} KRW",
-  "@widgetSpent": {
+  "widgetMoneyLabel": "This month",
+  "widgetPercent": "{n}%",
+  "@widgetPercent": {
     "placeholders": {
       "n": {
-        "type": "int",
-        "format": "decimalPattern"
+        "type": "int"
       }
     }
   },
@@ -422,7 +410,6 @@
   "allocNoGoals": "No top-level saving goals.",
   "allocEvenDesc": "Income is split evenly across active saving goals.",
   "allocManualDesc": "No auto split - deposit manually in goal details.",
-  "waterfallHint": "Top goals fill first. Drag to reorder.",
   "weightLabel": "Weight",
   "addGoalTitle": "Add goal",
   "typePrefix": "Type: ",
@@ -446,17 +433,6 @@
   "langEnglish": "English",
   "langSystem": "System default",
   "templateLoadedMsg": "Loaded a template. Select the tasks you want and confirm.",
-  "levelXp": "Lv.{level} · {xp} XP",
-  "@levelXp": {
-    "placeholders": {
-      "level": {
-        "type": "int"
-      },
-      "xp": {
-        "type": "int"
-      }
-    }
-  },
   "levelShort": "Lv.{level}",
   "@levelShort": {
     "placeholders": {
@@ -535,7 +511,6 @@
   "modelDeleted": "Offline model removed.",
   "setLicenses": "Open source licenses",
   "setLicensesSub": "Notices for packages, fonts, and the AI model",
-  "setExportShare": "Share",
   "setImportPick": "Choose file",
   "setAppLock": "App lock",
   "setAppLockSub": "Confirm with biometrics or device lock at app start",

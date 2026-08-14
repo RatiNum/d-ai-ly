@@ -7,6 +7,7 @@ routers/ocr.py — 영수증 OCR 텍스트 → 구조화 지출/수입.
 """
 from fastapi import APIRouter
 
+from core.errors import log_router_error
 from schemas.ocr_schema import OcrRequest, OcrResponse
 from services.ocr_service import OcrService
 from services.pii_masking import PIIMasking
@@ -28,10 +29,7 @@ async def parse_receipt(req: OcrRequest) -> OcrResponse:
         result["message"] = pii.unmask(result["message"])
         return OcrResponse(success=True, **result)
     except Exception as e:  # noqa: BLE001
-        import traceback
-
-        print(f"❌ /ocr/parse error: {e}")
-        traceback.print_exc()
+        log_router_error("/ocr/parse", e)
         return OcrResponse(
             success=False,
             error_code="OCR_FAILED",

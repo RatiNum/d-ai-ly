@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
-import '../data/streak_service.dart';
+import '../../../providers/streak_provider.dart';
 import '../../../shared/goal_labels.dart';
 import '../../../shared/round_check.dart';
 import '../../../shared/widgets/due_chip.dart';

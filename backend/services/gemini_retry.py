@@ -3,6 +3,10 @@ gemini_retry.py — Gemini 호출 공용 재시도/폴백 + 모델 세대별 설
 
 flash-lite 가 간헐적으로 503(overloaded)/5xx 를 반환하므로, 첫 시도는 기본 모델로,
 실패하면 상위 폴백 모델(flash)로 즉시 전환해 신뢰성을 확보한다(지연 최소화).
+
+**모델 ID 의 단일 진실**: 실제 호출 모델을 고르는 곳이 여기뿐이므로, 서비스들이
+각자 MODEL_ID 를 재정의하면 읽히지 않는 死상수가 된다. 표시·로깅이 필요하면
+아래 두 상수를 import 해 쓸 것.
 """
 import asyncio
 import os
@@ -10,7 +14,10 @@ from typing import Any
 
 from google.genai import types
 
+# 2026-08 마이그레이션: 2.5 세대 단종(2.5-flash 10-16 셧다운 게시)에 따라
+# gemini-3.5-flash-lite(GA 2026-07-21) 채택 — 100케이스 실측 97.0%/avg 632ms.
 PRIMARY_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+# flash-lite 과부하(503/5xx) 지속 시 다음 시도에 쓰는 상위 폴백 모델.
 FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
 
 

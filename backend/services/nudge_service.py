@@ -11,15 +11,11 @@ nudge_service.py — 이탈 감지 + 맞춤 넛지 문구 생성(COACH).
 import os
 from typing import Any, Dict, List, Optional
 
-from dotenv import load_dotenv
-from google import genai
 from google.genai import types
 
 from services.gemini_retry import generate_with_retry
+from services.llm_common import make_client, thinking_off
 
-load_dotenv()
-
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 # 넛지는 매번 똑같으면 안 되므로 약간의 다양성을 준다(함수호출의 temperature 0 과 별개).
 NUDGE_TEMPERATURE = float(os.getenv("NUDGE_TEMPERATURE", "0.8"))
 
@@ -100,7 +96,7 @@ def build_nudge_prompt(
 
 class NudgeService:
     def __init__(self, api_key: Optional[str] = None):
-        self.client = genai.Client(api_key=api_key or os.getenv("GEMINI_API_KEY"))
+        self.client = make_client(api_key)
 
     async def generate(
         self,
@@ -128,7 +124,7 @@ class NudgeService:
             config=types.GenerateContentConfig(
                 system_instruction=NUDGE_SYSTEM,
                 temperature=NUDGE_TEMPERATURE,
-                thinking_config=types.ThinkingConfig(thinking_budget=0),
+                thinking_config=thinking_off(),
             ),
         )
         message = (response.text or "").strip()

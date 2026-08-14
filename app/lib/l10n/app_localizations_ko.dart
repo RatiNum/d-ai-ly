@@ -9,9 +9,6 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
-  String get appTitle => 'D-AI-LY';
-
-  @override
   String get navHome => '홈';
 
   @override
@@ -168,9 +165,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get commonCancel => '취소';
-
-  @override
-  String get commonRestore => '복원';
 
   @override
   String get setBackend => '백엔드 주소';
@@ -444,11 +438,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calAddForDay => '이 날에 일정 추가';
 
   @override
-  String eventsOf(String date) {
-    return '$date 일정';
-  }
-
-  @override
   String get editEvent => '일정 수정';
 
   @override
@@ -491,12 +480,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String expensesTitleOf(String month) {
     return '가계부 · $month';
   }
-
-  @override
-  String get tooltipAddExpense => '지출 추가';
-
-  @override
-  String get tooltipAddIncome => '수입 추가';
 
   @override
   String get tooltipScan => '영수증 스캔';
@@ -634,13 +617,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get widgetAllDone => '오늘 몫 끝!';
 
   @override
-  String widgetSpent(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String nString = nNumberFormat.format(n);
+  String get widgetMoneyLabel => '이번 달 지출';
 
-    return '이번 달 지출 $nString원';
+  @override
+  String widgetPercent(int n) {
+    return '$n%';
   }
 
   @override
@@ -652,7 +633,7 @@ class AppLocalizationsKo extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String budgetString = budgetNumberFormat.format(budget);
 
-    return '$spentString / 예산 $budgetString원';
+    return '$spentString원 / 예산 $budgetString원';
   }
 
   @override
@@ -763,9 +744,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get allocManualDesc => '자동 배분 없이 목표 상세에서 수동 입금합니다.';
 
   @override
-  String get waterfallHint => '위에 있는 목표부터 수입이 채워집니다. 드래그로 순서를 바꾸세요.';
-
-  @override
   String get weightLabel => '가중치';
 
   @override
@@ -815,11 +793,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get templateLoadedMsg => '템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.';
-
-  @override
-  String levelXp(int level, int xp) {
-    return 'Lv.$level · $xp XP';
-  }
 
   @override
   String levelShort(int level) {
@@ -921,9 +894,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setLicensesSub => '사용된 패키지·폰트·AI 모델 고지';
-
-  @override
-  String get setExportShare => '공유하기';
 
   @override
   String get setImportPick => '파일 선택';

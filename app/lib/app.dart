@@ -13,7 +13,6 @@ import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
-import 'providers/expenses_provider.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
@@ -222,10 +221,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
       if (!mounted) return;
       invalidateCalendarRelated(ref);
       invalidateTaskRelated(ref); // 정기 수입 → 저축 배분으로 목표도 변할 수 있음
-      final month = DateTime.now().toIso8601String().substring(0, 7);
-      ref.invalidate(expensesProvider(month));
-      ref.invalidate(incomesProvider(month));
-      notifyMoneyChanged(); // 정기 생성분도 위젯에 반영
+      invalidateMoneyRelated(ref); // 정기 생성분(이번 달)도 가계부·위젯에 반영
     });
     NudgeRunner().runDaily().then((_) {
       if (!mounted) return;

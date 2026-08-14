@@ -1,6 +1,7 @@
 """routers/parse.py — 자연어 입력 → PII 마스킹 → LLM Function Calling → 복원."""
 from fastapi import APIRouter
 
+from core.errors import log_router_error
 from schemas.parse_schema import ParseRequest, ParseResponse
 from services.llm_service import LLMService
 from services.pii_masking import PIIMasking
@@ -34,10 +35,7 @@ async def parse_input(req: ParseRequest) -> ParseResponse:
         return ParseResponse(success=True, **result)
 
     except Exception as e:  # noqa: BLE001 — 사용자에겐 일반 메시지, 로그엔 상세
-        import traceback
-
-        print(f"❌ /parse error: {e}")
-        traceback.print_exc()
+        log_router_error("/parse", e)
         return ParseResponse(
             success=False,
             error_code=f"PARSE_FAILED:{type(e).__name__}",

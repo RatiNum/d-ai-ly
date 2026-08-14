@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/home_refresh.dart';
@@ -44,8 +45,6 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     super.dispose();
   }
 
-  String get _dateStr => _date.toIso8601String().substring(0, 10);
-
   String? get _timeStr => _time == null
       ? null
       : '${_time!.hour.toString().padLeft(2, '0')}:${_time!.minute.toString().padLeft(2, '0')}';
@@ -80,7 +79,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
         .read(calendarRepositoryProvider)
         .insertEvent(
           title: title,
-          date: _dateStr,
+          date: ymd(_date),
           time: _timeStr,
           repeat: _repeat,
         );
@@ -114,7 +113,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_today, size: 18),
-                  label: Text(_dateStr),
+                  label: Text(ymd(_date)),
                   onPressed: _pickDate,
                 ),
               ),

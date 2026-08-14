@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/utils/date_keys.dart';
 import '../../l10n/app_localizations.dart';
 
 /// TickTick 식 태스크 D-day 상태 칩 — 지남=경고, 오늘=강조, 내일/미래=중립.
@@ -19,13 +20,7 @@ class DueChip extends StatelessWidget {
 
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final today = DateTime.now();
-    // UTC 자정 기준으로 빼야 DST 타임존에서도 일수 절삭이 없다(goal_labels 와 동일 규칙).
-    final days = DateTime.utc(
-      date.year,
-      date.month,
-      date.day,
-    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+    final days = daysUntil(date);
 
     final (Color bg, Color fg, String label) = switch (days) {
       < 0 => (scheme.errorContainer, scheme.onErrorContainer, l.ddayAfter(-days)),

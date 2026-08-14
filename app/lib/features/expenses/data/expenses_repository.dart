@@ -1,4 +1,5 @@
 import '../../../core/database/database_helper.dart';
+import '../../../core/utils/date_keys.dart';
 
 class ExpensesRepository {
   Future<int> insertExpense({
@@ -16,7 +17,7 @@ class ExpensesRepository {
       'amount': amount,
       'category': category ?? '기타',
       'merchant': merchant,
-      'date': date ?? _today(),
+      'date': date ?? todayYmd(),
       'memo': memo,
       'source': source,
       'is_recurring': isRecurring,
@@ -62,7 +63,7 @@ class ExpensesRepository {
     return db.insert('incomes', {
       'amount': amount,
       'category': category ?? '기타',
-      'date': date ?? _today(),
+      'date': date ?? todayYmd(),
       'is_recurring': isRecurring,
       'recur_day': recurDay,
       'memo': memo,
@@ -187,6 +188,4 @@ class ExpensesRepository {
     final db = await DatabaseHelper.database;
     await db.delete('budgets', where: 'category = ?', whereArgs: [category]);
   }
-
-  static String _today() => DateTime.now().toIso8601String().substring(0, 10);
 }

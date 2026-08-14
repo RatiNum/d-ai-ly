@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'D-AI-LY';
-
-  @override
   String get navHome => 'Home';
 
   @override
@@ -173,9 +170,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonCancel => 'Cancel';
-
-  @override
-  String get commonRestore => 'Restore';
 
   @override
   String get setBackend => 'Backend URL';
@@ -451,11 +445,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calAddForDay => 'Add event on this day';
 
   @override
-  String eventsOf(String date) {
-    return 'Events on $date';
-  }
-
-  @override
   String get editEvent => 'Edit event';
 
   @override
@@ -498,12 +487,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String expensesTitleOf(String month) {
     return 'Money · $month';
   }
-
-  @override
-  String get tooltipAddExpense => 'Add expense';
-
-  @override
-  String get tooltipAddIncome => 'Add income';
 
   @override
   String get tooltipScan => 'Scan receipt';
@@ -642,13 +625,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get widgetAllDone => 'All done for today!';
 
   @override
-  String widgetSpent(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
-      localeName,
-    );
-    final String nString = nNumberFormat.format(n);
+  String get widgetMoneyLabel => 'This month';
 
-    return 'Spent this month: $nString KRW';
+  @override
+  String widgetPercent(int n) {
+    return '$n%';
   }
 
   @override
@@ -774,9 +755,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'No auto split - deposit manually in goal details.';
 
   @override
-  String get waterfallHint => 'Top goals fill first. Drag to reorder.';
-
-  @override
   String get weightLabel => 'Weight';
 
   @override
@@ -827,11 +805,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get templateLoadedMsg =>
       'Loaded a template. Select the tasks you want and confirm.';
-
-  @override
-  String levelXp(int level, int xp) {
-    return 'Lv.$level · $xp XP';
-  }
 
   @override
   String levelShort(int level) {
@@ -934,9 +907,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setLicensesSub => 'Notices for packages, fonts, and the AI model';
-
-  @override
-  String get setExportShare => 'Share';
 
   @override
   String get setImportPick => 'Choose file';

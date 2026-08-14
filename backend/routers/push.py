@@ -24,6 +24,8 @@ from typing import Optional
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from core.errors import logger
+
 router = APIRouter(prefix="/push")
 
 _fcm_app = None
@@ -98,7 +100,7 @@ def _init_fcm():
         _fcm_app = firebase_admin.initialize_app(cred)
         return _fcm_app
     except Exception as e:  # noqa: BLE001
-        print(f"⚠️ FCM init failed: {e}")
+        logger.warning("FCM init failed: %s", e)
         return None
 
 
@@ -132,7 +134,7 @@ async def send_push(req: SendRequest) -> PushResponse:
         except messaging.UnregisteredError:
             # 앱 삭제·토큰 갱신 등으로 무효화된 토큰은 정리
             _remove_token(t)
-            print("🧹 removed unregistered FCM token")
+            logger.info("removed unregistered FCM token")
         except Exception as e:  # noqa: BLE001
-            print(f"⚠️ FCM send failed for token: {e}")
+            logger.warning("FCM send failed for token: %s", e)
     return PushResponse(success=sent > 0, sent=sent, message=f"{sent}건 발송")

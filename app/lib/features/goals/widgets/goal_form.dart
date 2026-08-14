@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 
@@ -61,7 +62,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
         .insertGoal(
           title: title,
           type: _type,
-          deadline: _deadline?.toIso8601String().substring(0, 10),
+          deadline: _deadline == null ? null : ymd(_deadline!),
         );
     ref.invalidate(activeGoalsProvider);
     if (mounted) Navigator.of(context).pop();
@@ -106,7 +107,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
                 label: Text(
                   _deadline == null
                       ? l.deadlineBtn
-                      : _deadline!.toIso8601String().substring(0, 10),
+                      : ymd(_deadline!),
                 ),
                 onPressed: _pickDeadline,
               ),

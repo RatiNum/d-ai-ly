@@ -9,6 +9,7 @@ routers/nudge.py — 이탈 감지 + 넛지 문구 생성 라우터.
 """
 from fastapi import APIRouter
 
+from core.errors import log_router_error
 from schemas.nudge_schema import (
     DeviatingGoal,
     NudgeCheckRequest,
@@ -51,10 +52,7 @@ async def generate_nudge(req: NudgeGenerateRequest) -> NudgeGenerateResponse:
             raise ValueError("empty nudge message")
         return NudgeGenerateResponse(success=True, message=message)
     except Exception as e:  # noqa: BLE001
-        import traceback
-
-        print(f"❌ /nudge/generate error: {e}")
-        traceback.print_exc()
+        log_router_error("/nudge/generate", e)
         return NudgeGenerateResponse(
             success=False,
             error_code="NUDGE_FAILED",

@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/nudge_api_service.dart';
+import '../../../core/utils/date_keys.dart';
 
 /// 일일 넛지 점검 흐름(앱/워커에서 호출):
 /// 로컬 SQLite 로 활성 목표의 무활동 일수 계산 → /nudge/check → /nudge/generate
@@ -26,7 +27,7 @@ class NudgeRunner {
       final goals = await db.query('goals', where: "status = 'active'");
       if (goals.isEmpty) return;
 
-      final today = DateTime.now().toIso8601String().substring(0, 10);
+      final today = todayYmd();
       final activities = <Map<String, dynamic>>[];
       for (final g in goals) {
         final gid = g['id'] as int;

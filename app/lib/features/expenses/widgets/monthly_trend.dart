@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 
@@ -14,9 +15,6 @@ class MonthlyTrend extends ConsumerWidget {
 
   /// 'YYYY-MM' — 화면의 조회 월(월 이동 셀렉터와 동기화).
   final String anchorMonth;
-
-  static String _ym(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,7 +33,7 @@ class MonthlyTrend extends ConsumerWidget {
     var monthsWithData = 0;
     final sums = <double>[];
     for (final m in months) {
-      final list = ref.watch(expensesProvider(_ym(m))).asData?.value;
+      final list = ref.watch(expensesProvider(ym(m))).asData?.value;
       // 로딩 중인 월은 0 막대로 두고 스켈레톤 없이 자연 갱신.
       if (list != null && list.isNotEmpty) monthsWithData++;
       sums.add(

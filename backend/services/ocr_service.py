@@ -7,19 +7,13 @@ Gemini Function Calling 으로 add_expense(또는 add_income)에 매핑한다.
 
 함수 선언은 functions.py(단일 진실)의 것을 재사용한다.
 """
-import os
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
-from dotenv import load_dotenv
-from google import genai
 from google.genai import types
 
 import functions
 from services.gemini_retry import generate_with_retry
-
-load_dotenv()
-
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+from services.llm_common import extract_function_calls, function_calling_config, make_client
 
 OCR_SYSTEM = """You are D-AI-LY's receipt parser.
 Given raw OCR text from a receipt or a bank/card notification, extract the spending
@@ -37,15 +31,13 @@ OCR_TOOL = types.Tool(
 
 class OcrService:
     def __init__(self, api_key: Optional[str] = None):
-        self.client = genai.Client(api_key=api_key or os.getenv("GEMINI_API_KEY"))
+        self.client = make_client(api_key)
 
     def _config(self) -> types.GenerateContentConfig:
-        return types.GenerateContentConfig(
+        return function_calling_config(
             system_instruction=OCR_SYSTEM,
             tools=[OCR_TOOL],
             temperature=0,
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            thinking_config=types.ThinkingConfig(thinking_budget=0),
         )
 
     async def parse_receipt(self, text: str) -> Dict[str, Any]:
@@ -53,12 +45,7 @@ class OcrService:
             self.client, contents=f"Receipt OCR text:\n{text}", config=self._config()
         )
 
-        functions_called: List[Dict[str, Any]] = []
-        if response.candidates and response.candidates[0].content.parts:
-            for part in response.candidates[0].content.parts:
-                if part.function_call:
-                    fn = part.function_call
-                    functions_called.append({"name": fn.name, "arguments": dict(fn.args)})
+        functions_called = extract_function_calls(response)
 
         if functions_called:
             message = "영수증을 가계부에 기록했어요."

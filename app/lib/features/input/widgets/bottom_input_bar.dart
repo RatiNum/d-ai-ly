@@ -9,6 +9,7 @@ import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/expenses_provider.dart';
@@ -135,26 +136,38 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             .read(calendarRepositoryProvider)
             .insertEvent(
               title: (args['title'] as String?) ?? '',
-              date: (args['date'] as String?) ?? _today(),
+              date: (args['date'] as String?) ?? todayYmd(),
               time: args['time'] as String?,
               alarmYn: _asInt(args['alarm_yn']),
             );
         invalidateCalendarRelated(ref); // 캘린더 탭 + 홈 '오늘 일정' 카운트
         break;
       case 'add_expense':
+        final expenseAmount = _asDouble(args['amount']);
+        // LLM 출력은 무검증 신뢰 금지 — amount 를 빠뜨리면 _asDouble(null)==0 이라
+        // 0원 행이 저장돼 파이차트·예산이 오염된다(수동 폼·OCR 과 동일 불변식).
+        if (expenseAmount <= 0) break;
+        final expenseDate = args['date'] as String?;
         await ref
             .read(expensesRepositoryProvider)
             .insertExpense(
-              amount: _asDouble(args['amount']),
+              amount: expenseAmount,
               category: args['category'] as String?,
               merchant: args['merchant'] as String?,
-              date: args['date'] as String?,
+              date: expenseDate,
             );
-        ref.invalidate(expensesProvider(_month()));
-        notifyMoneyChanged();
+        // 저장한 레코드의 월을 무효화한다 — 지금 기준으로 잡으면 월초에 '어제 5만원
+        // 썼어' 를 넣었을 때 지난달 provider 가 갱신되지 않는다.
+        invalidateMoneyRelated(
+          ref,
+          month: _monthOf(expenseDate),
+          income: false,
+        );
         break;
       case 'add_income':
         final incomeAmount = _asDouble(args['amount']);
+        // 지출과 동일 — LLM 이 amount 를 빠뜨린 0원 수입 행을 만들지 않는다.
+        if (incomeAmount <= 0) break;
         await ref
             .read(expensesRepositoryProvider)
             .insertIncome(
@@ -165,8 +178,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                   ? null
                   : _asInt(args['recur_day']),
             );
-        ref.invalidate(incomesProvider(_month()));
-        notifyMoneyChanged();
+        // 수입은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 → 이번 달 무효화.
+        invalidateMoneyRelated(ref, expense: false);
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
         if (await ref
             .read(savingServiceProvider)
@@ -233,8 +246,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
   static int _asInt(Object? v) => v == null ? 0 : (v as num).toInt();
   static double _asDouble(Object? v) => v == null ? 0 : (v as num).toDouble();
-  static String _today() => DateTime.now().toIso8601String().substring(0, 10);
-  static String _month() => DateTime.now().toIso8601String().substring(0, 7);
+
+  /// 'YYYY-MM-DD' → 'YYYY-MM'. 날짜가 없거나 형식이 깨졌으면 null(=이번 달).
+  static String? _monthOf(String? date) =>
+      (date != null && date.length >= 7) ? date.substring(0, 7) : null;
 
   /// 탭별 컨텍스트 힌트 — 각 탭에서 무엇을 말할 수 있는지 예시로 학습시킨다.
   String _hintFor(AppLocalizations l) {

@@ -73,8 +73,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
           isRecurring: _recurring ? 1 : 0,
           recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
         );
-    ref.invalidate(expensesProvider(widget.month));
-    notifyMoneyChanged();
+    invalidateMoneyRelated(ref, month: widget.month, income: false);
     if (mounted) Navigator.of(context).pop();
   }
 

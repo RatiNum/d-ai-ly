@@ -9,6 +9,7 @@ complete_task / check_progress 는 앱 로컬 SQLite 연산이라 여기에 없�
 """
 from fastapi import APIRouter
 
+from core.errors import log_router_error
 from schemas.coach_schema import (
     DecomposeRequest,
     DecomposeResponse,
@@ -43,10 +44,7 @@ async def decompose_goal(req: DecomposeRequest) -> DecomposeResponse:
             message=f"{len(tasks)}개 태스크를 {result['total_weeks']}주로 분해했어요.",
         )
     except Exception as e:  # noqa: BLE001
-        import traceback
-
-        print(f"❌ /coach/decompose error: {e}")
-        traceback.print_exc()
+        log_router_error("/coach/decompose", e)
         return DecomposeResponse(
             success=False,
             error_code="DECOMPOSE_FAILED",
@@ -76,10 +74,7 @@ async def reschedule_goal(req: RescheduleRequest) -> RescheduleResponse:
             message=f"{len(tasks)}개 태스크를 '{result['mode']}' 방식으로 재조정했어요.",
         )
     except Exception as e:  # noqa: BLE001
-        import traceback
-
-        print(f"❌ /coach/reschedule error: {e}")
-        traceback.print_exc()
+        log_router_error("/coach/reschedule", e)
         return RescheduleResponse(
             success=False,
             mode=req.mode,

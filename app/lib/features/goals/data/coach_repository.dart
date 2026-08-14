@@ -1,5 +1,6 @@
 import '../../../core/database/database_helper.dart';
 import '../../../core/services/coach_api_service.dart';
+import '../../../core/utils/date_keys.dart';
 import 'coach_models.dart';
 
 /// COACH 실행 오케스트레이션: 백엔드(LLM 생성) + 로컬 SQLite(영속화).
@@ -99,7 +100,7 @@ class CoachRepository {
       deadline: deadline,
       newDeadline: newDeadline,
       blockedDates: blockedDates,
-      today: DateTime.now().toIso8601String().substring(0, 10),
+      today: todayYmd(),
     );
   }
 

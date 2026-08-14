@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
-import '../data/today_providers.dart';
+import '../../../providers/today_provider.dart';
 
 /// 기한 지난 미완료 태스크가 있으면 홈 상단에 배너 표시.
 /// Todoist 식 '오늘로 재조정' 원탭 액션을 함께 제공한다.

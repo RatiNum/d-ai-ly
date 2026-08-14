@@ -1,17 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 
-import '../../../core/database/database_helper.dart';
-import '../../../providers/goals_provider.dart';
+import '../core/database/database_helper.dart';
+import '../core/utils/date_keys.dart';
+import 'goals_provider.dart';
 
 /// 홈 '오늘 할 일' 카드 전용 조회.
 ///
-/// goals 쪽 리포지토리를 건드리지 않기 위해 홈 소유 파일에서 직접 쿼리한다.
+/// goals 쪽 리포지토리를 건드리지 않기 위해 전용 파일에서 직접 쿼리한다.
+/// features/home/data 에 있었으나 내용이 프로바이더 배선이라 providers 로 옮겼다
+/// — data 계층이 providers 를 역참조하지 않게 하기 위함.
 /// 갱신 연동: 태스크 변경 지점마다 home_refresh.invalidateTaskRelated 가
 /// activeGoalsProvider 를 무효화하므로, 여기서 그 future 에 의존을 걸어두면
 /// 별도 무효화 등록 없이 함께 재계산된다.
-
-String _todayYmd() => DateTime.now().toIso8601String().substring(0, 10);
 
 /// 오늘 예정된 미완료 태스크(+ 소속 목표 제목, 포기 목표 제외).
 final todayTasksProvider = FutureProvider<List<Map<String, dynamic>>>((
@@ -27,7 +28,7 @@ final todayTasksProvider = FutureProvider<List<Map<String, dynamic>>>((
     WHERE t.scheduled_date = ? AND t.is_done = 0 AND g.status != 'abandoned'
     ORDER BY t.id
     ''',
-    [_todayYmd()],
+    [todayYmd()],
   );
 });
 
@@ -38,7 +39,7 @@ final todayDoneCountProvider = FutureProvider<int>((ref) async {
   return Sqflite.firstIntValue(
         await db.rawQuery(
           'SELECT COUNT(*) FROM tasks WHERE is_done = 1 AND completed_at LIKE ?',
-          ['${_todayYmd()}%'],
+          ['${todayYmd()}%'],
         ),
       ) ??
       0;
@@ -48,7 +49,7 @@ final todayDoneCountProvider = FutureProvider<int>((ref) async {
 /// coach_repository 의 재조정과 동일하게 is_rescheduled 플래그를 남긴다.
 Future<int> rescheduleOverdueToToday() async {
   final db = await DatabaseHelper.database;
-  final today = _todayYmd();
+  final today = todayYmd();
   return db.rawUpdate(
     '''
     UPDATE tasks SET scheduled_date = ?, is_rescheduled = 1

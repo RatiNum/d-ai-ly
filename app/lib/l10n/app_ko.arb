@@ -1,6 +1,5 @@
 {
   "@@locale": "ko",
-  "appTitle": "D-AI-LY",
   "navHome": "홈",
   "navGoals": "목표",
   "navCalendar": "캘린더",
@@ -60,7 +59,6 @@
   "backupAutoTitle": "자동 백업",
   "backupAutoSub": "매일 자동 저장 · 기기 내 보관(최근 7개)",
   "commonCancel": "취소",
-  "commonRestore": "복원",
   "setBackend": "백엔드 주소",
   "setVersion": "버전",
   "greetDawn": "고요한 새벽이에요",
@@ -252,14 +250,6 @@
   "calJumpToday": "오늘로 이동",
   "calTodayLabel": "오늘",
   "calAddForDay": "이 날에 일정 추가",
-  "eventsOf": "{date} 일정",
-  "@eventsOf": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "editEvent": "일정 수정",
   "titleLabel": "제목",
   "timeHHMM": "시각 (HH:MM)",
@@ -281,8 +271,6 @@
       }
     }
   },
-  "tooltipAddExpense": "지출 추가",
-  "tooltipAddIncome": "수입 추가",
   "tooltipScan": "영수증 스캔",
   "incomeLabel": "수입",
   "expenseLabel": "지출",
@@ -355,16 +343,16 @@
     }
   },
   "widgetAllDone": "오늘 몫 끝!",
-  "widgetSpent": "이번 달 지출 {n}원",
-  "@widgetSpent": {
+  "widgetMoneyLabel": "이번 달 지출",
+  "widgetPercent": "{n}%",
+  "@widgetPercent": {
     "placeholders": {
       "n": {
-        "type": "int",
-        "format": "decimalPattern"
+        "type": "int"
       }
     }
   },
-  "widgetSpentWithBudget": "{spent} / 예산 {budget}원",
+  "widgetSpentWithBudget": "{spent}원 / 예산 {budget}원",
   "@widgetSpentWithBudget": {
     "placeholders": {
       "spent": {
@@ -422,7 +410,6 @@
   "allocNoGoals": "최상위 저축 목표가 없어요.",
   "allocEvenDesc": "수입을 활성 저축 목표에 균등하게 나눕니다.",
   "allocManualDesc": "자동 배분 없이 목표 상세에서 수동 입금합니다.",
-  "waterfallHint": "위에 있는 목표부터 수입이 채워집니다. 드래그로 순서를 바꾸세요.",
   "weightLabel": "가중치",
   "addGoalTitle": "목표 추가",
   "typePrefix": "유형: ",
@@ -446,17 +433,6 @@
   "langEnglish": "English",
   "langSystem": "시스템 설정",
   "templateLoadedMsg": "템플릿을 불러왔어요. 원하는 태스크만 선택해 확정하세요.",
-  "levelXp": "Lv.{level} · {xp} XP",
-  "@levelXp": {
-    "placeholders": {
-      "level": {
-        "type": "int"
-      },
-      "xp": {
-        "type": "int"
-      }
-    }
-  },
   "levelShort": "Lv.{level}",
   "@levelShort": {
     "placeholders": {
@@ -535,7 +511,6 @@
   "modelDeleted": "오프라인 모델을 삭제했어요.",
   "setLicenses": "오픈소스 라이선스",
   "setLicensesSub": "사용된 패키지·폰트·AI 모델 고지",
-  "setExportShare": "공유하기",
   "setImportPick": "파일 선택",
   "setAppLock": "앱 잠금",
   "setAppLockSub": "앱 시작 시 생체인증 또는 기기 잠금으로 확인",

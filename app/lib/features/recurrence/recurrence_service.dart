@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../core/database/database_helper.dart';
+import '../../core/utils/date_keys.dart';
 import '../calendar/data/calendar_repository.dart';
 import '../expenses/data/expenses_repository.dart';
 import '../goals/data/saving_service.dart';
@@ -38,7 +39,7 @@ class RecurrenceService {
         final repeat = tpl['repeat'] as String? ?? 'none';
         final title = tpl['title'] as String? ?? '';
         for (final occ in occurrencesBetween(start, repeat, today, horizon)) {
-          final dateStr = _ymd(occ);
+          final dateStr = ymd(occ);
           if (dateStr == tplDate) continue; // 템플릿 행이 곧 그 날의 일정
           if (await _logged(db, 'calendar', tplId, dateStr)) continue;
           // 전환기 가드: v7 이전에 만들어진 인스턴스가 있으면 삽입 없이 원장만 채움
@@ -110,7 +111,7 @@ class RecurrenceService {
     }
     final dim = DateTime(today.year, today.month + 1, 0).day;
     final day = recurDay <= dim ? recurDay : dim; // 말일 클램프
-    return _ymd(DateTime(today.year, today.month, day));
+    return ymd(DateTime(today.year, today.month, day));
   }
 
   Future<bool> _logged(Database db, String kind, int templateId, String date) async {
@@ -132,7 +133,6 @@ class RecurrenceService {
 }
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
-String _ymd(DateTime d) => d.toIso8601String().substring(0, 10);
 
 /// [from]~[to] 사이의 반복 발생일(경계 포함). 순수 함수(테스트 가능).
 List<DateTime> occurrencesBetween(

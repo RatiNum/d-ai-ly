@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/utils/date_keys.dart';
 
 /// 월간 달력 그리드(일요일 시작). 날짜별 라운드 타일(테두리) + 오늘/선택/이벤트 상태.
 class MonthCalendar extends StatelessWidget {
@@ -28,9 +29,6 @@ class MonthCalendar extends StatelessWidget {
   final VoidCallback? onTitleTap; // 월 타이틀 탭(연/월 점프). null 이면 기존 정적 표기.
   final int slideDirection; // 월 전환 슬라이드 방향(+1 다음 달, -1 이전 달)
 
-  String _ymd(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
   /// 주말 강조색(일=빨강 계열, 토=파랑 계열). 평일은 null.
   Color? _weekendColor(ColorScheme scheme, int weekdayIdx) {
     if (weekdayIdx == 0) return scheme.error;
@@ -42,8 +40,8 @@ class MonthCalendar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final date = DateTime(month.year, month.month, day);
-    final ymd = _ymd(date);
-    final hasEvent = eventDates.contains(ymd);
+    final dateKey = ymd(date);
+    final hasEvent = eventDates.contains(dateKey);
     final isSelected =
         selected != null &&
         selected!.year == date.year &&
@@ -55,7 +53,7 @@ class MonthCalendar extends StatelessWidget {
         today.day == date.day;
     // 공휴일은 요일과 무관하게 일요일과 같은 빨간 숫자(네이버·구글 캘린더 관례).
     // 숫자 색만으로 충분히 구분되므로 별도 표식 점은 두지 않아 이벤트 점과의 혼동을 피함.
-    final isHoliday = holidayName(ymd) != null;
+    final isHoliday = holidayName(dateKey) != null;
     final weekend = _weekendColor(scheme, date.weekday % 7);
     final restColor = isHoliday ? scheme.error : weekend;
 

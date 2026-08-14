@@ -1,29 +1,19 @@
 """
 llm_service.py — Gemini Function Calling 호출 래퍼.
 
-- 모델: gemini-3.5-flash-lite (2026-08 실측 97%/632ms 로 선정 — 2.5 단종 대응)
+- 모델: gemini_retry.PRIMARY_MODEL 이 단일 진실(기본 gemini-3.5-flash-lite)
 - 시스템 프롬프트: 영문 + "한국어로 응답" 지시 구조
 - temperature 0, thinking off(세대별 표현은 gemini_retry.thinking_off 가 정규화)
 - 함수 스키마의 단일 진실은 functions.py (이 파일은 호출만 담당)
 """
-import os
 from datetime import date
 from typing import Any, Dict, List
 
-from dotenv import load_dotenv
-from google import genai
 from google.genai import types
 
 import functions
 from services.gemini_retry import generate_with_retry
-
-load_dotenv()
-
-# 2026-08 마이그레이션: 2.5 세대 단종(2.5-flash 10-16 셧다운 게시)에 따라
-# gemini-3.5-flash-lite(GA 2026-07-21) 채택 — 100케이스 실측 97.0%/avg 632ms.
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-# flash-lite 과부하(503/5xx) 지속 시 마지막 시도에 쓰는 상위 폴백 모델.
-FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
+from services.llm_common import extract_function_calls, function_calling_config, make_client
 
 SYSTEM_PROMPT = """You are D-AI-LY, a personal daily-management assistant.
 Analyze the user's Korean input and call the appropriate function(s).
@@ -41,17 +31,13 @@ Rules:
 
 class LLMService:
     def __init__(self, api_key: str | None = None):
-        self.client = genai.Client(api_key=api_key or os.getenv("GEMINI_API_KEY"))
+        self.client = make_client(api_key)
 
     def _config(self, mode: str, offline: bool) -> types.GenerateContentConfig:
-        return types.GenerateContentConfig(
+        return function_calling_config(
             system_instruction=SYSTEM_PROMPT.format(today=date.today().isoformat()),
             tools=[functions.get_tool(mode, offline=offline)],
             temperature=0,
-            # 자동 함수 실행 비활성화: 우리는 함수명+인자만 받아 앱이 실행한다.
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            # thinking 기본 off
-            thinking_config=types.ThinkingConfig(thinking_budget=0),
         )
 
     async def _generate(self, prompt: str, mode: str, offline: bool):
@@ -67,12 +53,7 @@ class LLMService:
 
         response = await self._generate(prompt, mode, offline)
 
-        functions_called: List[Dict[str, Any]] = []
-        if response.candidates and response.candidates[0].content.parts:
-            for part in response.candidates[0].content.parts:
-                if part.function_call:
-                    fn = part.function_call
-                    functions_called.append({"name": fn.name, "arguments": dict(fn.args)})
+        functions_called: List[Dict[str, Any]] = extract_function_calls(response)
 
         # 되묻기 분기: request_clarification 이 호출되면 질문을 그대로 노출.
         clarification = next(

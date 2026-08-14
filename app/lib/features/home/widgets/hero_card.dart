@@ -5,11 +5,12 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/mood_provider.dart';
-import '../../goals/data/streak_service.dart';
+import '../../../providers/streak_provider.dart';
 import '../../mood/presentation/mood_trend_screen.dart';
 
 /// 홈 히어로 카드(SOT 확정 UX): 인사말 + 오늘 요약, 우상단 '점선 원형' 무드 로깅.
@@ -40,7 +41,7 @@ class HomeHeroCard extends ConsumerWidget {
   int? _todayMood(Map<String, dynamic>? latest) {
     if (latest == null) return null;
     final at = latest['recorded_at'] as String? ?? '';
-    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final today = todayYmd();
     if (!at.startsWith(today)) return null;
     return (latest['mood_level'] as num?)?.toInt();
   }

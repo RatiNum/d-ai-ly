@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
@@ -62,12 +63,7 @@ class GoalDetailSheet extends ConsumerWidget {
                         lastDate: DateTime(2100),
                       );
                       if (picked != null) {
-                        setState(
-                          () => deadline = picked.toIso8601String().substring(
-                            0,
-                            10,
-                          ),
-                        );
+                        setState(() => deadline = ymd(picked));
                       }
                     },
                     child: Text(AppLocalizations.of(context)!.pickDeadline),

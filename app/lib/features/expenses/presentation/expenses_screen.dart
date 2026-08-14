@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
+import '../../../core/utils/date_keys.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
@@ -41,9 +42,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   /// 조회 기준 월 앵커 — 과거 월 조회 지원(provider 가 month family 라 상태만 바꾸면 됨).
   DateTime _anchor = DateTime.now();
-
-  static String _ym(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
 
   Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -85,10 +83,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             }
           }
         }
-        final month = DateTime.now().toIso8601String().substring(0, 7);
-        ref.invalidate(expensesProvider(month));
-        ref.invalidate(incomesProvider(month)); // add_income 결과도 반영
-        notifyMoneyChanged();
+        // 영수증 저장은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 →
+        // 무효화 대상도 이번 달. (레코드 날짜와 무효화 월은 항상 같이 움직여야 한다)
+        invalidateMoneyRelated(ref); // add_income 결과도 함께 반영
       }
       messenger.showSnackBar(
         SnackBar(
@@ -103,11 +100,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// 날짜 그룹 헤더 라벨: 오늘/어제는 상대 표기, 그 외는 M월 N일.
   String _dateLabel(AppLocalizations l, String date) {
     final now = DateTime.now();
-    final today = now.toIso8601String().substring(0, 10);
-    final yesterday = now
-        .subtract(const Duration(days: 1))
-        .toIso8601String()
-        .substring(0, 10);
+    final today = ymd(now);
+    final yesterday = ymd(now.subtract(const Duration(days: 1)));
     if (date == today) return l.todayLabel;
     if (date == yesterday) return l.yesterdayLabel;
     final parts = date.split('-');
@@ -158,10 +152,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final month = _ym(_anchor);
-    final isCurrentMonth =
-        month == DateTime.now().toIso8601String().substring(0, 7);
-    final prevMonth = _ym(DateTime(_anchor.year, _anchor.month - 1, 1));
+    final month = ym(_anchor);
+    final isCurrentMonth = month == todayYm();
+    final prevMonth = ym(DateTime(_anchor.year, _anchor.month - 1, 1));
     final expenses = ref.watch(expensesProvider(month));
     final incomes = ref.watch(incomesProvider(month));
     // 전월 대비 델타용 — family 재사용이라 추가 비용 낮음.
@@ -674,8 +667,7 @@ class _ExpenseTile extends ConsumerWidget {
     );
     if (action == 'delete') {
       await ref.read(expensesRepositoryProvider).deleteExpense(id);
-      ref.invalidate(expensesProvider(month));
-      notifyMoneyChanged();
+      invalidateMoneyRelated(ref, month: month, income: false);
     } else if (action == 'edit' && context.mounted) {
       await _editDialog(context, ref);
     }
@@ -739,8 +731,7 @@ class _ExpenseTile extends ConsumerWidget {
                 ? null
                 : merchantCtrl.text.trim(),
           );
-      ref.invalidate(expensesProvider(month));
-      notifyMoneyChanged();
+      invalidateMoneyRelated(ref, month: month, income: false);
     }
     amountCtrl.dispose();
     merchantCtrl.dispose();
@@ -834,8 +825,7 @@ class _IncomeTile extends ConsumerWidget {
     );
     if (action == 'delete') {
       await ref.read(expensesRepositoryProvider).deleteIncome(id);
-      ref.invalidate(incomesProvider(month));
-      notifyMoneyChanged();
+      invalidateMoneyRelated(ref, month: month, expense: false);
     }
   }
 }

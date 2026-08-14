@@ -9,22 +9,17 @@ create_goal / reschedule_goal 은 functions.py 에서 자연어 *hint* 만 추�
 complete_task / check_progress 는 앱 로컬 SQLite 연산이라 백엔드를 거치지 않는다.
 
 구조화 출력(JSON)을 위해 function calling 이 아니라 response_schema 를 쓴다.
-모델/설정은 llm_service 와 동일: GEMINI_MODEL(기본 gemini-3.5-flash-lite), temperature 0, thinking off.
+모델/설정은 llm_service 와 동일: gemini_retry.PRIMARY_MODEL, temperature 0, thinking off.
 """
 import json
-import os
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from dotenv import load_dotenv
-from google import genai
 from google.genai import types
 
 from services.gemini_retry import generate_with_retry
+from services.llm_common import make_client, thinking_off
 
-load_dotenv()
-
-MODEL_ID = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 DEFAULT_WEEKS = 4  # 마감일이 없을 때 기본 분해 주차 수
 
 _Type = types.Type
@@ -163,13 +158,15 @@ def build_reschedule_prompt(
 
 class CoachService:
     def __init__(self, api_key: Optional[str] = None):
-        self.client = genai.Client(api_key=api_key or os.getenv("GEMINI_API_KEY"))
+        self.client = make_client(api_key)
 
     def _config(self) -> types.GenerateContentConfig:
+        # 함수호출이 아니라 구조화 출력(response_schema)을 쓰므로 공용
+        # function_calling_config 를 쓰지 않고 여기서 직접 구성한다.
         return types.GenerateContentConfig(
             system_instruction=COACH_SYSTEM,
             temperature=0,
-            thinking_config=types.ThinkingConfig(thinking_budget=0),
+            thinking_config=thinking_off(),
             response_mime_type="application/json",
             response_schema=TASKS_RESPONSE_SCHEMA,
         )

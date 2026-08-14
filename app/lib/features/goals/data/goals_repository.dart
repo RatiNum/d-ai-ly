@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/database_helper.dart';
+import '../../../core/utils/date_keys.dart';
 
 /// check_progress 결과 요약.
 class GoalProgress {
@@ -223,7 +224,7 @@ class TasksRepository {
 
   Future<List<Map<String, dynamic>>> getOverdueTasks() async {
     final db = await DatabaseHelper.database;
-    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final today = todayYmd();
     // 포기한 목표의 태스크는 '밀림'으로 세지 않는다.
     return db.rawQuery(
       '''

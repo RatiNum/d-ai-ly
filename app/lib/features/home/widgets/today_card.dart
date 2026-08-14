@@ -6,7 +6,7 @@ import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/round_check.dart';
 import '../../../shared/xp_feedback.dart';
-import '../data/today_providers.dart';
+import '../../../providers/today_provider.dart';
 
 /// Things 3 'Today' 뷰 축소판 — 오늘 예정 태스크를 홈에서 바로 완료.
 /// 헤더의 미니 파이(CircularProgressIndicator)가 오늘 진행률을 보여준다.

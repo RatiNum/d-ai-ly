@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/home_refresh.dart';
@@ -20,9 +21,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   DateTime _month = DateTime.now();
   DateTime _selected = DateTime.now();
   int _navDir = 1; // 월 전환 슬라이드 방향(+1 다음, -1 이전)
-
-  String _ymd(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -92,7 +90,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           final eventDates = {
             for (final e in list) (e['date'] as String? ?? ''),
           };
-          final selYmd = _ymd(_selected);
+          final selYmd = ymd(_selected);
           final dayEvents = list.where((e) => e['date'] == selYmd).toList();
           return ListView(
             padding: const EdgeInsets.only(bottom: 120),
