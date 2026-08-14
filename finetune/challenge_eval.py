@@ -135,6 +135,22 @@ def split_korean_clauses(text):
     return out or [text]
 
 
+def action_clauses(text):
+    """파싱 대상 절 목록 — 앱 clauseQualifies 미러 + 선행 조각 병합.
+
+    행동 동사가 없는 조각을 그냥 버리면 '밤 11시 반에 약 먹으라고 / 알람 만들어주고'
+    처럼 시각·날짜가 잘려 나간다. 한국어는 수식어가 앞에 오므로 뒤따르는 행동 절에
+    붙여 문맥을 보존한다(행동 절이 없이 끝나는 꼬리 조각은 그대로 버림 = 미끼 필터).
+    """
+    out, buf = [], ""
+    for c in split_korean_clauses(text):
+        buf = f"{buf} {c}".strip() if buf else c
+        if _ACTION.search(c):
+            out.append(buf)
+            buf = ""
+    return out
+
+
 def count_date_exprs(text):
     n = sum(text.count(k) for k in ["오늘", "내일", "모레", "그저께", "그제", "어제"])
     return n + len(re.findall(r"\d{1,2}\s*월\s*\d{1,2}\s*일", text))
@@ -274,6 +290,13 @@ def main():
             out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=False
         )
         raw = parse_calls(gen)
+        # 멀티 호출이면 전체 문장 기준으론 날짜·시각·금액 표현이 2개 이상이라
+        # 보정 가드에 전부 막힌다 → 절 수와 호출 수가 같을 때만 절 문맥으로 좁혀
+        # 호출별 보정을 살린다(모델은 문장 순서대로 호출을 내므로 순서 매칭).
+        if len(raw) >= 2:
+            clauses = action_clauses(text)
+            if len(clauses) == len(raw):
+                return [fix_datetime(c, cl, 1) for c, cl in zip(raw, clauses)]
         return [fix_datetime(c, text, len(raw)) for c in raw]
 
     rows = [json.loads(l) for l in open(path, encoding="utf-8")]
@@ -283,9 +306,7 @@ def main():
         # 앱과 동일한 시스템 파이프라인: 전체 → (호출<2 이면) 절 분할 재시도
         got = gen_calls(r["input"])
         if len(got) < 2:
-            clauses = [
-                c for c in split_korean_clauses(r["input"]) if _ACTION.search(c)
-            ]
+            clauses = action_clauses(r["input"])
             if len(clauses) >= 2:
                 combined = []
                 for c in clauses:

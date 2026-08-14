@@ -1,0 +1,7 @@
+=== out/merged (n=165) ===
+function-name acc : 150/165 = 90.9%
+name+required-args: 150/165 = 90.9%
+  add_calendar : 38/40
+  set_alarm    : 37/38
+  add_expense  : 45/52
+  add_income   : 30/35

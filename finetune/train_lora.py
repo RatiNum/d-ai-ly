@@ -52,6 +52,9 @@ def main():
     amount = os.path.join(HERE, "data", "train_amount.jsonl")
     if os.path.exists(amount):  # 압축 금액 표적 슬라이스(gen_amount_aug.py)
         train_files.append(amount)
+    direction = os.path.join(HERE, "data", "train_direction.jsonl")
+    if os.path.exists(direction):  # 수입/지출 방향 슬라이스(gen_direction_aug.py)
+        train_files.append(direction)
     ds = load_dataset(
         "json",
         data_files={

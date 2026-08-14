@@ -4,18 +4,18 @@
 /// LLM(특히 270M 온디바이스)이 틀리기 쉬운 영역이라 코드로 계산한다.
 library;
 
-String _ymd(DateTime d) => d.toIso8601String().substring(0, 10);
+import '../utils/date_keys.dart';
 
 /// '오늘/내일/모레/어제/그저께/N월 N일' → YYYY-MM-DD. 표현이 없으면 null.
 String? extractKoreanDate(String text, {DateTime? now}) {
   final base = now ?? DateTime.now();
-  if (text.contains('오늘')) return _ymd(base);
-  if (text.contains('내일')) return _ymd(base.add(const Duration(days: 1)));
-  if (text.contains('모레')) return _ymd(base.add(const Duration(days: 2)));
+  if (text.contains('오늘')) return ymd(base);
+  if (text.contains('내일')) return ymd(base.add(const Duration(days: 1)));
+  if (text.contains('모레')) return ymd(base.add(const Duration(days: 2)));
   if (text.contains('그저께') || text.contains('그제')) {
-    return _ymd(base.subtract(const Duration(days: 2)));
+    return ymd(base.subtract(const Duration(days: 2)));
   }
-  if (text.contains('어제')) return _ymd(base.subtract(const Duration(days: 1)));
+  if (text.contains('어제')) return ymd(base.subtract(const Duration(days: 1)));
   final md = RegExp(r'(\d{1,2})\s*월\s*(\d{1,2})\s*일').firstMatch(text);
   if (md != null) {
     final month = int.parse(md.group(1)!);
@@ -24,7 +24,7 @@ String? extractKoreanDate(String text, {DateTime? now}) {
     if (d.isBefore(DateTime(base.year, base.month, base.day))) {
       d = DateTime(base.year + 1, month, day); // 지난 날짜면 내년으로
     }
-    return _ymd(d);
+    return ymd(d);
   }
   return null;
 }
@@ -42,6 +42,24 @@ final _clauseAction = RegExp(
 /// 절이 개별 파싱 대상 자격이 있는가(의도 신호 + 행동 동사).
 bool clauseQualifies(String clause) =>
     _clauseAnchor.hasMatch(clause) && _clauseAction.hasMatch(clause);
+
+/// 파싱 대상 절 목록 — 행동 동사 없는 선행 조각을 뒤 절에 붙여 문맥을 보존한다.
+///
+/// 그냥 버리면 '밤 11시 반에 약 먹으라고 / 알람 만들어주고' 처럼 시각·날짜가
+/// 잘려 나가 코드 보정이 죽는다. 한국어는 수식어가 앞에 오므로 뒤따르는 행동 절에
+/// 병합한다. 행동 절 없이 끝나는 꼬리 조각은 그대로 버려 미끼 절을 걸러낸다.
+List<String> actionClauses(String text) {
+  final out = <String>[];
+  var buf = '';
+  for (final c in splitKoreanClauses(text)) {
+    buf = buf.isEmpty ? c : '$buf $c';
+    if (_clauseAction.hasMatch(c)) {
+      out.add(buf);
+      buf = '';
+    }
+  }
+  return out;
+}
 
 /// 멀티 의도 문장을 절 단위로 분할('~하고/그리고/쉼표/마침표' 경계).
 /// 의도 신호가 없는 조각은 앞 절에 도로 붙인다. 분할 불가면 원문 1개.

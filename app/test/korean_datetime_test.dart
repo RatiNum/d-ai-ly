@@ -142,6 +142,30 @@ void main() {
     });
   });
 
+  group('actionClauses — 선행 조각 병합', () {
+    test('행동 동사 없는 조각은 뒤 절에 붙어 시각·날짜가 보존된다', () {
+      final cl = actionClauses(
+        '밤 11시 반에 약 먹으라고 매일 울리는 알람 만들어주고, '
+        '오늘 편의점에서 산 감기약 8천원도 지출로 기록해',
+      );
+      expect(cl, hasLength(2));
+      // 시각이 알람 절에 남아 있어야 코드 보정(23:30)이 살아난다
+      expect(cl[0], contains('11시'));
+      expect(cl[0], contains('알람'));
+      expect(cl[1], contains('8천원'));
+    });
+
+    test('행동 절 없이 끝나는 꼬리 조각은 버린다(미끼 필터)', () {
+      expect(actionClauses('오늘 날씨 진짜 좋다'), isEmpty);
+      expect(actionClauses('친구는 커피가 5000원이래'), isEmpty);
+    });
+
+    test('행동 절이 2개면 2개로 분리된다', () {
+      final cl = actionClauses('내일 오후 2시에 병원 예약 잡고 어제 약값 12000원도 기록해줘');
+      expect(cl, hasLength(2));
+    });
+  });
+
   group('clauseQualifies — 미끼 절 필터', () {
     test('행동 동사가 있는 절만 자격', () {
       expect(clauseQualifies('어제 약값 12000원도 기록해줘'), isTrue);

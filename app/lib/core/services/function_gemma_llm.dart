@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../utils/date_keys.dart';
 import 'fg_eval_cases.dart';
 import 'korean_datetime.dart';
 import 'on_device_llm.dart';
@@ -143,7 +144,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 가능(개발: adb reverse 로컬 서버 등).
   static const String _releaseUrl =
       'https://github.com/RatiNum/d-ai-ly-models/releases/download/'
-      'functiongemma-ko-v2/functiongemma-ko_q8_ekv1024.litertlm';
+      'functiongemma-ko-v3/functiongemma-ko_q8_ekv1024.litertlm';
   static const String _modelUrl = String.fromEnvironment(
     'FG_MODEL_URL',
     defaultValue: _releaseUrl,
@@ -251,13 +252,29 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
     // 1차: 전체 문장 파싱.
     final whole = await _parseOnce(model, text);
-    if (whole.length >= 2) return whole;
+    if (whole.length >= 2) {
+      // 멀티 호출은 전체 문장 기준으로 날짜·시각·금액 표현이 2개 이상이라 보정
+      // 가드에 전부 막힌다. 절 수와 호출 수가 같을 때만 절 문맥으로 좁혀 호출별
+      // 보정을 되살린다(모델은 문장 순서대로 호출을 내므로 순서로 짝짓는다).
+      final byClause = actionClauses(text);
+      if (byClause.length == whole.length) {
+        return [
+          for (var i = 0; i < whole.length; i++)
+            fixDateTime(
+              whole[i]['name'] as String,
+              Map<String, dynamic>.from(whole[i]['arguments'] as Map),
+              byClause[i],
+              totalCalls: 1,
+            ),
+        ];
+      }
+      return whole;
+    }
 
     // 멀티 의도 신호가 있으면 절 분할 후 절별 파싱(단일 의도로 환원).
-    // 과잉 분할 방지: '행동 동사'를 가진 절이 2개 이상일 때만 발동하고,
-    // 자격 있는 절만 파싱한다(미끼 절이 가짜 호출을 만들지 않게).
-    final clauses =
-        splitKoreanClauses(text).where(clauseQualifies).toList();
+    // 과잉 분할 방지: '행동 동사'를 가진 절이 2개 이상일 때만 발동한다
+    // (미끼 절이 가짜 호출을 만들지 않게).
+    final clauses = actionClauses(text);
     if (clauses.length >= 2) {
       final combined = <Map<String, dynamic>>[];
       for (final c in clauses) {
@@ -282,7 +299,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         topK: 1,
       );
       // 상대 날짜('내일' 등) 환산을 돕기 위해 오늘 날짜를 함께 전달.
-      final today = _now.toIso8601String().substring(0, 10);
+      final today = ymd(_now);
       await chat.addQuery(
         Message.text(text: 'Today is $today. $text', isUser: true),
       );

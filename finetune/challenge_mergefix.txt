@@ -1,0 +1,84 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/236 [00:00<?, ?it/s]Loading weights: 100%|██████████| 236/236 [00:00<00:00, 10033.30it/s]
+
+=== challenge: out/merged (n=52) ===
+category        n    name    full
+colloquial     18  88.9%  83.3%
+distractor     11  72.7%  63.6%
+multi          16  68.8%  31.2%
+out_of_scope    7 100.0% 100.0%
+TOTAL          52  80.8%  65.4%
+
+--- failures ---
+[multi] 월급 280만원 들어왔고 축하한다고 치킨 23000원 시켜먹었다
+  기대: [{"name": "add_income", "arguments": {"amount": 2800000, "category": "급여"}}, {"name": "add_expense", "arguments": {"amount": 23000}}]
+  출력: [{"name": "add_income", "arguments": {"amount": 23000, "category": "치킨"}}]
+
+[colloquial] 깨워줘 내일부터 말고 그냥 매일 아침 7시에
+  기대: [{"name": "set_alarm", "arguments": {"label": "기상", "time": "07:00", "repeat": "daily"}}]
+  출력: [{"name": "add_calendar", "arguments": {"date": "2026-08-11", "time": "07:00", "title": "깨워기"}}]
+
+[colloquial] 치과 예약 잡아놨거든 내일 낮 12시로, 일정표에 올려주세요
+  기대: [{"name": "add_calendar", "arguments": {"title": "치과 예약", "date": "2026-08-11", "time": "12:00"}}]
+  출력: [{"name": "add_calendar", "arguments": {"date": "2026-08-11", "time": "12:00", "title": "치과 예약"}}, {"name": "add_calendar", "arguments": {"date": "2026-08-10", "title": "기록"}}]
+
+[colloquial] 오후 2시 반에 알람 마춰주세여 낮잠 좀 잘 거임ㅋ
+  기대: [{"name": "set_alarm", "arguments": {"label": "낮잠", "time": "14:30"}}]
+  출력: [{"name": "set_alarm", "arguments": {"label": "가기", "time": "14:30"}}]
+
+[multi] 내일 오후 2시에 강남 피부과 예약 좀 알림 켜서 잡아주고, 어제 약국에서 쓴 만 2천원도 지출로 넣어줘
+  기대: [{"name": "add_calendar", "arguments": {"title": "강남 피부과 예약", "date": "2026-08-11", "time": "14:00", "alarm_yn": 1}}, {"name": "add_expense", "arguments": {"amount": 12000, "category": "의료", "merchant": "약국", "date": "2026-08-09"}}]
+  출력: [{"name": "set_alarm", "arguments": {"label": "강남 피부과 예약", "time": "14:00"}}, {"name": "add_expense", "arguments": {"amount": 12000, "date": "2026-08-09"}}]
+
+[multi] 오늘 중고나라에서 자전거 판 돈 8만 5천원은 수입으로 적고, 판매 수수료로 나간 4,500원은 지출 처리해줘
+  기대: [{"name": "add_income", "arguments": {"amount": 85000, "category": "중고거래"}}, {"name": "add_expense", "arguments": {"amount": 4500, "category": "수수료", "date": "2026-08-10"}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 85000, "merchant": "중고나라"}}, {"name": "add_income", "arguments": {"amount": 4500, "category": "수수료"}}]
+
+[multi] 어제 이마트에서 장본 6만 9천원 가계부에 올리고, 내일 낮 12시에 엄마랑 점심 먹는 약속도 캘린더에 넣어줘
+  기대: [{"name": "add_expense", "arguments": {"amount": 69000, "category": "식비", "merchant": "이마트", "date": "2026-08-09"}}, {"name": "add_calendar", "arguments": {"title": "엄마랑 점심", "date": "2026-08-11", "time": "12:00"}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 69000, "date": "2026-08-09", "merchant": "이마트"}}, {"name": "add_calendar", "arguments": {"date": "2026-08-11", "time": "12:00", "title": "엄마와 먹기"}}]
+
+[multi] 밤 11시 반에 약 먹으라고 매일 울리는 알람 만들어주고, 오늘 편의점에서 산 감기약 8천원도 지출로 기록해
+  기대: [{"name": "set_alarm", "arguments": {"label": "약 먹기", "time": "23:30", "repeat": "daily"}}, {"name": "add_expense", "arguments": {"amount": 8000, "category": "의료", "merchant": "편의점", "date": "2026-08-10"}}]
+  출력: [{"name": "set_alarm", "arguments": {"label": "산 감기", "repeat": "daily", "time": "23:30"}}, {"name": "add_expense", "arguments": {"amount": 8000, "merchant": "산병원", "date": "2026-08-10"}}]
+
+[multi] 모레 오전 10시에 카페 알바 면접 보러 가는 거 일정 잡아주고, 어제 당근에서 캠핑의자 판 3만원은 수입으로 넣어
+  기대: [{"name": "add_calendar", "arguments": {"title": "카페 알바 면접", "date": "2026-08-12", "time": "10:00"}}, {"name": "add_income", "arguments": {"amount": 30000, "category": "중고거래", "is_recurring": 0}}]
+  출력: [{"name": "add_calendar", "arguments": {"date": "2026-08-12", "time": "10:00", "title": "카페 알바"}}, {"name": "add_expense", "arguments": {"amount": 30000, "merchant": "당근", "date": "2026-08-09"}}]
+
+[multi] 내일 오전 9시에 월세 들어왔나 확인하라고 알람 맞춰주고, 매달 받는 월세 55만원도 고정 수입으로 등록해줘
+  기대: [{"name": "set_alarm", "arguments": {"label": "월세 입금 확인", "time": "09:00"}}, {"name": "add_income", "arguments": {"amount": 550000, "category": "임대", "is_recurring": 1}}]
+  출력: [{"name": "add_calendar", "arguments": {"alarm_yn": 1, "date": "2026-08-11", "time": "09:00", "title": "월세"}}, {"name": "add_income", "arguments": {"amount": 550000, "category": "숙박"}}]
+
+[multi] 모레 밤 9시에 축구 결승 중계 보는 거 일정으로 넣고, 안 까먹게 저녁 8시 반에 알람도 하나 부탁해
+  기대: [{"name": "add_calendar", "arguments": {"title": "축구 결승 중계", "date": "2026-08-12", "time": "21:00"}}, {"name": "set_alarm", "arguments": {"label": "축구 결승 중계", "time": "20:30"}}]
+  출력: [{"name": "add_calendar", "arguments": {"alarm_yn": 1, "date": "2026-08-12", "time": "22:00", "title": "축구 결승"}}, {"name": "set_alarm", "arguments": {"label": "알람", "time": "20:30"}}]
+
+[multi] 어제 교보문고에서 산 책값 2만 8천원 먼저 기록하고, 오늘 들어온 과외비 40만원도 수입으로 잡아줘
+  기대: [{"name": "add_expense", "arguments": {"amount": 28000, "category": "도서", "merchant": "교보문고", "date": "2026-08-09"}}, {"name": "add_income", "arguments": {"amount": 400000, "category": "과외"}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 28000, "date": "2026-08-09", "merchant": "교보문고"}}, {"name": "add_expense", "arguments": {"amount": 400000, "category": "교수 과외", "date": "2026-08-10", "merchant": "수입"}}]
+
+[multi] 어제 주유소에서 기름값으로 7만원 긁은 거 가계부에 쓰고, 평일 저녁 6시 반마다 퇴근하고 운동 가라고 알람 좀 설정해줘
+  기대: [{"name": "add_expense", "arguments": {"amount": 70000, "category": "교통", "merchant": "주유소", "date": "2026-08-09"}}, {"name": "set_alarm", "arguments": {"label": "퇴근 운동", "time": "18:30", "repeat": "weekdays"}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 70000, "date": "2026-08-09", "merchant": "주유소"}}, {"name": "set_alarm", "arguments": {"label": "운동 가기", "repeat": "weekdays", "time": "18:00"}}]
+
+[multi] 내일 오후 3시 반 치과 스케일링 예약 캘린더에 넣어주고, 오늘 접수비로 낸 만 오천원도 지출 기록 부탁해
+  기대: [{"name": "add_calendar", "arguments": {"title": "치과 스케일링", "date": "2026-08-11", "time": "15:30"}}, {"name": "add_expense", "arguments": {"amount": 15000, "category": "의료", "date": "2026-08-10"}}]
+  출력: [{"name": "add_calendar", "arguments": {"date": "2026-08-11", "time": "15:30", "title": "치과 스케일링 예약"}}, {"name": "add_expense", "arguments": {"amount": 10000, "date": "2026-08-10", "merchant": "교통"}}]
+
+[distractor] 회사 사람들 3명이서 점심 먹고 각자 계산했어. 총 36,000원 나왔는데 내 몫 만 2천원만 가계부에 적어줘
+  기대: [{"name": "add_expense", "arguments": {"amount": 12000, "category": "식비"}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 36000, "category": "식비"}}]
+
+[distractor] 원래 45,000원짜리 운동화인데 30% 할인받아서 31,500원에 샀어. 실제 결제한 금액으로 가계부에 올려줘
+  기대: [{"name": "add_expense", "arguments": {"amount": 31500, "category": "쇼핑"}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 31500, "category": "운동화"}}, {"name": "add_expense", "arguments": {"amount": 12000}}]
+
+[distractor] 어제 마트에서 5만 2천원 결제했는데 그중 8천원짜리 우유는 환불받았어. 실제로 쓴 44,000원으로 어제 날짜에 기록해줘
+  기대: [{"name": "add_expense", "arguments": {"amount": 44000, "merchant": "마트", "date": "2026-08-09"}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 52000, "date": "2026-08-09", "merchant": "마트"}}, {"name": "add_expense", "arguments": {"amount": 44000, "date": "2026-08-09", "merchant": "의료"}}]
+
+[distractor] 오늘 오후 3시에 중고로 판 자전거값 8만원 입금됐더라. 수입으로 넣어줘
+  기대: [{"name": "add_income", "arguments": {"amount": 80000, "category": "중고거래", "is_recurring": 0}}]
+  출력: [{"name": "add_expense", "arguments": {"amount": 80000, "date": "2026-08-10", "merchant": "중고로드"}}, {"name": "add_calendar", "arguments": {"date": "2026-08-10", "title": "수입"}}]
+
