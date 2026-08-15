@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/services/error_log.dart';
 import '../../../l10n/app_localizations.dart';
+import 'share_origin.dart';
 
 /// 기기 안에 쌓인 진단 로그 열람·공유·삭제.
 ///
@@ -21,11 +22,15 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   void _reload() => setState(() => _log = ErrorLog.read());
 
   Future<void> _share() async {
+    // async 갭 이전에 잡는다(위젯이 사라진 뒤엔 계산할 수 없다).
+    final origin = sharePopoverOrigin(context);
     final path = await ErrorLog.filePath();
     if (path == null) return;
     await Share.shareXFiles(
       [XFile(path, mimeType: 'text/plain')],
       subject: 'D-AI-LY diagnostics',
+      // iPad 팝오버 기준 — 없으면 크래시하거나 UI 가 멈춘다.
+      sharePositionOrigin: origin,
     );
   }
 

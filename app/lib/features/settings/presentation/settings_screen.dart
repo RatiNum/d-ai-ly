@@ -10,11 +10,13 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
+import '../../../core/services/ios_storage.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
+import 'share_origin.dart';
 import 'diagnostics_screen.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
@@ -346,6 +348,8 @@ class _BackupSectionState extends State<_BackupSection> {
   Future<void> _export() async {
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    // async 갭 이전에 잡는다 — 나중에 계산하면 위젯이 사라졌을 수 있다.
+    final origin = sharePopoverOrigin(context);
     String? passphrase;
     if (_hasPassphrase) {
       // 비밀번호는 보관하지 않으므로 내보내기 시점마다 입력받아 암호화한다.
@@ -358,6 +362,9 @@ class _BackupSectionState extends State<_BackupSection> {
     await Share.shareXFiles(
       [XFile(path, mimeType: 'application/json')],
       subject: 'D-AI-LY backup',
+      // iPad 는 공유 시트가 팝오버라 기준 사각형이 필요하다. 없으면 share_plus 가
+      // 크래시하거나 UI 가 멈춘다(iPhone 에서는 무시되는 값).
+      sharePositionOrigin: origin,
     );
   }
 
@@ -386,6 +393,10 @@ class _BackupSectionState extends State<_BackupSection> {
       label: 'JSON',
       extensions: ['json'],
       mimeTypes: ['application/json'],
+      // iOS 는 UTI 가 비어 있으면 ArgumentError 를 던진다(파일 선택 자체가 실패).
+      // extensions/mimeTypes 는 iOS 에서 무시되므로 이 줄이 없으면 백업 가져오기가
+      // iOS 에서 아예 동작하지 않는다.
+      uniformTypeIdentifiers: ['public.json'],
     );
     final picked = await openFile(acceptedTypeGroups: [jsonGroup]);
     if (picked == null) return;
@@ -584,6 +595,8 @@ class _OfflineModelTileState extends State<_OfflineModelTile> {
           if (mounted) setState(() => _progress = got / t);
         },
       );
+      // iOS: 284MB 를 iCloud 백업에서 뺀다(재다운로드 가능한 데이터).
+      await IosStorage.excludeFromBackup(path);
       await FunctionGemmaLlm.instance.reset();
       messenger.showSnackBar(SnackBar(content: Text(l.modelDownloadDone)));
     } catch (e) {

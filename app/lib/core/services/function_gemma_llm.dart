@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../utils/date_keys.dart';
 import 'fg_eval_cases.dart';
 import 'korean_datetime.dart';
+import 'ios_storage.dart';
 import 'on_device_llm.dart';
 
 /// FunctionGemma 270M(LiteRT-LM, q8 ~289MB) 온디바이스 구현 — BASIC 4함수.
@@ -179,6 +180,8 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         debugPrint('FunctionGemma: downloading $_modelUrl');
         await Directory(File(path).parent.path).create(recursive: true);
         await Dio().download(_modelUrl, path);
+        // iOS: 284MB 를 iCloud 백업에서 뺀다(재다운로드 가능한 데이터).
+        await IosStorage.excludeFromBackup(path);
         debugPrint('FunctionGemma: download done');
       }
       debugPrint('FunctionGemma: loading $path');

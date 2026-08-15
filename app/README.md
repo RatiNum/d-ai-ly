@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 122종
+flutter test                       # 단위 128종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
 
@@ -138,6 +138,24 @@ open ios/Runner.xcworkspace          # 서명·실행은 Xcode 에서
 | 화면 녹화·미러링 | 차단 | 차단(`UIScreen.isCaptured` 감지 후 블러) |
 
 보고서에 '캡처 차단'을 적을 때 iOS 를 함께 주장하면 사실과 다르다.
+
+### iOS 에서만 터지는 결함 3종 (수정 완료 — Android 만 돌리면 못 잡는다)
+
+1. **iPad 공유 크래시** — `share_plus` 는 iPad 에서 공유 시트가 팝오버라
+   `sharePositionOrigin` 이 없으면 "크래시하거나 UI 가 멈춘다"(문서 명시). 백업
+   내보내기·진단 로그 공유 두 곳이 해당됐다.
+2. **백업 가져오기 불가** — `file_selector_ios` 는 `uniformTypeIdentifiers` 가 비면
+   `ArgumentError` 를 던진다. `extensions`·`mimeTypes` 는 iOS 에서 **무시**되므로
+   그것만 두면 파일 선택 자체가 실패한다.
+3. **284MB 모델이 iCloud 백업 대상** — Application Support 는 기본 백업 대상이라
+   그대로 두면 사용자 iCloud 용량을 말없이 먹고, Apple 의 iOS Data Storage
+   Guidelines("다시 받을 수 있는 데이터는 백업 금지") 위반으로 심사 거절 사유가 된다.
+   `daily/storage` 채널로 `isExcludedFromBackup` 을 세운다.
+
+`test/ios_config_test.dart` 가 1·2 를 **소스 전체 스캔**으로 고정한다(새 공유 지점이나
+타입 그룹을 추가하면서 인자를 빠뜨리면 실패). 3 은 `test/ios_runtime_guards_test.dart`
+가 "iOS 가 아니면 채널을 안 부른다 / 네이티브가 실패해도 예외를 밖으로 내보내지
+않는다"를 고정한다 — 백업 속성 때문에 다운로드 성공이 실패로 뒤집히면 안 된다.
 
 ### 아직 남은 수동 작업 (Xcode·계정 필요)
 

@@ -46,6 +46,35 @@ import UIKit
       self?.updateOverlayForCapture()
       result(nil)
     }
+
+    // 284MB 온디바이스 모델을 iCloud 백업에서 제외한다. Application Support 는
+    // 기본 백업 대상이라 그냥 두면 사용자 iCloud 용량을 말없이 먹고, Apple 의
+    // iOS Data Storage Guidelines("다시 받을 수 있는 데이터는 백업 금지") 위반이라
+    // 심사 거절 사유가 된다. 모델은 GitHub 릴리스에서 언제든 다시 받을 수 있다.
+    let storageChannel = FlutterMethodChannel(
+      name: "daily/storage",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    storageChannel.setMethodCallHandler { call, result in
+      guard call.method == "excludeFromBackup",
+            let path = call.arguments as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      var url = URL(fileURLWithPath: path)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      do {
+        try url.setResourceValues(values)
+        result(nil)
+      } catch {
+        result(FlutterError(
+          code: "EXCLUDE_FAILED",
+          message: error.localizedDescription,
+          details: path
+        ))
+      }
+    }
   }
 
   // MARK: - 화면 보호

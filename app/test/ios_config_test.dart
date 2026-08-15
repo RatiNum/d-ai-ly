@@ -124,4 +124,40 @@ void main() {
       reason: 'iOS 번들 ID 가 $appId 와 달라지면 Firebase·스토어 설정이 갈라진다',
     );
   });
+
+  test('모든 공유 호출이 iPad 팝오버 기준을 넘긴다', () {
+    // share_plus: "requires iPad users to provide the sharePositionOrigin.
+    // Without it, share_plus will not work on iPads and may cause a crash."
+    // 새 공유 지점을 추가하면서 이 인자를 빠뜨리는 회귀를 잡는다.
+    final offenders = <String>[];
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final src = file.readAsStringSync();
+      for (final m in RegExp(r'Share\.shareXFiles\(').allMatches(src)) {
+        // 호출 시작부터 다음 ');' 까지를 인자 블록으로 본다.
+        final end = src.indexOf(');', m.start);
+        final block = end == -1 ? src.substring(m.start) : src.substring(m.start, end);
+        if (!block.contains('sharePositionOrigin')) offenders.add(file.path);
+      }
+    }
+    expect(offenders, isEmpty,
+        reason: 'sharePositionOrigin 누락 — iPad 에서 크래시하거나 UI 가 멈춘다');
+  });
+
+  test('모든 파일 선택 타입 그룹이 iOS UTI 를 갖는다', () {
+    // file_selector_ios 는 uniformTypeIdentifiers 가 비면 ArgumentError 를 던진다.
+    // extensions/mimeTypes 는 iOS 에서 무시되므로 그것만 두면 파일 선택 자체가
+    // 실패한다(백업 가져오기가 iOS 에서 통째로 동작하지 않음).
+    final offenders = <String>[];
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final src = file.readAsStringSync();
+      for (final m in RegExp(r'XTypeGroup\(').allMatches(src)) {
+        final end = src.indexOf(');', m.start);
+        final block = end == -1 ? src.substring(m.start) : src.substring(m.start, end);
+        if (!block.contains('uniformTypeIdentifiers')) offenders.add(file.path);
+      }
+    }
+    expect(offenders, isEmpty, reason: 'uniformTypeIdentifiers 누락 — iOS 파일 선택 실패');
+  });
 }
