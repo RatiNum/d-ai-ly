@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 114종
+flutter test                       # 단위 122종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
 
@@ -95,6 +95,65 @@ features/
 └─ onboarding/ 4페이지 소개
 l10n/          ko/en ARB(210+키) — 신규 문자열은 반드시 ARB 로
 ```
+
+## iOS
+
+**현재 상태**: 소스·설정은 갖췄고 **컴파일 검증은 CI(macOS)** 가 한다. 이 저장소에서
+직접 빌드하려면 macOS + Xcode 가 필요하다.
+
+```bash
+cd app && flutter pub get
+flutter build ios --no-codesign     # 서명 없이 컴파일 검증(CI 가 도는 것과 동일)
+open ios/Runner.xcworkspace          # 서명·실행은 Xcode 에서
+```
+
+### 설정에서 주의할 점
+
+- **배포 타깃 15.5** — `google_mlkit_text_recognition` 이 `GoogleMLKit/TextRecognition ~> 6.0.0`
+  을 요구하고 ML Kit 6.0 은 15.5 미만을 지원하지 않는다. 플러그인 podspec 에는 12.0 이라
+  적혀 있어 그 값만 믿으면 `pod install` 이 해석 단계에서 실패한다. Podfile 과
+  `IPHONEOS_DEPLOYMENT_TARGET` 을 함께 15.5 로 맞췄다.
+- **한국어 OCR pod 을 반드시 명시** — 플러그인 iOS 구현은
+  `#if __has_include(<MLKitTextRecognitionKorean/...>)` 로 조건부 컴파일한다. 즉 pod 이
+  없으면 `TextRecognitionScript.korean` 요청이 **크래시 없이 라틴 인식기로 떨어져**
+  한글 영수증 인식률만 조용히 무너진다. Android 에선 R8 이 같은 누락을 잡아 줬지만
+  iOS 에는 그런 경고가 없어서 Podfile 에 못을 박아 뒀다.
+- **권한 문구는 없으면 즉시 크래시** — 카메라·사진(OCR)·Face ID(앱 잠금).
+- **BGTaskScheduler 식별자**는 `background_worker.dart` 의 상수와 반드시 일치해야 한다
+  (선언 안 된 식별자를 등록하면 예외).
+
+이 항목들은 `test/ios_config_test.dart` 가 **Linux 에서도** 교차 검증한다 — iOS 설정은
+코드와 갈라져도 빌드가 통과하고 런타임에야 터지기 때문이다.
+
+### 화면 보호는 두 플랫폼이 같지 않다 (정직 기록)
+
+앱 잠금은 같은 채널(`daily/secure`)을 쓰지만 보호 수준이 다르다.
+
+| | Android | iOS |
+| --- | --- | --- |
+| 스크린샷 | 차단(FLAG_SECURE) | **차단 불가** — OS 에 해당 API 가 없다 |
+| 앱 전환기 미리보기 | 차단 | 차단(블러 오버레이) |
+| 화면 녹화·미러링 | 차단 | 차단(`UIScreen.isCaptured` 감지 후 블러) |
+
+보고서에 '캡처 차단'을 적을 때 iOS 를 함께 주장하면 사실과 다르다.
+
+### 아직 남은 수동 작업 (Xcode·계정 필요)
+
+1. **Firebase(FCM)** — Firebase 콘솔에서 iOS 앱(`com.ratinum.daily`)을 등록하고
+   `GoogleService-Info.plist` 를 `ios/Runner/` 에 넣은 뒤 Xcode 타깃에 추가. APNs 인증키
+   업로드도 필요하다. 파일이 없으면 `PushService` 가 조용히 비활성 상태로 남는다.
+2. **홈 위젯(WidgetKit)** — `home_widget` 은 iOS 를 지원하지만 **별도 확장 타깃 + App
+   Group** 이 필요하고, 타깃 생성은 Xcode 에서만 가능하다(`project.pbxproj` 를 손으로
+   짜깁기하면 프로젝트가 깨진다). 현재 `WidgetService.update()` 는 iOS 에서 no-op 이다.
+3. **서명·TestFlight** — Apple Developer 계정 필요.
+
+### 온디바이스 모델은 iOS 에서도 동작한다
+
+`flutter_gemma_litertlm` 은 `ios_arm64`·`ios_sim_arm64` 프리빌트를 SHA256 검증과 함께
+빌드 시점에 내려받는다(기기는 Metal GPU, 시뮬레이터는 CPU). 이전 문서의 "android_arm64
+전용" 서술은 **사실과 다르며** 이번에 패키지 빌드 훅을 열어 확인해 정정했다. 다만
+**실기기 실측은 아직 없다** — 모델 로드에 실패하면 규칙 파서로 떨어지도록 이미 설계돼
+있어 최악의 경우에도 기능이 죽지는 않는다.
 
 ## 온디바이스 모델 동작
 

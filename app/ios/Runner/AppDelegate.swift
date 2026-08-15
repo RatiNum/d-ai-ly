@@ -3,14 +3,101 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+
+  /// 앱 잠금이 켜져 있는가(= Dart 쪽 setSecureFlag). Android 의 FLAG_SECURE 와 같은
+  /// 채널(`daily/secure`)을 쓰지만 **보호 수준은 플랫폼상 동일하지 않다** — 아래 참고.
+  private var secureEnabled = false
+  private var privacyOverlay: UIView?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    let center = NotificationCenter.default
+    // 앱 전환기 스냅샷은 '비활성화되는 순간'에 찍힌다 — 그 전에 가려야 한다.
+    center.addObserver(
+      self, selector: #selector(handleWillResignActive),
+      name: UIApplication.willResignActiveNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(handleDidBecomeActive),
+      name: UIApplication.didBecomeActiveNotification, object: nil)
+    // 화면 녹화·미러링은 진행 중 감지가 가능하다.
+    center.addObserver(
+      self, selector: #selector(handleCaptureChanged),
+      name: UIScreen.capturedDidChangeNotification, object: nil)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    // Android MainActivity 의 `daily/secure` 핸들러와 짝을 이룬다. Dart 쪽
+    // AppLockService.setSecureFlag 는 두 플랫폼에서 같은 호출을 보낸다.
+    let secureChannel = FlutterMethodChannel(
+      name: "daily/secure",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    secureChannel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "setSecure" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      self?.secureEnabled = (call.arguments as? Bool) ?? false
+      self?.updateOverlayForCapture()
+      result(nil)
+    }
+  }
+
+  // MARK: - 화면 보호
+  //
+  // ⚠️ iOS 에는 Android 의 FLAG_SECURE 에 해당하는 API 가 없다. 스크린샷을 막을
+  // 방법이 공식적으로 없으므로 **보호 범위가 Android 보다 좁다**. 여기서 막는 것은
+  //   ① 앱 전환기(최근 앱) 미리보기에 내용이 남는 것
+  //   ② 화면 녹화·외부 미러링 중 내용이 보이는 것
+  // 이고, 스크린샷 자체는 막지 못한다(사후 감지만 가능). 이 차이는 문서에 그대로
+  // 적는다 — '두 플랫폼이 같은 수준으로 보호된다'고 말하면 거짓이 된다.
+
+  @objc private func handleWillResignActive() {
+    guard secureEnabled else { return }
+    showOverlay()
+  }
+
+  @objc private func handleDidBecomeActive() {
+    // 녹화 중이라면 활성 상태로 돌아와도 계속 가려야 한다.
+    if secureEnabled && UIScreen.main.isCaptured { return }
+    hideOverlay()
+  }
+
+  @objc private func handleCaptureChanged() {
+    updateOverlayForCapture()
+  }
+
+  private func updateOverlayForCapture() {
+    if secureEnabled && UIScreen.main.isCaptured {
+      showOverlay()
+    } else if UIApplication.shared.applicationState == .active {
+      hideOverlay()
+    }
+  }
+
+  private func keyWindow() -> UIWindow? {
+    return UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap { $0.windows }
+      .first { $0.isKeyWindow }
+  }
+
+  private func showOverlay() {
+    guard privacyOverlay == nil, let window = keyWindow() else { return }
+    let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemMaterial))
+    blur.frame = window.bounds
+    blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    window.addSubview(blur)
+    privacyOverlay = blur
+  }
+
+  private func hideOverlay() {
+    privacyOverlay?.removeFromSuperview()
+    privacyOverlay = nil
   }
 }

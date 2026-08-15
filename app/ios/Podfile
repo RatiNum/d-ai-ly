@@ -1,0 +1,67 @@
+# Podfile — iOS 의존성.
+#
+# ■ platform 15.5 인 이유
+# google_mlkit_text_recognition 0.13.x 는 `GoogleMLKit/TextRecognition ~> 6.0.0` 을
+# 요구하고, ML Kit 6.0 은 iOS 15.5 미만을 지원하지 않는다. 플러그인 podspec 자체는
+# 12.0 이라고 적혀 있어 그 값만 믿으면 pod install 단계에서 해석 실패한다.
+# (Xcode 프로젝트의 IPHONEOS_DEPLOYMENT_TARGET 도 15.5 로 맞춰 두었다.)
+platform :ios, '15.5'
+
+# Xcode 빌드 설정을 CocoaPods 가 읽어야 하므로 CI 성능 최적화용 병렬화는 끈다.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+
+  # ── 한국어 OCR ──────────────────────────────────────────────────────────
+  # google_mlkit_text_recognition 의 iOS 구현은
+  #   #if __has_include(<MLKitTextRecognitionKorean/...>)
+  # 로 스크립트별 인식기를 조건부 컴파일한다. 즉 이 pod 을 명시하지 않으면
+  # `TextRecognitionScript.korean` 요청이 **조용히 라틴 인식기로 떨어져** 한글
+  # 영수증 인식률이 무너진다(크래시가 아니라 오인식이라 더 늦게 발견된다).
+  #
+  # Android 에서도 같은 결함이 있었고 R8 이 잡아 줬다
+  # (`com.google.mlkit:text-recognition-korean` 누락). iOS 에는 그런 경고가 없으므로
+  # 여기에 못을 박아 둔다.
+  pod 'GoogleMLKit/TextRecognitionKorean', '~> 6.0.0'
+
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      # 일부 pod 이 자체 podspec 의 낮은 배포 타깃(12.0 등)을 그대로 들고 오면
+      # ML Kit 6.0 과 충돌한다 — 전체를 15.5 로 통일한다.
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
+    end
+  end
+end

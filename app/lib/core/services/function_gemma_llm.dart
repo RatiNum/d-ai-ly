@@ -132,7 +132,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
   /// 모델 파일 존재 여부(= 온디바이스 경로 사용 가능 여부).
   Future<bool> isAvailable() async {
-    if (kIsWeb || !Platform.isAndroid) return false;
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return false;
     try {
       // await 없이 반환하면 exists() 의 비동기 실패가 이 catch 를 통과해 버린다.
       return await File(await modelPath()).exists();
@@ -254,7 +254,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     String text, {
     bool basicOnly = true,
   }) async {
-    if (kIsWeb || !Platform.isAndroid) return const [];
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return const [];
     final model = await _ensureModel();
     if (model == null) return const [];
 
@@ -347,7 +347,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 추론 없이 임의 정책을 재적용해 채점할 수 있다. FG_EVAL 훅 전용.
   Future<Map<String, dynamic>> parseTrace(String text) async {
     const empty = <String, dynamic>{'whole': [], 'clauses': []};
-    if (kIsWeb || !Platform.isAndroid) return empty;
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return empty;
     final model = await _ensureModel();
     if (model == null) return empty;
     final whole = await _parseOnce(model, text);

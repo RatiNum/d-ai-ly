@@ -47,3 +47,23 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+
+  # iOS 실제 컴파일 검증. Podfile·Info.plist·AppDelegate.swift 는 Linux 에서
+  # 문법만 볼 수 있고 컴파일은 macOS + Xcode 가 있어야 하므로, 그 검증을 CI 에
+  # 맡긴다(설정 ↔ 코드 정합은 app 잡의 ios_config_test 가 별도로 본다).
+  # pod install 은 flutter 가 빌드 중 자동 실행한다.
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      # --no-codesign: 서명 인증서 없이 기기용 arm64 바이너리까지 빌드한다.
+      # (시뮬레이터 빌드는 ML Kit 슬라이스 문제로 실기기와 다르게 깨질 수 있어
+      #  실제 배포 대상과 같은 device 빌드로 검증한다.)
+      - run: flutter build ios --no-codesign

@@ -27,11 +27,16 @@ class AppLockService {
 
   static const _secureChannel = MethodChannel('daily/secure');
 
-  /// 화면 캡처 방지(FLAG_SECURE) 동기화 — 잠금이 켜진 동안만 활성화한다.
-  /// 네이티브 핸들러가 Android 에만 있으므로 그 외 플랫폼은 no-op 이고,
+  /// 화면 보호 동기화 — 잠금이 켜진 동안만 활성화한다.
+  ///
+  /// **플랫폼별 보호 수준이 다르다(같다고 말하면 거짓이다).**
+  /// - Android: `FLAG_SECURE` — 스크린샷·화면 녹화·최근 앱 미리보기를 모두 차단.
+  /// - iOS: 해당 API 가 없다. 앱 전환기 미리보기와 화면 녹화·미러링만 블러로
+  ///   가리고, **스크린샷 자체는 막지 못한다**(AppDelegate 주석 참조).
+  ///
   /// 캡처 방지는 부가 방어라 채널 실패도 잠금 동작에 영향 없이 무해해야 한다.
   Future<void> setSecureFlag(bool value) async {
-    if (kIsWeb || !Platform.isAndroid) return;
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
     try {
       await _secureChannel.invokeMethod<void>('setSecure', value);
     } catch (e) {

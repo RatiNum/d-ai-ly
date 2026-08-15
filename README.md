@@ -33,7 +33,11 @@ app/                    Flutter 앱 — 상세는 app/README.md
 ├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)
 │                       rule_based_offline_llm · prewarm · push · notification ...
 ├─ lib/features/        home · goals · calendar · expenses · input · settings · backup · onboarding
-└─ test/                단위 테스트 114종 + integration_test/ 통합 4종
+├─ android/             Android 앱(주 검증 대상 — 릴리스 서명·위젯·FLAG_SECURE)
+├─ ios/                 iOS 앱 — Podfile·Info.plist·AppDelegate 갖춤, 컴파일 검증은 CI(macOS)
+│                       ⚠️ 남은 수동 작업: GoogleService-Info.plist · WidgetKit 확장 타깃 · 서명
+└─ test/                단위 테스트 122종 + integration_test/ 통합 4종
+                        (ios_config_test 는 iOS 설정↔코드 정합을 Linux 에서도 검증)
 
 finetune/               FunctionGemma 270M 한국어 파인튜닝 파이프라인 — 상세는 finetune/README.md
 ├─ gen_dataset.py       한국어 슬롯 템플릿 합성(BASIC 4함수·무호출·월말 롤오버)

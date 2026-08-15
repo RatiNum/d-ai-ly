@@ -30,7 +30,12 @@ class WidgetService {
 
   /// 오늘 남은 태스크·다음 태스크·이번 달 지출(+예산)을 조회해 위젯을 갱신.
   static Future<void> update() async {
-    // 위젯은 Android 에만 구현 — 웹/데스크톱/iOS 는 즉시 무시.
+    // 위젯은 현재 Android 에만 구현 — 웹/데스크톱/iOS 는 즉시 무시.
+    //
+    // iOS 는 home_widget 이 지원하지만 **WidgetKit 확장 타깃**(별도 Xcode target +
+    // App Group)이 있어야 하고, 타깃 생성은 Xcode 에서만 가능하다(project.pbxproj 를
+    // 손으로 짜깁기하면 프로젝트가 깨진다). 그래서 여기서는 조용히 no-op 으로 두고,
+    // 필요한 Swift 소스와 절차는 app/README 의 iOS 절에 적어 두었다.
     if (kIsWeb || !Platform.isAndroid) return;
     try {
       final l = await _l10n();
