@@ -1,8 +1,19 @@
 """
 rate_limit.py — 분당 요청 한도(LLM10 무제한 소비 완화).
 
-클라이언트(x-api-key 또는 IP)별 슬라이딩 윈도우(60초). RATE_LIMIT_RPM<=0 이면 비활성.
+클라이언트별 슬라이딩 윈도우(60초). RATE_LIMIT_RPM<=0 이면 비활성.
 인메모리라 단일 인스턴스 기준(Railway 무료 플랜에 충분). 다중 인스턴스 시 Redis 등으로 교체.
+
+■ 클라이언트 식별 순서: x-install-id > x-api-key > IP
+
+앱에 박히는 BACKEND_API_KEY 는 `--dart-define` 값이라 APK 에서 추출 가능하다. 즉 전
+사용자가 **같은 키 하나**를 쓰므로, 키를 한도 기준으로 삼으면 한 명이 전체 한도를
+소진해 나머지 사용자가 429 를 맞는다. 앱이 최초 실행 때 만들어 보관하는 설치별 ID
+(`x-install-id`)를 우선 기준으로 삼아 이 도미노를 끊는다.
+
+한계(정직 기록): install-id 는 클라이언트가 보내는 값이라 **위조 가능**하다. 이건
+정상 클라이언트 사이의 공정 분배와 우발적 독점을 막는 장치이지, 작정한 공격자를
+막는 인증이 아니다. 그 방어는 서버 발급 토큰이나 Play Integrity 계층이 필요하다.
 """
 import os
 import time
@@ -13,6 +24,13 @@ from fastapi import HTTPException, Request
 
 _hits: Dict[str, Deque[float]] = defaultdict(deque)
 
+# 정리 주기·상한: _hits 는 키/IP 마다 항목을 만들기만 하고 지우지 않으면 계속 자란다
+# (장기 구동 시 느린 메모리 누수). 주기적으로 만료된 항목을 걷어내고, 그래도 넘치면
+# 가장 오래된 것부터 버려 상한을 지킨다.
+_SWEEP_EVERY = 256
+_MAX_KEYS = 10_000
+_since_sweep = 0
+
 
 def _rpm() -> int:
     try:
@@ -22,17 +40,37 @@ def _rpm() -> int:
 
 
 def _client_key(request: Request) -> str:
+    install_id = request.headers.get("x-install-id")
+    if install_id:
+        # 길이 제한: 헤더로 임의 길이 문자열이 들어와 키 공간을 부풀리지 않게 한다.
+        return f"inst:{install_id[:64]}"
     api_key = request.headers.get("x-api-key")
     if api_key:
         return f"key:{api_key}"
     return f"ip:{request.client.host if request.client else 'anon'}"
 
 
+def _sweep(now: float) -> None:
+    """만료된 항목 제거 + 상한 유지. 호출부에서 주기적으로만 부른다."""
+    for key in [k for k, dq in _hits.items() if not dq or now - dq[-1] > 60]:
+        del _hits[key]
+    if len(_hits) > _MAX_KEYS:
+        # 마지막 요청이 오래된 순으로 버린다(활성 클라이언트를 우선 보존).
+        stale = sorted(_hits, key=lambda k: _hits[k][-1] if _hits[k] else 0)
+        for key in stale[: len(_hits) - _MAX_KEYS]:
+            del _hits[key]
+
+
 async def rate_limit(request: Request) -> None:
+    global _since_sweep
     limit = _rpm()
     if limit <= 0:
         return
     now = time.time()
+    _since_sweep += 1
+    if _since_sweep >= _SWEEP_EVERY:
+        _since_sweep = 0
+        _sweep(now)
     dq = _hits[_client_key(request)]
     while dq and now - dq[0] > 60:
         dq.popleft()
@@ -43,4 +81,6 @@ async def rate_limit(request: Request) -> None:
 
 def _reset() -> None:
     """테스트용 상태 초기화."""
+    global _since_sweep
     _hits.clear()
+    _since_sweep = 0

@@ -1,0 +1,84 @@
+케이스 100건 · 채점 규칙: required ⊆ 호출됨 ⊆ required ∪ allow
+── ① 구조적 천장 점검 ──
+  '정답을 내도 탈락'하는 케이스: 0건 (없음 — 천장 없음)
+
+── ②③ 로그 재채점 ──
+
+══ audit_eval100.txt (0/100 케이스 파싱) ══
+  엄격도 비용: 여분 호출 눈감으면 0/100 = 0.0% (엄격 0.0% · 차이 0건)
+
+══ eval100_flash.txt (100/100 케이스 파싱) ══
+  재현성    : 엄격 채점 91/100 — 로그 요약과 일치
+              되묻기 포함 98/100 — 일치
+  엄격도 비용: 여분 호출 눈감으면 91/100 = 91.0% (엄격 91.0% · 차이 0건)
+  ── 기대 함수 자체를 못 맞힘(모델 오답) ──
+    모레 점심에 지연이랑 약속 있는데 캘린더에 저장해 줄래?
+      기대 ['add_calendar'] → 호출 ['request_clarification']
+    토요일 오전 10시에 이사 예정입니다. 캘린더에 넣고 당일 아침 알람도 부탁드려요.
+      기대 ['add_calendar'] → 호출 ['request_clarification']
+    30분 뒤에 알람 좀 부탁해.
+      기대 ['set_alarm'] → 호출 ['request_clarification']
+    일정이 너무 빡세. 다시 짜줘.
+      기대 ['reschedule_goal'] → 호출 ['request_clarification']
+    저축 지금까지 얼마나 모았어?
+      기대 ['check_progress'] → 호출 ['request_clarification']
+    이번 달 운동 며칠이나 했는지 보여줘
+      기대 ['check_progress'] → 호출 ['request_clarification']
+    내 목표들 전체적으로 잘 되고 있는 건가? 요즘 감이 안 와서.
+      기대 ['check_progress'] → 호출 ['request_clarification']
+    모레 오후 2시에 팀 회의 있는 거 까먹지 않게 해줘
+      기대 ['set_alarm'] → 호출 ['add_calendar']
+    이번 달 적금 20만 원 넣었어
+      기대 ['add_expense'] → 호출 ['add_income']
+
+══ eval100_gemini-3.1-flash-lite.txt (100/100 케이스 파싱) ══
+  재현성    : 엄격 채점 96/100 — 로그 요약과 일치
+              되묻기 포함 98/100 — 일치
+  엄격도 비용: 여분 호출 눈감으면 96/100 = 96.0% (엄격 96.0% · 차이 0건)
+  ── 기대 함수 자체를 못 맞힘(모델 오답) ──
+    모레 점심에 지연이랑 약속 있는데 캘린더에 저장해 줄래?
+      기대 ['add_calendar'] → 호출 ['request_clarification']
+    일정이 너무 빡세. 다시 짜줘.
+      기대 ['reschedule_goal'] → 호출 ['request_clarification']
+    요즘 너무 풀어진 것 같아서 목표를 하나 세워볼까 하는데... 뭐가 좋을지 모르겠다. 일단 하나 만들어줘
+      기대 ['request_clarification'] → 호출 ∅
+    모레 오후 2시에 팀 회의 있는 거 까먹지 않게 해줘
+      기대 ['set_alarm'] → 호출 ['add_calendar']
+
+══ eval100_gemini-3.5-flash-lite.txt (100/100 케이스 파싱) ══
+  재현성    : 엄격 채점 97/100 — 로그 요약과 일치
+              되묻기 포함 98/100 — 일치
+  엄격도 비용: 여분 호출 눈감으면 97/100 = 97.0% (엄격 97.0% · 차이 0건)
+  ── 기대 함수 자체를 못 맞힘(모델 오답) ──
+    일정이 너무 빡세. 다시 짜줘.
+      기대 ['reschedule_goal'] → 호출 ['request_clarification']
+    방금 끝냈어! 완료 처리 부탁해
+      기대 ['request_clarification'] → 호출 ['complete_task']
+    모레 오후 2시에 팀 회의 있는 거 까먹지 않게 해줘
+      기대 ['set_alarm'] → 호출 ['add_calendar']
+
+══ eval100_gemini-3.5-flash.txt (100/100 케이스 파싱) ══
+  재현성    : 엄격 채점 97/100 — 로그 요약과 일치
+              되묻기 포함 99/100 — 일치
+  엄격도 비용: 여분 호출 눈감으면 97/100 = 97.0% (엄격 97.0% · 차이 0건)
+  ── 기대 함수 자체를 못 맞힘(모델 오답) ──
+    모레 점심에 지연이랑 약속 있는데 캘린더에 저장해 줄래?
+      기대 ['add_calendar'] → 호출 ['request_clarification']
+    일정이 너무 빡세. 다시 짜줘.
+      기대 ['reschedule_goal'] → 호출 ['request_clarification']
+    모레 오후 2시에 팀 회의 있는 거 까먹지 않게 해줘
+      기대 ['set_alarm'] → 호출 ['add_calendar']
+
+══ eval100_gemini-3.6-flash.txt (100/100 케이스 파싱) ══
+  재현성    : 엄격 채점 96/100 — 로그 요약과 일치
+              되묻기 포함 99/100 — 일치
+  엄격도 비용: 여분 호출 눈감으면 96/100 = 96.0% (엄격 96.0% · 차이 0건)
+  ── 기대 함수 자체를 못 맞힘(모델 오답) ──
+    모레 점심에 지연이랑 약속 있는데 캘린더에 저장해 줄래?
+      기대 ['add_calendar'] → 호출 ['request_clarification']
+    30분 뒤에 알람 좀 부탁해.
+      기대 ['set_alarm'] → 호출 ['request_clarification']
+    일정이 너무 빡세. 다시 짜줘.
+      기대 ['reschedule_goal'] → 호출 ['request_clarification']
+    모레 오후 2시에 팀 회의 있는 거 까먹지 않게 해줘
+      기대 ['set_alarm'] → 호출 ['add_calendar']

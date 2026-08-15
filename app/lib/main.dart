@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show runZonedGuarded, unawaited;
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -11,11 +11,22 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'app.dart';
 import 'core/licenses.dart';
 import 'core/services/background_worker.dart';
+import 'core/services/error_log.dart';
 import 'core/services/function_gemma_llm.dart';
 import 'core/services/push_service.dart';
 import 'core/services/widget_service.dart';
 
 void main() {
+  // 프레임워크가 잡는 오류와 못 잡는 비동기 오류를 같은 로컬 로그로 모은다.
+  // 외부 리포터를 붙이지 않는 대신(개인 데이터 로컬 전용 원칙), 릴리스에서 무슨 일이
+  // 났는지 볼 수단은 있어야 한다 — 설정 > 진단 로그.
+  ErrorLog.install();
+  runZonedGuarded(_bootstrap, (error, stack) {
+    ErrorLog.record(error, stack, context: 'zone');
+  });
+}
+
+void _bootstrap() {
   WidgetsFlutterBinding.ensureInitialized();
   // 번들 자산(Pretendard 폰트·Gemma 파생 모델) 고지를 라이선스 화면에 등록.
   registerAppLicenses();

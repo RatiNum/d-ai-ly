@@ -11,7 +11,8 @@ LLM Function Calling 기반 통합 일상·목표 관리 모바일 AI 코치 앱
 backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-826a.up.railway.app)
 ├─ functions.py         ⭐ Function Calling 단일 진실(9개 함수)
 ├─ main.py              진입점 (/health, /parse, /coach/*, /nudge/*, /ocr/*, /push/*)
-├─ core/security.py     API Key 인증(x-api-key) · core/rate_limit.py 분당 한도
+├─ core/security.py     API Key 인증(x-api-key, 상수 시간 비교)
+├─ core/rate_limit.py   분당 한도 — x-install-id > x-api-key > IP 순으로 클라이언트 식별
 ├─ routers/
 │  ├─ parse.py          자연어 → PII 마스킹 → LLM → 복원
 │  ├─ coach.py          COACH 실행(/coach/decompose, /coach/reschedule)
@@ -22,16 +23,17 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 ├─ schemas/             parse · coach · nudge · ocr
 ├─ scripts/
 │  ├─ eval_100.py       ⭐ 함수 선택 100케이스 실측(+ eval_cases_100.json)
+│  ├─ audit_eval100.py  채점기 감사(천장·재현성·엄격도 비용) — 키 불필요
 │  ├─ eval_functions.py 함수 선택 20케이스(v8 방식)
 │  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정
 │  └─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
-└─ tests/               pytest 37종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
+└─ tests/               pytest 54종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
 
 app/                    Flutter 앱 — 상세는 app/README.md
 ├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)
 │                       rule_based_offline_llm · prewarm · push · notification ...
 ├─ lib/features/        home · goals · calendar · expenses · input · settings · backup · onboarding
-└─ test/                단위 테스트 53종 + integration_test/ 통합 4종
+└─ test/                단위 테스트 98종 + integration_test/ 통합 4종
 
 finetune/               FunctionGemma 270M 한국어 파인튜닝 파이프라인 — 상세는 finetune/README.md
 ├─ gen_dataset.py       한국어 슬롯 템플릿 합성(BASIC 4함수·무호출·월말 롤오버)
@@ -65,6 +67,7 @@ models/                 온디바이스 모델 로컬 산출물(git 미포함) �
 ```powershell
 cd C:\D-AI-LY\backend
 python scripts\eval_100.py          # ⭐ 함수 선택 100케이스(BASIC·COACH·경계)
+python scripts\audit_eval100.py     # 채점기 감사(키 불필요 — 커밋된 결과 재채점)
 python scripts\eval_functions.py    # 함수 선택 20케이스(v8 방식)
 python scripts\measure_coach.py     # 분해·재조정·넛지 지연/토큰/비용/품질
 python scripts\live_smoke.py        # 전체 엔드포인트 스모크(서버 기동 필요)

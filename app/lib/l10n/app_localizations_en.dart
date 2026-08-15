@@ -172,6 +172,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonCancel => 'Cancel';
 
   @override
+  String get setDiagnostics => 'Diagnostic log';
+
+  @override
+  String get setDiagnosticsSub =>
+      'Errors recorded on this device (never sent automatically)';
+
+  @override
+  String get setDiagnosticsShare => 'Export';
+
+  @override
+  String get setDiagnosticsClear => 'Clear';
+
+  @override
+  String get setDiagnosticsEmpty =>
+      'No errors recorded.\nAnything that goes wrong shows up here.';
+
+  @override
+  String get draftBadge => 'Draft';
+
+  @override
+  String get setDraftPreview => 'On-device draft preview';
+
+  @override
+  String get setDraftPreviewSub =>
+      'Show an instant on-device reading while waiting · saving still uses the server result';
+
+  @override
   String get setBackend => 'Backend URL';
 
   @override

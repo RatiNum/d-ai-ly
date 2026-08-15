@@ -24,6 +24,42 @@ def test_under_limit_passes_and_over_limit_429():
         rate_limit._reset()
 
 
+def test_install_id_partitions_the_limit():
+    """같은 API 키를 쓰는 두 설치가 서로의 한도를 소진하지 않는다.
+
+    앱에 박히는 키는 APK 에서 추출 가능해 전 사용자가 같은 값을 쓴다. 키를 기준으로
+    잡으면 한 명이 전체 한도를 먹어 나머지가 429 를 맞는다 — 그 도미노를 끊는 가드.
+    """
+    os.environ["RATE_LIMIT_RPM"] = "2"
+    rate_limit._reset()
+    try:
+        client = TestClient(main.app)
+        a = {"x-api-key": "shared", "x-install-id": "device-A"}
+        b = {"x-api-key": "shared", "x-install-id": "device-B"}
+        for _ in range(2):
+            assert client.post("/nudge/check", json=_PAYLOAD, headers=a).status_code == 200
+        assert client.post("/nudge/check", json=_PAYLOAD, headers=a).status_code == 429
+        # A 가 한도를 다 써도 B 는 멀쩡해야 한다.
+        assert client.post("/nudge/check", json=_PAYLOAD, headers=b).status_code == 200
+    finally:
+        os.environ.pop("RATE_LIMIT_RPM", None)
+        rate_limit._reset()
+
+
+def test_sweep_evicts_expired_keys():
+    """_hits 가 키마다 항목을 만들기만 하면 장기 구동에서 계속 자란다(누수)."""
+    rate_limit._reset()
+    now = 1_000_000.0
+    rate_limit._hits["inst:old"].append(now - 3600)  # 1시간 전 = 만료
+    rate_limit._hits["inst:live"].append(now - 5)  # 최근 = 유지
+    rate_limit._hits["inst:empty"]  # defaultdict 접근만으로 생긴 빈 항목
+    rate_limit._sweep(now)
+    assert "inst:old" not in rate_limit._hits
+    assert "inst:empty" not in rate_limit._hits
+    assert "inst:live" in rate_limit._hits
+    rate_limit._reset()
+
+
 def test_disabled_when_zero():
     os.environ["RATE_LIMIT_RPM"] = "0"
     rate_limit._reset()

@@ -167,6 +167,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get commonCancel => '취소';
 
   @override
+  String get setDiagnostics => '진단 로그';
+
+  @override
+  String get setDiagnosticsSub => '이 기기에 쌓인 오류 기록 (자동 전송 없음)';
+
+  @override
+  String get setDiagnosticsShare => '내보내기';
+
+  @override
+  String get setDiagnosticsClear => '지우기';
+
+  @override
+  String get setDiagnosticsEmpty => '기록된 오류가 없습니다.\n문제가 생기면 여기에 남습니다.';
+
+  @override
+  String get draftBadge => '초안';
+
+  @override
+  String get setDraftPreview => '온디바이스 선행 초안';
+
+  @override
+  String get setDraftPreviewSub => '제출 즉시 기기 모델로 먼저 읽어 초안을 보여줍니다 · 저장은 서버 응답으로';
+
+  @override
   String get setBackend => '백엔드 주소';
 
   @override

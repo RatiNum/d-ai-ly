@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 92종
+flutter test                       # 단위 98종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
 
@@ -40,6 +40,11 @@ flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 기본값(date 누락→오늘, label 누락→l10n 문구). 리포지토리는 `ProviderScope.overrides` 로
 가짜를 끼우고, 알람 예약·템플릿 매칭은 생성자 주입으로 갈아끼운다(DB·플랫폼 채널 불요).
 
+`test/diagnostics_test.dart` 는 진단 로그와 설치 ID 를 검증한다 — 핵심은 **실패해도
+조용하다**는 계약이다(테스트 환경엔 path_provider 가 없어 파일 쓰기가 반드시 실패하는데,
+그래도 record 는 예외를 던지지 않아야 한다). FlutterError 훅이 기존 핸들러를 대체하지 않고
+이어 부르는지도 고정한다.
+
 Windows 로컬에서 사용자명이 한글이면 `flutter test` 가 전부 "Connection closed" 로 실패
 → `TMP=C:/tmp/ftest TEMP=C:/tmp/ftest` 주입(루트 README 참조).
 
@@ -50,7 +55,8 @@ core/
 ├─ constants/api_constants.dart    백엔드 URL·API 키(dart-define)
 ├─ database/database_helper.dart   SQLite(FTS5 trigram 검색 포함)
 ├─ licenses.dart                   Pretendard OFL·Gemma 고지 등록(설정 > 오픈소스 라이선스)
-├─ network/dio_factory.dart        공통 Dio(x-api-key 자동)
+├─ network/dio_factory.dart        공통 Dio(x-api-key + x-install-id 자동)
+├─ settings/install_id.dart        설치별 익명 난수 ID(서버 한도 분배용 — 기기 식별자 아님)
 └─ services/
    ├─ function_gemma_llm.dart      ⭐ 온디바이스 FunctionGemma(LiteRT-LM q8)
    ├─ korean_datetime.dart         ⭐ 한국어 날짜·시각 결정적 파싱(절 분할 포함)
@@ -59,7 +65,8 @@ core/
    ├─ prewarm_service.dart         입력 포커스 시 /health 핑(3분 디바운스)
    ├─ push_service.dart            FCM 토큰 등록·포그라운드 수신
    ├─ notification_service.dart    로컬 알림(set_alarm·넛지)
-   └─ background_worker.dart       workmanager 매일 넛지 점검
+   ├─ background_worker.dart       workmanager 매일 넛지 점검
+   └─ error_log.dart               ⭐ 로컬 진단 로그(설정 > 진단 로그 · 자동 전송 없음)
 features/
 ├─ home/       히어로 카드(무드)·XP 카드·진행 목표
 ├─ goals/      목표 카드+태스크 연결·상세 시트·재조정·저축 분배(saving_service)
@@ -83,7 +90,13 @@ l10n/          ko/en ARB(210+키) — 신규 문자열은 반드시 ARB 로
    포털), 429. 링크 유무만 보면 Railway 가 죽었을 때 모델을 탑재하고도 못 쓴다.
    401·403·400 은 키·계약 오류라 강등하지 않고 그대로 노출한다(원인이 묻히지 않게).
    `/parse` 는 대화형이라 공용 20초 대신 8초에서 끊는다(`ApiService.parseTimeout`).
-4. 통합 함정(재현 시 필수): `installModel(fileType: ModelFileType.litertlm)` 명시,
+4. **선행 초안(설정 · 기본 off)**: 켜면 온라인 제출 때 백엔드와 **동시에** 온디바이스를
+   돌려, 먼저 도착한 쪽이 온디바이스면 확정 전 초안을 입력바 위에 띄운다(DB 쓰기 없음).
+   늦게 도착하면 아무 일도 없으므로 기본 경로를 늦추지 않고, 강등이 일어나면 그 결과를
+   재사용해 추론을 두 번 돌리지 않는다. **기본값이 off 인 이유**: 실기기 추론 지연을
+   아직 못 재서, 모델이 백엔드(632ms)보다 느리면 초안은 뜨지도 않고 배터리만 쓴다.
+   실기기 실측 후 기본값 재검토.
+5. 통합 함정(재현 시 필수): `installModel(fileType: ModelFileType.litertlm)` 명시,
    `createChat(supportsFunctionCalls: true)` 명시, `FlutterGemma.initialize()` 는 runApp 전
    await 금지(gemmaReady Future 주입 패턴 — main.dart 참조)
 

@@ -10,10 +10,12 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
+import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
+import 'diagnostics_screen.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
 final packageInfoProvider =
@@ -86,11 +88,20 @@ class SettingsScreen extends ConsumerWidget {
           ],
           const Divider(),
           const _OfflineModelTile(),
+          const _DraftPreviewTile(),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.cloud),
             title: Text(l.setBackend),
             subtitle: Text(ApiConstants.baseUrl),
+          ),
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: Text(l.setDiagnostics),
+            subtitle: Text(l.setDiagnosticsSub),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const DiagnosticsScreen()),
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.info_outline),
@@ -441,6 +452,47 @@ class _BackupSectionState extends State<_BackupSection> {
           onChanged: _autoBackup == null ? null : _toggleAutoBackup,
         ),
       ],
+    );
+  }
+}
+
+/// 온디바이스 선행 초안 토글.
+///
+/// 기본 off 다 — 실기기 추론 지연을 아직 측정하지 못해, 켜는 것이 이득인지 확정할 수
+/// 없다(모델이 백엔드 632ms 보다 느리면 초안은 뜨지도 않고 배터리만 쓴다).
+/// 실기기 실측 후 기본값을 재검토한다.
+class _DraftPreviewTile extends StatefulWidget {
+  const _DraftPreviewTile();
+
+  @override
+  State<_DraftPreviewTile> createState() => _DraftPreviewTileState();
+}
+
+class _DraftPreviewTileState extends State<_DraftPreviewTile> {
+  bool? _enabled; // null = 저장값 로딩 중
+
+  @override
+  void initState() {
+    super.initState();
+    AppPrefs().draftPreview().then((v) {
+      if (mounted) setState(() => _enabled = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return SwitchListTile(
+      secondary: const Icon(Icons.bolt_outlined),
+      title: Text(l.setDraftPreview),
+      subtitle: Text(l.setDraftPreviewSub),
+      value: _enabled ?? false,
+      onChanged: _enabled == null
+          ? null
+          : (v) async {
+              setState(() => _enabled = v);
+              await AppPrefs().setDraftPreview(v);
+            },
     );
   }
 }

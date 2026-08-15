@@ -10,6 +10,7 @@ import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
+import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../data/function_dispatcher.dart';
@@ -61,9 +62,21 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     duration: const Duration(milliseconds: 900),
   );
 
+  /// 온디바이스 선행 초안 사용 여부(설정, 기본 off).
+  bool _draftEnabled = false;
+
+  /// 이번 제출의 온디바이스 결과 — 초안 표시와 강등 시 재사용을 겸한다.
+  Future<List<Map<String, dynamic>>>? _onDevice;
+
+  /// 화면에 떠 있는 초안(확정 전). DB 에는 절대 쓰지 않는다.
+  List<Map<String, dynamic>>? _draft;
+
   @override
   void initState() {
     super.initState();
+    AppPrefs().draftPreview().then((v) {
+      if (mounted) setState(() => _draftEnabled = v);
+    });
     // 포커스 = 곧 제출할 신호 → 백엔드 프리웜(콜드 웨이크업 비용 선지불).
     // 같은 리스너에서 setState 로 포커스 그라데이션 보더도 토글한다.
     _focusNode.addListener(() {
@@ -95,6 +108,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         }
         return;
       }
+
+      // 선행 초안: 백엔드와 **동시에** 온디바이스를 돌린다. 온디바이스가 먼저
+      // 도착하면 확정 전 초안을 띄우고(쓰기 없음), 백엔드 응답이 오면 그것으로
+      // 대체한다. 늦게 도착하면 아무것도 하지 않으므로 기본 경로를 늦추지 않는다.
+      // 부수 효과: 아래 강등 분기가 이 결과를 재사용해 추론을 두 번 돌리지 않는다.
+      if (_draftEnabled) _startDraft(text);
 
       final Map<String, dynamic> result;
       try {
@@ -131,6 +150,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       debugPrint('parse error: $e');
       _snack(l.errorMsg, error: true);
     } finally {
+      _clearDraft();
       if (mounted) {
         _sparkleCtrl
           ..stop()
@@ -140,13 +160,35 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     }
   }
 
+  /// 온디바이스 파싱을 백그라운드로 시작하고, 먼저 끝나면 초안으로 띄운다.
+  void _startDraft(String text) {
+    final future = FunctionGemmaLlm.instance.parse(text, basicOnly: true);
+    _onDevice = future;
+    future
+        .then((funcs) {
+          // 이미 백엔드 응답이 와서 로딩이 끝났으면 초안은 의미가 없다(버린다).
+          if (!mounted || !_isLoading || funcs.isEmpty) return;
+          setState(() => _draft = funcs);
+        })
+        .catchError((Object e) {
+          debugPrint('draft 실패(무해): $e');
+        });
+  }
+
+  void _clearDraft() {
+    _onDevice = null;
+    if (_draft != null && mounted) setState(() => _draft = null);
+  }
+
   /// 온디바이스 체인(FunctionGemma → 규칙 파서)으로 처리를 시도한다.
   ///
   /// 호출을 하나라도 얻어 반영했으면 입력창을 비우고 true. 아무것도 못 얻으면
   /// **입력을 그대로 남기고** false — 사용자가 쓴 문장을 잃지 않게 한다(실패했는데
   /// 문장까지 사라지면 다시 타이핑해야 한다).
   Future<bool> _runOfflineChain(String text, {required String doneMsg}) async {
-    var funcs = await FunctionGemmaLlm.instance.parse(text, basicOnly: true);
+    // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
+    var funcs = await (_onDevice ??
+        FunctionGemmaLlm.instance.parse(text, basicOnly: true));
     if (funcs.isEmpty) {
       funcs = await const RuleBasedOfflineLlm().parse(text, basicOnly: true);
     }
@@ -249,7 +291,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               color: scheme.surface.withValues(alpha: isLight ? 0.75 : 0.65),
               borderRadius: BorderRadius.circular(26.6),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_draft != null) _draftStrip(scheme),
+                Row(
               children: [
                 const SizedBox(width: 4),
                 _sparkleIcon(scheme),
@@ -281,11 +327,68 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                         icon: const Icon(Icons.arrow_upward_rounded),
                         onPressed: _onSubmit,
                       ),
+                  ],
+                ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// 온디바이스가 먼저 읽어낸 초안 표시(확정 전 — 저장되지 않았다).
+  ///
+  /// 백엔드 응답이 오면 사라지고 그 결과가 실제로 반영된다. 사용자가 '무엇으로
+  /// 읽혔는지'를 대기 중에 먼저 보게 해 체감 지연을 줄이는 것이 목적이다.
+  Widget _draftStrip(ColorScheme scheme) {
+    final l = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+      child: Row(
+        children: [
+          Icon(Icons.bolt_outlined, size: 14, color: scheme.tertiary),
+          const SizedBox(width: 4),
+          Text(
+            l.draftBadge,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: scheme.tertiary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _draft!.map((c) => _draftLabel(l, c)).join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _draftLabel(AppLocalizations l, Map<String, dynamic> call) {
+    final args = call['arguments'] as Map? ?? const {};
+    switch (call['name']) {
+      case 'add_expense':
+        return '${l.expenseLabel} ${l.amountWon(FunctionDispatcher.asInt(args['amount']))}';
+      case 'add_income':
+        return '${l.incomeLabel} ${l.amountWon(FunctionDispatcher.asInt(args['amount']))}';
+      case 'add_calendar':
+        return (args['title'] as String?)?.trim().isNotEmpty == true
+            ? args['title'] as String
+            : l.calTitle;
+      case 'set_alarm':
+        return (args['label'] as String?)?.trim().isNotEmpty == true
+            ? args['label'] as String
+            : l.inputAlarmDefaultLabel;
+      default:
+        return '${call['name']}';
+    }
   }
 }

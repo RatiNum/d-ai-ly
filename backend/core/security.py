@@ -6,6 +6,7 @@ BACKEND_API_KEY 환경변수가 설정돼 있으면 보호 엔드포인트는 x-
 (키는 환경변수로만 주입하고 코드/시스템 프롬프트에 넣지 않는다.)
 """
 import os
+import secrets
 from typing import Optional
 
 from fastapi import Header, HTTPException
@@ -20,5 +21,9 @@ async def verify_api_key(x_api_key: Optional[str] = Header(default=None)) -> Non
     expected = _expected_key()
     if not expected:
         return  # 키 미설정 → 인증 비활성(개발 모드)
-    if x_api_key != expected:
+    # 상수 시간 비교 — 짧은 비교로 키를 한 글자씩 좁히는 타이밍 관측을 막는다.
+    # bytes 로 비교한다 — compare_digest 는 비ASCII str 을 받으면 TypeError 를 낸다.
+    if x_api_key is None or not secrets.compare_digest(
+        x_api_key.encode("utf-8"), expected.encode("utf-8")
+    ):
         raise HTTPException(status_code=401, detail="Invalid or missing API key")

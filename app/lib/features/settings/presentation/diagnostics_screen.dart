@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../core/services/error_log.dart';
+import '../../../l10n/app_localizations.dart';
+
+/// 기기 안에 쌓인 진단 로그 열람·공유·삭제.
+///
+/// 이 화면이 없으면 릴리스 빌드에서 예외를 확인할 방법이 없다(외부 크래시 리포터를
+/// 쓰지 않으므로). 공유는 **사용자가 눌렀을 때만** 일어나고 자동 전송은 없다.
+class DiagnosticsScreen extends StatefulWidget {
+  const DiagnosticsScreen({super.key});
+
+  @override
+  State<DiagnosticsScreen> createState() => _DiagnosticsScreenState();
+}
+
+class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
+  late Future<String> _log = ErrorLog.read();
+
+  void _reload() => setState(() => _log = ErrorLog.read());
+
+  Future<void> _share() async {
+    final path = await ErrorLog.filePath();
+    if (path == null) return;
+    await Share.shareXFiles(
+      [XFile(path, mimeType: 'text/plain')],
+      subject: 'D-AI-LY diagnostics',
+    );
+  }
+
+  Future<void> _clear() async {
+    await ErrorLog.clear();
+    _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.setDiagnostics),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.ios_share),
+            tooltip: l.setDiagnosticsShare,
+            onPressed: _share,
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: l.setDiagnosticsClear,
+            onPressed: _clear,
+          ),
+        ],
+      ),
+      body: FutureBuilder<String>(
+        future: _log,
+        builder: (context, snap) {
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final text = snap.data!.trim();
+          if (text.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  l.setDiagnosticsEmpty,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            );
+          }
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: SelectableText(
+              text,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

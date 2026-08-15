@@ -410,6 +410,54 @@ abstract class AppLocalizations {
   /// **'취소'**
   String get commonCancel;
 
+  /// No description provided for @setDiagnostics.
+  ///
+  /// In ko, this message translates to:
+  /// **'진단 로그'**
+  String get setDiagnostics;
+
+  /// No description provided for @setDiagnosticsSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 기기에 쌓인 오류 기록 (자동 전송 없음)'**
+  String get setDiagnosticsSub;
+
+  /// No description provided for @setDiagnosticsShare.
+  ///
+  /// In ko, this message translates to:
+  /// **'내보내기'**
+  String get setDiagnosticsShare;
+
+  /// No description provided for @setDiagnosticsClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get setDiagnosticsClear;
+
+  /// No description provided for @setDiagnosticsEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록된 오류가 없습니다.\n문제가 생기면 여기에 남습니다.'**
+  String get setDiagnosticsEmpty;
+
+  /// No description provided for @draftBadge.
+  ///
+  /// In ko, this message translates to:
+  /// **'초안'**
+  String get draftBadge;
+
+  /// No description provided for @setDraftPreview.
+  ///
+  /// In ko, this message translates to:
+  /// **'온디바이스 선행 초안'**
+  String get setDraftPreview;
+
+  /// No description provided for @setDraftPreviewSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'제출 즉시 기기 모델로 먼저 읽어 초안을 보여줍니다 · 저장은 서버 응답으로'**
+  String get setDraftPreviewSub;
+
   /// No description provided for @setBackend.
   ///
   /// In ko, this message translates to:
