@@ -103,8 +103,9 @@ void main() {
         .toSet();
     expect(projectTargets, {podTarget},
         reason: '둘이 어긋나면 pod 해석은 되는데 Xcode 컴파일에서 깨진다');
-    // ML Kit 6.0 하한. 낮추면 pod install 이 해석 단계에서 실패한다.
-    expect(double.parse(podTarget!), greaterThanOrEqualTo(15.5));
+    // 하한은 두 제약의 **최댓값**이다: ML Kit 6.0 → 15.5, flutter_gemma(SPM) → 16.0.
+    // CocoaPods 쪽만 보고 15.5 로 잡았다가 Xcode 통합 단계에서 깨진 적이 있다.
+    expect(double.parse(podTarget!), greaterThanOrEqualTo(16.0));
   });
 
   test('로케일 선언이 앱이 지원하는 언어와 맞는다', () {

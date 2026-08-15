@@ -1,11 +1,16 @@
 # Podfile — iOS 의존성.
 #
-# ■ platform 15.5 인 이유
-# google_mlkit_text_recognition 0.13.x 는 `GoogleMLKit/TextRecognition ~> 6.0.0` 을
-# 요구하고, ML Kit 6.0 은 iOS 15.5 미만을 지원하지 않는다. 플러그인 podspec 자체는
-# 12.0 이라고 적혀 있어 그 값만 믿으면 pod install 단계에서 해석 실패한다.
-# (Xcode 프로젝트의 IPHONEOS_DEPLOYMENT_TARGET 도 15.5 로 맞춰 두었다.)
-platform :ios, '15.5'
+# ■ platform 16.0 인 이유 — 제약이 두 군데서 온다. **둘 중 큰 값**을 써야 한다.
+#   ① CocoaPods: google_mlkit_text_recognition 0.13.x → `GoogleMLKit/TextRecognition
+#      ~> 6.0.0` → ML Kit 6.0 은 iOS 15.5 미만 미지원. (플러그인 podspec 에는 12.0
+#      이라 적혀 있어 그 값만 믿으면 pod install 이 해석 단계에서 실패한다.)
+#   ② Swift Package Manager: flutter_gemma 가 **iOS 16.0** 을 요구한다.
+# 처음엔 ①만 보고 15.5 로 잡았다가 CI 가 잡아냈다:
+#   "The package product 'flutter-gemma' requires minimum platform version 16.0
+#    for the iOS platform, but this target supports 15.5"
+# pod 은 해석되고 Xcode 통합 단계에서야 터지므로 CocoaPods 쪽만 확인하면 놓친다.
+# (Xcode 프로젝트의 IPHONEOS_DEPLOYMENT_TARGET 도 16.0 으로 맞춰 두었다.)
+platform :ios, '16.0'
 
 # Xcode 빌드 설정을 CocoaPods 가 읽어야 하므로 CI 성능 최적화용 병렬화는 끈다.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
@@ -60,8 +65,8 @@ post_install do |installer|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
       # 일부 pod 이 자체 podspec 의 낮은 배포 타깃(12.0 등)을 그대로 들고 오면
-      # ML Kit 6.0 과 충돌한다 — 전체를 15.5 로 통일한다.
-      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
+      # ML Kit 6.0 과 충돌한다 — 전체를 16.0 으로 통일한다.
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
     end
   end
 end

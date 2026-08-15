@@ -109,10 +109,12 @@ open ios/Runner.xcworkspace          # 서명·실행은 Xcode 에서
 
 ### 설정에서 주의할 점
 
-- **배포 타깃 15.5** — `google_mlkit_text_recognition` 이 `GoogleMLKit/TextRecognition ~> 6.0.0`
-  을 요구하고 ML Kit 6.0 은 15.5 미만을 지원하지 않는다. 플러그인 podspec 에는 12.0 이라
-  적혀 있어 그 값만 믿으면 `pod install` 이 해석 단계에서 실패한다. Podfile 과
-  `IPHONEOS_DEPLOYMENT_TARGET` 을 함께 15.5 로 맞췄다.
+- **배포 타깃 16.0** — 제약이 두 곳에서 온다. `google_mlkit_text_recognition` 이 `GoogleMLKit/TextRecognition ~> 6.0.0`
+  을 요구해 **15.5** 가 필요하고(플러그인 podspec 에는 12.0 이라 적혀 있어 그 값만 믿으면
+  `pod install` 이 해석 단계에서 실패한다), 여기에 더해 `flutter_gemma` 가 Swift Package
+  Manager 에서 **16.0** 을 요구한다. 둘 중 큰 값인 16.0 이 정답이다.
+  처음엔 CocoaPods 제약만 보고 15.5 로 잡았다가 CI 가 잡아냈다 — pod 은 해석되고
+  **Xcode 통합 단계에서야** `Target Integrity` 오류로 터지므로 pod 쪽만 봐선 놓친다.
 - **한국어 OCR pod 을 반드시 명시** — 플러그인 iOS 구현은
   `#if __has_include(<MLKitTextRecognitionKorean/...>)` 로 조건부 컴파일한다. 즉 pod 이
   없으면 `TextRecognitionScript.korean` 요청이 **크래시 없이 라틴 인식기로 떨어져**
