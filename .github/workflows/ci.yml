@@ -47,6 +47,11 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      # 합성 시드 생성기 자기 검증(재현성·이탈·요일 편차·문장↔인자 일치).
+      # 파이썬 표준 라이브러리만 쓰므로 추가 설치가 필요 없다.
+      - run: python3 tool/gen_synthetic_log.py --self-test
+      # Firebase 옵션이 설정 파일과 어긋났는지 — 갈라져도 빌드는 통과한다.
+      - run: python3 tool/gen_firebase_options.py --check
 
   # iOS 실제 컴파일 검증. Podfile·Info.plist·AppDelegate.swift 는 Linux 에서
   # 문법만 볼 수 있고 컴파일은 macOS + Xcode 가 있어야 하므로, 그 검증을 CI 에

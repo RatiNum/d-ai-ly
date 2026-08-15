@@ -1,0 +1,635 @@
+{
+  "_comment": [
+    "합성 페르소나 정의. 이 앱이 실제로 다루는 4영역(일정·가계부·목표·무드) 기준이다.",
+    "focus 는 의도 선택 가중치, weekday_weights 는 [월..일] 활동 확률 배수,",
+    "sessions_per_day 는 [최소,최대] 세션 수, dropout_day 는 그 날부터 사용을 멈춘다.",
+    "실사용 데이터가 아니라 **스키마·UI·프로토타이핑용 시드**다. 이 수치로 성능이나",
+    "사용성을 주장해서는 안 된다."
+  ],
+  "personas": [
+    {
+      "id": "jobseeker_toeic",
+      "label": "취준생 · 토익 목표",
+      "focus": {
+        "goals": 0.4,
+        "calendar": 0.25,
+        "expenses": 0.25,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        0.9,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.6,
+        0.7
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": null,
+      "tone": "plain",
+      "note": "목표 중심. 스터디 일정과 인강비 지출이 섞인다."
+    },
+    {
+      "id": "jobseeker_giteo",
+      "label": "취준생 · 정보처리기사",
+      "focus": {
+        "goals": 0.45,
+        "calendar": 0.25,
+        "expenses": 0.2,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        0.9,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.6,
+        0.7
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": 22,
+      "tone": "plain",
+      "note": "시험 직후 이탈하는 전형적 케이스."
+    },
+    {
+      "id": "office_saving",
+      "label": "직장인 · 저축 목표",
+      "focus": {
+        "expenses": 0.45,
+        "goals": 0.25,
+        "calendar": 0.2,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        0.4,
+        0.3
+      ],
+      "sessions_per_day": [
+        1,
+        4
+      ],
+      "dropout_day": null,
+      "tone": "terse",
+      "note": "가계부 위주. 평일 점심값 기록이 반복된다."
+    },
+    {
+      "id": "office_busy",
+      "label": "직장인 · 일정 과다",
+      "focus": {
+        "calendar": 0.55,
+        "expenses": 0.2,
+        "goals": 0.15,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        0.4,
+        0.3
+      ],
+      "sessions_per_day": [
+        2,
+        5
+      ],
+      "dropout_day": null,
+      "tone": "terse",
+      "note": "회의·약속 등록이 많고 세션이 짧다."
+    },
+    {
+      "id": "office_burnout",
+      "label": "직장인 · 번아웃",
+      "focus": {
+        "mood": 0.35,
+        "calendar": 0.25,
+        "goals": 0.2,
+        "expenses": 0.2
+      },
+      "weekday_weights": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        0.4,
+        0.3
+      ],
+      "sessions_per_day": [
+        0,
+        2
+      ],
+      "dropout_day": 14,
+      "tone": "soft",
+      "note": "무드 기록이 많다가 중간에 끊긴다."
+    },
+    {
+      "id": "newlywed_budget",
+      "label": "신혼 · 생활비 관리",
+      "focus": {
+        "expenses": 0.55,
+        "calendar": 0.2,
+        "goals": 0.15,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": null,
+      "tone": "polite",
+      "note": ""
+    },
+    {
+      "id": "student_exam",
+      "label": "수험생 · 내신",
+      "focus": {
+        "goals": 0.35,
+        "calendar": 0.35,
+        "mood": 0.2,
+        "expenses": 0.1
+      },
+      "weekday_weights": [
+        0.9,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.6,
+        0.7
+      ],
+      "sessions_per_day": [
+        1,
+        4
+      ],
+      "dropout_day": null,
+      "tone": "casual",
+      "note": ""
+    },
+    {
+      "id": "student_broke",
+      "label": "대학생 · 생활비 빠듯",
+      "focus": {
+        "expenses": 0.6,
+        "goals": 0.15,
+        "calendar": 0.15,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        0.9,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.6,
+        0.7
+      ],
+      "sessions_per_day": [
+        1,
+        4
+      ],
+      "dropout_day": null,
+      "tone": "casual",
+      "note": "소액 지출이 잦다."
+    },
+    {
+      "id": "workout_habit",
+      "label": "운동 습관 형성",
+      "focus": {
+        "goals": 0.45,
+        "calendar": 0.25,
+        "mood": 0.2,
+        "expenses": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        1,
+        2
+      ],
+      "dropout_day": null,
+      "tone": "plain",
+      "note": ""
+    },
+    {
+      "id": "workout_dropout",
+      "label": "운동 습관 · 3주 이탈",
+      "focus": {
+        "goals": 0.5,
+        "calendar": 0.2,
+        "mood": 0.2,
+        "expenses": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        1,
+        2
+      ],
+      "dropout_day": 19,
+      "tone": "plain",
+      "note": "습관 형성 실패 케이스 — 프리미엄 '변화 추적'의 반례 재료."
+    },
+    {
+      "id": "diet_tracker",
+      "label": "식단·체중 관리",
+      "focus": {
+        "goals": 0.35,
+        "expenses": 0.3,
+        "mood": 0.25,
+        "calendar": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": null,
+      "tone": "casual",
+      "note": ""
+    },
+    {
+      "id": "freelancer_income",
+      "label": "프리랜서 · 불규칙 수입",
+      "focus": {
+        "expenses": 0.55,
+        "calendar": 0.2,
+        "goals": 0.15,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        0.4,
+        0.4,
+        0.5,
+        0.5,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": null,
+      "tone": "plain",
+      "note": "수입이 몰아서 들어온다."
+    },
+    {
+      "id": "parent_kids",
+      "label": "육아 · 일정 관리",
+      "focus": {
+        "calendar": 0.5,
+        "expenses": 0.3,
+        "mood": 0.1,
+        "goals": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        2,
+        4
+      ],
+      "dropout_day": null,
+      "tone": "polite",
+      "note": ""
+    },
+    {
+      "id": "senior_simple",
+      "label": "시니어 · 단순 사용",
+      "focus": {
+        "calendar": 0.55,
+        "expenses": 0.3,
+        "mood": 0.1,
+        "goals": 0.05
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        0,
+        2
+      ],
+      "dropout_day": null,
+      "tone": "polite",
+      "note": "짧은 문장, 낮은 빈도."
+    },
+    {
+      "id": "commuter_alarm",
+      "label": "알람 중심 사용자",
+      "focus": {
+        "calendar": 0.65,
+        "goals": 0.15,
+        "expenses": 0.15,
+        "mood": 0.05
+      },
+      "weekday_weights": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        0.4,
+        0.3
+      ],
+      "sessions_per_day": [
+        1,
+        2
+      ],
+      "dropout_day": null,
+      "tone": "terse",
+      "note": ""
+    },
+    {
+      "id": "trip_saving",
+      "label": "여행 자금 모으기",
+      "focus": {
+        "goals": 0.4,
+        "expenses": 0.4,
+        "calendar": 0.15,
+        "mood": 0.05
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": null,
+      "tone": "casual",
+      "note": ""
+    },
+    {
+      "id": "side_project",
+      "label": "사이드 프로젝트",
+      "focus": {
+        "goals": 0.45,
+        "calendar": 0.3,
+        "mood": 0.15,
+        "expenses": 0.1
+      },
+      "weekday_weights": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        0.4,
+        0.3
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": null,
+      "tone": "plain",
+      "note": ""
+    },
+    {
+      "id": "reading_habit",
+      "label": "독서 습관",
+      "focus": {
+        "goals": 0.5,
+        "mood": 0.25,
+        "calendar": 0.15,
+        "expenses": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        0,
+        2
+      ],
+      "dropout_day": null,
+      "tone": "soft",
+      "note": ""
+    },
+    {
+      "id": "mood_journal",
+      "label": "감정 기록 위주",
+      "focus": {
+        "mood": 0.6,
+        "goals": 0.2,
+        "calendar": 0.1,
+        "expenses": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        1,
+        2
+      ],
+      "dropout_day": null,
+      "tone": "soft",
+      "note": "감정 데이터가 풍부해 sentiment 분석 검증에 쓴다."
+    },
+    {
+      "id": "cert_sprint",
+      "label": "자격증 단기 집중",
+      "focus": {
+        "goals": 0.4,
+        "calendar": 0.35,
+        "mood": 0.15,
+        "expenses": 0.1
+      },
+      "weekday_weights": [
+        0.9,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.6,
+        0.7
+      ],
+      "sessions_per_day": [
+        2,
+        5
+      ],
+      "dropout_day": 26,
+      "tone": "plain",
+      "note": "시험일까지 몰아치고 끝난다."
+    },
+    {
+      "id": "shopper",
+      "label": "소비 많은 사용자",
+      "focus": {
+        "expenses": 0.7,
+        "calendar": 0.15,
+        "goals": 0.1,
+        "mood": 0.05
+      },
+      "weekday_weights": [
+        0.4,
+        0.4,
+        0.5,
+        0.5,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "sessions_per_day": [
+        2,
+        5
+      ],
+      "dropout_day": null,
+      "tone": "casual",
+      "note": ""
+    },
+    {
+      "id": "minimal_user",
+      "label": "가끔 쓰는 사용자",
+      "focus": {
+        "calendar": 0.4,
+        "expenses": 0.35,
+        "goals": 0.15,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        0,
+        1
+      ],
+      "dropout_day": null,
+      "tone": "terse",
+      "note": "빈 날이 많다 — 저활동 구간 처리 검증용."
+    },
+    {
+      "id": "returning_user",
+      "label": "이탈 후 복귀",
+      "focus": {
+        "goals": 0.35,
+        "calendar": 0.3,
+        "expenses": 0.25,
+        "mood": 0.1
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        1,
+        3
+      ],
+      "dropout_day": null,
+      "tone": "plain",
+      "note": "중간에 끊겼다가 돌아온다(generator 가 복귀를 만든다)."
+    },
+    {
+      "id": "heavy_user",
+      "label": "헤비 유저",
+      "focus": {
+        "calendar": 0.3,
+        "expenses": 0.3,
+        "goals": 0.25,
+        "mood": 0.15
+      },
+      "weekday_weights": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "sessions_per_day": [
+        3,
+        7
+      ],
+      "dropout_day": null,
+      "tone": "casual",
+      "note": "긴 세션 — 상한 처리·성능 검증용."
+    }
+  ]
+}
