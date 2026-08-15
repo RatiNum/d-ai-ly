@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:io' show SocketException;
 import 'dart:ui' show ImageFilter;
 
@@ -11,6 +12,7 @@ import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/input_provider.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
+import '../../insights/data/interaction_repository.dart';
 import '../data/function_dispatcher.dart';
 
 /// 모든 탭 하단 고정 자연어 입력바. /parse 결과를 로컬 DB 와 COACH 흐름에 분배한다.
@@ -137,9 +139,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
       if (result['success'] == true) {
         final funcs = (result['functions_called'] as List?) ?? const [];
-        await _dispatcher().applyAll(
-          funcs.map((f) => Map<String, dynamic>.from(f as Map)),
-        );
+        final calls =
+            funcs.map((f) => Map<String, dynamic>.from(f as Map)).toList();
+        await _dispatcher().applyAll(calls);
+        // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
+        // 방금 사용자가 한 작업에는 영향이 없다.
+        unawaited(_logInteraction(text, calls, source: 'backend'));
         _snack((result['message'] as String?) ?? l.doneMsg);
       } else {
         _snack((result['message'] as String?) ?? l.failMsg, error: true);
@@ -193,8 +198,23 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (funcs.isEmpty) return false;
     _controller.clear();
     await _dispatcher().applyAll(funcs);
+    unawaited(_logInteraction(text, funcs, source: 'on_device'));
     _snack(doneMsg);
     return true;
+  }
+
+  /// 상호작용 1건을 로컬에 남긴다(기록 실패는 조용히 무시 — 부산물이다).
+  Future<void> _logInteraction(
+    String text,
+    List<Map<String, dynamic>> calls, {
+    required String source,
+  }) async {
+    await InteractionRepository().logInteraction(
+      inputText: text,
+      functions: calls,
+      contextTab: widget.contextTab,
+      source: source,
+    );
   }
 
   /// 함수 실행 규칙은 [FunctionDispatcher] 가 갖는다. 위젯은 UI 조각만 주입한다.

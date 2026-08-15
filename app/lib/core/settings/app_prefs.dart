@@ -6,6 +6,7 @@ class AppPrefs {
   static const _kOnboarded = 'onboarded';
   static const _kLanguage = 'language_choice';
   static const _kDraftPreview = 'draft_preview';
+  static const _kInsightsSync = 'insights_server_sync';
 
   Future<String> themeChoice() async {
     final p = await SharedPreferences.getInstance();
@@ -41,6 +42,24 @@ class AppPrefs {
   Future<void> setDraftPreview(bool value) async {
     final p = await SharedPreferences.getInstance();
     await p.setBool(_kDraftPreview, value);
+  }
+
+  /// 상호작용 기록의 **서버 동기화 동의** (기본 off).
+  ///
+  /// 기록 자체는 기기 안에 쌓이고, 이 값이 true 일 때만 서버로 보낸다. 기본을 off
+  /// 로 두는 것은 타협이 아니라 이 앱의 전제다 — 개인 데이터는 기기 안에만 두고,
+  /// 서버로 나가는 것은 사용자가 명시적으로 켰을 때뿐이다.
+  ///
+  /// (동기화 구현 자체는 아직 없다. 켜 두면 `sync_state` 가 'pending' 으로 쌓일
+  /// 뿐이고, 실제 전송 경로가 생기기 전까지 기기 밖으로 나가지 않는다.)
+  Future<bool> insightsServerSync() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getBool(_kInsightsSync) ?? false;
+  }
+
+  Future<void> setInsightsServerSync(bool value) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_kInsightsSync, value);
   }
 
   Future<String> languageChoice() async {

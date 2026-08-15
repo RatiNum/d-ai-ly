@@ -1,5 +1,6 @@
-import 'package:sqflite/sqflite.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
 
 /// SQLite 로컬 DB (8개 테이블). 개인 데이터는 이 기기 내부에만 저장된다.
 /// 스키마는 SOT('클로드 기록 정리') ERD 8테이블 기준.
@@ -8,17 +9,39 @@ class DatabaseHelper {
 
   static Database? _database;
 
+  /// 테스트에서 인메모리 DB 로 갈아끼우기 위한 경로 오버라이드.
+  /// null 이면 기기의 기본 경로를 쓴다(운영 동작 불변).
+  static String? _pathOverride;
+
   static Future<Database> get database async {
     _database ??= await _initDatabase();
     return _database!;
   }
 
+  /// 테스트 격리: 열려 있는 DB 를 닫고 **인메모리**로 다시 연다.
+  /// 파일 DB 를 쓰면 테스트끼리 상태가 새고, 마이그레이션 검증도 어려워진다.
+  @visibleForTesting
+  static Future<void> resetForTest({String? path}) async {
+    await _database?.close();
+    _database = null;
+    _pathOverride = path ?? inMemoryDatabasePath;
+  }
+
   static Future<Database> _initDatabase() async {
+    final override = _pathOverride;
+    if (override != null) {
+      return openDatabase(
+        override,
+        version: 9,
+        onCreate: _createTables,
+        onUpgrade: _onUpgrade,
+      );
+    }
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -100,6 +123,72 @@ class DatabaseHelper {
     if (oldVersion < 8) {
       await _createBudgets(db);
     }
+    if (oldVersion < 9) {
+      await _createInteractionLog(db);
+    }
+  }
+
+  /// 상호작용 로그 + 메타데이터 — 프리미엄 기능(회고·패턴 분석·변화 추적)의 재료.
+  ///
+  /// ■ 왜 '대화'가 아니라 '상호작용'인가
+  /// 이 앱은 채팅이 아니다. 사용자가 한 문장을 넣으면 시스템이 함수 호출로 답한다.
+  /// 그래서 user/assistant 턴 대신 **입력 문장 + 그 결과로 실행된 함수**를 남긴다.
+  /// 나중에 대화형 UI 가 생기면 같은 테이블에 `role` 을 덧붙여 확장할 수 있다.
+  ///
+  /// ■ 원문과 메타데이터를 왜 두 테이블로 나누는가
+  /// 메타데이터 추출(감정·주제·목표 언급)은 LLM 이 하는 비동기 작업이고 **실패할 수
+  /// 있다**. 한 테이블에 두면 추출 실패가 원문 저장을 되돌리거나, 반쯤 채워진 행이
+  /// 남는다. 분리하면 원문은 언제나 남고 메타데이터는 나중에 채워 넣으면 된다.
+  ///
+  /// ■ 저장 위치
+  /// **기기 로컬이 기본이다.** 서버 동기화는 사용자가 명시적으로 동의했을 때만
+  /// 일어난다(`sync_state` 컬럼이 그 상태를 들고 있다). 개인 데이터를 기본으로
+  /// 서버에 보내지 않는 것이 이 앱의 전제다.
+  static Future<void> _createInteractionLog(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS interaction_log (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id    TEXT NOT NULL,
+        occurred_at   TEXT NOT NULL,
+        -- 사용자가 실제로 친 문장. 이 앱의 원문(raw)에 해당한다.
+        input_text    TEXT NOT NULL,
+        -- 어느 탭에서 입력했는가(home/goals/calendar/expenses).
+        context_tab   TEXT,
+        -- 온라인 /parse 인지 온디바이스 강등인지 — 품질 분석 시 구분이 필요하다.
+        source        TEXT NOT NULL DEFAULT 'backend',
+        -- 실행된 함수 호출 목록(JSON 배열). 결과가 없으면 '[]'.
+        functions_json TEXT NOT NULL DEFAULT '[]',
+        -- 동의 기반 서버 동기화 상태: local_only | pending | synced
+        sync_state    TEXT NOT NULL DEFAULT 'local_only'
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_interaction_occurred '
+      'ON interaction_log (occurred_at)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_interaction_session '
+      'ON interaction_log (session_id)',
+    );
+
+    // 메타데이터는 별도 테이블 — 추출이 실패해도 위 원문은 그대로 남는다.
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS interaction_meta (
+        interaction_id  INTEGER PRIMARY KEY,
+        -- 'positive' | 'neutral' | 'negative' 등 라벨. 점수와 별개로 둔다.
+        emotion         TEXT,
+        -- -1.0 ~ 1.0
+        sentiment_score REAL,
+        -- JSON 배열(주제·언급된 목표) — SQLite 에 배열 타입이 없다.
+        topics_json     TEXT,
+        goals_json      TEXT,
+        session_summary TEXT,
+        extracted_at    TEXT NOT NULL,
+        -- 어떤 모델이 뽑았는지. 모델을 바꾸면 재추출 대상을 고를 수 있어야 한다.
+        extractor       TEXT,
+        FOREIGN KEY (interaction_id) REFERENCES interaction_log(id) ON DELETE CASCADE
+      )
+    ''');
   }
 
   static Future<void> _createTables(Database db, int version) async {
@@ -218,5 +307,6 @@ class DatabaseHelper {
     await _createSearchFts(db);
     await _createRecurrenceLog(db);
     await _createBudgets(db);
+    await _createInteractionLog(db);
   }
 }
