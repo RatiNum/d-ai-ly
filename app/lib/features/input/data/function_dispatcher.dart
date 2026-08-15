@@ -1,0 +1,187 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/services/notification_service.dart';
+import '../../../core/utils/date_keys.dart';
+import '../../../providers/calendar_provider.dart';
+import '../../../providers/coach_provider.dart';
+import '../../../providers/expenses_provider.dart';
+import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
+import '../../goals/data/template_service.dart';
+
+/// 알람 예약(기본값 NotificationService.scheduleAlarm) — 테스트에서 교체 가능.
+typedef AlarmScheduler =
+    Future<bool> Function({
+      required int id,
+      required String label,
+      required String time,
+      String? repeat,
+    });
+
+/// 목표 제목 → 오프라인 템플릿 매칭(기본값 TemplateService).
+typedef TemplateMatcher = Future<GoalTemplate?> Function(String title);
+
+/// LLM 이 고른 함수 호출을 로컬 SQLite·알림·COACH 흐름에 분배한다.
+///
+/// 온라인 `/parse`, 오프라인 온디바이스 체인, OCR 이 모두 같은 모양의
+/// `{name, arguments}` 를 만들어 내므로 실행 규칙은 한 곳에 있어야 한다. 위젯 안에
+/// 두면 경로마다 복제되고, 무엇보다 **위젯을 띄우지 않고는 검증할 수 없다** —
+/// 'LLM 이 0원을 넘기면 저장하지 않는다' 같은 불변식이 테스트되지 않은 채로 남는다.
+///
+/// UI 가 필요한 두 조각(알람 기본 라벨 문구·목표 분해 확정 시트)은 주입받는다.
+class FunctionDispatcher {
+  FunctionDispatcher(
+    this._ref, {
+    required this.alarmDefaultLabel,
+    this.confirmTasks,
+    AlarmScheduler? scheduleAlarm,
+    TemplateMatcher? matchTemplate,
+  }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
+       _matchTemplate = matchTemplate ?? TemplateService.instance.match;
+
+  final WidgetRef _ref;
+
+  /// set_alarm 이 label 을 빠뜨렸을 때 쓸 l10n 문구(호출부가 캡처해 넘긴다).
+  final String alarmDefaultLabel;
+
+  /// create_goal 분해안 확정 시트. null 이면 시트 없이 상태만 채운다(테스트·백그라운드).
+  final Future<void> Function()? confirmTasks;
+
+  final AlarmScheduler _scheduleAlarm;
+  final TemplateMatcher _matchTemplate;
+
+  /// 호출 목록을 순서대로 반영한다(모델이 문장 순서대로 호출을 낸다).
+  Future<void> applyAll(Iterable<Map<String, dynamic>> calls) async {
+    for (final c in calls) {
+      await apply(
+        c['name'] as String,
+        Map<String, dynamic>.from(c['arguments'] as Map),
+      );
+    }
+  }
+
+  Future<void> apply(String name, Map<String, dynamic> args) async {
+    switch (name) {
+      case 'add_calendar':
+        await _ref
+            .read(calendarRepositoryProvider)
+            .insertEvent(
+              title: (args['title'] as String?) ?? '',
+              date: (args['date'] as String?) ?? todayYmd(),
+              time: args['time'] as String?,
+              alarmYn: asInt(args['alarm_yn']),
+            );
+        invalidateCalendarRelated(_ref); // 캘린더 탭 + 홈 '오늘 일정' 카운트
+        break;
+
+      case 'add_expense':
+        final expenseAmount = asDouble(args['amount']);
+        // LLM 출력은 무검증 신뢰 금지 — amount 를 빠뜨리면 asDouble(null)==0 이라
+        // 0원 행이 저장돼 파이차트·예산이 오염된다(수동 폼·OCR 과 동일 불변식).
+        if (expenseAmount <= 0) break;
+        final expenseDate = args['date'] as String?;
+        await _ref
+            .read(expensesRepositoryProvider)
+            .insertExpense(
+              amount: expenseAmount,
+              category: args['category'] as String?,
+              merchant: args['merchant'] as String?,
+              date: expenseDate,
+            );
+        // 저장한 레코드의 월을 무효화한다 — 지금 기준으로 잡으면 월초에 '어제 5만원
+        // 썼어' 를 넣었을 때 지난달 provider 가 갱신되지 않는다.
+        invalidateMoneyRelated(_ref, month: monthOf(expenseDate), income: false);
+        break;
+
+      case 'add_income':
+        final incomeAmount = asDouble(args['amount']);
+        // 지출과 동일 — LLM 이 amount 를 빠뜨린 0원 수입 행을 만들지 않는다.
+        if (incomeAmount <= 0) break;
+        await _ref
+            .read(expensesRepositoryProvider)
+            .insertIncome(
+              amount: incomeAmount,
+              category: args['category'] as String?,
+              isRecurring: asInt(args['is_recurring']),
+              recurDay: args['recur_day'] == null
+                  ? null
+                  : asInt(args['recur_day']),
+            );
+        // 수입은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 → 이번 달 무효화.
+        invalidateMoneyRelated(_ref, expense: false);
+        // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
+        if (await _ref.read(savingServiceProvider).allocateIncome(
+          incomeAmount,
+        )) {
+          invalidateTaskRelated(_ref);
+        }
+        break;
+
+      case 'create_goal':
+        final title = (args['title'] as String?) ?? '';
+        final type = (args['type'] as String?) ?? 'project';
+        final deadline = args['deadline'] as String?;
+        final targetValue = args['target_value'] == null
+            ? null
+            : asDouble(args['target_value']);
+        final ctrl = _ref.read(goalPlanControllerProvider.notifier);
+        // 자격증 등 템플릿이 매칭되면 백엔드 없이 즉시 분해(오프라인 가능).
+        final template = await _matchTemplate(title);
+        if (template != null) {
+          ctrl.generateFromTemplate(
+            title: title,
+            type: type,
+            templateKey: template.key,
+            tasks: template.tasks,
+            deadline: deadline,
+            targetValue: targetValue,
+          );
+        } else {
+          await ctrl.generate(
+            title: title,
+            type: type,
+            deadline: deadline,
+            targetValue: targetValue,
+          );
+        }
+        await confirmTasks?.call();
+        _ref.invalidate(activeGoalsProvider);
+        break;
+
+      case 'complete_task':
+        final task = await _ref
+            .read(tasksRepositoryProvider)
+            .completeTaskByHint((args['task_hint'] as String?) ?? '');
+        if (task != null) {
+          invalidateTaskRelated(_ref, goalId: task['goal_id'] as int?);
+        }
+        break;
+
+      case 'set_alarm':
+        await _scheduleAlarm(
+          id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+          label: (args['label'] as String?) ?? alarmDefaultLabel,
+          time: (args['time'] as String?) ?? '08:00',
+          repeat: args['repeat'] as String?,
+        );
+        break;
+
+      // check_progress·reschedule_goal·request_clarification 은
+      // 상단 메시지/목표 탭에서 처리한다(여기서는 무시).
+    }
+  }
+
+  /// LLM 이 숫자를 문자열('4500')로 흘리는 경우가 있어 캐스트가 아니라 파싱한다.
+  /// 숫자가 아니면 0 — 위 금액 가드가 저장을 막는다(예외로 흐름이 끊기지 않게).
+  static int asInt(Object? v) => asDouble(v).toInt();
+
+  static double asDouble(Object? v) {
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v.replaceAll(',', '')) ?? 0;
+    return 0;
+  }
+
+  /// 'YYYY-MM-DD' → 'YYYY-MM'. 날짜가 없거나 형식이 깨졌으면 null(=이번 달).
+  static String? monthOf(String? date) =>
+      (date != null && date.length >= 7) ? date.substring(0, 7) : null;
+}

@@ -1,0 +1,274 @@
+// LLM 이 고른 함수 호출 → 로컬 반영 규칙.
+//
+// 이 로직은 온라인 /parse·오프라인 온디바이스 체인이 공유하고, 그중 금액 가드는
+// "LLM 출력을 무검증 신뢰하지 않는다"는 불변식이다. 위젯 안에 있던 동안은
+// 검증할 수단이 없었다 — FunctionDispatcher 로 분리한 이유가 이것이다.
+import 'package:daily_app/features/calendar/data/calendar_repository.dart';
+import 'package:daily_app/features/expenses/data/expenses_repository.dart';
+import 'package:daily_app/features/goals/data/coach_models.dart';
+import 'package:daily_app/features/goals/data/goals_repository.dart';
+import 'package:daily_app/features/goals/data/saving_service.dart';
+import 'package:daily_app/features/goals/data/template_service.dart';
+import 'package:daily_app/features/input/data/function_dispatcher.dart';
+import 'package:daily_app/providers/calendar_provider.dart';
+import 'package:daily_app/providers/expenses_provider.dart';
+import 'package:daily_app/providers/goals_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeCalendar extends CalendarRepository {
+  final events = <Map<String, Object?>>[];
+
+  @override
+  Future<int> insertEvent({
+    required String title,
+    required String date,
+    String? time,
+    int alarmYn = 0,
+    String? memo,
+    String repeat = 'none',
+  }) async {
+    events.add({'title': title, 'date': date, 'time': time, 'alarm': alarmYn});
+    return events.length;
+  }
+}
+
+class _FakeExpenses extends ExpensesRepository {
+  final expenses = <Map<String, Object?>>[];
+  final incomes = <Map<String, Object?>>[];
+
+  @override
+  Future<int> insertExpense({
+    required double amount,
+    String? category,
+    String? merchant,
+    String? date,
+    String? memo,
+    String source = 'manual',
+    int isRecurring = 0,
+    int? recurDay,
+  }) async {
+    expenses.add({
+      'amount': amount,
+      'category': category,
+      'merchant': merchant,
+      'date': date,
+    });
+    return expenses.length;
+  }
+
+  @override
+  Future<int> insertIncome({
+    required double amount,
+    String? category,
+    String? date,
+    int isRecurring = 0,
+    int? recurDay,
+    String? memo,
+  }) async {
+    incomes.add({
+      'amount': amount,
+      'category': category,
+      'isRecurring': isRecurring,
+      'recurDay': recurDay,
+    });
+    return incomes.length;
+  }
+}
+
+class _FakeSaving extends SavingService {
+  final allocated = <double>[];
+
+  @override
+  Future<bool> allocateIncome(double amount) async {
+    allocated.add(amount);
+    return false; // 저축 목표 없음 — 무효화 분기는 타지 않는다
+  }
+}
+
+class _FakeTasks extends TasksRepository {
+  String? hint;
+  Map<String, dynamic>? result;
+
+  @override
+  Future<Map<String, dynamic>?> completeTaskByHint(String h) async {
+    hint = h;
+    return result;
+  }
+}
+
+void main() {
+  late _FakeCalendar calendar;
+  late _FakeExpenses expenses;
+  late _FakeSaving saving;
+  late _FakeTasks tasks;
+  late WidgetRef ref;
+
+  /// 리포지토리를 가짜로 갈아끼운 ProviderScope 를 띄우고 ref 를 잡는다.
+  /// (invalidate 헬퍼가 WidgetRef 를 받으므로 ProviderContainer 만으론 부족하다.)
+  Future<void> boot(WidgetTester tester) async {
+    calendar = _FakeCalendar();
+    expenses = _FakeExpenses();
+    saving = _FakeSaving();
+    tasks = _FakeTasks();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          calendarRepositoryProvider.overrideWithValue(calendar),
+          expensesRepositoryProvider.overrideWithValue(expenses),
+          savingServiceProvider.overrideWithValue(saving),
+          tasksRepositoryProvider.overrideWithValue(tasks),
+        ],
+        child: Consumer(
+          builder: (_, r, _) {
+            ref = r;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+  }
+
+  FunctionDispatcher make({
+    Future<void> Function()? confirmTasks,
+    AlarmScheduler? scheduleAlarm,
+    TemplateMatcher? matchTemplate,
+  }) => FunctionDispatcher(
+    ref,
+    alarmDefaultLabel: '알람',
+    confirmTasks: confirmTasks,
+    scheduleAlarm: scheduleAlarm ?? ({required id, required label, required time, repeat}) async => true,
+    matchTemplate: matchTemplate ?? (_) async => null,
+  );
+
+  group('금액 가드 — LLM 출력 무검증 신뢰 금지', () {
+    testWidgets('amount 누락·0·음수면 지출 행을 만들지 않는다', (tester) async {
+      await boot(tester);
+      final d = make();
+      await d.apply('add_expense', {'merchant': '스타벅스'});
+      await d.apply('add_expense', {'amount': 0});
+      await d.apply('add_expense', {'amount': -1000});
+      expect(expenses.expenses, isEmpty);
+    });
+
+    testWidgets('amount 누락·0 이면 수입 행도, 저축 배분도 없다', (tester) async {
+      await boot(tester);
+      final d = make();
+      await d.apply('add_income', {'category': '월급'});
+      await d.apply('add_income', {'amount': 0});
+      expect(expenses.incomes, isEmpty);
+      expect(saving.allocated, isEmpty);
+    });
+
+    testWidgets('정상 금액은 인자 그대로 저장하고 저축에 배분한다', (tester) async {
+      await boot(tester);
+      await make().applyAll([
+        {
+          'name': 'add_expense',
+          'arguments': {'amount': 4500, 'merchant': '스타벅스', 'date': '2026-07-31'},
+        },
+        {
+          'name': 'add_income',
+          'arguments': {'amount': 3000000, 'category': '월급', 'is_recurring': 1},
+        },
+      ]);
+      expect(expenses.expenses.single['amount'], 4500.0);
+      expect(expenses.expenses.single['date'], '2026-07-31');
+      expect(expenses.incomes.single['isRecurring'], 1);
+      expect(saving.allocated, [3000000.0]);
+    });
+
+    testWidgets('숫자를 문자열로 흘려도 파싱한다 (모델 출력 형 흔들림)', (tester) async {
+      await boot(tester);
+      await make().apply('add_expense', {'amount': '4,500'});
+      expect(expenses.expenses.single['amount'], 4500.0);
+    });
+
+    testWidgets('숫자가 아닌 값은 0 으로 떨어져 가드에 걸린다(예외로 흐름을 끊지 않음)', (
+      tester,
+    ) async {
+      await boot(tester);
+      await make().apply('add_expense', {'amount': '몰라'});
+      expect(expenses.expenses, isEmpty);
+    });
+  });
+
+  group('일정·알람 기본값', () {
+    testWidgets('date 누락 시 오늘로 넣고 title 누락은 빈 문자열', (tester) async {
+      await boot(tester);
+      await make().apply('add_calendar', {'time': '15:00'});
+      final e = calendar.events.single;
+      expect(e['title'], '');
+      expect(e['date'], isNotNull);
+      expect((e['date']! as String).length, 10); // YYYY-MM-DD
+    });
+
+    testWidgets('label 누락 시 주입된 l10n 기본 라벨, time 누락 시 08:00', (tester) async {
+      await boot(tester);
+      String? seenLabel;
+      String? seenTime;
+      await make(
+        scheduleAlarm: ({required id, required label, required time, repeat}) async {
+          seenLabel = label;
+          seenTime = time;
+          return true;
+        },
+      ).apply('set_alarm', const {});
+      expect(seenLabel, '알람');
+      expect(seenTime, '08:00');
+    });
+  });
+
+  group('COACH·기타', () {
+    testWidgets('complete_task 는 힌트를 그대로 넘긴다(미매칭이어도 예외 없음)', (
+      tester,
+    ) async {
+      await boot(tester);
+      await make().apply('complete_task', {'task_hint': '스트레칭'});
+      expect(tasks.hint, '스트레칭');
+    });
+
+    testWidgets('create_goal 은 템플릿 매칭 시 확정 시트를 부른다', (tester) async {
+      await boot(tester);
+      var confirmed = false;
+      await make(
+        confirmTasks: () async => confirmed = true,
+        matchTemplate: (_) async => const GoalTemplate(
+          key: 'cert',
+          label: '자격증',
+          category: '자격증',
+          keywords: ['기사'],
+          weeks: 2,
+          tasks: [GoalTask(weekNumber: 1, title: '1주차')],
+        ),
+      ).apply('create_goal', {'title': '정보처리기사', 'type': 'project'});
+      expect(confirmed, isTrue);
+    });
+
+    testWidgets('앱이 처리하지 않는 함수는 조용히 무시한다', (tester) async {
+      await boot(tester);
+      final d = make();
+      await d.apply('check_progress', {'goal_hint': '운동'});
+      await d.apply('request_clarification', {'intent': 'add_expense'});
+      expect(expenses.expenses, isEmpty);
+      expect(calendar.events, isEmpty);
+    });
+  });
+
+  group('순수 헬퍼', () {
+    test('monthOf 는 저장된 날짜의 월을 준다(없으면 null=이번 달)', () {
+      expect(FunctionDispatcher.monthOf('2026-07-31'), '2026-07');
+      expect(FunctionDispatcher.monthOf(null), isNull);
+      expect(FunctionDispatcher.monthOf('깨짐'), isNull);
+    });
+
+    test('asInt 는 문자열·실수도 받아낸다', () {
+      expect(FunctionDispatcher.asInt(1), 1);
+      expect(FunctionDispatcher.asInt('1'), 1);
+      expect(FunctionDispatcher.asInt(1.9), 1);
+      expect(FunctionDispatcher.asInt(null), 0);
+      expect(FunctionDispatcher.asInt('x'), 0);
+    });
+  });
+}

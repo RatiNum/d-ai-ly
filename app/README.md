@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 80종
+flutter test                       # 단위 92종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
 
@@ -34,6 +34,11 @@ flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 의 도전 세트 수치가 앱 실동작과 무관해진다. 골든(`test/fixtures/parity_golden.json`)은
 `python finetune/parity_golden.py` 가 파이썬 출력으로 생성한다 — 앱을 고치면 이 테스트가,
 채점기를 고치면 `parity_golden.py --check` 가 깨진다. 둘 다 초록이어야 수치가 유효하다.
+
+`test/function_dispatcher_test.dart` 는 LLM 이 고른 함수 호출을 로컬에 반영하는 규칙을
+위젯 없이 검증한다 — 특히 **금액 가드**(amount 누락·0·음수·비숫자면 행을 만들지 않는다)와
+기본값(date 누락→오늘, label 누락→l10n 문구). 리포지토리는 `ProviderScope.overrides` 로
+가짜를 끼우고, 알람 예약·템플릿 매칭은 생성자 주입으로 갈아끼운다(DB·플랫폼 채널 불요).
 
 Windows 로컬에서 사용자명이 한글이면 `flutter test` 가 전부 "Connection closed" 로 실패
 → `TMP=C:/tmp/ftest TEMP=C:/tmp/ftest` 주입(루트 README 참조).
@@ -60,7 +65,7 @@ features/
 ├─ goals/      목표 카드+태스크 연결·상세 시트·재조정·저축 분배(saving_service)
 ├─ calendar/   타일형 월간 달력·일정 카드
 ├─ expenses/   잔액 히어로·수입/지출 필터 타일·파이차트·OCR 스캔
-├─ input/      하단 자연어 입력바(온라인/오프라인 분기·함수 실행 분배)
+├─ input/      하단 자연어 입력바(경로 분기·UI) + data/function_dispatcher(함수 실행 규칙)
 ├─ settings/   테마·언어·백업/복원·오프라인 모델 다운로드·라이선스·버전
 ├─ backup/     전체 테이블 JSON 내보내기(공유 시트)/복원(파일 선택)
 └─ onboarding/ 4페이지 소개
