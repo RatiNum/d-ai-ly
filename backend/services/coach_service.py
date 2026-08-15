@@ -171,9 +171,15 @@ class CoachService:
             response_schema=TASKS_RESPONSE_SCHEMA,
         )
 
-    async def _generate_tasks(self, prompt: str, total_weeks: Optional[int] = None) -> List[Dict[str, Any]]:
+    async def _generate_tasks(
+        self,
+        prompt: str,
+        total_weeks: Optional[int] = None,
+        *,
+        feature: str = "coach_decompose",
+    ) -> List[Dict[str, Any]]:
         response = await generate_with_retry(
-            self.client, contents=prompt, config=self._config()
+            self.client, contents=prompt, config=self._config(), feature=feature
         )
         data = json.loads(response.text or "{}")
         tasks = data.get("tasks", []) if isinstance(data, dict) else []
@@ -248,5 +254,5 @@ class CoachService:
             new_deadline=_parse_date(new_deadline),
             blocked_dates=blocked_dates or [],
         )
-        tasks = await self._generate_tasks(prompt)
+        tasks = await self._generate_tasks(prompt, feature="coach_reschedule")
         return {"mode": mode, "tasks": tasks, "new_deadline": new_deadline}

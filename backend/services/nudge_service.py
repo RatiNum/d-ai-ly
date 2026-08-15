@@ -126,6 +126,7 @@ class NudgeService:
                 temperature=NUDGE_TEMPERATURE,
                 thinking_config=thinking_off(),
             ),
+            feature="nudge_generate",
         )
         message = (response.text or "").strip()
         return {"message": message}

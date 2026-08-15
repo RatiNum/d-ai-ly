@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from google.genai import types
 
-from services import gemini_retry
+from services import gemini_retry, llm_call
 from services.gemini_retry import thinking_off
 
 
@@ -101,14 +101,19 @@ def test_sentinel_is_normalized_per_model_without_mutating_caller_config():
 
 
 def test_primary_and_fallback_get_their_own_generation_config(monkeypatch):
-    """프라이머리와 폴백의 세대가 달라도 각 호출이 제 세대 표현을 받는다."""
-    monkeypatch.setattr(gemini_retry, "PRIMARY_MODEL", "gemini-2.5-flash-lite")
-    monkeypatch.setattr(gemini_retry, "FALLBACK_MODEL", "gemini-3.5-flash")
+    """프라이머리와 폴백의 세대가 달라도 각 호출이 제 세대 표현을 받는다.
+
+    모델 선택의 진실 원천은 2026-08 부터 config/model_routing.json + 환경변수
+    오버라이드다(모듈 상수가 아니다). 환경변수 경로로 세대가 다른 두 모델을
+    강제해 같은 불변식을 확인한다.
+    """
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash")
 
     async def _no_sleep(_seconds):  # 재시도 대기 제거(테스트 속도)
         return None
 
-    monkeypatch.setattr(gemini_retry.asyncio, "sleep", _no_sleep)
+    monkeypatch.setattr(llm_call.asyncio, "sleep", _no_sleep)
 
     client = _CapturingClient(fail_times=1)
     asyncio.run(

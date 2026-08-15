@@ -43,7 +43,10 @@ class LLMService:
     async def _generate(self, prompt: str, mode: str, offline: bool):
         # 재시도+flash 폴백(과부하 우회)은 공용 헬퍼에서 처리.
         return await generate_with_retry(
-            self.client, contents=prompt, config=self._config(mode, offline)
+            self.client,
+            contents=prompt,
+            config=self._config(mode, offline),
+            feature="parse",
         )
 
     async def call_function(

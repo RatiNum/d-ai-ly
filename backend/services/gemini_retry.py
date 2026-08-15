@@ -4,9 +4,9 @@ gemini_retry.py — Gemini 호출 공용 재시도/폴백 + 모델 세대별 설
 flash-lite 가 간헐적으로 503(overloaded)/5xx 를 반환하므로, 첫 시도는 기본 모델로,
 실패하면 상위 폴백 모델(flash)로 즉시 전환해 신뢰성을 확보한다(지연 최소화).
 
-**모델 ID 의 단일 진실**: 실제 호출 모델을 고르는 곳이 여기뿐이므로, 서비스들이
-각자 MODEL_ID 를 재정의하면 읽히지 않는 死상수가 된다. 표시·로깅이 필요하면
-아래 두 상수를 import 해 쓸 것.
+**2026-08 이후**: 모델 선택과 폴백은 `config/model_routing.json` + services/model_routing
+으로 옮겨졌고, 실제 호출·계량은 services/llm_call.call_llm 이 담당한다. 이 모듈은
+기존 호출부를 위한 얇은 위임과, 아래 두 상수(표시·문서용 기본값)만 남긴다.
 """
 import asyncio
 import os
@@ -33,23 +33,21 @@ def thinking_off(model: str) -> types.ThinkingConfig:
     return types.ThinkingConfig(thinking_level="minimal")
 
 
-async def generate_with_retry(client: Any, *, contents: Any, config: Any, attempts: int = 3):
-    """client.aio.models.generate_content 를 재시도+폴백으로 호출."""
-    last_err: Exception | None = None
-    for i in range(attempts):
-        model = PRIMARY_MODEL if i == 0 else FALLBACK_MODEL
-        cfg = config
-        # 서비스들은 'thinking off' 의도로 budget=0 을 넣는다 — 실제 표현은
-        # 모델 세대에 따라 달라야 하므로 여기서 정규화해 넘긴다.
-        if getattr(config, "thinking_config", None) is not None:
-            cfg = config.model_copy()
-            cfg.thinking_config = thinking_off(model)
-        try:
-            return await client.aio.models.generate_content(
-                model=model, contents=contents, config=cfg
-            )
-        except Exception as e:  # noqa: BLE001
-            last_err = e
-            if i < attempts - 1:
-                await asyncio.sleep(0.4 * (i + 1))  # 0.4, 0.8초
-    raise last_err  # type: ignore[misc]
+async def generate_with_retry(
+    client: Any, *, contents: Any, config: Any, attempts: int = 3, feature: str = "unknown"
+):
+    """호환 유지용 얇은 위임 — 실제 호출·계량·라우팅은 llm_call.call_llm 이 한다.
+
+    **모델 선택은 더 이상 여기서 하지 않는다**(config/model_routing.json).
+    `attempts` 는 폴백 체인 길이로 대체되어 무시되며, 서명만 남겨 기존 호출부가
+    깨지지 않게 했다.
+
+    `feature` 를 넘기지 않으면 계량에 'unknown' 으로 쌓인다 — 어떤 기능이 비용을
+    먹는지 모르게 되므로 새 호출부는 반드시 지정할 것.
+    """
+    # 순환 import 회피(llm_call 이 이 모듈의 상수를 참조하지 않도록 지연 import).
+    from services.llm_call import call_llm
+
+    return await call_llm(
+        feature=feature, contents=contents, config=config, client=client
+    )

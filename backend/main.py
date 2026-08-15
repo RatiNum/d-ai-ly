@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from core.rate_limit import rate_limit
+from core.request_context import caller_dependency
 from core.security import verify_api_key
 from routers import coach, nudge, ocr, parse, push
 
@@ -26,9 +27,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 보호 라우터: 분당 한도 → API Key 순서(/health 는 공개).
+# 보호 라우터: 분당 한도 → API Key → 호출 주체 순서(/health 는 공개).
 # rate_limit 을 먼저 걸어 잘못된 키의 무차별 대입도 한도에 집계되게 한다.
-_secured = [Depends(rate_limit), Depends(verify_api_key)]
+# caller_dependency 는 마지막 — 인증을 통과한 요청만 사용량 집계에 들어간다.
+_secured = [Depends(rate_limit), Depends(verify_api_key), Depends(caller_dependency)]
 app.include_router(parse.router, dependencies=_secured)
 app.include_router(coach.router, dependencies=_secured)
 app.include_router(nudge.router, dependencies=_secured)

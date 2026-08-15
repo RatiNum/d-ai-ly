@@ -42,7 +42,10 @@ class OcrService:
 
     async def parse_receipt(self, text: str) -> Dict[str, Any]:
         response = await generate_with_retry(
-            self.client, contents=f"Receipt OCR text:\n{text}", config=self._config()
+            self.client,
+            contents=f"Receipt OCR text:\n{text}",
+            config=self._config(),
+            feature="ocr_parse",
         )
 
         functions_called = extract_function_calls(response)

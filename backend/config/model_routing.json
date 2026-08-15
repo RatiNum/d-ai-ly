@@ -1,0 +1,45 @@
+{
+  "_comment": [
+    "기능 → 모델 매핑과 모델별 단가. 코드 수정 없이 갈아탈 수 있게 설정으로 뺀다.",
+    "단가는 USD / 1M 토큰. usage_metering 의 estimated_cost 계산에 그대로 쓰인다.",
+    "chain 은 시도 순서 그 자체다 — 앞에서부터 시도하고 실패하면 다음으로 넘어간다.",
+    "같은 모델이 두 번 나오면 그 모델을 한 번 더 시도한다는 뜻이다(503 과부하는",
+    "잠깐 뒤 회복되는 경우가 많아 마지막 모델에 1회 여유를 둔다). 시도 사이에는",
+    "0.4초씩 늘어나는 백오프가 들어간다.",
+    "환경변수 GEMINI_MODEL / GEMINI_FALLBACK_MODEL 이 설정되면 그것이 우선한다",
+    "(기존 배포 동작 보존 — 급할 때 재배포 없이 되돌릴 수 있는 탈출구).",
+    "pricing 에 없는 모델은 비용을 0 이 아니라 null 로 남긴다. 0 으로 적으면",
+    "'공짜로 썼다'는 거짓 집계가 되고, 단가 등록을 잊은 사실이 묻힌다."
+  ],
+  "pricing": {
+    "gemini-3.5-flash-lite": { "input_per_1m": 0.30, "output_per_1m": 2.50 },
+    "gemini-3.5-flash": { "input_per_1m": 1.50, "output_per_1m": 9.00 },
+    "gemini-3.1-flash-lite": { "input_per_1m": 0.25, "output_per_1m": 1.50 },
+    "gemini-3.6-flash": { "input_per_1m": 1.50, "output_per_1m": 7.50 },
+    "gemini-2.5-flash-lite": { "input_per_1m": 0.10, "output_per_1m": 0.40 },
+    "gemini-2.5-flash": { "input_per_1m": 0.30, "output_per_1m": 2.50 }
+  },
+  "default": {
+    "chain": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash"]
+  },
+  "features": {
+    "parse": {
+      "_why": "자연어→함수호출. 대화형이라 지연이 곧 체감 품질 — lite 우선.",
+      "chain": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash"]
+    },
+    "coach_decompose": {
+      "_why": "목표 분해는 출력 토큰이 크고(약 580) 품질 편차가 사용자에게 바로 보인다.",
+      "chain": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash"]
+    },
+    "coach_reschedule": {
+      "chain": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash"]
+    },
+    "nudge_generate": {
+      "_why": "짧은 문구 1개. 가장 싼 경로로 충분하다.",
+      "chain": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash"]
+    },
+    "ocr_parse": {
+      "chain": ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash"]
+    }
+  }
+}

@@ -37,6 +37,62 @@ uvicorn main:app --reload --port 8000
 부수 정리: `_hits` 는 만료 항목을 주기적으로 걷어내고 상한(1만 키)을 지킨다(장기 구동
 메모리 누수 차단). API 키 비교는 `secrets.compare_digest` 로 상수 시간 처리.
 
+## 사용량 계량 · 모델 라우팅 (수익 구조 대비)
+
+가격도 무료 상한도 **어떤 기능이 얼마를 먹는지** 모르면 정할 수 없다. 나중에 붙이기
+가장 번거로운 부분이라 먼저 넣었다. 가격 책정·결제 연동은 이번 범위가 아니다.
+
+### 단 하나의 관문 — `services/llm_call.py`
+
+모든 LLM 호출이 `call_llm()` 을 지난다. 계량·라우팅·폴백·BYOK 가 전부 여기 모여 있고,
+**호출부는 계량을 직접 부르지 않는다** — 새 기능을 만들면서 기록을 빠뜨리면 그 기능만
+비용 집계에서 증발하고 그 사실은 아무도 모른다. 기존 `generate_with_retry` 는 얇은
+위임으로 남겨 호출부 호환을 지켰다(`feature=` 만 넘기면 된다).
+
+### 계량 (`core/usage_metering.py`)
+
+호출 1건 = 1행. 실패도 남긴다(재시도는 토큰을 쓰고, '어떤 기능이 얼마나 깨지는지'는
+가격만큼 중요하다). 반대로 **계량 실패는 절대 호출을 실패시키지 않는다.**
+
+- **`user_id` 가 아니라 `subject_type`+`subject_id` 인 이유**: 이 백엔드에는 아직
+  유저 개념이 없다(인증·계정 테이블 없음). 클라이언트를 구분하는 값은 `x-install-id`
+  뿐이고 그건 **위조 가능**하다. 컬럼만 `user_id` 로 두면 실제로는 설치별 집계인데
+  유저별로 보이고, 가격 정책을 얹는 순간 잘못된 근거가 된다. 계정 도입 시
+  `subject_type='user'` 로 바꾸면 스키마·집계 쿼리는 그대로 쓴다(마이그레이션 SQL 은
+  모듈 주석에).
+- **단가 미등록은 0 이 아니라 NULL**. 0 은 '공짜로 썼다'는 거짓 집계가 되고 단가를
+  빠뜨린 사실이 묻힌다. 집계 쿼리는 `unpriced_calls` 로 그 혼입을 함께 보여 준다.
+- **BYOK 호출은 비용 NULL** — 사용량은 세되 우리 원가가 아니다.
+
+```python
+from core import usage_metering
+usage_metering.usage_by_subject("day")     # 주체별 일 사용량
+usage_metering.usage_by_subject("month", subject_id="설치ID")
+usage_metering.cost_by_feature("month")    # 기능별 비용 — '무엇이 돈을 먹는가'
+usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운터(성공만)
+    subject_type="install", subject_id="...", feature="parse", period="day")
+```
+
+> ⚠️ **볼륨을 붙이지 않으면 재배포마다 초기화된다.** push_tokens 와 같은 SQLite 파일
+> (`RAILWAY_VOLUME_MOUNT_PATH`)이다. 사용량은 누적이 곧 가치라 가격 산정 근거로 쓰려면
+> 볼륨 부착이 **선행**돼야 한다. 지금 상태로 모은 수치는 언제든 사라질 수 있다.
+
+### 라우팅 (`config/model_routing.json` · `services/model_routing.py`)
+
+기능 → 모델 체인과 모델별 단가를 설정으로 뺐다. 코드 수정 없이 갈아탄다.
+
+- `chain` 은 **시도 순서 그 자체**다. 같은 모델이 두 번 나오면 한 번 더 시도한다는
+  뜻(503 과부하는 잠깐 뒤 회복되는 경우가 많다). 시도 사이 0.4초씩 늘어나는 백오프.
+- 우선순위: **환경변수 > features[기능].chain > default.chain**. 환경변수를 위에 둔
+  이유는 장애 때 **재배포 없이** 되돌릴 수단이 필요해서다.
+- `estimated_cost` 는 이 설정의 단가로 계산된다 — 단가를 고치면 이후 집계에 반영된다
+  (과거 행은 그대로다. 기록 시점의 원가가 사실이므로 소급하지 않는다).
+
+### BYOK 대비
+
+`LlmCredentials(api_key=..., source="byok")` 를 넘기면 그 키로 호출한다. UI 는 아직
+없고 **호출 계층에서 키 출처를 주입할 수 있게만** 해 뒀다.
+
 ## PII 마스킹 — 커버리지와 **과마스킹**의 균형
 
 `services/pii_masking.py` 는 이메일·주민번호·카드번호·전화(하이픈/압축)·이름
@@ -80,7 +136,7 @@ uvicorn main:app --reload --port 8000
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 62종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 79종, API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 100케이스(키 필요)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)
