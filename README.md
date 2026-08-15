@@ -27,13 +27,13 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 │  ├─ eval_functions.py 함수 선택 20케이스(v8 방식)
 │  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정
 │  └─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
-└─ tests/               pytest 54종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
+└─ tests/               pytest 62종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
 
 app/                    Flutter 앱 — 상세는 app/README.md
 ├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)
 │                       rule_based_offline_llm · prewarm · push · notification ...
 ├─ lib/features/        home · goals · calendar · expenses · input · settings · backup · onboarding
-└─ test/                단위 테스트 98종 + integration_test/ 통합 4종
+└─ test/                단위 테스트 114종 + integration_test/ 통합 4종
 
 finetune/               FunctionGemma 270M 한국어 파인튜닝 파이프라인 — 상세는 finetune/README.md
 ├─ gen_dataset.py       한국어 슬롯 템플릿 합성(BASIC 4함수·무호출·월말 롤오버)

@@ -80,3 +80,17 @@ const Map<String, String> koreanHolidays = {
 
 /// 'YYYY-MM-DD' → 공휴일명. 공휴일이 아니면 null.
 String? holidayName(String ymd) => koreanHolidays[ymd];
+
+/// 이 표가 실제로 담고 있는 마지막 연도.
+///
+/// **왜 상수로 노출하나** — 표에 없는 연도는 `holidayName` 이 조용히 null 을
+/// 돌려주고, 화면에는 '공휴일이 하나도 없는 달'로 그려진다. 즉 *검증된 정보 없음*과
+/// *공휴일 없음*이 사용자에게 똑같이 보인다. 데이터가 끊긴 사실 자체를 코드가 알고
+/// 있어야 테스트로 만료를 감지할 수 있다(korean_holidays_test 의 트립와이어).
+int get holidayDataLastYear => koreanHolidays.keys
+    .map((k) => int.parse(k.substring(0, 4)))
+    .reduce((a, b) => a > b ? a : b);
+
+/// 해당 연도가 검증된 표에 들어 있는가.
+bool isHolidayDataCovered(int year) => koreanHolidays.keys
+    .any((k) => k.startsWith('$year-'));

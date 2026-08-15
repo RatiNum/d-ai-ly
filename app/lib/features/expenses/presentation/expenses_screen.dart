@@ -169,6 +169,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
+              tooltip: l.a11yPrevMonth,
               icon: const Icon(Icons.chevron_left),
               iconSize: 22,
               onPressed: () => setState(
@@ -177,6 +178,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             ),
             Text(l.expensesTitleOf(month)),
             IconButton(
+              tooltip: l.a11yNextMonth,
               icon: const Icon(Icons.chevron_right),
               iconSize: 22,
               // 현재 월이면 null → 자동 disabled 톤.

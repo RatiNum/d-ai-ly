@@ -147,6 +147,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
                 children: [
                   Text(l.extendPrefix),
                   IconButton(
+                    tooltip: l.a11yDecreaseWeeks,
                     icon: const Icon(Icons.remove),
                     onPressed: _extendWeeks > 1
                         ? () => setState(() => _extendWeeks--)
@@ -154,6 +155,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
                   ),
                   Text(l.weeksN(_extendWeeks)),
                   IconButton(
+                    tooltip: l.a11yIncreaseWeeks,
                     icon: const Icon(Icons.add),
                     onPressed: () => setState(() => _extendWeeks++),
                   ),

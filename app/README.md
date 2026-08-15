@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 98종
+flutter test                       # 단위 114종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
 
@@ -44,6 +44,23 @@ flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 조용하다**는 계약이다(테스트 환경엔 path_provider 가 없어 파일 쓰기가 반드시 실패하는데,
 그래도 record 는 예외를 던지지 않아야 한다). FlutterError 훅이 기존 핸들러를 대체하지 않고
 이어 부르는지도 고정한다.
+
+`test/offline_fallback_flow_test.dart` 는 **강등 흐름 전체**를 돌린다. 협력자 3종
+(`apiServiceProvider`·`connectivityProvider`·`onDeviceLlmProvider`)을 provider 로 뺀 덕에
+"503/429/타임아웃 → 온디바이스로 강등해 실제 저장까지 간다", "401 은 강등하지 않는다",
+"체인이 빈손이면 입력을 남긴다"를 자동으로 검증한다. 이전에는 분류 함수만 테스트돼
+있었고 흐름은 백엔드를 죽여놓고 손으로 보는 수밖에 없었다.
+
+`test/accessibility_test.dart` 는 아이콘 전용 버튼의 접근성 라벨(tooltip → 스크린리더),
+장식 아이콘의 `ExcludeSemantics`, 탭 영역 48 이상, 텍스트 200%·320dp 에서의 가로
+오버플로를 고정한다. **주의**: 달력 헤더의 `minimumSize: 34` 는 시각적 크기일 뿐이고
+탭 영역은 Material 기본 `tapTargetSize(padded)`가 48 을 보장한다(실측 확인). 테스트는
+누군가 `shrinkWrap` 을 넣어 탭 영역까지 줄이는 회귀를 잡는다.
+
+`test/korean_holidays_test.dart` 에는 **만료 트립와이어**가 있다. 공휴일 표는 음력·대체
+공휴일·선거일 때문에 하드코딩이고, 갱신을 잊으면 그 해가 화면에 '공휴일 없음'으로
+조용히 표시된다(검증된 결과와 구분 불가). 마지막 수록 연도에 닿으면 테스트가 실패해
+갱신을 강제한다.
 
 Windows 로컬에서 사용자명이 한글이면 `flutter test` 가 전부 "Connection closed" 로 실패
 → `TMP=C:/tmp/ftest TEMP=C:/tmp/ftest` 주입(루트 README 참조).

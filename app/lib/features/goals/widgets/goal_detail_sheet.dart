@@ -293,11 +293,7 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
         child: Row(
           children: [
-            RoundCheck(
-              checked: done,
-              size: 20,
-              onTap: done ? null : _complete,
-            ),
+            RoundCheck(checked: done, size: 20, onTap: done ? null : _complete),
             const SizedBox(width: 4),
             Expanded(
               child: Column(
@@ -329,9 +325,7 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                       ),
                       if (t['scheduled_date'] != null) ...[
                         const SizedBox(width: 6),
-                        DueChip(
-                          scheduledDate: t['scheduled_date'] as String?,
-                        ),
+                        DueChip(scheduledDate: t['scheduled_date'] as String?),
                       ],
                     ],
                   ),
@@ -339,6 +333,7 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
               ),
             ),
             IconButton(
+              tooltip: AppLocalizations.of(context)!.a11yDeleteTask,
               icon: const Icon(Icons.delete_outline, size: 19),
               onPressed: () async {
                 await ref
@@ -532,6 +527,7 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
                       '${(c['current_value'] as num?)?.round() ?? 0}/${(c['target_value'] as num?)?.round() ?? 0}',
                     ),
                     IconButton(
+                      tooltip: AppLocalizations.of(context)!.a11yDeleteSubGoal,
                       icon: const Icon(Icons.delete_outline, size: 18),
                       onPressed: () async {
                         await ref

@@ -458,6 +458,60 @@ abstract class AppLocalizations {
   /// **'제출 즉시 기기 모델로 먼저 읽어 초안을 보여줍니다 · 저장은 서버 응답으로'**
   String get setDraftPreviewSub;
 
+  /// No description provided for @a11ySend.
+  ///
+  /// In ko, this message translates to:
+  /// **'보내기'**
+  String get a11ySend;
+
+  /// No description provided for @a11yPrevMonth.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전 달'**
+  String get a11yPrevMonth;
+
+  /// No description provided for @a11yNextMonth.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 달'**
+  String get a11yNextMonth;
+
+  /// No description provided for @a11yPickMonth.
+  ///
+  /// In ko, this message translates to:
+  /// **'연·월 선택'**
+  String get a11yPickMonth;
+
+  /// No description provided for @a11yDecreaseWeeks.
+  ///
+  /// In ko, this message translates to:
+  /// **'기간 1주 줄이기'**
+  String get a11yDecreaseWeeks;
+
+  /// No description provided for @a11yIncreaseWeeks.
+  ///
+  /// In ko, this message translates to:
+  /// **'기간 1주 늘리기'**
+  String get a11yIncreaseWeeks;
+
+  /// No description provided for @a11yDeleteTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'태스크 삭제'**
+  String get a11yDeleteTask;
+
+  /// No description provided for @a11yDeleteSubGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'하위 목표 삭제'**
+  String get a11yDeleteSubGoal;
+
+  /// No description provided for @a11yDeleteModel.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인 모델 삭제'**
+  String get a11yDeleteModel;
+
   /// No description provided for @setBackend.
   ///
   /// In ko, this message translates to:

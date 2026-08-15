@@ -633,6 +633,7 @@ class _OfflineModelTileState extends State<_OfflineModelTile> {
           ? Text('${((_progress ?? 0) * 100).round()}%')
           : (_installed == true
                 ? IconButton(
+                    tooltip: l.a11yDeleteModel,
                     icon: const Icon(Icons.delete_outline),
                     onPressed: _delete,
                   )

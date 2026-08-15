@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../core/utils/date_keys.dart';
 
 /// 월간 달력 그리드(일요일 시작). 날짜별 라운드 타일(테두리) + 오늘/선택/이벤트 상태.
@@ -135,6 +136,7 @@ class MonthCalendar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context)!;
     final first = DateTime(month.year, month.month, 1);
     final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
     final leading = first.weekday % 7; // 일요일 시작
@@ -154,9 +156,13 @@ class MonthCalendar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton.filledTonal(
+                tooltip: l.a11yPrevMonth,
                 icon: const Icon(Icons.chevron_left, size: 20),
                 onPressed: onPrev,
                 style: IconButton.styleFrom(
+                  // 시각적 크기만 34 로 줄인다. 탭 영역은 Material 기본
+                  // tapTargetSize(padded)가 48x48 을 보장하므로 접근성 기준을
+                  // 만족한다 — 실측으로 확인했고, accessibility_test 가 고정한다.
                   minimumSize: const Size(34, 34),
                   padding: EdgeInsets.zero,
                 ),
@@ -172,31 +178,40 @@ class MonthCalendar extends StatelessWidget {
                     ),
                   );
                   if (onTitleTap == null) return title;
-                  // 타이틀 탭 → 연/월 점프(구글 캘린더식). 드롭다운 화살표로 탭 가능성을 암시.
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: onTitleTap,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          title,
-                          Icon(
-                            Icons.arrow_drop_down,
-                            size: 18,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ],
+                  // 타이틀 탭 → 연/월 점프(구글 캘린더식). 드롭다운 화살표로 탭
+                  // 가능성을 암시하고, 스크린리더에는 Semantics 로 버튼임을 알린다.
+                  return Semantics(
+                    button: true,
+                    label: l.a11yPickMonth,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: onTitleTap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            title,
+                            // 순수 장식 — 스크린리더가 '화살표'를 읽을 이유가 없다.
+                            ExcludeSemantics(
+                              child: Icon(
+                                Icons.arrow_drop_down,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   );
                 },
               ),
               IconButton.filledTonal(
+                tooltip: l.a11yNextMonth,
                 icon: const Icon(Icons.chevron_right, size: 20),
                 onPressed: onNext,
                 style: IconButton.styleFrom(

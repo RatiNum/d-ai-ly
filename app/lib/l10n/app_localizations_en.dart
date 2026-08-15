@@ -199,6 +199,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show an instant on-device reading while waiting · saving still uses the server result';
 
   @override
+  String get a11ySend => 'Send';
+
+  @override
+  String get a11yPrevMonth => 'Previous month';
+
+  @override
+  String get a11yNextMonth => 'Next month';
+
+  @override
+  String get a11yPickMonth => 'Pick month';
+
+  @override
+  String get a11yDecreaseWeeks => 'One week shorter';
+
+  @override
+  String get a11yIncreaseWeeks => 'One week longer';
+
+  @override
+  String get a11yDeleteTask => 'Delete task';
+
+  @override
+  String get a11yDeleteSubGoal => 'Delete sub-goal';
+
+  @override
+  String get a11yDeleteModel => 'Delete offline model';
+
+  @override
   String get setBackend => 'Backend URL';
 
   @override

@@ -191,6 +191,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDraftPreviewSub => '제출 즉시 기기 모델로 먼저 읽어 초안을 보여줍니다 · 저장은 서버 응답으로';
 
   @override
+  String get a11ySend => '보내기';
+
+  @override
+  String get a11yPrevMonth => '이전 달';
+
+  @override
+  String get a11yNextMonth => '다음 달';
+
+  @override
+  String get a11yPickMonth => '연·월 선택';
+
+  @override
+  String get a11yDecreaseWeeks => '기간 1주 줄이기';
+
+  @override
+  String get a11yIncreaseWeeks => '기간 1주 늘리기';
+
+  @override
+  String get a11yDeleteTask => '태스크 삭제';
+
+  @override
+  String get a11yDeleteSubGoal => '하위 목표 삭제';
+
+  @override
+  String get a11yDeleteModel => '오프라인 모델 삭제';
+
+  @override
   String get setBackend => '백엔드 주소';
 
   @override

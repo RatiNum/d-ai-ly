@@ -5,13 +5,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/services/api_service.dart';
-import '../../../core/services/connectivity_service.dart';
-import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/input_provider.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../data/function_dispatcher.dart';
 
@@ -102,7 +100,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
     try {
       // 링크가 아예 없으면 백엔드를 두드릴 이유가 없다(연결 타임아웃 대기 회피).
-      if (!await ConnectivityService().isConnected()) {
+      if (!await ref.read(connectivityProvider).isConnected()) {
         if (!await _runOfflineChain(text, doneMsg: l.offlineDone)) {
           _snack(l.offlineFail, error: true);
         }
@@ -117,7 +115,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
       final Map<String, dynamic> result;
       try {
-        result = await ApiService().parse(
+        result = await ref.read(apiServiceProvider).parse(
           text: text,
           contextTab: widget.contextTab,
           mode: 'coach',
@@ -162,7 +160,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
   /// 온디바이스 파싱을 백그라운드로 시작하고, 먼저 끝나면 초안으로 띄운다.
   void _startDraft(String text) {
-    final future = FunctionGemmaLlm.instance.parse(text, basicOnly: true);
+    final future = ref.read(onDeviceLlmProvider).parse(text, basicOnly: true);
     _onDevice = future;
     future
         .then((funcs) {
@@ -188,7 +186,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   Future<bool> _runOfflineChain(String text, {required String doneMsg}) async {
     // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
     var funcs = await (_onDevice ??
-        FunctionGemmaLlm.instance.parse(text, basicOnly: true));
+        ref.read(onDeviceLlmProvider).parse(text, basicOnly: true));
     if (funcs.isEmpty) {
       funcs = await const RuleBasedOfflineLlm().parse(text, basicOnly: true);
     }
@@ -324,6 +322,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                         ),
                       )
                     : IconButton.filled(
+                        tooltip: AppLocalizations.of(context)!.a11ySend,
                         icon: const Icon(Icons.arrow_upward_rounded),
                         onPressed: _onSubmit,
                       ),
