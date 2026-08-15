@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 128종
+flutter test                       # 단위 132종
 flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 ```
 
@@ -159,9 +159,14 @@ open ios/Runner.xcworkspace          # 서명·실행은 Xcode 에서
 
 ### 아직 남은 수동 작업 (Xcode·계정 필요)
 
-1. **Firebase(FCM)** — Firebase 콘솔에서 iOS 앱(`com.ratinum.daily`)을 등록하고
-   `GoogleService-Info.plist` 를 `ios/Runner/` 에 넣은 뒤 Xcode 타깃에 추가. APNs 인증키
-   업로드도 필요하다. 파일이 없으면 `PushService` 가 조용히 비활성 상태로 남는다.
+1. **Firebase(FCM)** — 앱 등록과 `GoogleService-Info.plist` 배치는 **완료**했다.
+   plist 를 Xcode 타깃에 추가하는 대신 `Firebase.initializeApp(options:)` 로 값을
+   코드에서 넘긴다(`lib/firebase_options.dart`, FlutterFire 공식 경로) — 그래서
+   **번들에 plist 가 없어도 초기화된다**. 남은 것은 **APNs 인증키**(유료 Apple
+   Developer Program)와 Xcode 에서 Push Notifications capability 켜기뿐이고,
+   그전까지는 토큰 발급까지만 되고 실제 발송은 도달하지 않는다.
+   설정 파일을 다시 받으면 `python tool/gen_firebase_options.py` 로 재생성한다
+   (`--check` 는 어긋남만 검사 — `test/firebase_options_test.dart` 가 같은 것을 고정).
 2. **홈 위젯(WidgetKit)** — `home_widget` 은 iOS 를 지원하지만 **별도 확장 타깃 + App
    Group** 이 필요하고, 타깃 생성은 Xcode 에서만 가능하다(`project.pbxproj` 를 손으로
    짜깁기하면 프로젝트가 깨진다). 현재 `WidgetService.update()` 는 iOS 에서 no-op 이다.
