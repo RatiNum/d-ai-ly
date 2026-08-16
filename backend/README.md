@@ -37,6 +37,41 @@ uvicorn main:app --reload --port 8000
 부수 정리: `_hits` 는 만료 항목을 주기적으로 걷어내고 상한(1만 키)을 지킨다(장기 구동
 메모리 누수 차단). API 키 비교는 `secrets.compare_digest` 로 상수 시간 처리.
 
+## 기능 게이트 (요금제별 접근 제어)
+
+`core/feature_gate.py` + `config/feature_gates.json`. `if premium` 이 코드 곳곳에
+흩어지면 요금제 변경이 전면 수정이 되므로 판정을 `check_access()` 하나로 모았다.
+
+- **게이트 두 종류** — 기능 게이트(`enabled`: 플랜에서 기능 자체가 잠김)와
+  사용량 게이트(`per_day`/`per_month`: 상한 초과). 카운터는 usage_metering 을
+  읽는다 — 계량 feature 키와 게이트 feature 키가 같은 이름 공간인 이유다.
+- **상한 값은 설정에** 있고, 지금 값들은 **자리 표시자**다(최종 숫자는 사용량
+  데이터가 쌓인 뒤 — 지시서 6절).
+- **fail-open**: 설정에 없는 기능·깨진 plan 값은 허용한다. 게이트 설정 누락으로
+  정상 기능이 잠기는 사고가, 미등록 기능이 잠깐 무제한인 것보다 나쁘다(계량은
+  어차피 남아 누락을 나중에 발견한다).
+- **지금 어떤 라우터에도 걸려 있지 않다(의도).** 근거 없는 자리 표시자 값으로
+  실사용자를 막는 것이 더 나쁘다. 켜는 방법은 한 줄:
+  `dependencies=[Depends(enforce_gate("coach_decompose"))]` — 이 한 줄로 끝나게
+  만드는 것이 이번 작업의 목적이었다.
+
+### 거부 응답 (앱 계약)
+
+Deny 는 HTTP **402** 로 나가고 본문은 앱이 그대로 렌더링할 수 있는 구조다:
+
+```json
+{ "detail": { "error_code": "GATE_DENIED", "reason": "limit_daily",
+              "remaining": 0, "resets_at": "2026-08-16T00:00:00+00:00" } }
+```
+
+reason 별 앱 처리(Flutter 가이드):
+- `feature_locked` — 업그레이드 유도 지점. resets_at 이 null 이다(기다려도 안 풀림).
+- `limit_daily` / `limit_monthly` — "오늘 사용량을 다 썼어요 · {시각} 초기화" 스낵.
+  DioException 의 `response.statusCode == 402` 분기에서 detail 을 파싱한다.
+  Allow 경로에도 `remaining_today` 가 있으므로 잔여 횟수 UI 를 미리 그릴 수 있다.
+- 비로그인 사용량은 install 기준이라 **재설치로 초기화된다** — 위조 가능한 식별자의
+  한계. 엄격한 상한이 필요하면 로그인을 요구하는 것이 정공법이다.
+
 ## 계정 (소셜 로그인 — Google·Apple)
 
 `core/auth.py` + `routers/account.py`. **로그인은 선택이다** — 이 앱은 로컬 우선이라
@@ -183,7 +218,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 91종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 103종, API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 100케이스(키 필요)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)

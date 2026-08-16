@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "요금제별 기능·사용량 게이트. 상한 숫자는 하드코딩 금지 조건에 따라 여기 있고,",
+    "지금 값들은 **자리 표시자다** — 최종 숫자는 usage_metering 이 쌓인 뒤 정한다.",
+    "limit 이 null 이면 무제한. feature 키는 usage_metering/model_routing 과 같은",
+    "이름 공간을 쓴다(계량이 곧 게이트의 카운터이기 때문).",
+    "enabled=false 는 기능 게이트(플랜에서 기능 자체가 잠김),",
+    "per_day/per_month 는 사용량 게이트(상한 초과 시 거부)다."
+  ],
+  "plans": {
+    "free": {
+      "parse": { "enabled": true, "per_day": 50, "per_month": null },
+      "coach_decompose": { "enabled": true, "per_day": 3, "per_month": 30 },
+      "coach_reschedule": { "enabled": true, "per_day": 3, "per_month": 30 },
+      "nudge_generate": { "enabled": true, "per_day": null, "per_month": null },
+      "ocr_parse": { "enabled": true, "per_day": 10, "per_month": null },
+      "insights_report": { "enabled": false }
+    },
+    "premium": {
+      "parse": { "enabled": true, "per_day": null, "per_month": null },
+      "coach_decompose": { "enabled": true, "per_day": null, "per_month": null },
+      "coach_reschedule": { "enabled": true, "per_day": null, "per_month": null },
+      "nudge_generate": { "enabled": true, "per_day": null, "per_month": null },
+      "ocr_parse": { "enabled": true, "per_day": null, "per_month": null },
+      "insights_report": { "enabled": true, "per_day": null, "per_month": null }
+    }
+  }
+}
