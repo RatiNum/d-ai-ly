@@ -17,6 +17,7 @@ import '../../../providers/settings_provider.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
 import 'share_origin.dart';
+import 'account_section.dart';
 import 'diagnostics_screen.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
@@ -81,6 +82,8 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
+          const Divider(),
+          const AccountSection(),
           const Divider(),
           const _BackupSection(),
           // 백업(내보내기/가져오기)과 같은 '데이터 보호' 묶음이라 이 위치에 둔다.

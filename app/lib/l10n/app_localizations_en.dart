@@ -226,6 +226,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get a11yDeleteModel => 'Delete offline model';
 
   @override
+  String get acctSection => 'Account';
+
+  @override
+  String get acctSignedOut =>
+      'Not signed in · everything works without an account';
+
+  @override
+  String get acctGoogle => 'Sign in with Google';
+
+  @override
+  String get acctApple => 'Sign in with Apple';
+
+  @override
+  String get acctSignOut => 'Sign out';
+
+  @override
+  String get acctDelete => 'Delete account';
+
+  @override
+  String get acctDeleteConfirm =>
+      'Deletes your server-side account info (plan · links) and signs you out. Calendar and money data on this device are not affected. Continue?';
+
+  @override
+  String get acctDeleteDone => 'Account deleted.';
+
+  @override
+  String get acctSignInFail => 'Sign-in failed. Please try again.';
+
+  @override
+  String get acctPlanFree => 'Free plan';
+
+  @override
+  String get acctPlanPremium => 'Premium';
+
+  @override
+  String get acctWhySignIn =>
+      'Signing in unlocks upcoming premium features and cross-device sync. Personal data stays on this device, as it does now.';
+
+  @override
   String get setBackend => 'Backend URL';
 
   @override

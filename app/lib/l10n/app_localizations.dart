@@ -512,6 +512,78 @@ abstract class AppLocalizations {
   /// **'오프라인 모델 삭제'**
   String get a11yDeleteModel;
 
+  /// No description provided for @acctSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정'**
+  String get acctSection;
+
+  /// No description provided for @acctSignedOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하지 않음 · 모든 기능은 로그인 없이 사용 가능'**
+  String get acctSignedOut;
+
+  /// No description provided for @acctGoogle.
+  ///
+  /// In ko, this message translates to:
+  /// **'Google로 로그인'**
+  String get acctGoogle;
+
+  /// No description provided for @acctApple.
+  ///
+  /// In ko, this message translates to:
+  /// **'Apple로 로그인'**
+  String get acctApple;
+
+  /// No description provided for @acctSignOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그아웃'**
+  String get acctSignOut;
+
+  /// No description provided for @acctDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정 삭제'**
+  String get acctDelete;
+
+  /// No description provided for @acctDeleteConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'서버의 계정 정보(요금제·연결)를 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?'**
+  String get acctDeleteConfirm;
+
+  /// No description provided for @acctDeleteDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'계정을 삭제했어요.'**
+  String get acctDeleteDone;
+
+  /// No description provided for @acctSignInFail.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인에 실패했어요. 잠시 후 다시 시도해 주세요.'**
+  String get acctSignInFail;
+
+  /// No description provided for @acctPlanFree.
+  ///
+  /// In ko, this message translates to:
+  /// **'무료 플랜'**
+  String get acctPlanFree;
+
+  /// No description provided for @acctPlanPremium.
+  ///
+  /// In ko, this message translates to:
+  /// **'프리미엄'**
+  String get acctPlanPremium;
+
+  /// No description provided for @acctWhySignIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하면 나중에 제공될 프리미엄 기능과 기기 간 동기화를 쓸 수 있어요. 개인 데이터는 지금처럼 기기 안에만 저장됩니다.'**
+  String get acctWhySignIn;
+
   /// No description provided for @setBackend.
   ///
   /// In ko, this message translates to:

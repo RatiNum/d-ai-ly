@@ -25,6 +25,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from core.errors import logger
+from core.firebase_app import get_app
 
 router = APIRouter(prefix="/push")
 
@@ -85,23 +86,13 @@ class PushResponse(BaseModel):
 
 
 def _init_fcm():
-    """firebase-admin + 자격증명이 모두 있을 때만 초기화. 아니면 None."""
-    global _fcm_app
-    if _fcm_app is not None:
-        return _fcm_app
-    creds_json = os.getenv("FIREBASE_CREDENTIALS_JSON")
-    if not creds_json:
-        return None
-    try:
-        import firebase_admin  # noqa: PLC0415 — 선택 의존성(미설치 허용)
-        from firebase_admin import credentials
+    """공용 firebase 앱을 쓴다.
 
-        cred = credentials.Certificate(json.loads(creds_json))
-        _fcm_app = firebase_admin.initialize_app(cred)
-        return _fcm_app
-    except Exception as e:  # noqa: BLE001
-        logger.warning("FCM init failed: %s", e)
-        return None
+    예전에는 여기서 직접 initialize_app 을 불렀는데, 소셜 로그인 토큰 검증이
+    같은 앱을 필요로 하면서 **두 번 초기화하면 ValueError** 가 나는 상황이 됐다.
+    초기화는 core/firebase_app 한 곳으로 모았다.
+    """
+    return get_app()
 
 
 @router.post("/register", response_model=PushResponse)

@@ -218,6 +218,44 @@ class AppLocalizationsKo extends AppLocalizations {
   String get a11yDeleteModel => '오프라인 모델 삭제';
 
   @override
+  String get acctSection => '계정';
+
+  @override
+  String get acctSignedOut => '로그인하지 않음 · 모든 기능은 로그인 없이 사용 가능';
+
+  @override
+  String get acctGoogle => 'Google로 로그인';
+
+  @override
+  String get acctApple => 'Apple로 로그인';
+
+  @override
+  String get acctSignOut => '로그아웃';
+
+  @override
+  String get acctDelete => '계정 삭제';
+
+  @override
+  String get acctDeleteConfirm =>
+      '서버의 계정 정보(요금제·연결)를 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?';
+
+  @override
+  String get acctDeleteDone => '계정을 삭제했어요.';
+
+  @override
+  String get acctSignInFail => '로그인에 실패했어요. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get acctPlanFree => '무료 플랜';
+
+  @override
+  String get acctPlanPremium => '프리미엄';
+
+  @override
+  String get acctWhySignIn =>
+      '로그인하면 나중에 제공될 프리미엄 기능과 기기 간 동기화를 쓸 수 있어요. 개인 데이터는 지금처럼 기기 안에만 저장됩니다.';
+
+  @override
   String get setBackend => '백엔드 주소';
 
   @override

@@ -14,6 +14,7 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 ├─ config/model_routing.json  기능→모델 체인·단가(설정 주도 — 코드 수정 없이 교체)
 ├─ services/llm_call.py 모든 LLM 호출의 단일 관문(계량·라우팅·폴백·BYOK)
 ├─ core/usage_metering.py 호출 1건=1행 적재 + 사용량/비용 집계
+├─ core/auth.py         소셜 로그인(Firebase ID 토큰 검증 · users · 설치→계정 이전)
 ├─ core/security.py     API Key 인증(x-api-key, 상수 시간 비교)
 ├─ core/rate_limit.py   분당 한도 — x-install-id > x-api-key > IP 순으로 클라이언트 식별
 ├─ routers/
@@ -30,7 +31,7 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 │  ├─ eval_functions.py 함수 선택 20케이스(v8 방식)
 │  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정
 │  └─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
-└─ tests/               pytest 79종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
+└─ tests/               pytest 91종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
 
 app/                    Flutter 앱 — 상세는 app/README.md
 ├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)

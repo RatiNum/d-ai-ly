@@ -7,10 +7,11 @@ MVP(C:\\dev\\daily_backend)를 참고해 새로 작성한 정식 버전.
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from core.auth import optional_user
 from core.rate_limit import rate_limit
 from core.request_context import caller_dependency
 from core.security import verify_api_key
-from routers import coach, nudge, ocr, parse, push
+from routers import account, coach, nudge, ocr, parse, push
 
 app = FastAPI(title="D-AI-LY Backend")
 
@@ -31,11 +32,15 @@ app.add_middleware(
 # rate_limit 을 먼저 걸어 잘못된 키의 무차별 대입도 한도에 집계되게 한다.
 # caller_dependency 는 마지막 — 인증을 통과한 요청만 사용량 집계에 들어간다.
 _secured = [Depends(rate_limit), Depends(verify_api_key), Depends(caller_dependency)]
-app.include_router(parse.router, dependencies=_secured)
-app.include_router(coach.router, dependencies=_secured)
-app.include_router(nudge.router, dependencies=_secured)
-app.include_router(ocr.router, dependencies=_secured)
+# optional_user 는 _secured 뒤에 얹는다 — Authorization 이 있으면 계량 주체를
+# 계정으로 승격하고, 없으면 아무것도 하지 않는다(로그인은 선택).
+_secured_with_auth = [*_secured, Depends(optional_user)]
+app.include_router(parse.router, dependencies=_secured_with_auth)
+app.include_router(coach.router, dependencies=_secured_with_auth)
+app.include_router(nudge.router, dependencies=_secured_with_auth)
+app.include_router(ocr.router, dependencies=_secured_with_auth)
 app.include_router(push.router, dependencies=_secured)
+app.include_router(account.router, dependencies=_secured)
 
 
 @app.get("/health")

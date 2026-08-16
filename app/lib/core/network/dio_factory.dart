@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../constants/api_constants.dart';
+import '../services/auth_service.dart';
 import '../settings/install_id.dart';
 
 /// 공통 Dio 인스턴스. ApiConstants.apiKey 가 있으면 x-api-key 헤더를 붙인다.
@@ -23,8 +24,9 @@ Dio buildDio() {
     ),
   );
   // 인터셉터에서 붙인다 — 최초 1회는 SharedPreferences 를 읽어야 해서 동기 생성자
-  // 안에서는 만들 수 없다. 읽기에 실패해도 요청은 그대로 진행한다(한도 기준이
-  // 키/IP 로 내려갈 뿐 기능에는 영향 없음).
+  // 안에서는 만들 수 없다. 어느 쪽이든 실패해도 요청은 그대로 진행한다:
+  //   install-id 없음 → 한도 기준이 키/IP 로 내려갈 뿐
+  //   ID 토큰 없음   → 익명(설치 단위)으로 동작할 뿐 — 로그인은 선택이다.
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) async {
@@ -32,6 +34,14 @@ Dio buildDio() {
           options.headers['x-install-id'] = await InstallId.get();
         } catch (e) {
           debugPrint('install id 생략: $e');
+        }
+        try {
+          final token = await AuthService.instance.idToken();
+          if (token != null) {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
+        } catch (e) {
+          debugPrint('auth 토큰 생략(익명 진행): $e');
         }
         handler.next(options);
       },

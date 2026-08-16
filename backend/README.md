@@ -37,6 +37,53 @@ uvicorn main:app --reload --port 8000
 부수 정리: `_hits` 는 만료 항목을 주기적으로 걷어내고 상한(1만 키)을 지킨다(장기 구동
 메모리 누수 차단). API 키 비교는 `secrets.compare_digest` 로 상수 시간 처리.
 
+## 계정 (소셜 로그인 — Google·Apple)
+
+`core/auth.py` + `routers/account.py`. **로그인은 선택이다** — 이 앱은 로컬 우선이라
+로그인 없이 전 기능이 돌고, 로그인이 여는 것은 서버 측 부가 기능(프리미엄 게이트·
+동의 기반 동기화)뿐이다.
+
+### 왜 Firebase Auth 인가
+
+이 프로젝트는 이미 Firebase 에 묶여 있다(FCM — firebase-admin 설치·자격증명 배포
+완료). 앱이 Firebase SDK 로 로그인해 **ID 토큰**을 `Authorization: Bearer` 로 보내면
+서버는 firebase-admin 으로 서명을 검증한다 — 비밀번호·세션 저장이 서버에 없다.
+Apple 심사 지침 4.8(타사 로그인을 넣으면 Apple 로그인 필수)도 같은 경로로 해결된다.
+
+### 신원의 두 층위
+
+| 헤더 | 정체 | 용도 |
+| --- | --- | --- |
+| `x-install-id` | 설치 난수 · 익명 · **위조 가능** | 한도 분배 · 기본 계량 |
+| `Authorization: Bearer <ID토큰>` | 서명 검증된 계정 | 과금 · 프리미엄 게이트 |
+
+로그인하면 `optional_user` 의존성이 계량 주체를 `subject_type='user'` 로 승격하고,
+그 기기의 install_id 를 계정에 연결해 **과거 익명 사용량을 계정으로 이전**한다
+(usage_metering 모듈 주석에 예고돼 있던 마이그레이션). 같은 설치는 먼저 연결한
+계정이 소유한다.
+
+### 계약 (테스트가 고정)
+
+- plan 은 재로그인해도 리셋되지 않는다 — 덮어쓰면 결제가 무의미하다.
+- Apple 재로그인의 숨긴 이메일(NULL)이 저장된 이메일을 지우지 않는다.
+- 잘못된 토큰은 optional 경로에서 '익명'이지 에러가 아니다 / require 경로에선 401.
+- 계정 삭제(DELETE /account)는 users·연결만 지운다. **사용량 원장은 남긴다** —
+  비용 회계 기록이고, uid 외의 개인 정보는 그 테이블에 애초에 없다.
+- users/auth.db 도 Railway 볼륨 대상이다(없으면 재배포 때 요금제 정보가 날아간다).
+
+### 남은 수동 작업 (Firebase 콘솔·Xcode)
+
+1. **콘솔에서 provider 켜기** — Authentication > Sign-in method 에서 Google·Apple.
+2. **Android: SHA-1 등록** — Google 로그인은 서명 지문 없이 동작하지 않는다.
+   `cd android && ./gradlew signingReport` 로 얻은 SHA-1 을 콘솔 앱 설정에 추가하고
+   google-services.json 재다운로드.
+3. **iOS: plist 재다운로드** — 현재 GoogleService-Info.plist 에 CLIENT_ID /
+   REVERSED_CLIENT_ID 가 **없다**(Google provider 를 켜기 전에 받은 파일).
+   재다운로드 후 `python tool/gen_firebase_options.py` 재실행 + Info.plist 의
+   CFBundleURLTypes 에 REVERSED_CLIENT_ID 추가.
+4. **iOS: Sign in with Apple capability** — Xcode > Signing & Capabilities 에서 추가
+   (유료 Developer Program 필요).
+
 ## 사용량 계량 · 모델 라우팅 (수익 구조 대비)
 
 가격도 무료 상한도 **어떤 기능이 얼마를 먹는지** 모르면 정할 수 없다. 나중에 붙이기
@@ -136,7 +183,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 79종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 91종, API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 100케이스(키 필요)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)
