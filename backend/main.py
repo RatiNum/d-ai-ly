@@ -11,7 +11,7 @@ from core.auth import optional_user
 from core.rate_limit import rate_limit
 from core.request_context import caller_dependency
 from core.security import verify_api_key
-from routers import account, coach, nudge, ocr, parse, push
+from routers import account, coach, nudge, ocr, ops, parse, push
 
 app = FastAPI(title="D-AI-LY Backend")
 
@@ -41,6 +41,9 @@ app.include_router(nudge.router, dependencies=_secured_with_auth)
 app.include_router(ocr.router, dependencies=_secured_with_auth)
 app.include_router(push.router, dependencies=_secured)
 app.include_router(account.router, dependencies=_secured)
+# /ops 는 자체 ADMIN_TOKEN 으로 보호(미설정이면 404) — 앱 API 키와 분리.
+# rate_limit 만 공유해 무차별 대입이 한도에 걸리게 한다.
+app.include_router(ops.router, dependencies=[Depends(rate_limit)])
 
 
 @app.get("/health")

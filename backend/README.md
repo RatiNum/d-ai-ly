@@ -157,7 +157,14 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 
 > ⚠️ **볼륨을 붙이지 않으면 재배포마다 초기화된다.** push_tokens 와 같은 SQLite 파일
 > (`RAILWAY_VOLUME_MOUNT_PATH`)이다. 사용량은 누적이 곧 가치라 가격 산정 근거로 쓰려면
-> 볼륨 부착이 **선행**돼야 한다. 지금 상태로 모은 수치는 언제든 사라질 수 있다.
+> 볼륨 부착이 **선행**돼야 한다.
+>
+> **부착 후 검증**: Railway Variables 에 `ADMIN_TOKEN` 설정 →
+> `BASE_URL=... ADMIN_TOKEN=... API_KEY=... python scripts/check_volume.py`
+> (마운트 확인 + /parse 1회로 계량 마커 적재) → 대시보드에서 수동 Redeploy →
+> `--after-redeploy` 로 재실행(기존 행이 살아남았는지 `survived_restart` 판정).
+> 원격 확인 표면은 `GET /ops/usage` — 앱 API 키와 분리된 `ADMIN_TOKEN` 으로 보호되고
+> **미설정이면 404**(운영 데이터 표면은 fail-closed), subject_id 는 뒤 4자만 노출한다.
 
 ### 라우팅 (`config/model_routing.json` · `services/model_routing.py`)
 
@@ -218,7 +225,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 103종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 108종, API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 100케이스(키 필요)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)
