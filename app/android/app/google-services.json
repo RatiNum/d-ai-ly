@@ -12,7 +12,28 @@
           "package_name": "com.ratinum.daily"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "443125920460-bdi5s14j95nbpqmsmocekdd7n2ues76b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ratinum.daily",
+            "certificate_hash": "1652ed475848d4d05cbc23cb0d8fc49dec351421"
+          }
+        },
+        {
+          "client_id": "443125920460-f5libqm422qd50m3dgir91v1a2f5eg4d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ratinum.daily",
+            "certificate_hash": "3fa9f00429b833d0ecfff45451dc8623cae434f3"
+          }
+        },
+        {
+          "client_id": "443125920460-spnace7opet7g8auuipimuel306hcann.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBTC0XVkO80gO3s9UUtDMbRlkEyFopTzVw"
@@ -20,7 +41,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "443125920460-spnace7opet7g8auuipimuel306hcann.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "443125920460-5o8oukfgqck69jbjt1evgr4pndis7jau.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ratinum.daily"
+              }
+            }
+          ]
         }
       }
     }
