@@ -1,0 +1,210 @@
+// 제출 흐름을 **위젯 없이** 검증한다.
+//
+// bottom_input_bar 에 이 흐름이 살던 동안은 offline_fallback_flow_test 가 위젯을
+// 펌프해야 했고, 규칙 파서·상호작용 로깅은 위젯 내부 직접 생성이라 갈아끼울 수
+// 없었다. 추출 후에는 협력자 5종을 전부 가짜로 두고 흐름의 계약만 고정한다:
+//   · 백엔드 성공 → 반영 + 입력 소비 + source='backend' 로깅
+//   · unreachable → 초안 Future 재사용(같은 문장 두 번 추론 금지) 후 강등
+//   · 체인 빈손 → 입력 보존(사용자 문장을 잃지 않는다)
+//   · 401 → 강등하지 않고 예외 노출(설정 오류가 묻히면 안 된다)
+import 'package:daily_app/core/services/api_service.dart';
+import 'package:daily_app/core/services/connectivity_service.dart';
+import 'package:daily_app/core/services/on_device_llm.dart';
+import 'package:daily_app/core/services/rule_based_offline_llm.dart';
+import 'package:daily_app/features/input/data/input_submission_controller.dart';
+import 'package:daily_app/features/insights/data/interaction_repository.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _Api extends ApiService {
+  _Api({this.result, this.error});
+
+  final Map<String, dynamic>? result;
+  final DioException? error;
+
+  @override
+  Future<Map<String, dynamic>> parse({
+    required String text,
+    String contextTab = 'home',
+    String mode = 'coach',
+    bool offline = false,
+  }) async {
+    if (error != null) throw error!;
+    return result!;
+  }
+}
+
+class _Link extends ConnectivityService {
+  _Link(this.connected);
+  final bool connected;
+
+  @override
+  Future<bool> isConnected() async => connected;
+}
+
+class _OnDevice implements OnDeviceLlm {
+  _OnDevice(this.calls);
+  final List<Map<String, dynamic>> calls;
+  int parseCount = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> parse(
+    String text, {
+    bool basicOnly = true,
+  }) async {
+    parseCount++;
+    return calls;
+  }
+}
+
+class _Rule extends RuleBasedOfflineLlm {
+  const _Rule(this.calls);
+  final List<Map<String, dynamic>> calls;
+
+  @override
+  Future<List<Map<String, dynamic>>> parse(
+    String text, {
+    bool basicOnly = true,
+  }) async => calls;
+}
+
+class _Log extends InteractionRepository {
+  final entries = <Map<String, Object?>>[];
+
+  @override
+  Future<int?> logInteraction({
+    required String inputText,
+    required List<Map<String, dynamic>> functions,
+    String? contextTab,
+    String source = 'backend',
+    DateTime? at,
+  }) async {
+    entries.add({'text': inputText, 'source': source, 'n': functions.length});
+    return entries.length;
+  }
+}
+
+const _call = {
+  'name': 'add_expense',
+  'arguments': {'amount': 4500},
+};
+
+DioException _dioStatus(int code) => DioException(
+      requestOptions: RequestOptions(path: '/parse'),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        requestOptions: RequestOptions(path: '/parse'),
+        statusCode: code,
+      ),
+    );
+
+void main() {
+  InputSubmissionController make({
+    _Api? api,
+    bool connected = true,
+    _OnDevice? onDevice,
+    RuleBasedOfflineLlm rule = const _Rule([]),
+    _Log? log,
+  }) => InputSubmissionController(
+        api: api ?? _Api(result: const {'success': true}),
+        connectivity: _Link(connected),
+        onDevice: onDevice ?? _OnDevice(const []),
+        ruleBased: rule,
+        interactions: log ?? _Log(),
+      );
+
+  test('백엔드 성공 → 반영·입력 소비·backend 로깅·메시지 전달', () async {
+    final applied = <List<Map<String, dynamic>>>[];
+    final log = _Log();
+    var consumed = false;
+
+    final outcome = await make(
+      api: _Api(result: const {
+        'success': true,
+        'message': '기록했어요',
+        'functions_called': [_call],
+      }),
+      log: log,
+    ).submit(
+      text: '커피 4500원',
+      contextTab: 'expenses',
+      draftEnabled: false,
+      apply: (calls) async => applied.add(calls),
+      onInputConsumed: () => consumed = true,
+    );
+
+    expect(outcome.kind, SubmitKind.backendDone);
+    expect(outcome.message, '기록했어요');
+    expect(consumed, isTrue);
+    expect(applied.single.single['name'], 'add_expense');
+    expect(log.entries.single['source'], 'backend');
+  });
+
+  test('unreachable(503) → 강등 성공 + 초안 Future 재사용(추론 1회)', () async {
+    final onDevice = _OnDevice(const [_call]);
+    final log = _Log();
+    final applied = <List<Map<String, dynamic>>>[];
+
+    final outcome = await make(
+      api: _Api(error: _dioStatus(503)),
+      onDevice: onDevice,
+      log: log,
+    ).submit(
+      text: '커피 4500원',
+      contextTab: 'home',
+      draftEnabled: true, // 초안이 먼저 돌기 시작한다
+      apply: (calls) async => applied.add(calls),
+      onInputConsumed: () {},
+    );
+
+    expect(outcome.kind, SubmitKind.offlineFallback);
+    expect(applied.single.single['name'], 'add_expense');
+    expect(log.entries.single['source'], 'on_device');
+    // 초안으로 시작한 추론을 강등이 재사용해야 한다 — 두 번 돌면 배터리·지연 낭비.
+    expect(onDevice.parseCount, 1);
+  });
+
+  test('링크 없음 + 체인 빈손 → 입력 보존·반영 없음', () async {
+    var consumed = false;
+    final outcome = await make(connected: false).submit(
+      text: '오늘 뭔가 애매한 말',
+      contextTab: 'home',
+      draftEnabled: false,
+      apply: (_) async => fail('빈손인데 반영이 불렸다'),
+      onInputConsumed: () => consumed = true,
+    );
+    expect(outcome.kind, SubmitKind.offlineUnavailable);
+    expect(consumed, isFalse, reason: '실패했는데 문장까지 사라지면 다시 타이핑해야 한다');
+  });
+
+  test('링크 없음 + 모델 빈손 → 규칙 파서가 이어받는다', () async {
+    final applied = <List<Map<String, dynamic>>>[];
+    final outcome = await make(
+      connected: false,
+      rule: const _Rule([_call]),
+    ).submit(
+      text: '커피 4500원',
+      contextTab: 'home',
+      draftEnabled: false,
+      apply: (calls) async => applied.add(calls),
+      onInputConsumed: () {},
+    );
+    expect(outcome.kind, SubmitKind.offlineDone);
+    expect(applied.single.single['name'], 'add_expense');
+  });
+
+  test('401 은 강등하지 않고 그대로 던진다 — 설정 오류가 묻히면 안 된다', () async {
+    final onDevice = _OnDevice(const [_call]);
+    await expectLater(
+      make(api: _Api(error: _dioStatus(401)), onDevice: onDevice).submit(
+        text: '커피 4500원',
+        contextTab: 'home',
+        draftEnabled: false,
+        apply: (_) async {},
+        onInputConsumed: () {},
+      ),
+      throwsA(isA<DioException>()),
+    );
+    expect(onDevice.parseCount, 0, reason: '401 에서 온디바이스가 돌면 조용한 강등이다');
+  });
+}

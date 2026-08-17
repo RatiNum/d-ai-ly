@@ -4,6 +4,8 @@ import '../core/services/api_service.dart';
 import '../core/services/connectivity_service.dart';
 import '../core/services/function_gemma_llm.dart';
 import '../core/services/on_device_llm.dart';
+import '../core/services/rule_based_offline_llm.dart';
+import '../features/insights/data/interaction_repository.dart';
 
 /// 입력 경로(온라인 /parse ↔ 온디바이스 강등)의 협력자 주입점.
 ///
@@ -21,4 +23,17 @@ final connectivityProvider = Provider<ConnectivityService>(
 /// 호출부는 그대로 규칙 파서로 넘어간다.
 final onDeviceLlmProvider = Provider<OnDeviceLlm>(
   (_) => FunctionGemmaLlm.instance,
+);
+
+/// 온디바이스 2차(규칙 파서). 1차와 달리 위젯 안에서 직접 생성되던 반쪽 주입을
+/// 마저 닫는다 — "모델은 있는데 규칙 파서가 틀린" 시나리오를 격리 테스트할 수
+/// 있어야 한다.
+final ruleBasedOfflineLlmProvider = Provider<RuleBasedOfflineLlm>(
+  (_) => const RuleBasedOfflineLlm(),
+);
+
+/// 상호작용 로그 저장소. 7개 repository 중 유일하게 provider 가 없던 곳 —
+/// "입력바가 실제로 로깅을 호출하는가"를 가짜로 갈아끼워 검증하기 위해 필요하다.
+final interactionRepositoryProvider = Provider<InteractionRepository>(
+  (_) => InteractionRepository(),
 );

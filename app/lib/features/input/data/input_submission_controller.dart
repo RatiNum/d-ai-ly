@@ -1,0 +1,205 @@
+import 'dart:async' show unawaited;
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../../core/network/backend_failure.dart';
+import '../../../core/services/api_service.dart';
+import '../../../core/services/connectivity_service.dart';
+import '../../../core/services/on_device_llm.dart';
+import '../../../core/services/rule_based_offline_llm.dart';
+import '../../insights/data/interaction_repository.dart';
+
+/// 제출 한 건이 어떻게 끝났는가. 위젯은 이 값을 l10n 문구로 바꿔 보여줄 뿐이다.
+enum SubmitKind {
+  /// 백엔드가 처리했다(success=true). [SubmitOutcome.message] 가 있으면 우선 표시.
+  backendDone,
+
+  /// 백엔드가 응답했지만 거절했다(success=false) — 입력은 이미 소비됐다.
+  backendRejected,
+
+  /// 링크 없음 → 온디바이스 체인이 처리했다.
+  offlineDone,
+
+  /// 백엔드 장애(unreachable) → 온디바이스 체인이 처리했다.
+  offlineFallback,
+
+  /// 링크 없음 + 체인도 빈손 — 입력은 남아 있다(사용자 문장을 잃지 않는다).
+  offlineUnavailable,
+
+  /// 백엔드 장애 + 체인도 빈손 — 입력은 남아 있다.
+  offlineFallbackFailed,
+}
+
+@immutable
+class SubmitOutcome {
+  const SubmitOutcome(this.kind, {this.message});
+
+  final SubmitKind kind;
+
+  /// 백엔드가 준 사용자용 메시지(있을 때만).
+  final String? message;
+}
+
+/// 자연어 입력 한 건의 제출 흐름 — 온라인 /parse ↔ 온디바이스 강등의 단일 소유자.
+///
+/// BottomInputBar(413행) 안에 이 흐름이 살던 동안은 규칙 파서가 위젯 내부에서
+/// 직접 생성돼 "모델은 있는데 규칙 파서가 틀린" 시나리오를 격리할 수 없었고,
+/// 초안 Future 재사용("같은 문장 두 번 추론 안 함") 불변식도 위젯을 펌프해야만
+/// 검증됐다. 협력자 5종을 전부 생성자 주입으로 받아 위젯 없이 흐름을 돌린다.
+///
+/// UI 와의 접점은 콜백 3개뿐이다:
+///   · [apply]          — 함수 호출 반영(FunctionDispatcher.applyAll)
+///   · [onInputConsumed] — 입력이 소비된 시점(입력창 비우기). 백엔드가 응답했거나
+///                         오프라인 체인이 호출을 얻어냈을 때만 불린다.
+///   · [onDraft]        — 온디바이스 초안이 먼저 도착했을 때(표시 여부는 위젯 판단)
+///
+/// 한 인스턴스 = 제출 한 건. 초안 Future 는 인스턴스 상태라 제출 간에 새지 않는다.
+class InputSubmissionController {
+  InputSubmissionController({
+    required this.api,
+    required this.connectivity,
+    required this.onDevice,
+    required this.ruleBased,
+    required this.interactions,
+  });
+
+  final ApiService api;
+  final ConnectivityService connectivity;
+  final OnDeviceLlm onDevice;
+  final RuleBasedOfflineLlm ruleBased;
+  final InteractionRepository interactions;
+
+  /// 이번 제출의 온디바이스 결과 — 초안 표시와 강등 시 재사용을 겸한다.
+  Future<List<Map<String, dynamic>>>? _pendingOnDevice;
+
+  /// 제출이 끝난 뒤 도착한 초안은 버린다(백엔드 결과가 이미 반영됐다).
+  bool _settled = false;
+
+  Future<SubmitOutcome> submit({
+    required String text,
+    required String contextTab,
+    required bool draftEnabled,
+    required Future<void> Function(List<Map<String, dynamic>> calls) apply,
+    required void Function() onInputConsumed,
+    void Function(List<Map<String, dynamic>> calls)? onDraft,
+  }) async {
+    _settled = false;
+    _pendingOnDevice = null;
+    try {
+      // 링크가 아예 없으면 백엔드를 두드릴 이유가 없다(연결 타임아웃 대기 회피).
+      if (!await connectivity.isConnected()) {
+        return await _offlineChain(
+          text, contextTab, apply, onInputConsumed,
+          whenDone: SubmitKind.offlineDone,
+          whenEmpty: SubmitKind.offlineUnavailable,
+        );
+      }
+
+      // 선행 초안: 백엔드와 **동시에** 온디바이스를 돌린다. 온디바이스가 먼저
+      // 도착하면 확정 전 초안을 알리고(쓰기 없음), 백엔드 응답이 오면 그것으로
+      // 대체된다. 늦게 도착하면 아무것도 하지 않으므로 기본 경로를 늦추지 않는다.
+      // 부수 효과: 아래 강등 분기가 이 결과를 재사용해 추론을 두 번 돌리지 않는다.
+      if (draftEnabled) _startDraft(text, onDraft);
+
+      final Map<String, dynamic> result;
+      try {
+        result = await api.parse(text: text, contextTab: contextTab, mode: 'coach');
+      } on DioException catch (e) {
+        // 링크가 붙어 있어도 백엔드가 죽어 있거나·깨우는 중이거나·한도를 넘겼으면
+        // 사용자 입장에선 오프라인과 다르지 않다. 여기서 강등하지 않으면 모델을
+        // 탑재해 두고도 정작 백엔드 장애 때 아무것도 못 한다.
+        if (!isBackendUnreachable(e)) rethrow;
+        debugPrint('parse unreachable(${e.type}) → 온디바이스 강등: $e');
+        return await _offlineChain(
+          text, contextTab, apply, onInputConsumed,
+          whenDone: SubmitKind.offlineFallback,
+          whenEmpty: SubmitKind.offlineFallbackFailed,
+        );
+      }
+
+      // 백엔드가 응답한(=입력을 소비한) 경우에만 입력창을 비운다.
+      onInputConsumed();
+
+      if (result['success'] != true) {
+        return SubmitOutcome(
+          SubmitKind.backendRejected,
+          message: result['message'] as String?,
+        );
+      }
+      final funcs = (result['functions_called'] as List?) ?? const [];
+      final calls =
+          funcs.map((f) => Map<String, dynamic>.from(f as Map)).toList();
+      await apply(calls);
+      // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
+      // 방금 사용자가 한 작업에는 영향이 없다.
+      unawaited(_log(text, calls, contextTab, source: 'backend'));
+      return SubmitOutcome(
+        SubmitKind.backendDone,
+        message: result['message'] as String?,
+      );
+    } finally {
+      _settled = true;
+      _pendingOnDevice = null;
+    }
+  }
+
+  /// 온디바이스 파싱을 백그라운드로 시작하고, 먼저 끝나면 초안으로 알린다.
+  void _startDraft(
+    String text,
+    void Function(List<Map<String, dynamic>> calls)? onDraft,
+  ) {
+    final future = onDevice.parse(text, basicOnly: true);
+    _pendingOnDevice = future;
+    future
+        .then((funcs) {
+          // 이미 백엔드 응답이 와서 제출이 끝났으면 초안은 의미가 없다(버린다).
+          if (_settled || funcs.isEmpty) return;
+          onDraft?.call(funcs);
+        })
+        .catchError((Object e) {
+          debugPrint('draft 실패(무해): $e');
+        });
+  }
+
+  /// 온디바이스 체인(FunctionGemma → 규칙 파서)으로 처리를 시도한다.
+  ///
+  /// 호출을 하나라도 얻어 반영했으면 입력을 소비하고 [whenDone]. 빈손이면
+  /// **입력을 그대로 남기고** [whenEmpty] — 사용자가 쓴 문장을 잃지 않게 한다
+  /// (실패했는데 문장까지 사라지면 다시 타이핑해야 한다).
+  Future<SubmitOutcome> _offlineChain(
+    String text,
+    String contextTab,
+    Future<void> Function(List<Map<String, dynamic>>) apply,
+    void Function() onInputConsumed, {
+    required SubmitKind whenDone,
+    required SubmitKind whenEmpty,
+  }) async {
+    // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
+    var funcs =
+        await (_pendingOnDevice ?? onDevice.parse(text, basicOnly: true));
+    if (funcs.isEmpty) {
+      funcs = await ruleBased.parse(text, basicOnly: true);
+    }
+    if (funcs.isEmpty) return SubmitOutcome(whenEmpty);
+    onInputConsumed();
+    await apply(funcs);
+    unawaited(_log(text, funcs, contextTab, source: 'on_device'));
+    return SubmitOutcome(whenDone);
+  }
+
+  /// 상호작용 1건을 로컬에 남긴다(기록 실패는 조용히 무시 — 부산물이다).
+  Future<void> _log(
+    String text,
+    List<Map<String, dynamic>> calls,
+    String contextTab, {
+    required String source,
+  }) async {
+    await interactions.logInteraction(
+      inputText: text,
+      functions: calls,
+      contextTab: contextTab,
+      source: source,
+    );
+  }
+}

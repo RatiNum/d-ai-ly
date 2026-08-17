@@ -4,7 +4,7 @@
 // 넓으면 키·계약 오류(401/400)까지 조용히 삼켜 원인이 묻힌다. 경계를 고정한다.
 import 'dart:io' show SocketException;
 
-import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
+import 'package:daily_app/core/network/backend_failure.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,14 +30,14 @@ void main() {
         DioExceptionType.connectionError,
         DioExceptionType.badCertificate, // 캡티브 포털
       ]) {
-        expect(BottomInputBar.isBackendUnreachable(of(t)), isTrue, reason: '$t');
+        expect(isBackendUnreachable(of(t)), isTrue, reason: '$t');
       }
     });
 
     test('5xx·429 는 서버 사정이라 강등한다', () {
       for (final code in [500, 502, 503, 504, 429]) {
         expect(
-          BottomInputBar.isBackendUnreachable(
+          isBackendUnreachable(
             of(DioExceptionType.badResponse, status: code),
           ),
           isTrue,
@@ -50,7 +50,7 @@ void main() {
       // 조용히 온디바이스로 넘어가면 잘못된 API 키를 영영 눈치채지 못한다.
       for (final code in [400, 401, 403, 404]) {
         expect(
-          BottomInputBar.isBackendUnreachable(
+          isBackendUnreachable(
             of(DioExceptionType.badResponse, status: code),
           ),
           isFalse,
@@ -61,14 +61,14 @@ void main() {
 
     test('unknown 은 소켓 계열만 강등한다', () {
       expect(
-        BottomInputBar.isBackendUnreachable(
+        isBackendUnreachable(
           of(DioExceptionType.unknown, error: const SocketException('down')),
         ),
         isTrue,
       );
       // 파싱 실패 등 코드 버그가 오프라인으로 위장되면 안 된다.
       expect(
-        BottomInputBar.isBackendUnreachable(
+        isBackendUnreachable(
           of(DioExceptionType.unknown, error: TypeError()),
         ),
         isFalse,
@@ -77,7 +77,7 @@ void main() {
 
     test('취소는 사용자 의도라 강등하지 않는다', () {
       expect(
-        BottomInputBar.isBackendUnreachable(of(DioExceptionType.cancel)),
+        isBackendUnreachable(of(DioExceptionType.cancel)),
         isFalse,
       );
     });
