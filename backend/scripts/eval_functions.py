@@ -25,6 +25,13 @@ except Exception:
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import tempfile  # noqa: E402
+
+# 평가 실행이 운영 계량 원장(./usage.db)을 더럽히지 않게 임시 경로로 격리한다.
+os.environ.setdefault(
+    "USAGE_DB_PATH", os.path.join(tempfile.gettempdir(), "daily-eval-usage.db")
+)
+
 from dotenv import load_dotenv
 
 load_dotenv()

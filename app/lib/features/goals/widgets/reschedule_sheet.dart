@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/coach_provider.dart';
 import '../../../providers/home_refresh.dart';
@@ -47,10 +48,9 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
     final base = _deadline != null
         ? (DateTime.tryParse(_deadline!) ?? DateTime.now())
         : DateTime.now();
-    return base
-        .add(Duration(days: _extendWeeks * 7))
-        .toIso8601String()
-        .substring(0, 10);
+    // toIso8601String 은 UTC DateTime 이 들어오면 접미사가 붙어 substring 결과가
+    // 달라진다 — 날짜 키는 date_keys 단일 경로를 쓴다.
+    return ymd(base.add(Duration(days: _extendWeeks * 7)));
   }
 
   Future<void> _preview() async {

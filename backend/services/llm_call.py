@@ -25,6 +25,7 @@ from typing import Any, Optional
 from google.genai import types
 
 from core import usage_metering
+from core.request_context import Caller, current_caller
 from services import model_routing
 from services.llm_common import make_client
 
@@ -44,18 +45,6 @@ class LlmCredentials:
         return self.source != "server"
 
 
-@dataclass(frozen=True)
-class Caller:
-    """호출 주체 — 사용량을 누구 앞으로 달 것인가.
-
-    유저 개념이 생기기 전까지는 설치별 ID(`x-install-id`)가 유일한 식별자다.
-    자세한 배경은 core/usage_metering 모듈 문서 참조.
-    """
-
-    subject_id: str = "anonymous"
-    subject_type: str = "install"
-
-
 def _token_counts(response: Any) -> tuple[int, int]:
     """응답에서 입출력 토큰 수를 꺼낸다. 없으면 (0, 0)."""
     meta = getattr(response, "usage_metadata", None)
@@ -67,12 +56,14 @@ def _token_counts(response: Any) -> tuple[int, int]:
     )
 
 
-def _thinking_for(model: str) -> types.ThinkingConfig:
+def normalize_thinking(model: str) -> types.ThinkingConfig:
     """모델 세대에 맞는 '추론 최소화' 설정.
 
     2.5/3.0/3.1 세대는 thinking_budget=0 을 지원하지만 3.5+/3.6 은 이를
     400 INVALID_ARGUMENT 로 거부하고 thinking_level 로만 제어된다(2026-08 실측).
     체인의 모델마다 세대가 다를 수 있어 호출 직전에 고른다.
+    (이 분기가 틀리면 전 엔드포인트가 400 으로 죽는다 — 마이그레이션 때 실제 발생.
+    같은 함수가 gemini_retry 에 복제돼 있던 것을 여기 하나로 합쳤다.)
     """
     if model.startswith(("gemini-2.5", "gemini-3-", "gemini-3.1")):
         return types.ThinkingConfig(thinking_budget=0)
@@ -96,9 +87,6 @@ async def call_llm(
     if caller is None:
         # 요청 컨텍스트에서 자동으로 가져온다 — 서비스마다 caller 를 인자로
         # 달지 않아도 사용량이 올바른 주체 앞으로 쌓이게 하기 위함이다.
-        # (순환 import 회피: request_context 가 이 모듈의 Caller 를 쓴다.)
-        from core.request_context import current_caller
-
         caller = current_caller()
     credentials = credentials or LlmCredentials()
     chain = model_routing.chain_for(feature)
@@ -118,7 +106,7 @@ async def call_llm(
         # 모델 세대에 따라 달라야 하므로 여기서 정규화해 넘긴다.
         if getattr(config, "thinking_config", None) is not None:
             cfg = config.model_copy()
-            cfg.thinking_config = _thinking_for(model)
+            cfg.thinking_config = normalize_thinking(model)
 
         started = time.perf_counter()
         try:

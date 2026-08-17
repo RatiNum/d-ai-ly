@@ -16,11 +16,27 @@ ContextVar 는 asyncio 태스크별로 격리되므로 동시 요청이 서로�
 헤더가 없으면 'anonymous' 로 모인다 — 그 비중이 크면 집계를 믿을 수 없다는 신호다.
 """
 from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Optional
 
 from fastapi import Header
 
-from services.llm_call import Caller
+
+@dataclass(frozen=True)
+class Caller:
+    """호출 주체 — 사용량을 누구 앞으로 달 것인가.
+
+    유저 개념이 생기기 전까지는 설치별 ID(`x-install-id`)가 유일한 식별자다.
+    자세한 배경은 core/usage_metering 모듈 문서 참조.
+
+    여기(core)에 두는 이유: 요청 주체는 LLM 호출의 일부가 아니라 도메인 개념이다.
+    services/llm_call 에 있던 시절엔 core→services 역방향 의존이 생겨 지연 임포트
+    3곳으로 순환을 덮어야 했다.
+    """
+
+    subject_id: str = "anonymous"
+    subject_type: str = "install"
+
 
 _current: ContextVar[Optional[Caller]] = ContextVar("current_caller", default=None)
 

@@ -12,7 +12,7 @@ from typing import Any, Dict, Optional
 from google.genai import types
 
 import functions
-from services.gemini_retry import generate_with_retry
+from services.llm_call import call_llm
 from services.llm_common import extract_function_calls, function_calling_config, make_client
 
 OCR_SYSTEM = """You are D-AI-LY's receipt parser.
@@ -41,11 +41,11 @@ class OcrService:
         )
 
     async def parse_receipt(self, text: str) -> Dict[str, Any]:
-        response = await generate_with_retry(
-            self.client,
+        response = await call_llm(
+            feature="ocr_parse",
             contents=f"Receipt OCR text:\n{text}",
             config=self._config(),
-            feature="ocr_parse",
+            client=self.client,
         )
 
         functions_called = extract_function_calls(response)

@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/database/database_helper.dart';
+import '../../core/utils/date_keys.dart';
 import 'backup_crypto.dart';
 
 /// 로컬 데이터 백업/복원(JSON). 기기 분실 대비 — 전체 테이블을 파일로 내보낸 뒤
@@ -136,10 +137,8 @@ class BackupService {
   Future<String> runAutoBackup() async {
     final dir = await _autoBackupDir();
     await dir.create(recursive: true);
-    final now = DateTime.now();
-    final stamp = '${now.year}'
-        '${now.month.toString().padLeft(2, '0')}'
-        '${now.day.toString().padLeft(2, '0')}';
+    // 날짜 키 조립은 date_keys 단일 경로 — 파일명용이라 구분자만 뗀다.
+    final stamp = ymd(DateTime.now()).replaceAll('-', '');
     final path = '${dir.path}${Platform.pathSeparator}daily_backup_$stamp.json';
     await File(path).writeAsString(await _snapshotJson());
     await _pruneAutoBackups(dir);

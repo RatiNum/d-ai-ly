@@ -32,6 +32,7 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException
 
 from core import usage_metering
+from core.request_context import current_caller
 
 _CONFIG_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -107,6 +108,11 @@ def check_access(
     잠기는 사고가, 미등록 기능이 잠깐 무제한인 것보다 나쁘다. 대신 계량은 어차피
     남으므로 누락을 나중에 발견할 수 있다.
     """
+    if os.getenv("FEATURE_GATES_DISABLED"):
+        # 킬스위치 — 게이트를 켠 뒤 상한 설정이 잘못돼 실사용자를 막게 되면
+        # 재배포 없이 전체를 무장해제한다. 라우팅의 env 오버라이드와 같은 논리:
+        # '잘못 잠김'이 최악의 사고이므로 탈출구는 설정 밖에 둔다.
+        return Allow(remaining_today=None, remaining_month=None)
     now = now or datetime.now(timezone.utc)
     plans = _config().get("plans", {})
     plan_cfg = plans.get(plan) or plans.get("free") or {}
@@ -158,11 +164,11 @@ def enforce_gate(feature: str):
 
     async def _dependency() -> Allow:
         # 판정 주체는 요청 컨텍스트에서 온다(로그인했으면 user 로 승격돼 있다).
-        from core.request_context import current_caller  # noqa: PLC0415
-
         caller = current_caller()
         plan = "free"
         if caller.subject_type == "user":
+            # 지연 임포트 유지 이유: auth 는 firebase_admin 을 끌고 온다 —
+            # 게이트만 쓰는 테스트·도구가 그 무게를 지지 않게 한다.
             from core.auth import connect  # noqa: PLC0415
 
             with connect() as conn:

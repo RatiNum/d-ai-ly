@@ -25,10 +25,16 @@ nudge = NudgeService()
 
 @router.post("/check", response_model=NudgeCheckResponse)
 async def check_deviations(req: NudgeCheckRequest) -> NudgeCheckResponse:
-    deviating = detect_deviations(
-        [g.model_dump() for g in req.goals],
-        already_nudged_today=req.already_nudged_today,
-    )
+    # 순수 로직이라 위험은 낮지만, 다른 엔드포인트와 같은 계약을 지킨다:
+    # 이 API 는 500 을 내지 않고 success=False 봉투로 답한다.
+    try:
+        deviating = detect_deviations(
+            [g.model_dump() for g in req.goals],
+            already_nudged_today=req.already_nudged_today,
+        )
+    except Exception as e:  # noqa: BLE001
+        log_router_error("nudge/check", e)
+        return NudgeCheckResponse(success=False, deviating=[])
     return NudgeCheckResponse(
         success=True,
         deviating=[DeviatingGoal(**d) for d in deviating],

@@ -34,6 +34,7 @@ class FunctionDispatcher {
     this._ref, {
     required this.alarmDefaultLabel,
     this.confirmTasks,
+    this.expenseSource = 'manual',
     AlarmScheduler? scheduleAlarm,
     TemplateMatcher? matchTemplate,
   }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
@@ -43,6 +44,11 @@ class FunctionDispatcher {
 
   /// set_alarm 이 label 을 빠뜨렸을 때 쓸 l10n 문구(호출부가 캡처해 넘긴다).
   final String alarmDefaultLabel;
+
+  /// 지출 저장 시 남길 출처('manual' | 'ocr'). OCR 경로가 이 디스패처를 함께
+  /// 쓰기 위한 유일한 차이가 출처 표기다 — 실행 규칙이 위젯에 복제되면
+  /// 금액 문자열 파싱·무효화 범위가 경로마다 갈라진다(실제로 갈라졌었다).
+  final String expenseSource;
 
   /// create_goal 분해안 확정 시트. null 이면 시트 없이 상태만 채운다(테스트·백그라운드).
   final Future<void> Function()? confirmTasks;
@@ -87,6 +93,7 @@ class FunctionDispatcher {
               category: args['category'] as String?,
               merchant: args['merchant'] as String?,
               date: expenseDate,
+              source: expenseSource,
             );
         // 저장한 레코드의 월을 무효화한다 — 지금 기준으로 잡으면 월초에 '어제 5만원
         // 썼어' 를 넣었을 때 지난달 provider 가 갱신되지 않는다.
@@ -145,7 +152,9 @@ class FunctionDispatcher {
           );
         }
         await confirmTasks?.call();
-        _ref.invalidate(activeGoalsProvider);
+        // 확정은 goals 와 tasks 를 함께 만든다 — activeGoals 만 무효화하면
+        // 밀림 배너(overdue)·XP·홈 위젯이 스테일해진다.
+        invalidateTaskRelated(_ref);
         break;
 
       case 'complete_task':

@@ -9,7 +9,7 @@ create_goal / reschedule_goal 은 functions.py 에서 자연어 *hint* 만 추�
 complete_task / check_progress 는 앱 로컬 SQLite 연산이라 백엔드를 거치지 않는다.
 
 구조화 출력(JSON)을 위해 function calling 이 아니라 response_schema 를 쓴다.
-모델/설정은 llm_service 와 동일: gemini_retry.PRIMARY_MODEL, temperature 0, thinking off.
+모델/설정은 llm_service 와 동일: config/model_routing.json 체인, temperature 0, thinking off.
 """
 import json
 from datetime import date, datetime, timedelta
@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from google.genai import types
 
-from services.gemini_retry import generate_with_retry
+from services.llm_call import call_llm
 from services.llm_common import make_client, thinking_off
 
 DEFAULT_WEEKS = 4  # 마감일이 없을 때 기본 분해 주차 수
@@ -178,8 +178,8 @@ class CoachService:
         *,
         feature: str = "coach_decompose",
     ) -> List[Dict[str, Any]]:
-        response = await generate_with_retry(
-            self.client, contents=prompt, config=self._config(), feature=feature
+        response = await call_llm(
+            feature=feature, contents=prompt, config=self._config(), client=self.client
         )
         data = json.loads(response.text or "{}")
         tasks = data.get("tasks", []) if isinstance(data, dict) else []

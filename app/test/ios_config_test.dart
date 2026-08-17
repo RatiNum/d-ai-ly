@@ -158,16 +158,23 @@ void main() {
     // Without it, share_plus will not work on iPads and may cause a crash."
     // 새 공유 지점을 추가하면서 이 인자를 빠뜨리는 회귀를 잡는다.
     final offenders = <String>[];
+    var matches = 0;
     for (final file in Directory('lib').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.dart')) continue;
       final src = file.readAsStringSync();
       for (final m in RegExp(r'Share\.shareXFiles\(').allMatches(src)) {
+        matches++;
         // 호출 시작부터 다음 ');' 까지를 인자 블록으로 본다.
         final end = src.indexOf(');', m.start);
         final block = end == -1 ? src.substring(m.start) : src.substring(m.start, end);
         if (!block.contains('sharePositionOrigin')) offenders.add(file.path);
       }
     }
+    // 전제 단언: 매칭 0건이면 지키려던 회귀가 그대로 빠져나간다 — share_plus 가
+    // 새 API(SharePlus.instance.share 등)로 이행하면 이 테스트는 통과만 하고
+    // 아무것도 검사하지 않게 된다. 그 순간을 실패로 드러낸다.
+    expect(matches, greaterThan(0),
+        reason: 'share 호출을 하나도 못 찾음 — API 가 바뀌었는지 확인 후 정규식 갱신');
     expect(offenders, isEmpty,
         reason: 'sharePositionOrigin 누락 — iPad 에서 크래시하거나 UI 가 멈춘다');
   });
@@ -177,15 +184,20 @@ void main() {
     // extensions/mimeTypes 는 iOS 에서 무시되므로 그것만 두면 파일 선택 자체가
     // 실패한다(백업 가져오기가 iOS 에서 통째로 동작하지 않음).
     final offenders = <String>[];
+    var matches = 0;
     for (final file in Directory('lib').listSync(recursive: true)) {
       if (file is! File || !file.path.endsWith('.dart')) continue;
       final src = file.readAsStringSync();
       for (final m in RegExp(r'XTypeGroup\(').allMatches(src)) {
+        matches++;
         final end = src.indexOf(');', m.start);
         final block = end == -1 ? src.substring(m.start) : src.substring(m.start, end);
         if (!block.contains('uniformTypeIdentifiers')) offenders.add(file.path);
       }
     }
+    // 전제 단언 — 위 share 테스트와 같은 이유(0건 매칭 = 검사 증발).
+    expect(matches, greaterThan(0),
+        reason: 'XTypeGroup 호출을 못 찾음 — API 가 바뀌었는지 확인 후 정규식 갱신');
     expect(offenders, isEmpty, reason: 'uniformTypeIdentifiers 누락 — iOS 파일 선택 실패');
   });
 }

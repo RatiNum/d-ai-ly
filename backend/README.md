@@ -225,7 +225,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 108종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 111종, API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 100케이스(키 필요)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)
@@ -238,6 +238,6 @@ python scripts/live_smoke.py             # 전체 엔드포인트 스모크(서�
 - `functions.py` 가 9개 함수 스키마의 단일 진실 — 앱·파인튜닝 Tool 정의가 이를 따른다.
 - Gemini 변환 함정: strict/additionalProperties 미사용, 정수 enum 금지(0/1 은 description),
   array 는 items 지정.
-- flash-lite 과부하(503) 대비 `services/gemini_retry.py` 가 flash 즉시 폴백(전 LLM 경로 공용).
+- flash-lite 과부하(503) 대비 `services/llm_call.py` 가 config 라우팅 체인을 따라 flash 즉시 폴백(전 LLM 경로 공용).
 - PII(이름·전화)는 서버에서 정규식 마스킹 후 LLM 호출, 함수 인자·메시지 복원(요청 단위 격리).
 - 정기 수입/지출은 앱의 recurrence_log 원장이 담당(백엔드는 hint 만 추출).

@@ -14,7 +14,7 @@
 환경변수:
   BASE_URL     배포 주소 (기본: 운영 Railway URL)
   ADMIN_TOKEN  /ops 보호 토큰 — Railway Variables 에 먼저 설정해야 한다
-  API_KEY      x-api-key (BACKEND_API_KEY 와 같은 값) — /parse 호출용
+  BACKEND_API_KEY  x-api-key 값(서버 변수명과 동일; 구 API_KEY 도 인식) — /parse 호출용
 
 비용: /parse 1회 ≈ $0.0002 (검증 마커를 겸한다).
 """
@@ -31,7 +31,8 @@ except Exception:
 
 BASE = os.getenv("BASE_URL", "https://d-ai-ly-production-826a.up.railway.app").rstrip("/")
 ADMIN = os.getenv("ADMIN_TOKEN", "")
-API_KEY = os.getenv("API_KEY", "")
+# 서버가 읽는 이름(BACKEND_API_KEY)을 1순위로, 기존 API_KEY 는 하위 호환.
+API_KEY = os.getenv("BACKEND_API_KEY") or os.getenv("API_KEY", "")
 
 
 def _call(path, *, method="GET", headers=None, body=None, timeout=30):

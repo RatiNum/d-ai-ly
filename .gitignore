@@ -1,5 +1,7 @@
 # Secrets
 **/.env
+**/.env.*
+!**/.env.example
 
 # Python
 backend/venv/
@@ -29,7 +31,7 @@ models/
 # 파인튜닝 산출물(대용량)
 finetune/.venv/
 finetune/out/
-finetune/data/
+finetune/data/*
 !finetune/data/challenge*.jsonl
 
 # 릴리스 서명(비밀 — 백업 필수)
@@ -39,3 +41,6 @@ app/android/upload-keystore.jks
 # oh-my-claudecode 런타임 상태(운영 아티팩트 — skills 제외 커밋 금지)
 .omc/
 !.omc/skills/
+
+# 런타임 SQLite (usage/auth/push — 볼륨 미설정 시 cwd 에 생성됨)
+*.db

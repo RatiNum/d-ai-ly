@@ -70,3 +70,25 @@ def test_disabled_when_zero():
     finally:
         os.environ.pop("RATE_LIMIT_RPM", None)
         rate_limit._reset()
+
+
+def test_header_rotation_is_caught_by_ip_bucket():
+    """매 요청 다른 install-id 로 새 버킷을 얻는 우회(헤더 로테이션)를 IP 병행
+    버킷이 잡는다 — 분배 키만 검사하면 이 공격에 한도가 영원히 안 걸린다."""
+    os.environ["RATE_LIMIT_RPM"] = "1"  # IP 병행 한도 = 1 × 20
+    rate_limit._reset()
+    try:
+        client = TestClient(main.app)
+        for i in range(20):
+            resp = client.post(
+                "/nudge/check", json=_PAYLOAD, headers={"x-install-id": f"rot-{i}"}
+            )
+            assert resp.status_code == 200, f"{i}번째에서 조기 차단"
+        # 21번째 — 설치 ID 는 여전히 새것이지만 IP 버킷이 가득 찼다.
+        resp = client.post(
+            "/nudge/check", json=_PAYLOAD, headers={"x-install-id": "rot-final"}
+        )
+        assert resp.status_code == 429
+    finally:
+        os.environ.pop("RATE_LIMIT_RPM", None)
+        rate_limit._reset()

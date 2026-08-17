@@ -1,12 +1,21 @@
 name: CI
 
 on:
+  # 브랜치 필터: 필터 없이 push + pull_request 를 같이 두면 PR 브랜치에서
+  # 두 이벤트가 모두 발화해 4잡(macOS 포함)이 2배로 돈다.
   push:
+    branches: [main, main-7mgmo9]
   pull_request:
+
+# 연속 푸시 시 이전 실행을 취소한다 — macOS 빌드가 끝까지 돌며 과금되는 것을 막는다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -15,27 +24,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
-        env:
-          GEMINI_API_KEY: test-key
 
   # 채점기(Python) 미러가 앱(Dart)과 갈라졌는지 감시한다. Dart 쪽 이탈은 app 잡의
   # parity_golden_test 가, 채점기 쪽 이탈은 이 잡이 잡는다. 모델·GPU 불필요.
+  # 순수 파이썬(stdlib) 검사 셋을 이 잡에 모은다 — app 잡의 Flutter 단계가
+  # 깨져도 이 검사들은 독립적으로 결과를 낸다.
   parity:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: finetune
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python parity_golden.py --check
+        working-directory: finetune
+      # 합성 시드 생성기 자기 검증(재현성·이탈·요일 편차·문장↔인자 일치).
+      - run: python3 tool/gen_synthetic_log.py --self-test
+        working-directory: app
+      # Firebase 옵션이 설정 파일과 어긋났는지 — 갈라져도 빌드는 통과한다.
+      - run: python3 tool/gen_firebase_options.py --check
+        working-directory: app
 
   app:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: app
@@ -44,14 +61,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      # 합성 시드 생성기 자기 검증(재현성·이탈·요일 편차·문장↔인자 일치).
-      # 파이썬 표준 라이브러리만 쓰므로 추가 설치가 필요 없다.
-      - run: python3 tool/gen_synthetic_log.py --self-test
-      # Firebase 옵션이 설정 파일과 어긋났는지 — 갈라져도 빌드는 통과한다.
-      - run: python3 tool/gen_firebase_options.py --check
 
   # iOS 실제 컴파일 검증. Podfile·Info.plist·AppDelegate.swift 는 Linux 에서
   # 문법만 볼 수 있고 컴파일은 macOS + Xcode 가 있어야 하므로, 그 검증을 CI 에
@@ -59,6 +72,7 @@ jobs:
   # pod install 은 flutter 가 빌드 중 자동 실행한다.
   ios:
     runs-on: macos-latest
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: app
@@ -67,6 +81,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
       - run: flutter pub get
       # --no-codesign: 서명 인증서 없이 기기용 arm64 바이너리까지 빌드한다.
       # (시뮬레이터 빌드는 ML Kit 슬라이스 문제로 실기기와 다르게 깨질 수 있어

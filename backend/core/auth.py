@@ -26,7 +26,6 @@ auth.py — 소셜 로그인(Google·Apple) 계정 계층.
 개인 데이터(일정·가계부)는 여전히 기기에만 있다. 서버 users 는 **요금제와 신원
 매핑**만 갖는다 — 과금은 클라이언트가 위조할 수 없는 곳에 있어야 하기 때문이다.
 """
-import os
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -35,8 +34,10 @@ from typing import Any, Dict, Iterator, Optional
 
 from fastapi import Header, HTTPException
 
+from core import sqlite_store
 from core.errors import logger
 from core.firebase_app import get_app
+from core.request_context import Caller, set_caller
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -61,23 +62,13 @@ CREATE TABLE IF NOT EXISTS user_installs (
 
 
 def db_path() -> str:
-    explicit = os.getenv("AUTH_DB_PATH")
-    if explicit:
-        return explicit
-    volume = os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
-    return os.path.join(volume or ".", "auth.db")
+    return sqlite_store.resolve_db_path("AUTH_DB_PATH", "auth.db")
 
 
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
-    conn = sqlite3.connect(db_path())
-    conn.row_factory = sqlite3.Row
-    try:
-        conn.executescript(_SCHEMA)
+    with sqlite_store.open_db(db_path(), _SCHEMA) as conn:
         yield conn
-        conn.commit()
-    finally:
-        conn.close()
 
 
 @dataclass(frozen=True)
@@ -216,9 +207,6 @@ async def optional_user(
     if x_install_id:
         link_install(user.uid, x_install_id[:64])
     # 계량 주체 승격 — request_context 가 이미 install 로 심어 둔 것을 덮는다.
-    from core.request_context import set_caller  # noqa: PLC0415
-    from services.llm_call import Caller  # noqa: PLC0415
-
     set_caller(Caller(subject_id=user.uid, subject_type="user"))
     return user
 

@@ -10,7 +10,7 @@ LLM Function Calling 기반 통합 일상·목표 관리 모바일 AI 코치 앱
 ```
 backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-826a.up.railway.app)
 ├─ functions.py         ⭐ Function Calling 단일 진실(9개 함수)
-├─ main.py              진입점 (/health, /parse, /coach/*, /nudge/*, /ocr/*, /push/*)
+├─ main.py              진입점 (/health, /parse, /coach/*, /nudge/*, /ocr/*, /push/*, /account, /ops)
 ├─ config/model_routing.json  기능→모델 체인·단가(설정 주도 — 코드 수정 없이 교체)
 ├─ services/llm_call.py 모든 LLM 호출의 단일 관문(계량·라우팅·폴백·BYOK)
 ├─ core/usage_metering.py 호출 1건=1행 적재 + 사용량/비용 집계
@@ -23,16 +23,20 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 │  ├─ coach.py          COACH 실행(/coach/decompose, /coach/reschedule)
 │  ├─ nudge.py          이탈 감지·넛지(/nudge/check, /nudge/generate)
 │  ├─ ocr.py            영수증 텍스트 → 지출(/ocr/parse)
-│  └─ push.py           FCM 토큰 등록·발송(push_tokens SQLite 영속화)
-├─ services/            llm_service(3.5-flash-lite) · gemini_retry(3.5-flash 폴백·세대별 thinking 정규화) · coach · nudge · ocr · pii
+│  ├─ push.py           FCM 토큰 등록·발송(push_tokens SQLite 영속화)
+│  ├─ account.py        계정 조회·삭제(GET /account/me · DELETE /account)
+│  └─ ops.py            운영 확인(/ops/usage — ADMIN_TOKEN 전용, 미설정 시 404)
+├─ services/            llm_service · coach · nudge · ocr · pii · llm_common · model_routing
+│                       (모델 선택·폴백·thinking 정규화는 llm_call + config 가 담당)
 ├─ schemas/             parse · coach · nudge · ocr
 ├─ scripts/
 │  ├─ eval_100.py       ⭐ 함수 선택 100케이스 실측(+ eval_cases_100.json)
 │  ├─ audit_eval100.py  채점기 감사(천장·재현성·엄격도 비용) — 키 불필요
 │  ├─ eval_functions.py 함수 선택 20케이스(v8 방식)
-│  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정
-│  └─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
-└─ tests/               pytest 108종(functions·coach·nudge·ocr·pii·push·rate_limit·security·parse)
+│  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정(단가는 config 에서)
+│  ├─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
+│  └─ check_volume.py   Railway 볼륨 지속성 검증(사용자 머신 실행용, stdlib 만)
+└─ tests/               pytest 111종(위 라우터·서비스 + usage_metering·auth·feature_gate·ops·llm_call)
 
 app/                    Flutter 앱 — 상세는 app/README.md
 ├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)
@@ -42,7 +46,7 @@ app/                    Flutter 앱 — 상세는 app/README.md
 ├─ android/             Android 앱(주 검증 대상 — 릴리스 서명·위젯·FLAG_SECURE)
 ├─ ios/                 iOS 앱 — Podfile·Info.plist·AppDelegate 갖춤, 컴파일 검증은 CI(macOS)
 │                       ⚠️ 남은 수동 작업: GoogleService-Info.plist · WidgetKit 확장 타깃 · 서명
-└─ test/                단위 테스트 145종 + integration_test/ 통합 4종
+└─ test/                단위 테스트 146종 + integration_test/ 통합 5파일
                         (ios_config_test 는 iOS 설정↔코드 정합을 Linux 에서도 검증)
 
 finetune/               FunctionGemma 270M 한국어 파인튜닝 파이프라인 — 상세는 finetune/README.md
@@ -90,7 +94,7 @@ python scripts\live_smoke.py        # 전체 엔드포인트 스모크(서버 �
   100케이스 실측 비교(동일 하네스): 2.5-flash-lite 89.0%/801ms → **3.5-flash-lite
   97.0%/632ms** (3.1-flash-lite 96.0%/751ms · 3.5-flash 97.0%/953ms · 3.6-flash
   96.0%/1665ms). 호출당 비용 $0.000055→$0.00023(350/50tok 기준 — 절대액 무시 가능).
-  3.5+ 세대는 thinking_budget=0 을 거부하므로 gemini_retry.thinking_off() 가
+  3.5+ 세대는 thinking_budget=0 을 거부하므로 llm_call.normalize_thinking() 이
   세대별로 정규화(2.5/3.1: budget=0, 3.5+: thinking_level minimal).
 - 함수 선택 100케이스(2026-08-11, 구 2.5-flash-lite): 89.0% · 되묻기 포함 91.0% ·
   avg 801ms (20케이스 v8 방식은 100% — 100케이스는 난도 상승분 포함한 정직 수치)
@@ -98,7 +102,7 @@ python scripts\live_smoke.py        # 전체 엔드포인트 스모크(서버 �
   재조정 1.1초 · 넛지 1.0초 — 호출당 비용 최대 $0.0003 수준
 - **live_smoke**(2026-08-11): 로컬·Railway 배포본 양쪽에서 /parse×5·/coach/decompose·
   /nudge/generate·/ocr/parse 전부 200 통과
-- 배포(Railway) 경로는 과부하 시 flash 폴백으로 신뢰성 확보(services/gemini_retry.py)
+- 배포(Railway) 경로는 과부하 시 flash 폴백으로 신뢰성 확보(llm_call 의 라우팅 체인)
 
 ## 보안 — API Key 인증
 
@@ -168,9 +172,9 @@ uvicorn main:app --reload --port 8000
 
 ```powershell
 cd C:\D-AI-LY\backend
-venv\Scripts\python.exe -m pytest tests/ -q          # 37 passed
+venv\Scripts\python.exe -m pytest tests/ -q          # 111 passed
 cd C:\D-AI-LY\app
-flutter test                                          # 53 passed
+flutter test                                          # 146 passed
 ```
 
 주의(로컬 Windows): 사용자명이 한글이면 `flutter test` 가 전부

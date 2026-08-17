@@ -11,8 +11,8 @@ import '../../../core/utils/date_keys.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
-import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../input/data/function_dispatcher.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
@@ -56,36 +56,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       final result = await OcrApiService().parseReceipt(text);
       if (result['success'] == true) {
         final funcs = (result['functions_called'] as List?) ?? const [];
-        for (final f in funcs) {
-          final args = Map<String, dynamic>.from(f['arguments'] as Map);
-          // LLM 출력은 무검증 신뢰 금지 — 금액이 없거나 0 이하면 스킵(수동 폼과
-          // 동일 불변식, 0원 쓰레기 행·파이 NaN 방지).
-          final amount = (args['amount'] as num?)?.toDouble() ?? 0;
-          if (amount <= 0) continue;
-          if (f['name'] == 'add_expense') {
-            await ref
-                .read(expensesRepositoryProvider)
-                .insertExpense(
-                  amount: amount,
-                  category: args['category'] as String?,
-                  merchant: args['merchant'] as String?,
-                  source: 'ocr',
-                );
-          } else if (f['name'] == 'add_income') {
-            await ref
-                .read(expensesRepositoryProvider)
-                .insertIncome(
-                  amount: amount,
-                  category: args['category'] as String?,
-                );
-            if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
-              ref.invalidate(activeGoalsProvider);
-            }
-          }
-        }
-        // 영수증 저장은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 →
-        // 무효화 대상도 이번 달. (레코드 날짜와 무효화 월은 항상 같이 움직여야 한다)
-        invalidateMoneyRelated(ref); // add_income 결과도 함께 반영
+        // 실행 규칙(금액 문자열 파싱·0원 가드·무효화 범위·저축 배분)은
+        // FunctionDispatcher 단일 소유다 — 여기 복제했던 동안 금액이 문자열로
+        // 오면 OCR 만 조용히 버리는 식으로 경로가 갈라져 있었다.
+        await FunctionDispatcher(
+          ref,
+          alarmDefaultLabel: l.inputAlarmDefaultLabel,
+          expenseSource: 'ocr',
+        ).applyAll(
+          funcs.map((f) => Map<String, dynamic>.from(f as Map)),
+        );
       }
       messenger.showSnackBar(
         SnackBar(

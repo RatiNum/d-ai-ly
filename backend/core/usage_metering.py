@@ -20,11 +20,11 @@ push_tokens 와 같은 SQLite 파일이고, Railway 볼륨이 붙어 있지 않�
 **재배포 때마다 초기화된다**. 사용량 데이터는 누적이 곧 가치라 이건 치명적이다.
 가격 산정 근거로 쓰려면 볼륨 부착이 선행돼야 한다(README 에도 적어 둠).
 """
-import os
 import sqlite3
 from contextlib import contextmanager
 from typing import Any, Dict, Iterator, List, Optional
 
+from core import sqlite_store
 from core.errors import logger
 
 _SCHEMA = """
@@ -57,23 +57,13 @@ CREATE INDEX IF NOT EXISTS idx_llm_usage_feature
 
 
 def db_path() -> str:
-    explicit = os.getenv("USAGE_DB_PATH")
-    if explicit:
-        return explicit
-    volume = os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
-    return os.path.join(volume or ".", "usage.db")
+    return sqlite_store.resolve_db_path("USAGE_DB_PATH", "usage.db")
 
 
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
-    conn = sqlite3.connect(db_path())
-    conn.row_factory = sqlite3.Row
-    try:
-        conn.executescript(_SCHEMA)
+    with sqlite_store.open_db(db_path(), _SCHEMA) as conn:
         yield conn
-        conn.commit()
-    finally:
-        conn.close()
 
 
 def record(

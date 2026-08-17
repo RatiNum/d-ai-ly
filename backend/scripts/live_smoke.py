@@ -15,19 +15,21 @@ try:
 except Exception:
     pass
 
-import requests
+# requests 는 requirements 에 없다 — 서버 스택이 이미 쓰는 httpx 로 통일.
+import httpx
 
 BASE = os.getenv("BASE_URL", "http://127.0.0.1:8000").rstrip("/")
-_HEADERS = (
-    {"x-api-key": os.environ["SMOKE_API_KEY"]} if os.getenv("SMOKE_API_KEY") else {}
-)
+# 서버가 읽는 이름(BACKEND_API_KEY)을 1순위로 — 같은 비밀이 스크립트마다 다른
+# 이름을 갖지 않게 한다. SMOKE_API_KEY 는 하위 호환 폴백.
+_api_key = os.getenv("BACKEND_API_KEY") or os.getenv("SMOKE_API_KEY")
+_HEADERS = {"x-api-key": _api_key} if _api_key else {}
 
 
 def wait_health(timeout=30):
     t0 = time.time()
     while time.time() - t0 < timeout:
         try:
-            r = requests.get(f"{BASE}/health", timeout=3)
+            r = httpx.get(f"{BASE}/health", timeout=3)
             if r.status_code == 200:
                 return True
         except Exception:
@@ -39,7 +41,7 @@ def wait_health(timeout=30):
 def post(path, payload):
     t0 = time.time()
     try:
-        r = requests.post(f"{BASE}{path}", json=payload, headers=_HEADERS, timeout=60)
+        r = httpx.post(f"{BASE}{path}", json=payload, headers=_HEADERS, timeout=60)
         ms = (time.time() - t0) * 1000
         print(f"\n### POST {path}  [{r.status_code}]  {ms:.0f}ms")
         try:

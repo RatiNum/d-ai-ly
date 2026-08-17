@@ -30,11 +30,22 @@ from core import usage_metering
 router = APIRouter(prefix="/ops")
 
 # 프로세스가 뜬 시각 — 이보다 오래된 데이터가 있으면 재시작을 살아남은 것이다.
-# 초 단위로 자른다: SQLite datetime('now') 도 초 단위라, 마이크로초가 붙으면
-# 같은 초의 행이 '+' < '.' 문자 비교로 기동 전처럼 보인다(테스트가 잡은 함정).
-_PROCESS_STARTED = (
-    datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-)
+# 초 단위로 자른다: SQLite datetime('now') 도 초 단위라, 같은 초의 행이
+# 마이크로초 때문에 기동 전처럼 보이는 함정을 피한다(테스트가 잡은 함정).
+_PROCESS_STARTED_AT = datetime.now(timezone.utc).replace(microsecond=0)
+_PROCESS_STARTED = _PROCESS_STARTED_AT.isoformat()
+
+
+def _parse_sqlite_utc(value: str) -> datetime:
+    """SQLite datetime('now') 의 'YYYY-MM-DD HH:MM:SS'(UTC, 공백 구분)를 파싱한다.
+
+    과거엔 문자열 치환으로 ISO 포맷에 맞춰 **문자열 비교**를 했는데, 그 경계에서
+    버그가 두 번 났다(공백<'T' 정렬, 같은 초의 '+'<'.'). 포맷을 흉내 내지 말고
+    datetime 객체로 비교하면 세 번째 사고가 안 난다.
+    """
+    return datetime.fromisoformat(value.replace(" ", "T")).replace(
+        tzinfo=timezone.utc
+    )
 
 
 def _require_admin(x_admin_token: Optional[str]) -> None:
@@ -80,11 +91,8 @@ async def usage_summary(
         "total_rows": total,
         "oldest_row_at": oldest,
         # oldest 가 프로세스 시작보다 이르면 데이터가 재시작을 살아남았다.
-        # SQLite datetime('now') 는 'YYYY-MM-DD HH:MM:SS'(UTC, 공백 구분)라
-        # ISO 의 'T' 와 문자열 비교가 어긋난다 — 같은 포맷으로 맞춰 비교한다.
         "survived_restart": bool(
-            oldest
-            and f"{oldest.replace(' ', 'T')}+00:00" < _PROCESS_STARTED
+            oldest and _parse_sqlite_utc(oldest) < _PROCESS_STARTED_AT
         ),
         "by_subject": [_mask(r) for r in usage_metering.usage_by_subject(period)],
         "by_feature": usage_metering.cost_by_feature(period),

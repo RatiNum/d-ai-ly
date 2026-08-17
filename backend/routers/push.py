@@ -18,12 +18,12 @@ routers/push.py — FCM 푸시 (토큰 SQLite 영속화).
 """
 import json
 import os
-import sqlite3
 from typing import Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from core import sqlite_store
 from core.errors import logger
 from core.firebase_app import get_app
 
@@ -32,21 +32,20 @@ router = APIRouter(prefix="/push")
 _fcm_app = None
 
 
+_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS push_tokens ("
+    "token TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (datetime('now')))"
+)
+
+
 def _db_path() -> str:
-    explicit = os.getenv("PUSH_DB_PATH")
-    if explicit:
-        return explicit
-    volume = os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
-    return os.path.join(volume or ".", "push_tokens.db")
+    return sqlite_store.resolve_db_path("PUSH_DB_PATH", "push_tokens.db")
 
 
-def _db() -> sqlite3.Connection:
-    conn = sqlite3.connect(_db_path())
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS push_tokens ("
-        "token TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (datetime('now')))"
-    )
-    return conn
+def _db():
+    # 과거엔 생 sqlite3.Connection 을 with 로 썼는데, 그 with 는 트랜잭션만
+    # 관리하고 커넥션을 닫지 않아 요청마다 fd 가 샜다. 공통 헬퍼가 close 를 보장한다.
+    return sqlite_store.open_db(_db_path(), _SCHEMA)
 
 
 def _add_token(token: str) -> int:
@@ -97,7 +96,14 @@ def _init_fcm():
 
 @router.post("/register", response_model=PushResponse)
 async def register_token(req: RegisterRequest) -> PushResponse:
-    count = _add_token(req.token)
+    # 다른 엔드포인트와 같은 계약: 실패해도 500 이 아니라 success=False 봉투.
+    try:
+        count = _add_token(req.token)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("push token 등록 실패: %s", e)
+        return PushResponse(
+            success=False, error_code="REGISTER_FAILED", message="토큰 등록에 실패했어요."
+        )
     return PushResponse(success=True, registered=count, message="토큰을 등록했어요.")
 
 

@@ -13,6 +13,7 @@ measure_coach.py — COACH/넛지 라이브 측정 (실제 Gemini 호출).
 import asyncio
 import os
 import sys
+import tempfile
 import time
 
 # Windows 콘솔(cp949)에서 한글·이모지 출력이 깨지지 않도록 UTF-8 강제
@@ -36,33 +37,41 @@ if not os.getenv("GEMINI_API_KEY"):
 from google import genai  # noqa: E402
 from google.genai import types  # noqa: E402
 
-from services import coach_service, nudge_service  # noqa: E402
-from services.gemini_retry import generate_with_retry  # noqa: E402
+from services import coach_service, model_routing, nudge_service  # noqa: E402
+from services.llm_call import call_llm  # noqa: E402
 
-IN_PRICE = 0.30 / 1_000_000   # $/token (gemini-3.5-flash-lite 입력, 2026-08)
-OUT_PRICE = 2.50 / 1_000_000  # $/token (gemini-3.5-flash-lite 출력)
+# 측정 실행이 운영 계량 원장(./usage.db)을 더럽히지 않게 임시 경로로 격리한다.
+os.environ.setdefault(
+    "USAGE_DB_PATH", os.path.join(tempfile.gettempdir(), "daily-measure-usage.db")
+)
 
 client = genai.Client()
 
 
-def _cost(um) -> float:
+def _cost(um, model: str) -> float:
+    # 단가의 단일 진실은 config/model_routing.json — 여기 복제하면 config 를
+    # 고쳤을 때 이 리포트만 옛 값을 계속 인쇄한다.
     pin = getattr(um, "prompt_token_count", 0) or 0
     pout = getattr(um, "candidates_token_count", 0) or 0
-    return pin * IN_PRICE + pout * OUT_PRICE
+    return model_routing.estimate_cost(model, pin, pout) or 0.0
 
 
-async def _run(label: str, prompt: str, config) -> dict:
+async def _run(label: str, prompt: str, config, *, feature: str) -> dict:
     t0 = time.perf_counter()
     # 직접 generate_content 를 부르면 세대별 thinking 정규화를 못 받아
-    # 3.5+ 모델에서 400 이 난다 — 운영과 동일하게 공용 재시도 경로를 쓴다.
-    resp = await generate_with_retry(client, contents=prompt, config=config)
+    # 3.5+ 모델에서 400 이 난다 — 운영과 동일하게 단일 관문을 쓴다.
+    # feature 는 실제 기능 키를 넘긴다 — 기능별 체인을 가르는 순간에도
+    # 측정이 운영과 같은 모델을 타야 이 스크립트의 존재 이유가 성립한다.
+    resp = await call_llm(feature=feature, contents=prompt, config=config, client=client)
     ms = (time.perf_counter() - t0) * 1000
     um = resp.usage_metadata
+    model = model_routing.chain_for(feature)[0]
+    cost = _cost(um, model)
     print(f"\n=== {label} ===")
     print(f"latency: {ms:7.1f} ms | in {um.prompt_token_count} / out {um.candidates_token_count} tok"
-          f" | ${_cost(um):.6f}/call")
+          f" | ${cost:.6f}/call")
     print((resp.text or "").strip())
-    return {"label": label, "ms": ms, "cost": _cost(um)}
+    return {"label": label, "ms": ms, "cost": cost}
 
 
 async def main():
@@ -81,7 +90,7 @@ async def main():
         template_key="info_processing_engineer",
         frequency="3x_week",
     )
-    runs.append(await _run("decompose · project", p1, coach_cfg))
+    runs.append(await _run("decompose · project", p1, coach_cfg, feature="coach_decompose"))
 
     # 2) 목표 분해 (saving)
     p2 = coach_service.build_decompose_prompt(
@@ -95,7 +104,7 @@ async def main():
         template_key=None,
         frequency=None,
     )
-    runs.append(await _run("decompose · saving", p2, coach_cfg))
+    runs.append(await _run("decompose · saving", p2, coach_cfg, feature="coach_decompose"))
 
     # 3) 재조정 (sprint)
     p3 = coach_service.build_reschedule_prompt(
@@ -111,7 +120,7 @@ async def main():
         new_deadline=None,
         blocked_dates=[],
     )
-    runs.append(await _run("reschedule · sprint", p3, coach_cfg))
+    runs.append(await _run("reschedule · sprint", p3, coach_cfg, feature="coach_reschedule"))
 
     # 4) 넛지 문구 생성
     nudge_cfg = types.GenerateContentConfig(
@@ -128,7 +137,7 @@ async def main():
         deadline=None,
         tone="warm",
     )
-    runs.append(await _run("nudge · habit", p4, nudge_cfg))
+    runs.append(await _run("nudge · habit", p4, nudge_cfg, feature="nudge_generate"))
 
     # 요약
     avg = sum(r["ms"] for r in runs) / len(runs)

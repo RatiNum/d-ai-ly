@@ -1,9 +1,9 @@
 """
 llm_service.py — Gemini Function Calling 호출 래퍼.
 
-- 모델: gemini_retry.PRIMARY_MODEL 이 단일 진실(기본 gemini-3.5-flash-lite)
+- 모델: config/model_routing.json 의 체인이 단일 진실(기본 gemini-3.5-flash-lite)
 - 시스템 프롬프트: 영문 + "한국어로 응답" 지시 구조
-- temperature 0, thinking off(세대별 표현은 gemini_retry.thinking_off 가 정규화)
+- temperature 0, thinking off(세대별 표현은 llm_call.normalize_thinking 이 정규화)
 - 함수 스키마의 단일 진실은 functions.py (이 파일은 호출만 담당)
 """
 from datetime import date
@@ -12,7 +12,7 @@ from typing import Any, Dict, List
 from google.genai import types
 
 import functions
-from services.gemini_retry import generate_with_retry
+from services.llm_call import call_llm
 from services.llm_common import extract_function_calls, function_calling_config, make_client
 
 SYSTEM_PROMPT = """You are D-AI-LY, a personal daily-management assistant.
@@ -41,12 +41,12 @@ class LLMService:
         )
 
     async def _generate(self, prompt: str, mode: str, offline: bool):
-        # 재시도+flash 폴백(과부하 우회)은 공용 헬퍼에서 처리.
-        return await generate_with_retry(
-            self.client,
+        # 라우팅·폴백·계량은 단일 관문(call_llm)이 처리한다.
+        return await call_llm(
+            feature="parse",
             contents=prompt,
             config=self._config(mode, offline),
-            feature="parse",
+            client=self.client,
         )
 
     async def call_function(

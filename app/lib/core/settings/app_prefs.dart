@@ -50,8 +50,10 @@ class AppPrefs {
   /// 로 두는 것은 타협이 아니라 이 앱의 전제다 — 개인 데이터는 기기 안에만 두고,
   /// 서버로 나가는 것은 사용자가 명시적으로 켰을 때뿐이다.
   ///
-  /// (동기화 구현 자체는 아직 없다. 켜 두면 `sync_state` 가 'pending' 으로 쌓일
-  /// 뿐이고, 실제 전송 경로가 생기기 전까지 기기 밖으로 나가지 않는다.)
+  /// (동기화 구현 자체는 아직 없다. ⚠️ 현재 이 값은 **어디에도 배선돼 있지
+  /// 않다** — interaction_repository 는 항상 'local_only' 를 기록하고 설정
+  /// 화면에도 토글이 없다. 전송 경로를 만들 때 logInteraction 의 sync_state
+  /// 분기와 설정 토글을 함께 배선할 것. 그전까지 기기 밖으로 나가는 것은 없다.)
   Future<bool> insightsServerSync() async {
     final p = await SharedPreferences.getInstance();
     return p.getBool(_kInsightsSync) ?? false;

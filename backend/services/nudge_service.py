@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional
 
 from google.genai import types
 
-from services.gemini_retry import generate_with_retry
+from services.llm_call import call_llm
 from services.llm_common import make_client, thinking_off
 
 # 넛지는 매번 똑같으면 안 되므로 약간의 다양성을 준다(함수호출의 temperature 0 과 별개).
@@ -118,15 +118,15 @@ class NudgeService:
             deadline=deadline,
             tone=tone,
         )
-        response = await generate_with_retry(
-            self.client,
+        response = await call_llm(
+            feature="nudge_generate",
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=NUDGE_SYSTEM,
                 temperature=NUDGE_TEMPERATURE,
                 thinking_config=thinking_off(),
             ),
-            feature="nudge_generate",
+            client=self.client,
         )
         message = (response.text or "").strip()
         return {"message": message}

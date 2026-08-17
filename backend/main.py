@@ -2,7 +2,8 @@
 
 MVP(C:\\dev\\daily_backend)를 참고해 새로 작성한 정식 버전.
 현재 범위: /health, /parse (Function Calling 9개 함수), /coach (목표 분해·재조정),
-/nudge (이탈 감지·넛지 문구), /ocr (영수증 텍스트 → 지출).
+/nudge (이탈 감지·넛지 문구), /ocr (영수증 텍스트 → 지출), /push (FCM),
+/account (소셜 로그인 계정), /ops (운영 확인 — ADMIN_TOKEN 전용).
 """
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +35,9 @@ app.add_middleware(
 _secured = [Depends(rate_limit), Depends(verify_api_key), Depends(caller_dependency)]
 # optional_user 는 _secured 뒤에 얹는다 — Authorization 이 있으면 계량 주체를
 # 계정으로 승격하고, 없으면 아무것도 하지 않는다(로그인은 선택).
+# ⚠️ 향후 enforce_gate(기능 게이트)를 걸 때는 반드시 이 목록 **뒤**(엔드포인트
+# dependencies)에 둘 것 — caller_dependency·optional_user 보다 앞서면 로그인
+# 사용자가 free 플랜으로 판정된다.
 _secured_with_auth = [*_secured, Depends(optional_user)]
 app.include_router(parse.router, dependencies=_secured_with_auth)
 app.include_router(coach.router, dependencies=_secured_with_auth)

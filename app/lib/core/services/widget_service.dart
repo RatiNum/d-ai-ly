@@ -56,7 +56,7 @@ class WidgetService {
       final nextTitle =
           remaining > 0 ? (rows.first['title'] as String? ?? '') : '';
 
-      final month = today.substring(0, 7);
+      final month = todayYm(); // date_keys 단일 경로 — substring 재조립 금지
       final spent =
           ((await db.rawQuery(
                     'SELECT SUM(amount) AS total FROM expenses WHERE date LIKE ?',

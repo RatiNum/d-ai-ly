@@ -18,7 +18,7 @@ rate_limit.py — 분당 요청 한도(LLM10 무제한 소비 완화).
 import os
 import time
 from collections import defaultdict, deque
-from typing import Deque, Dict
+from typing import Deque, Dict, Optional
 
 from fastapi import HTTPException, Request
 
@@ -39,15 +39,29 @@ def _rpm() -> int:
         return 120
 
 
-def _client_key(request: Request) -> str:
+# IP 버킷은 공정 분배용 버킷보다 넉넉하게 잡는다 — NAT 뒤의 여러 정상
+# 사용자가 한 IP 를 공유할 수 있어서다. 목적은 분배가 아니라 헤더 로테이션
+# (매 요청 다른 install-id/api-key 로 새 버킷을 얻는 공격)의 차단이다.
+_IP_LIMIT_MULTIPLIER = 20
+
+
+def _client_keys(request: Request) -> tuple[str, Optional[str]]:
+    """(공정 분배 키, IP 병행 키). 헤더가 없어 IP 가 곧 분배 키면 병행 키는 None.
+
+    분배 키는 클라이언트가 보내는 값에서 나오므로 위조 가능하다 — 분배 키만
+    검사하면 헤더를 바꿔 보내는 것만으로 한도를 영원히 피할 수 있다. 그래서
+    항상 IP 버킷을 병행 집계한다(주석의 '무차별 대입도 한도에 걸린다'는 주장을
+    실제로 성립시키는 장치).
+    """
+    ip_key = f"ip:{request.client.host if request.client else 'anon'}"
     install_id = request.headers.get("x-install-id")
     if install_id:
         # 길이 제한: 헤더로 임의 길이 문자열이 들어와 키 공간을 부풀리지 않게 한다.
-        return f"inst:{install_id[:64]}"
+        return f"inst:{install_id[:64]}", ip_key
     api_key = request.headers.get("x-api-key")
     if api_key:
-        return f"key:{api_key}"
-    return f"ip:{request.client.host if request.client else 'anon'}"
+        return f"key:{api_key[:64]}", ip_key
+    return ip_key, None
 
 
 def _sweep(now: float) -> None:
@@ -71,12 +85,18 @@ async def rate_limit(request: Request) -> None:
     if _since_sweep >= _SWEEP_EVERY:
         _since_sweep = 0
         _sweep(now)
-    dq = _hits[_client_key(request)]
-    while dq and now - dq[0] > 60:
-        dq.popleft()
-    if len(dq) >= limit:
-        raise HTTPException(status_code=429, detail="Rate limit exceeded. Try again later.")
-    dq.append(now)
+    fair_key, ip_key = _client_keys(request)
+    for key, key_limit in ((fair_key, limit), (ip_key, limit * _IP_LIMIT_MULTIPLIER)):
+        if key is None:
+            continue
+        dq = _hits[key]
+        while dq and now - dq[0] > 60:
+            dq.popleft()
+        if len(dq) >= key_limit:
+            raise HTTPException(
+                status_code=429, detail="Rate limit exceeded. Try again later."
+            )
+        dq.append(now)
 
 
 def _reset() -> None:

@@ -118,11 +118,14 @@ def test_no_candidates_defensive_fallback(monkeypatch):
     assert out["message"] == "처리를 완료했습니다."
 
 
-# ── gemini_retry 폴백 ─────────────────────────────────────────────────────
+# ── call_llm 폴백 ─────────────────────────────────────────────────────────
+# 기대값을 모듈 상수가 아니라 config/model_routing.json 의 체인에서 읽는다 —
+# 라우팅 설정만 바꿨는데 이 테스트가 깨지면 안 된다(과거엔 상수와 설정이
+# 우연히 같아서 통과하던 단언이었다).
 
 
 class _FakeClient:
-    """1회차(기본 모델) 실패 → 2회차(폴백 모델) 성공하는 가짜 클라이언트."""
+    """앞의 fail_times 회는 실패하는 가짜 클라이언트."""
 
     def __init__(self, fail_times):
         self.fail_times = fail_times
@@ -136,20 +139,33 @@ class _FakeClient:
         return SimpleNamespace(ok=True)
 
 
-def test_retry_falls_back_to_flash_after_primary_failure():
-    from services import gemini_retry
+def test_retry_falls_back_along_routing_chain(monkeypatch):
+    from services import llm_call, model_routing
 
+    async def _no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(llm_call.asyncio, "sleep", _no_sleep)
+    chain = model_routing.chain_for("parse")
     client = _FakeClient(fail_times=1)
-    resp = asyncio.run(gemini_retry.generate_with_retry(client, contents="p", config=None))
+    resp = asyncio.run(
+        llm_call.call_llm(feature="parse", contents="p", config=None, client=client)
+    )
     assert resp.ok is True
-    assert client.models_called[0] == gemini_retry.PRIMARY_MODEL
-    assert client.models_called[1] == gemini_retry.FALLBACK_MODEL
+    assert client.models_called == chain[:2]
 
 
-def test_retry_raises_last_error_when_all_attempts_fail():
-    from services import gemini_retry
+def test_retry_raises_last_error_when_all_attempts_fail(monkeypatch):
+    from services import llm_call, model_routing
 
+    async def _no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(llm_call.asyncio, "sleep", _no_sleep)
+    chain = model_routing.chain_for("parse")
     client = _FakeClient(fail_times=99)
     with pytest.raises(RuntimeError):
-        asyncio.run(gemini_retry.generate_with_retry(client, contents="p", config=None))
-    assert len(client.models_called) == 3  # 기본 1회 + 폴백 2회
+        asyncio.run(
+            llm_call.call_llm(feature="parse", contents="p", config=None, client=client)
+        )
+    assert client.models_called == chain  # 체인 전체를 순서대로 시도했다

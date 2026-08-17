@@ -28,7 +28,7 @@ def thinking_off() -> types.ThinkingConfig:
     """'추론 최소화' 의도를 나타내는 센티널.
 
     thinking_budget=0 은 2.5/3.1 세대의 표현이고 3.5+ 는 thinking_level 을 쓴다.
-    실제 모델별 변환은 호출 직전 gemini_retry.thinking_off(model) 이 담당하므로
+    실제 모델별 변환은 호출 직전 llm_call.normalize_thinking(model) 이 담당하므로
     여기서는 '끈다'는 의도만 표기한다.
     """
     return types.ThinkingConfig(thinking_budget=0)

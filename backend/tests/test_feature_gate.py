@@ -196,3 +196,20 @@ def test_enforce_gate_reads_plan_from_users_table():
     set_caller(Caller(subject_id="u1", subject_type="user"))
     resp = TestClient(app).post("/probe")
     assert resp.status_code == 200, "premium 인데 잠겼다 — plan 배선이 끊겼다"
+
+
+def test_kill_switch_disables_all_gates(monkeypatch):
+    """FEATURE_GATES_DISABLED=1 — 게이트를 켠 뒤 상한 사고가 나면 재배포 없이
+    전체를 무장해제하는 탈출구. '잘못 잠김'이 이 모듈 최악의 사고이기 때문이다."""
+    monkeypatch.setenv("FEATURE_GATES_DISABLED", "1")
+    _use("coach_decompose", 50)
+    verdict = check_access(
+        plan="free", feature="coach_decompose",
+        subject_type="install", subject_id="inst-1", now=NOW,
+    )
+    assert isinstance(verdict, Allow)
+    locked = check_access(
+        plan="free", feature="insights_report",
+        subject_type="install", subject_id="inst-1", now=NOW,
+    )
+    assert isinstance(locked, Allow), "기능 잠금도 킬스위치에는 열려야 한다"
