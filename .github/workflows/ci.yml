@@ -6,6 +6,8 @@ on:
   push:
     branches: [main, main-7mgmo9]
   pull_request:
+  # 수동 재실행(일시 장애 판별·로그 재수집용) — Actions 탭에서 Run workflow.
+  workflow_dispatch:
 
 # 연속 푸시 시 이전 실행을 취소한다 — macOS 빌드가 끝까지 돌며 과금되는 것을 막는다.
 concurrency:
