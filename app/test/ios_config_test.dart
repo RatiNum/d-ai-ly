@@ -37,9 +37,16 @@ List<String> _plistArray(String plist, String key) {
 
 bool _plistHasKey(String plist, String key) => plist.contains('<key>$key</key>');
 
+/// plist 의 `<key>NAME</key><string>..</string>` 단일 값을 읽는다.
+String? _plistString(String plist, String key) => RegExp(
+      '<key>$key</key>\\s*<string>(.*?)</string>',
+      dotAll: true,
+    ).firstMatch(plist)?.group(1)?.trim();
+
 // 최상위 게터로 둔다 — main 안에서 즉시 읽으면 파일이 없을 때 테스트 로드 자체가
 // 깨져서 어느 단언이 실패했는지 보이지 않는다(지연 읽기).
 String get plist => _read('ios/Runner/Info.plist');
+String get googleService => _read('ios/Runner/GoogleService-Info.plist');
 String get podfile => _read('ios/Podfile');
 String get pbxproj => _read('ios/Runner.xcodeproj/project.pbxproj');
 
@@ -123,6 +130,27 @@ void main() {
       isTrue,
       reason: 'iOS 번들 ID 가 $appId 와 달라지면 Firebase·스토어 설정이 갈라진다',
     );
+  });
+
+  group('Google 로그인 iOS 배선 — 빌드는 통과하고 로그인 순간에야 터지는 지점', () {
+    // plist 를 Xcode 없이 앱 번들에 못 넣으므로(A안) google_sign_in_ios 는
+    // Info.plist 의 GIDClientID 를 읽는다. 값은 GoogleService-Info.plist 가
+    // 원본이다 — 콘솔에서 파일을 재다운로드하면 이 대조가 어긋남을 잡아 준다.
+    test('GIDClientID 가 GoogleService-Info.plist 의 CLIENT_ID 와 같다', () {
+      final clientId = _plistString(googleService, 'CLIENT_ID');
+      expect(clientId, isNotNull,
+          reason: 'CLIENT_ID 없음 — Google provider 를 켜기 전에 받은 plist 다. '
+              'Firebase 콘솔에서 재다운로드해야 한다');
+      expect(_plistString(plist, 'GIDClientID'), clientId,
+          reason: 'GIDClientID 불일치 — iOS Google 로그인이 초기화에서 실패한다');
+    });
+
+    test('URL 스킴에 REVERSED_CLIENT_ID 가 등록돼 있다', () {
+      final reversed = _plistString(googleService, 'REVERSED_CLIENT_ID');
+      expect(reversed, isNotNull);
+      expect(_plistArray(plist, 'CFBundleURLSchemes'), contains(reversed),
+          reason: 'URL 스킴 누락 — 로그인 후 앱으로 돌아오지 못한다(리다이렉트 실패)');
+    });
   });
 
   test('모든 공유 호출이 iPad 팝오버 기준을 넘긴다', () {

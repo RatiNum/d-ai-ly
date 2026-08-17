@@ -84,6 +84,19 @@
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
+		<key>GIDClientID</key>
+		<string>443125920460-5o8oukfgqck69jbjt1evgr4pndis7jau.apps.googleusercontent.com</string>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.443125920460-5o8oukfgqck69jbjt1evgr4pndis7jau</string>
+				</array>
+			</dict>
+		</array>
 		<key>NSCameraUsageDescription</key>
 		<string>영수증을 촬영해 가계부에 자동 기록하기 위해 카메라를 사용합니다.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
