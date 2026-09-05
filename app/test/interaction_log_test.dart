@@ -33,6 +33,21 @@ class _ReturnsNull implements MetaExtractor {
   Future<InteractionMeta?> extract(Map<String, Object?> _) async => null;
 }
 
+/// 특정 문장에서만 던지고 나머지는 규칙 추출기에 위임한다.
+class _FailsOn implements MetaExtractor {
+  const _FailsOn(this.text);
+  final String text;
+
+  @override
+  String get name => 'fails-on';
+
+  @override
+  Future<InteractionMeta?> extract(Map<String, Object?> interaction) {
+    if (interaction['input_text'] == text) throw StateError('추출 실패');
+    return const RuleBasedMetaExtractor().extract(interaction);
+  }
+}
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -144,16 +159,35 @@ void main() {
     });
 
     test('한 건이 실패해도 나머지는 처리된다', () async {
-      for (final t in ['좋았어', '', '힘들었어']) {
+      for (final t in ['좋았어', '애매해', '힘들었어']) {
         await repo.logInteraction(inputText: t, functions: const []);
       }
-      // 빈 문자열은 추출기가 null 을 돌려준다 → 나머지 2건은 성공해야 한다.
       final result = await MetaExtractionPipeline(
-        extractor: const RuleBasedMetaExtractor(),
+        extractor: const _FailsOn('애매해'),
         repository: repo,
       ).runOnce();
       expect(result.attempted, 3);
       expect(result.succeeded, 2);
+    });
+
+    test('빈 원문이 배치 앞자리를 영구 점거하지 않는다 (poison-pill)', () async {
+      // 빈 원문은 어떤 추출기도 null 을 돌려줘 메타가 생기지 않는다. 그런 행이
+      // LIMIT 개 쌓이면 오래된 순 정렬에서 영원히 앞을 막아 새 행이 추출되지 않는다.
+      for (var i = 0; i < 60; i++) {
+        await repo.logInteraction(
+          inputText: '',
+          functions: const [],
+          at: DateTime(2026, 1, 1, 0, i),
+        );
+      }
+      await repo.logInteraction(
+        inputText: '오늘 정말 좋았어',
+        functions: const [],
+        at: DateTime(2026, 2, 1),
+      );
+      final pending = await repo.pendingExtraction();
+      expect(pending.map((r) => r['input_text']), ['오늘 정말 좋았어'],
+          reason: '빈 원문 60건이 앞을 막아 실제 입력이 배치에 못 들어갔다');
     });
   });
 

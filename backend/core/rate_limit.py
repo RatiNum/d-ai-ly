@@ -4,7 +4,7 @@ rate_limit.py — 분당 요청 한도(LLM10 무제한 소비 완화).
 클라이언트별 슬라이딩 윈도우(60초). RATE_LIMIT_RPM<=0 이면 비활성.
 인메모리라 단일 인스턴스 기준(Railway 무료 플랜에 충분). 다중 인스턴스 시 Redis 등으로 교체.
 
-■ 클라이언트 식별 순서: x-install-id > x-api-key > IP
+■ 분배 키(x-install-id > x-api-key > IP) + IP 병행 버킷(×20) — 둘 다 집계한다
 
 앱에 박히는 BACKEND_API_KEY 는 `--dart-define` 값이라 APK 에서 추출 가능하다. 즉 전
 사용자가 **같은 키 하나**를 쓰므로, 키를 한도 기준으로 삼으면 한 명이 전체 한도를
@@ -86,9 +86,13 @@ async def rate_limit(request: Request) -> None:
         _since_sweep = 0
         _sweep(now)
     fair_key, ip_key = _client_keys(request)
-    for key, key_limit in ((fair_key, limit), (ip_key, limit * _IP_LIMIT_MULTIPLIER)):
-        if key is None:
-            continue
+    buckets = [(fair_key, limit)]
+    if ip_key is not None:
+        buckets.append((ip_key, limit * _IP_LIMIT_MULTIPLIER))
+    # 판정을 전부 끝낸 뒤에 기록한다 — IP 버킷에서 거부된 요청이 분배 버킷의
+    # 할당량을 갉아먹으면, NAT 이웃 때문에 막힌 사용자가 자기 한도까지 잃는다.
+    queues = []
+    for key, key_limit in buckets:
         dq = _hits[key]
         while dq and now - dq[0] > 60:
             dq.popleft()
@@ -96,6 +100,8 @@ async def rate_limit(request: Request) -> None:
             raise HTTPException(
                 status_code=429, detail="Rate limit exceeded. Try again later."
             )
+        queues.append(dq)
+    for dq in queues:
         dq.append(now)
 
 

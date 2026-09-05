@@ -4,7 +4,7 @@ live_smoke.py — 실행 중인 백엔드에 실제 요청을 보내 LLM 경로�
 
     python scripts/live_smoke.py                  # 로컬(127.0.0.1:8000)
     BASE_URL=https://... python scripts/live_smoke.py   # 배포본 대상
-    (보호된 배포본이면 SMOKE_API_KEY=... 로 x-api-key 헤더 전송)
+    (보호된 배포본이면 BACKEND_API_KEY=... 로 x-api-key 헤더 전송 — 구 SMOKE_API_KEY 도 인식)
 """
 import os
 import sys

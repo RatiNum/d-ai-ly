@@ -16,8 +16,6 @@ routers/push.py — FCM 푸시 (토큰 SQLite 영속화).
 참고: D-AI-LY 는 개인 데이터가 로컬 전용이라 서버 주도 넛지에 한계가 있어
 로컬 알림+workmanager 가 기본 경로다. FCM 은 공지 등 서버 발신용 확장 슬롯.
 """
-import json
-import os
 from typing import Optional
 
 from fastapi import APIRouter
@@ -28,8 +26,6 @@ from core.errors import logger
 from core.firebase_app import get_app
 
 router = APIRouter(prefix="/push")
-
-_fcm_app = None
 
 
 _SCHEMA = (

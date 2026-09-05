@@ -42,5 +42,11 @@ app/android/upload-keystore.jks
 .omc/
 !.omc/skills/
 
-# 런타임 SQLite (usage/auth/push — 볼륨 미설정 시 cwd 에 생성됨)
-*.db
+# 런타임 SQLite (usage/auth/push — 볼륨 미설정 시 cwd 에 생성됨). *.db 전역 무시는
+# 앞으로 커밋할 픽스처 DB 까지 조용히 삼키므로 이름을 지정한다.
+usage.db
+auth.db
+push_tokens.db
+*.db-journal
+*.db-wal
+*.db-shm

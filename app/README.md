@@ -24,8 +24,8 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 145종
-flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
+flutter test                       # 단위 158종(architecture_test 규칙 5종 포함)
+flutter test integration_test -d windows   # 통합 5파일(실제 SQLite)
 ```
 
 `test/parity_golden_test.dart` 는 **교차 언어 회귀 테스트**다. 앱의 한국어 보정·가드
@@ -45,11 +45,21 @@ flutter test integration_test -d windows   # 통합 4종(실제 SQLite)
 그래도 record 는 예외를 던지지 않아야 한다). FlutterError 훅이 기존 핸들러를 대체하지 않고
 이어 부르는지도 고정한다.
 
-`test/offline_fallback_flow_test.dart` 는 **강등 흐름 전체**를 돌린다. 협력자 3종
-(`apiServiceProvider`·`connectivityProvider`·`onDeviceLlmProvider`)을 provider 로 뺀 덕에
+`test/offline_fallback_flow_test.dart` 는 **강등 흐름 전체**를 위젯째 돌린다. 협력자 5종
+(`apiServiceProvider`·`connectivityProvider`·`onDeviceLlmProvider`·`ruleBasedOfflineLlmProvider`·
+`interactionRepositoryProvider`)을 provider 로 뺀 덕에
 "503/429/타임아웃 → 온디바이스로 강등해 실제 저장까지 간다", "401 은 강등하지 않는다",
 "체인이 빈손이면 입력을 남긴다"를 자동으로 검증한다. 이전에는 분류 함수만 테스트돼
 있었고 흐름은 백엔드를 죽여놓고 손으로 보는 수밖에 없었다.
+
+제출 흐름 자체는 `features/input/data/input_submission_controller.dart` 가 소유한다
+(위젯엔 UI 만 남았다). `test/input_submission_controller_test.dart` 는 협력자 5종을
+가짜로 두고 **위젯 펌프 없이** 계약을 고정한다 — 초안 Future 재사용("같은 문장 두 번
+추론 안 함"), 빈손 시 입력 보존, 401 비강등, 모델이 던져도 규칙 파서는 돈다.
+
+`test/architecture_test.dart` 는 문서로만 선언돼 있던 규칙을 테스트로 못 박는다 —
+LLM 삽입 4종·호출 결과 해석은 화면 계층 금지(수동 폼 예외), Dio 생성은 dio_factory
+단일 경로, 날짜 키 substring 금지, 강등 판정 단일 정의. 각 규칙에 0건-매칭 전제 단언.
 
 `test/accessibility_test.dart` 는 아이콘 전용 버튼의 접근성 라벨(tooltip → 스크린리더),
 장식 아이콘의 `ExcludeSemantics`, 탭 영역 48 이상, 텍스트 200%·320dp 에서의 가로
@@ -72,7 +82,9 @@ core/
 ├─ constants/api_constants.dart    백엔드 URL·API 키(dart-define)
 ├─ database/database_helper.dart   SQLite(FTS5 trigram 검색 포함)
 ├─ licenses.dart                   Pretendard OFL·Gemma 고지 등록(설정 > 오픈소스 라이선스)
-├─ network/dio_factory.dart        공통 Dio(x-api-key + x-install-id 자동)
+├─ network/dio_factory.dart        공통 Dio(x-api-key + x-install-id + Bearer 자동)
+├─ network/backend_failure.dart    강등 판정(isBackendUnreachable) — 단일 정의
+├─ utils/date_keys.dart            날짜 키(ymd/ym) 단일 경로 · thousands_input_formatter
 ├─ settings/install_id.dart        설치별 익명 난수 ID(서버 한도 분배용 — 기기 식별자 아님)
 └─ services/
    ├─ function_gemma_llm.dart      ⭐ 온디바이스 FunctionGemma(LiteRT-LM q8)
@@ -89,11 +101,12 @@ features/
 ├─ goals/      목표 카드+태스크 연결·상세 시트·재조정·저축 분배(saving_service)
 ├─ calendar/   타일형 월간 달력·일정 카드
 ├─ expenses/   잔액 히어로·수입/지출 필터 타일·파이차트·OCR 스캔
-├─ input/      하단 자연어 입력바(경로 분기·UI) + data/function_dispatcher(함수 실행 규칙)
+├─ input/      하단 자연어 입력바(UI) + data/input_submission_controller(제출 흐름)
+│              + data/function_dispatcher(함수 실행 규칙 — 온라인·오프라인·OCR 공유)
 ├─ settings/   테마·언어·백업/복원·오프라인 모델 다운로드·라이선스·버전
 ├─ backup/     전체 테이블 JSON 내보내기(공유 시트)/복원(파일 선택)
 └─ onboarding/ 4페이지 소개
-l10n/          ko/en ARB(210+키) — 신규 문자열은 반드시 ARB 로
+l10n/          ko/en ARB(300+키) — 신규 문자열은 반드시 ARB 로
 ```
 
 ## 합성 시드 데이터 (tool/gen_synthetic_log.py)
@@ -259,7 +272,8 @@ open ios/Runner.xcworkspace          # 서명·실행은 Xcode 에서
 2. 오프라인 입력 시: FunctionGemma 파싱 → 절 분할(멀티 의도) → 날짜·시각 코드 보정 →
    실패 시 규칙 파서
 3. **언제 이 경로로 가는가**: 링크가 없을 때뿐 아니라 **백엔드에 닿지 못했을 때**도
-   강등한다(`BottomInputBar.isBackendUnreachable`) — 연결·타임아웃, 5xx, 인증서(캡티브
+   강등한다(`core/network/backend_failure.dart` 의 `isBackendUnreachable()` — 위젯이
+   아닌 네트워크 계층에 있어 OCR·coach 도 같은 정책을 재사용한다) — 연결·타임아웃, 5xx, 인증서(캡티브
    포털), 429. 링크 유무만 보면 Railway 가 죽었을 때 모델을 탑재하고도 못 쓴다.
    401·403·400 은 키·계약 오류라 강등하지 않고 그대로 노출한다(원인이 묻히지 않게).
    `/parse` 는 대화형이라 공용 20초 대신 8초에서 끊는다(`ApiService.parseTimeout`).

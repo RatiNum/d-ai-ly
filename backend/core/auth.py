@@ -86,6 +86,10 @@ class AuthedUser:
 # 최대 5분 늦게 반영되는 것과의 트레이드오프다.
 
 _TOKEN_CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
+# 검증된 토큰의 사용자 행 — 캐시 TTL 동안은 upsert(쓰기)를 건너뛴다. 매 요청
+# last_seen_at 갱신은 5분 해상도로 충분하고, 그 쓰기가 요청마다 커넥션·트랜잭션을
+# 하나씩 만들고 있었다.
+_USER_CACHE: Dict[str, tuple[float, "AuthedUser"]] = {}
 _TOKEN_TTL_SECONDS = 300
 _TOKEN_CACHE_MAX = 5000
 
@@ -153,11 +157,16 @@ def upsert_user(decoded: Dict[str, Any]) -> AuthedUser:
 
 
 def link_install(uid: str, install_id: str) -> None:
-    """설치를 계정에 연결하고 과거 익명 사용량을 계정 앞으로 이전한다.
+    """설치를 계정에 연결하고 익명 사용량을 계정 앞으로 이전한다.
 
-    이전은 1회성이다 — install 행의 subject 를 user 로 바꾸므로 같은 설치가 두
-    계정에 로그인하면 **먼저 연결한 쪽이 가져간다**(기기 공유는 드물고, 사용량
-    이중 계상보다는 낫다). 연결 자체는 user_installs 가 PRIMARY KEY 로 막는다.
+    소유권은 1회성이다 — 같은 설치가 두 계정에 로그인하면 **먼저 연결한 쪽이
+    가져간다**(기기 공유는 드물고, 사용량 이중 계상보다는 낫다). 연결 자체는
+    user_installs 가 PRIMARY KEY 로 막는다.
+
+    이전은 **소유 계정이 로그인할 때마다** 다시 돈다. 로그아웃 상태로 쓴 호출은
+    install 로 쌓이는데(토큰이 없으니 승격이 안 된다), 이전이 첫 연결 때 한 번뿐이면
+    그 행들은 영원히 계정과 갈라진 채 남아 집계에서 한 사람이 두 줄로 보인다.
+    UPDATE 는 인덱스를 타는 멱등 연산이라 반복 비용이 거의 없다.
     """
     if not install_id or install_id == "anonymous":
         return
@@ -165,12 +174,13 @@ def link_install(uid: str, install_id: str) -> None:
         already = conn.execute(
             "SELECT uid FROM user_installs WHERE install_id = ?", (install_id,)
         ).fetchone()
-        if already:
-            return  # 먼저 연결한 계정이 소유한다
-        conn.execute(
-            "INSERT INTO user_installs (install_id, uid) VALUES (?,?)",
-            (install_id, uid),
-        )
+        if already and already["uid"] != uid:
+            return  # 먼저 연결한 계정이 소유한다 — 남의 사용량은 건드리지 않는다
+        if not already:
+            conn.execute(
+                "INSERT INTO user_installs (install_id, uid) VALUES (?,?)",
+                (install_id, uid),
+            )
     # 사용량 이전 — usage_metering 모듈 주석에 예고돼 있던 그 마이그레이션이다.
     try:
         from core import usage_metering  # noqa: PLC0415
@@ -200,12 +210,21 @@ async def optional_user(
     """
     if not authorization or not authorization.startswith("Bearer "):
         return None
-    decoded = _verify_id_token(authorization[len("Bearer "):])
+    token = authorization[len("Bearer "):]
+    decoded = _verify_id_token(token)
     if decoded is None:
         return None
-    user = upsert_user(decoded)
-    if x_install_id:
-        link_install(user.uid, x_install_id[:64])
+    now = time.time()
+    cached = _USER_CACHE.get(token)
+    if cached and now - cached[0] < _TOKEN_TTL_SECONDS:
+        user = cached[1]
+    else:
+        user = upsert_user(decoded)
+        if x_install_id:
+            link_install(user.uid, x_install_id[:64])
+        if len(_USER_CACHE) >= _TOKEN_CACHE_MAX:
+            _USER_CACHE.pop(next(iter(_USER_CACHE)))
+        _USER_CACHE[token] = (now, user)
     # 계량 주체 승격 — request_context 가 이미 install 로 심어 둔 것을 덮는다.
     set_caller(Caller(subject_id=user.uid, subject_type="user"))
     return user
@@ -227,3 +246,4 @@ async def require_user(
 
 def _reset_for_test() -> None:
     _TOKEN_CACHE.clear()
+    _USER_CACHE.clear()

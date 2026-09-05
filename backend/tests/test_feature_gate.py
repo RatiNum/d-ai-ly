@@ -213,3 +213,16 @@ def test_kill_switch_disables_all_gates(monkeypatch):
         subject_type="install", subject_id="inst-1", now=NOW,
     )
     assert isinstance(locked, Allow), "기능 잠금도 킬스위치에는 열려야 한다"
+
+
+def test_kill_switch_ignores_falsey_values(monkeypatch):
+    """=0 으로 '끄려다' 켜지면 안 된다 — 비어 있지 않은 문자열 전부를 참으로
+    보는 실수를 막는다."""
+    _use("coach_decompose", 3)
+    for value in ("0", "false", "", "no"):
+        monkeypatch.setenv("FEATURE_GATES_DISABLED", value)
+        verdict = check_access(
+            plan="free", feature="coach_decompose",
+            subject_type="install", subject_id="inst-1", now=NOW,
+        )
+        assert isinstance(verdict, Deny), f"FEATURE_GATES_DISABLED={value!r} 가 게이트를 껐다"

@@ -1,1 +1,5 @@
-web: uvicorn main:app --host 0.0.0.0 --port $PORT
+# --proxy-headers + --forwarded-allow-ips='*': Railway 에지 프록시 뒤에서 X-Forwarded-For 로
+# 실 클라이언트 IP 를 복원한다. 없으면 request.client.host 가 전부 프록시 IP 라 rate_limit 의
+# IP 병행 버킷이 전 사용자 공용(RPM×20 = 서비스 전체 상한)이 된다. 모든 트래픽이 에지를
+# 지나므로 '*' 신뢰가 안전하다(직접 접속 경로 없음).
+web: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'

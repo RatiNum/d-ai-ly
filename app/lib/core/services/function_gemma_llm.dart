@@ -156,6 +156,39 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   static String get modelUrl => _modelUrl;
   static const int modelSizeBytes = 284277120;
 
+  /// 모델 파일을 내려받는다 — 자동 경로(_ensureModel)와 설정 화면이 공유하는
+  /// 단일 구현. 두 곳에 3단계(디렉터리·다운로드·백업 제외)가 복제돼 있던 동안은
+  /// iOS 심사와 직결되는 백업 제외를 한쪽만 고치면 조용히 어긋났다.
+  ///
+  /// [onProgress] 는 0~1(총 크기 미상이면 [modelSizeBytes] 기준 추정).
+  /// 실패하면 **부분 파일을 지운다** — 남겨 두면 [isAvailable] 이 파일 존재만
+  /// 보고 '설치됨'으로 답해, 로드가 실패하는 유령 상태가 된다.
+  /// 이 함수는 [reset] 을 부르지 않는다: 자동 경로는 곧바로 설치를 이어가고,
+  /// 설정 화면은 스스로 reset 을 부른다(자동 경로에서 _initFailed 를 되돌리면
+  /// 실패 루프가 생길 수 있다).
+  Future<void> downloadModel({void Function(double progress)? onProgress}) async {
+    final path = await modelPath();
+    await Directory(File(path).parent.path).create(recursive: true);
+    try {
+      // 외부 CDN(GitHub Release)이라 백엔드 헤더가 필요 없고 대용량이라 타임아웃
+      // 정책도 다르다 — buildDio() 대신 생 Dio(architecture_test 허용 목록).
+      await Dio().download(
+        _modelUrl,
+        path,
+        onReceiveProgress: (got, total) {
+          final t = total > 0 ? total : modelSizeBytes;
+          onProgress?.call(got / t);
+        },
+      );
+    } catch (_) {
+      final partial = File(path);
+      if (await partial.exists()) await partial.delete();
+      rethrow;
+    }
+    // iOS: 284MB 를 iCloud 백업에서 뺀다(재다운로드 가능한 데이터).
+    await IosStorage.excludeFromBackup(path);
+  }
+
   /// 모델 파일 삭제·교체 후 재초기화 허용.
   Future<void> reset() async {
     try {
@@ -178,10 +211,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         // 개발 편의: Dio 로 직접 받는다(플러그인 다운로더는 네트워크 제약·
         // 실패 레코드 이슈가 있어 회피 — localhost/adb reverse 도 그대로 동작).
         debugPrint('FunctionGemma: downloading $_modelUrl');
-        await Directory(File(path).parent.path).create(recursive: true);
-        await Dio().download(_modelUrl, path);
-        // iOS: 284MB 를 iCloud 백업에서 뺀다(재다운로드 가능한 데이터).
-        await IosStorage.excludeFromBackup(path);
+        await downloadModel();
         debugPrint('FunctionGemma: download done');
       }
       debugPrint('FunctionGemma: loading $path');

@@ -76,7 +76,9 @@ class InteractionRepository {
     return db.rawQuery(
       'SELECT l.* FROM interaction_log l '
       'LEFT JOIN interaction_meta m ON m.interaction_id = l.id '
-      'WHERE m.interaction_id IS NULL '
+      // 빈 원문은 추출기가 항상 null 을 돌려줘 메타가 생기지 않는다 — 제외하지
+      // 않으면 그런 행 LIMIT 개가 영원히 앞자리를 점거해 새 행이 추출되지 않는다.
+      "WHERE m.interaction_id IS NULL AND l.input_text != '' "
       'ORDER BY l.occurred_at ASC LIMIT ?',
       [limit],
     );

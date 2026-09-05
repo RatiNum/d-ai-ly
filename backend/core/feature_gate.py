@@ -94,6 +94,15 @@ def _next_month_utc(now: datetime) -> str:
     return nxt.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
 
 
+def _kill_switch_on() -> bool:
+    """FEATURE_GATES_DISABLED 는 1/true/yes 일 때만 켜진다.
+
+    비어 있지 않으면 전부 참으로 보면 '=0 으로 끄려다 켜는' 사고가 난다 —
+    킬스위치는 켜는 쪽도 끄는 쪽도 오해 없이 읽혀야 한다.
+    """
+    return os.getenv("FEATURE_GATES_DISABLED", "").strip().lower() in ("1", "true", "yes")
+
+
 def check_access(
     *,
     plan: str,
@@ -108,7 +117,7 @@ def check_access(
     잠기는 사고가, 미등록 기능이 잠깐 무제한인 것보다 나쁘다. 대신 계량은 어차피
     남으므로 누락을 나중에 발견할 수 있다.
     """
-    if os.getenv("FEATURE_GATES_DISABLED"):
+    if _kill_switch_on():
         # 킬스위치 — 게이트를 켠 뒤 상한 설정이 잘못돼 실사용자를 막게 되면
         # 재배포 없이 전체를 무장해제한다. 라우팅의 env 오버라이드와 같은 논리:
         # '잘못 잠김'이 최악의 사고이므로 탈출구는 설정 밖에 둔다.

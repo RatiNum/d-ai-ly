@@ -9,6 +9,7 @@ eval_100.py — 100케이스 함수 선택 정확도 실측(기초 제안서 목
 실행 (GEMINI_API_KEY 필요):
     cd C:\\D-AI-LY\\backend
     python scripts\\eval_100.py
+    (무료/저쿼터 키는 EVAL_DELAY_MS=4000 으로 호출 간격을 벌린다 — 15 RPM 대응)
 """
 import asyncio
 import json

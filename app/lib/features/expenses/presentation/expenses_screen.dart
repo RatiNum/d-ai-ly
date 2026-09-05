@@ -59,10 +59,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         // 실행 규칙(금액 문자열 파싱·0원 가드·무효화 범위·저축 배분)은
         // FunctionDispatcher 단일 소유다 — 여기 복제했던 동안 금액이 문자열로
         // 오면 OCR 만 조용히 버리는 식으로 경로가 갈라져 있었다.
+        // 영수증 경로의 불변식 두 가지(함수 집합 제한·오늘 날짜)는 디스패처 옵션으로
+        // 건다 — 화면은 호출 목록을 만지지 않는다(architecture_test 규칙).
         await FunctionDispatcher(
           ref,
           alarmDefaultLabel: l.inputAlarmDefaultLabel,
           expenseSource: 'ocr',
+          allowedFunctions: const {'add_expense', 'add_income'},
+          dateFromToday: true,
         ).applyAll(
           funcs.map((f) => Map<String, dynamic>.from(f as Map)),
         );

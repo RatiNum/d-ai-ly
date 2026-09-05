@@ -87,7 +87,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         contextTab: widget.contextTab,
         draftEnabled: _draftEnabled,
         apply: (calls) => _dispatcher().applyAll(calls),
-        onInputConsumed: _controller.clear,
+        // dispose 뒤 clear 는 debug 빌드에서 던져 백엔드 결과 반영을 막는다.
+        onInputConsumed: () {
+          if (mounted) _controller.clear();
+        },
         onDraft: (calls) {
           // 표시 여부는 위젯 판단 — 화면이 떠나 있으면 버린다.
           if (mounted && _isLoading) setState(() => _draft = calls);

@@ -14,9 +14,11 @@ uvicorn main:app --reload --port 8000
 ```
 
 배포: Railway(Root Directory=backend) — `d-ai-ly-production-826a.up.railway.app`.
-환경변수: `GEMINI_API_KEY`(필수) · `BACKEND_API_KEY`(선택, x-api-key 인증 활성) ·
-`RATE_LIMIT_RPM`(분당 한도) · `FIREBASE_CREDENTIALS_JSON`(FCM 발송) ·
-`PUSH_DB_PATH`(푸시 토큰 SQLite 위치, 미설정 시 Railway 볼륨 자동 감지).
+환경변수(전체 목록·설명은 `.env.example`): `GEMINI_API_KEY`(필수) ·
+`BACKEND_API_KEY`(x-api-key 인증) · `ADMIN_TOKEN`(/ops) · `RATE_LIMIT_RPM` ·
+`FIREBASE_CREDENTIALS_JSON`(FCM) · `GEMINI_MODEL`/`GEMINI_FALLBACK_MODEL`(라우팅 오버라이드) ·
+`FEATURE_GATES_DISABLED`(게이트 킬스위치) · SQLite 3종 `USAGE_DB_PATH`/`AUTH_DB_PATH`/
+`PUSH_DB_PATH`(미설정 시 Railway 볼륨 자동 감지 — auth.db 도 볼륨 대상).
 
 ## 접근 통제 — 공유 API 키의 한계와 한도 분배
 
@@ -25,8 +27,10 @@ uvicorn main:app --reload --port 8000
 아니다. 이 사실이 만드는 실제 문제는 한도다 — 키를 기준으로 분당 한도를 세면 한 명이
 전체 한도를 소진해 나머지 사용자가 429 를 맞는다.
 
-그래서 `core/rate_limit.py` 는 **x-install-id > x-api-key > IP** 순으로 클라이언트를
-식별한다. install-id 는 앱이 최초 실행 때 만들어 보관하는 난수 16바이트로(기기
+그래서 `core/rate_limit.py` 는 **x-install-id > x-api-key > IP** 순으로 분배 키를
+고르고, **그와 별개로 IP 버킷(한도 ×20)을 항상 병행 집계**한다 — 분배 키는
+클라이언트가 보내는 값이라 헤더를 매번 바꾸면 새 버킷을 얻는데, IP 버킷이 그
+우회를 막는다. install-id 는 앱이 최초 실행 때 만들어 보관하는 난수 16바이트로(기기
 식별자·광고 ID 가 아니다), 서버는 한도 계산에만 쓰고 저장하지 않는다.
 
 **한계(정직 기록)**: install-id 는 클라이언트가 보내는 값이라 위조 가능하다. 정상
@@ -128,8 +132,8 @@ Apple 심사 지침 4.8(타사 로그인을 넣으면 Apple 로그인 필수)도
 
 모든 LLM 호출이 `call_llm()` 을 지난다. 계량·라우팅·폴백·BYOK 가 전부 여기 모여 있고,
 **호출부는 계량을 직접 부르지 않는다** — 새 기능을 만들면서 기록을 빠뜨리면 그 기능만
-비용 집계에서 증발하고 그 사실은 아무도 모른다. 기존 `generate_with_retry` 는 얇은
-위임으로 남겨 호출부 호환을 지켰다(`feature=` 만 넘기면 된다).
+비용 집계에서 증발하고 그 사실은 아무도 모른다. 과거의 위임 모듈 `gemini_retry`
+(`generate_with_retry`)는 제거됐고, 4개 서비스가 `call_llm(feature=...)` 을 직접 부른다.
 
 ### 계량 (`core/usage_metering.py`)
 
@@ -160,7 +164,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 > 볼륨 부착이 **선행**돼야 한다.
 >
 > **부착 후 검증**: Railway Variables 에 `ADMIN_TOKEN` 설정 →
-> `BASE_URL=... ADMIN_TOKEN=... API_KEY=... python scripts/check_volume.py`
+> `BASE_URL=... ADMIN_TOKEN=... BACKEND_API_KEY=... python scripts/check_volume.py`
 > (마운트 확인 + /parse 1회로 계량 마커 적재) → 대시보드에서 수동 Redeploy →
 > `--after-redeploy` 로 재실행(기존 행이 살아남았는지 `survived_restart` 판정).
 > 원격 확인 표면은 `GET /ops/usage` — 앱 API 키와 분리된 `ADMIN_TOKEN` 으로 보호되고
@@ -179,8 +183,12 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 
 ### BYOK 대비
 
-`LlmCredentials(api_key=..., source="byok")` 를 넘기면 그 키로 호출한다. UI 는 아직
-없고 **호출 계층에서 키 출처를 주입할 수 있게만** 해 뒀다.
+앱이 요청 헤더 `x-llm-api-key` 로 유저 키를 보내면(앱 API 키 `x-api-key` 와 이름을
+확실히 구분) `byok_dependency` 가 ContextVar 에 싣고, `call_llm` 이 그 키로 클라이언트를
+만든다 — 우선순위 **유저 키 > 주입된 client > 서버 키**. 서버는 키를 저장하지 않는다
+(저장 주체는 기기 Keychain/Keystore). 계량은 남되 비용은 NULL. 클라이언트는 키별로
+캐시(상한 256). 앱 UI 는 아직 없고, BYOK 사용자가 상한을 우회하는지는 **정책 미결**.
+(구조 재검토 이전엔 `client` 인자가 최우선이라 이 경로가 도달 불가능했다.)
 
 ## PII 마스킹 — 커버리지와 **과마스킹**의 균형
 
@@ -225,7 +233,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 111종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 117종, API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 100케이스(키 필요)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)

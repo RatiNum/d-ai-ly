@@ -11,11 +11,14 @@ llm_call.py — 모든 LLM 호출이 지나는 단 하나의 관문.
 반대로 **계량 실패는 절대 호출을 실패시키지 않는다**(record 가 예외를 삼킨다).
 
 ■ BYOK(Bring Your Own Key)
-`credentials` 로 키 출처를 주입한다. 지금은 서버 키만 쓰지만, 유저가 자기 키를
-등록하면 호출부가 `LlmCredentials(api_key=..., source="byok")` 를 넘기기만 하면
-된다. 계량에는 남되(사용량 파악은 계속 필요하다) 비용은 우리 부담이 아니므로
-`estimated_cost` 를 0 이 아니라 **None** 으로 둔다 — 0 은 '공짜로 썼다'는 뜻이
-되어 원가 집계를 오염시킨다.
+유저 키는 요청 헤더 `x-llm-api-key` → request_context 의 ContextVar 로 흘러와
+여기서 자동으로 집힌다(호출부 수정 없음). 우선순위는 **유저 키 > 주입된 client >
+서버 키** — 과거엔 `client` 인자가 최우선이라 4개 서비스가 항상 서버 클라이언트를
+넘기는 한 유저 키가 도달 불가능했다(구조 재검토에서 발견). 이제 `client=` 는
+테스트 스텁 전용이다. 계량에는 남되(사용량 파악은 계속 필요하다) 비용은 우리
+부담이 아니므로 `estimated_cost` 를 0 이 아니라 **None** 으로 둔다 — 0 은 '공짜로
+썼다'는 뜻이 되어 원가 집계를 오염시킨다.
+BYOK 사용자가 게이트(상한)를 우회하는지는 **정책 미결** — 이 모듈은 관여하지 않는다.
 """
 import asyncio
 import time
@@ -25,7 +28,7 @@ from typing import Any, Optional
 from google.genai import types
 
 from core import usage_metering
-from core.request_context import Caller, current_caller
+from core.request_context import Caller, current_byok_key, current_caller
 from services import model_routing
 from services.llm_common import make_client
 
@@ -88,12 +91,20 @@ async def call_llm(
         # 요청 컨텍스트에서 자동으로 가져온다 — 서비스마다 caller 를 인자로
         # 달지 않아도 사용량이 올바른 주체 앞으로 쌓이게 하기 위함이다.
         caller = current_caller()
-    credentials = credentials or LlmCredentials()
+    if credentials is None:
+        byok = current_byok_key()
+        credentials = (
+            LlmCredentials(api_key=byok, source="byok") if byok else LlmCredentials()
+        )
     chain = model_routing.chain_for(feature)
     if not chain:
         raise RuntimeError(f"'{feature}' 에 대한 모델 체인이 비어 있습니다(설정 확인)")
 
-    active_client = client or make_client(credentials.api_key)
+    # 유저 키가 있으면 주입된 client 를 무시한다 — client 는 테스트 스텁용이다.
+    if credentials.api_key:
+        active_client = make_client(credentials.api_key)
+    else:
+        active_client = client or make_client()
     last_err: Exception | None = None
 
     for index, model in enumerate(chain):

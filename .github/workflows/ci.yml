@@ -11,7 +11,9 @@ on:
 
 # 연속 푸시 시 이전 실행을 취소한다 — macOS 빌드가 끝까지 돌며 과금되는 것을 막는다.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # pull_request 의 github.ref 는 refs/pull/N/merge 라 같은 브랜치의 push 실행과 그룹이
+  # 갈린다 — head_ref(브랜치명)를 우선해 두 실행이 서로 취소되게 한다.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:

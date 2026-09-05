@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from core.auth import optional_user
 from core.rate_limit import rate_limit
-from core.request_context import caller_dependency
+from core.request_context import byok_dependency, caller_dependency
 from core.security import verify_api_key
 from routers import account, coach, nudge, ocr, ops, parse, push
 
@@ -32,7 +32,13 @@ app.add_middleware(
 # 보호 라우터: 분당 한도 → API Key → 호출 주체 순서(/health 는 공개).
 # rate_limit 을 먼저 걸어 잘못된 키의 무차별 대입도 한도에 집계되게 한다.
 # caller_dependency 는 마지막 — 인증을 통과한 요청만 사용량 집계에 들어간다.
-_secured = [Depends(rate_limit), Depends(verify_api_key), Depends(caller_dependency)]
+_secured = [
+    Depends(rate_limit),
+    Depends(verify_api_key),
+    Depends(caller_dependency),
+    # x-llm-api-key(유저 LLM 키) — 있으면 call_llm 이 그 키로 부른다(BYOK).
+    Depends(byok_dependency),
+]
 # optional_user 는 _secured 뒤에 얹는다 — Authorization 이 있으면 계량 주체를
 # 계정으로 승격하고, 없으면 아무것도 하지 않는다(로그인은 선택).
 # ⚠️ 향후 enforce_gate(기능 게이트)를 걸 때는 반드시 이 목록 **뒤**(엔드포인트

@@ -207,4 +207,41 @@ void main() {
     );
     expect(onDevice.parseCount, 0, reason: '401 에서 온디바이스가 돌면 조용한 강등이다');
   });
+
+  _offlineChainIsolation();
+}
+
+class _ThrowingOnDevice implements OnDeviceLlm {
+  int parseCount = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> parse(
+    String text, {
+    bool basicOnly = true,
+  }) async {
+    parseCount++;
+    throw StateError('model load failed');
+  }
+}
+
+void _offlineChainIsolation() {
+  test('온디바이스 모델이 던져도 규칙 파서는 돈다 — 최후 보루가 1차 실패에 가려지지 않는다',
+      () async {
+    final applied = <List<Map<String, dynamic>>>[];
+    final outcome = await InputSubmissionController(
+      api: _Api(result: const {'success': true}),
+      connectivity: _Link(false),
+      onDevice: _ThrowingOnDevice(),
+      ruleBased: const _Rule([_call]),
+      interactions: _Log(),
+    ).submit(
+      text: '커피 4500원',
+      contextTab: 'home',
+      draftEnabled: false,
+      apply: (calls) async => applied.add(calls),
+      onInputConsumed: () {},
+    );
+    expect(outcome.kind, SubmitKind.offlineDone);
+    expect(applied.single.single['name'], 'add_expense');
+  });
 }

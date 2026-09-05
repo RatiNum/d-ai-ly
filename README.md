@@ -14,10 +14,12 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 ├─ config/model_routing.json  기능→모델 체인·단가(설정 주도 — 코드 수정 없이 교체)
 ├─ services/llm_call.py 모든 LLM 호출의 단일 관문(계량·라우팅·폴백·BYOK)
 ├─ core/usage_metering.py 호출 1건=1행 적재 + 사용량/비용 집계
+├─ core/sqlite_store.py 세 SQLite(usage/auth/push)의 경로 결정·커넥션 수명 단일화
+├─ core/request_context.py 요청 주체(Caller) ContextVar — 계량 귀속의 단일 통로
 ├─ core/auth.py         소셜 로그인(Firebase ID 토큰 검증 · users · 설치→계정 이전)
 ├─ core/feature_gate.py 요금제 게이트(check_access 단일 판정 · 상한은 설정 · 미적용 상태)
 ├─ core/security.py     API Key 인증(x-api-key, 상수 시간 비교)
-├─ core/rate_limit.py   분당 한도 — x-install-id > x-api-key > IP 순으로 클라이언트 식별
+├─ core/rate_limit.py   분당 한도 — 분배 키(x-install-id > x-api-key > IP) + IP 병행 버킷(×20, 헤더 로테이션 차단)
 ├─ routers/
 │  ├─ parse.py          자연어 → PII 마스킹 → LLM → 복원
 │  ├─ coach.py          COACH 실행(/coach/decompose, /coach/reschedule)
@@ -36,7 +38,7 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 │  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정(단가는 config 에서)
 │  ├─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
 │  └─ check_volume.py   Railway 볼륨 지속성 검증(사용자 머신 실행용, stdlib 만)
-└─ tests/               pytest 111종(위 라우터·서비스 + usage_metering·auth·feature_gate·ops·llm_call)
+└─ tests/               pytest 117종(위 라우터·서비스 + usage_metering·auth·feature_gate·ops·llm_call·BYOK)
 
 app/                    Flutter 앱 — 상세는 app/README.md
 ├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)
@@ -46,7 +48,7 @@ app/                    Flutter 앱 — 상세는 app/README.md
 ├─ android/             Android 앱(주 검증 대상 — 릴리스 서명·위젯·FLAG_SECURE)
 ├─ ios/                 iOS 앱 — Podfile·Info.plist·AppDelegate 갖춤, 컴파일 검증은 CI(macOS)
 │                       ⚠️ 남은 수동 작업: GoogleService-Info.plist · WidgetKit 확장 타깃 · 서명
-└─ test/                단위 테스트 146종 + integration_test/ 통합 5파일
+└─ test/                단위 테스트 158종(architecture_test 규칙 5종 포함) + integration_test/ 통합 5파일
                         (ios_config_test 는 iOS 설정↔코드 정합을 Linux 에서도 검증)
 
 finetune/               FunctionGemma 270M 한국어 파인튜닝 파이프라인 — 상세는 finetune/README.md
@@ -127,7 +129,7 @@ CORS 는 모바일 전용 클라이언트(브라우저 origin 없음)라 제한�
   토큰은 서버 SQLite 영속화. 포그라운드/백그라운드 수신 실증 완료.
 - **입력 프리웜**: 입력창 포커스 시 `/health` 핑(3분 디바운스)으로 서버 콜드스타트 선지불.
 - **OCR 영수증**: ML Kit 한국어 온디바이스 인식(이미지 미전송·즉시 삭제) → `/ocr/parse`.
-- **i18n**: ko/en ARB(210+키), 설정 > 언어(한국어/English/시스템, 기본 한국어).
+- **i18n**: ko/en ARB(300+키), 설정 > 언어(한국어/English/시스템, 기본 한국어).
 - **백업/복원**: 전체 테이블 JSON 내보내기 → 공유 시트로 기기 밖 보관, 복원은 파일 선택.
   **백업 비밀번호**(PBKDF2+AES-GCM 암호화, 비밀번호는 미저장 — 단방향 검증값만) ·
   **자동 백업**(매일, 기기 내 최근 7개 로테이션).
@@ -172,9 +174,9 @@ uvicorn main:app --reload --port 8000
 
 ```powershell
 cd C:\D-AI-LY\backend
-venv\Scripts\python.exe -m pytest tests/ -q          # 111 passed
+venv\Scripts\python.exe -m pytest tests/ -q          # 117 passed
 cd C:\D-AI-LY\app
-flutter test                                          # 146 passed
+flutter test                                          # 158 passed
 ```
 
 주의(로컬 Windows): 사용자명이 한글이면 `flutter test` 가 전부

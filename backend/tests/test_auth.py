@@ -74,6 +74,23 @@ def test_link_install_migrates_anonymous_usage():
     assert rows[0]["calls"] == 2
 
 
+def test_relink_absorbs_usage_logged_while_signed_out():
+    """로그아웃 기간에 install 로 쌓인 행이 재로그인 때 계정으로 흡수된다 — 이전이
+    첫 연결 때 한 번뿐이면 한 사람이 집계에서 영원히 두 줄로 보인다."""
+    auth.upsert_user(_decoded())
+    auth.link_install("u1", "inst-1")
+    # 로그아웃 상태의 호출: 승격이 없어 install 로 쌓인다
+    usage_metering.record(feature="parse", model="m", subject_id="inst-1")
+    usage_metering.record(feature="parse", model="m", subject_id="inst-1")
+    # 재로그인
+    auth.link_install("u1", "inst-1")
+
+    rows = usage_metering.usage_by_subject("day")
+    assert [(r["subject_type"], r["subject_id"], r["calls"]) for r in rows] == [
+        ("user", "u1", 2)
+    ]
+
+
 def test_first_account_owns_the_install():
     """기기 공유는 드물고, 이중 계상보다는 선점이 낫다."""
     usage_metering.record(feature="parse", model="m", subject_id="inst-1")

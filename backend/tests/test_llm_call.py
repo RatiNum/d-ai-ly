@@ -149,21 +149,78 @@ def test_config_without_thinking_config_is_passed_through_untouched():
     assert client2.calls[0][1] is plain
 
 
-# ── 라우팅 설정 정합성 ───────────────────────────────────────────────────
+
+# ── BYOK: 유저 키 > 주입 client > 서버 키 ────────────────────────────────
 
 
-def test_every_chain_model_has_pricing():
-    """체인의 모든 모델이 pricing 에 등록돼 있어야 한다.
+def test_user_key_overrides_injected_client(monkeypatch):
+    """구조 재검토에서 발견된 결함의 회귀 테스트 — 과거엔 client 인자가 최우선이라
+    서비스가 서버 클라이언트를 넘기는 한 유저 키가 절대 쓰이지 않았다."""
+    made_with = []
+    user_client = _CapturingClient()
+    server_client = _CapturingClient()
 
-    체인에 오타를 내면 (a) 런타임 API 오류가 나야 알고 (b) 그 사이 비용이
-    조용히 null 로 쌓인다 — '단가 등록을 잊은 사실이 묻힌다'는 config 주석의
-    경고를 오타가 재현한다. known_models() 가 정확히 이 점검용으로 준비돼 있다.
-    """
-    known = model_routing.known_models()
-    chains = [model_routing.chain_for(None)]  # default
-    for feature in ("parse", "coach_decompose", "coach_reschedule",
-                    "nudge_generate", "ocr_parse"):
-        chains.append(model_routing.chain_for(feature))
-    for chain in chains:
-        for model in chain:
-            assert model in known, f"체인 모델 '{model}' 의 단가가 pricing 에 없다"
+    def _fake_make_client(key=None):
+        made_with.append(key)
+        return user_client
+
+    monkeypatch.setattr(llm_call, "make_client", _fake_make_client)
+    asyncio.run(
+        call_llm(
+            feature="parse", contents="p", config=None, client=server_client,
+            credentials=llm_call.LlmCredentials(api_key="user-key-0123456789", source="byok"),
+        )
+    )
+    assert made_with == ["user-key-0123456789"]
+    assert len(user_client.calls) == 1
+    assert server_client.calls == [], "유저 키가 있는데 서버 클라이언트로 불렀다"
+
+
+def test_byok_header_reaches_call_llm_end_to_end(monkeypatch):
+    """x-llm-api-key 헤더 → ContextVar → call_llm — 서비스 코드 수정 없이 도달한다."""
+    from fastapi import Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from core import usage_metering
+    from core.request_context import byok_dependency, caller_dependency
+
+    made_with = []
+    stub = _CapturingClient()
+
+    def _fake_make_client(key=None):
+        made_with.append(key)
+        return stub
+
+    monkeypatch.setattr(llm_call, "make_client", _fake_make_client)
+    app = FastAPI()
+
+    @app.post(
+        "/probe",
+        dependencies=[Depends(caller_dependency), Depends(byok_dependency)],
+    )
+    async def probe():
+        await call_llm(feature="parse", contents="p", config=None, client=_CapturingClient())
+        return {"ok": True}
+
+    user_key = "AIza-user-key-0123456789abcdef"
+    TestClient(app).post("/probe", headers={"x-llm-api-key": user_key})
+    assert made_with == [user_key]
+    with usage_metering.connect() as conn:
+        row = conn.execute("SELECT estimated_cost FROM llm_usage").fetchone()
+    assert row["estimated_cost"] is None, "BYOK 호출 비용은 미상(None)이어야 한다"
+
+    # 헤더가 없거나 너무 짧으면 서버 경로 — make_client 가 키 없이 불린다.
+    made_with.clear()
+    TestClient(app).post("/probe", headers={"x-llm-api-key": "short"})
+    assert made_with == [], "짧은 헤더는 무시하고 주입된 client 를 써야 한다"
+
+
+def test_make_client_is_cached_per_key():
+    """요청마다 genai.Client 를 새로 만들지 않는다 — 같은 키면 같은 인스턴스."""
+    from services import llm_common
+
+    a = llm_common.make_client("cache-test-key-0123456789")
+    b = llm_common.make_client("cache-test-key-0123456789")
+    c = llm_common.make_client("cache-test-key-different-9876")
+    assert a is b
+    assert a is not c

@@ -175,9 +175,19 @@ class InputSubmissionController {
     required SubmitKind whenDone,
     required SubmitKind whenEmpty,
   }) async {
+    // 이 경로에 들어온 순간 온디바이스 결과가 '확정'이 된다 — 초안으로 한 번 더
+    // 띄우면 반영 직전에 깜빡이기만 한다.
+    _settled = true;
     // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
-    var funcs =
-        await (_pendingOnDevice ?? onDevice.parse(text, basicOnly: true));
+    List<Map<String, dynamic>> funcs;
+    try {
+      funcs = await (_pendingOnDevice ?? onDevice.parse(text, basicOnly: true));
+    } catch (e) {
+      // 1차(모델)가 던져도 2차(규칙 파서)는 돌아야 한다 — 최후 보루가 1차의 실패에
+      // 가려지면 오프라인 폴백이 통째로 죽는다.
+      debugPrint('on-device parse failed, falling back to rules: $e');
+      funcs = const [];
+    }
     if (funcs.isEmpty) {
       funcs = await ruleBased.parse(text, basicOnly: true);
     }

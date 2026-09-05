@@ -5,7 +5,7 @@
 이 확인은 **사용자 머신에서** 돌려야 한다.
 
   1단계 (부착 직후):
-     BASE_URL=https://... ADMIN_TOKEN=... API_KEY=... python scripts/check_volume.py
+     BASE_URL=https://... ADMIN_TOKEN=... BACKEND_API_KEY=... python scripts/check_volume.py
      → 볼륨 마운트 확인 + /parse 1회로 계량 1행 적재 + 집계 확인
   2단계 (Railway 에서 수동 재배포한 뒤):
      ... python scripts/check_volume.py --after-redeploy
@@ -49,6 +49,9 @@ def _call(path, *, method="GET", headers=None, body=None, timeout=30):
             return e.code, json.loads(e.read().decode())
         except Exception:
             return e.code, {}
+    except (urllib.error.URLError, OSError) as e:
+        # 주소 오타·서비스 다운·DNS 실패 — 가장 흔한 실패에 트레이스백 대신 한 줄.
+        fail(f"{BASE}{path} 에 연결하지 못했습니다: {e}")
 
 
 def fail(msg):

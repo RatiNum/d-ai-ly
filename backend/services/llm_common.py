@@ -10,6 +10,7 @@ thinking off 설정, function_call 추출을 다시 만들고 있었다. 달라�
 전부 호출자가 인자로 넘기고 여기서 기본값을 강요하지 않는다.
 """
 import os
+from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
 from dotenv import load_dotenv
@@ -19,9 +20,24 @@ from google.genai import types
 load_dotenv()
 
 
+@lru_cache(maxsize=256)
+def _cached_client(api_key: str) -> genai.Client:
+    return genai.Client(api_key=api_key)
+
+
 def make_client(api_key: Optional[str] = None) -> genai.Client:
-    """서비스 공용 클라이언트 — 인자가 없으면 GEMINI_API_KEY 를 쓴다."""
-    return genai.Client(api_key=api_key or os.getenv("GEMINI_API_KEY"))
+    """서비스 공용 클라이언트 — 인자가 없으면 GEMINI_API_KEY 를 쓴다.
+
+    키별로 캐시한다(상한 256). BYOK 가 켜지면 요청마다 유저 키로 클라이언트를
+    만드는데, genai.Client 는 내부에 커넥션 풀을 갖고 있어 매번 새로 만들면 TLS
+    핸드셰이크와 fd 가 요청마다 늘어난다. 상한을 두는 이유: 위조 키를 헤더로
+    쏟아부어 메모리를 채우는 것을 막는다. 캐시 키가 곧 평문 키이므로 **절대
+    로깅·repr 에 노출하지 않는다**(cache_info() 는 키를 드러내지 않는다).
+    """
+    key = api_key or os.getenv("GEMINI_API_KEY")
+    if not key:
+        return genai.Client()  # 미설정 시 기존 동작(SDK 기본 해석) 보존
+    return _cached_client(key)
 
 
 def thinking_off() -> types.ThinkingConfig:

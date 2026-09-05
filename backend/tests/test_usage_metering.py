@@ -152,9 +152,12 @@ def test_all_attempts_fail_raises_and_records_each():
     assert count == len(model_routing.chain_for("parse"))
 
 
-def test_byok_cost_is_null_not_zero():
+def test_byok_cost_is_null_not_zero(monkeypatch):
     """유저 키로 부른 호출은 우리 비용이 아니다 — 0 이면 원가 집계가 오염된다."""
     client = _Client()
+    # 유저 키가 있으면 주입된 client 대신 그 키로 만든 클라이언트를 쓴다(우선순위
+    # 역전) — 실제 SDK 클라이언트 대신 같은 스텁을 돌려준다.
+    monkeypatch.setattr(llm_call, "make_client", lambda key=None: client)
     _run(
         feature="parse",
         contents="x",

@@ -40,7 +40,8 @@ class WidgetService {
     try {
       final l = await _l10n();
       final db = await DatabaseHelper.database;
-      final today = todayYmd();
+      final now = DateTime.now(); // 한 스냅샷 — 월말 자정에 날짜/월이 갈리지 않게
+      final today = ymd(now);
 
       // 홈의 '오늘 할 일' 카드(today_providers)와 동일 기준: 포기 목표 제외.
       final rows = await db.rawQuery(
@@ -56,7 +57,7 @@ class WidgetService {
       final nextTitle =
           remaining > 0 ? (rows.first['title'] as String? ?? '') : '';
 
-      final month = todayYm(); // date_keys 단일 경로 — substring 재조립 금지
+      final month = ym(now); // date_keys 단일 경로 — substring 재조립 금지
       final spent =
           ((await db.rawQuery(
                     'SELECT SUM(amount) AS total FROM expenses WHERE date LIKE ?',
@@ -75,7 +76,6 @@ class WidgetService {
           ? null
           : (budgetRows.first['amount'] as num?)?.round();
 
-      final now = DateTime.now();
       // 예산이 있으면 사용률을 함께 보여준다(바는 100% 상한, 숫자는 실제값).
       final ratio = (budget == null || budget <= 0)
           ? null

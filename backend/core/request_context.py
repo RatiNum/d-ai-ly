@@ -40,6 +40,20 @@ class Caller:
 
 _current: ContextVar[Optional[Caller]] = ContextVar("current_caller", default=None)
 
+# BYOK(Bring Your Own Key) — 유저가 자기 LLM 키를 요청 헤더로 보내면 여기 실린다.
+# Caller 와 별개 변수로 두는 이유: Caller 는 계량 축(누구 앞으로 달 것인가)이고
+# 키는 자격증명(무엇으로 부를 것인가)이라 수명·민감도가 다르다. 서버는 이 값을
+# 저장하지 않는다 — 저장 주체는 기기(Keychain/Keystore)이고 요청마다 실려 온다.
+_byok_key: ContextVar[Optional[str]] = ContextVar("byok_key", default=None)
+
+# 헤더 길이 상한: 실제 키는 39자 안팎이다. 폭탄 헤더가 캐시(키별 클라이언트)를
+# 부풀리지 않게 자른다.
+_BYOK_MIN, _BYOK_MAX = 20, 200
+
+
+def current_byok_key() -> Optional[str]:
+    return _byok_key.get()
+
 
 def current_caller() -> Caller:
     """지금 요청의 호출 주체. 설정되지 않았으면 익명."""
@@ -53,6 +67,20 @@ def set_caller(caller: Caller):
 
 def reset_caller(token) -> None:
     _current.reset(token)
+
+
+async def byok_dependency(
+    x_llm_api_key: Optional[str] = Header(default=None),
+) -> None:
+    """FastAPI 의존성 — `x-llm-api-key` 헤더를 컨텍스트에 심는다(값은 로깅 금지).
+
+    이름을 앱 API 키(`x-api-key`)와 확실히 구분한다 — 둘을 섞으면 유저 키가
+    인증 키로, 또는 그 반대로 흘러가는 사고가 난다.
+    """
+    if x_llm_api_key and _BYOK_MIN <= len(x_llm_api_key) <= _BYOK_MAX:
+        _byok_key.set(x_llm_api_key)
+    else:
+        _byok_key.set(None)
 
 
 async def caller_dependency(

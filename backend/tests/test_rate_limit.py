@@ -92,3 +92,21 @@ def test_header_rotation_is_caught_by_ip_bucket():
     finally:
         os.environ.pop("RATE_LIMIT_RPM", None)
         rate_limit._reset()
+
+
+def test_ip_rejection_does_not_consume_fair_bucket():
+    """IP 버킷에서 429 난 요청이 분배 버킷 히트로 남으면, NAT 이웃 때문에 막힌
+    사용자가 자기 개인 한도까지 잃는다 — 판정을 다 끝낸 뒤에만 기록한다."""
+    os.environ["RATE_LIMIT_RPM"] = "1"  # IP 한도 20
+    rate_limit._reset()
+    try:
+        client = TestClient(main.app)
+        for i in range(20):
+            client.post("/nudge/check", json=_PAYLOAD, headers={"x-install-id": f"n-{i}"})
+        # 21번째: IP 버킷이 막는다 — 이 설치의 분배 버킷은 비어 있어야 한다.
+        resp = client.post("/nudge/check", json=_PAYLOAD, headers={"x-install-id": "victim"})
+        assert resp.status_code == 429
+        assert len(rate_limit._hits.get("inst:victim", [])) == 0
+    finally:
+        os.environ.pop("RATE_LIMIT_RPM", None)
+        rate_limit._reset()

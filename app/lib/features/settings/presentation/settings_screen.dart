@@ -1,6 +1,5 @@
-import 'dart:io' show Directory, File;
+import 'dart:io' show File;
 
-import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +9,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
-import '../../../core/services/ios_storage.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
@@ -588,18 +586,12 @@ class _OfflineModelTileState extends State<_OfflineModelTile> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _progress = 0);
     try {
-      final path = await FunctionGemmaLlm.instance.modelPath();
-      await Directory(File(path).parent.path).create(recursive: true);
-      await Dio().download(
-        FunctionGemmaLlm.modelUrl,
-        path,
-        onReceiveProgress: (got, total) {
-          final t = total > 0 ? total : FunctionGemmaLlm.modelSizeBytes;
-          if (mounted) setState(() => _progress = got / t);
+      // 다운로드 3단계는 FunctionGemmaLlm.downloadModel 단일 구현이 갖는다.
+      await FunctionGemmaLlm.instance.downloadModel(
+        onProgress: (p) {
+          if (mounted) setState(() => _progress = p);
         },
       );
-      // iOS: 284MB 를 iCloud 백업에서 뺀다(재다운로드 가능한 데이터).
-      await IosStorage.excludeFromBackup(path);
       await FunctionGemmaLlm.instance.reset();
       messenger.showSnackBar(SnackBar(content: Text(l.modelDownloadDone)));
     } catch (e) {

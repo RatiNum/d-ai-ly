@@ -1,8 +1,9 @@
 """
 measure_coach.py — COACH/넛지 라이브 측정 (실제 Gemini 호출).
 
-지연·토큰·비용·산출물 품질을 눈으로 확인하기 위한 스크립트. 운영과 같은 모델
-설정(GEMINI_MODEL 기본 gemini-3.5-flash-lite, temperature 0, thinking off)을 쓴다.
+지연·토큰·비용·산출물 품질을 눈으로 확인하기 위한 스크립트. 모델은 운영과 같이
+config/model_routing.json 의 기능별 체인을 따르고(GEMINI_MODEL 로 오버라이드 가능),
+thinking 은 llm_call.normalize_thinking 이 세대별로 정규화한다. 단가도 config 에서 읽는다.
 
 실행 (GEMINI_API_KEY 필요):
     cd C:\\D-AI-LY\\backend

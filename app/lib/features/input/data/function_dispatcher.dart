@@ -35,6 +35,8 @@ class FunctionDispatcher {
     required this.alarmDefaultLabel,
     this.confirmTasks,
     this.expenseSource = 'manual',
+    this.allowedFunctions,
+    this.dateFromToday = false,
     AlarmScheduler? scheduleAlarm,
     TemplateMatcher? matchTemplate,
   }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
@@ -49,6 +51,16 @@ class FunctionDispatcher {
   /// 쓰기 위한 유일한 차이가 출처 표기다 — 실행 규칙이 위젯에 복제되면
   /// 금액 문자열 파싱·무효화 범위가 경로마다 갈라진다(실제로 갈라졌었다).
   final String expenseSource;
+
+  /// null 이면 전부 허용. OCR 경로처럼 서버가 함수 집합을 제한하는 곳은 클라이언트도
+  /// 같은 제한을 건다 — 검증 없이 통과시키면 영수증 스캔이 create_goal 로
+  /// /coach/decompose 를 부르거나 set_alarm 으로 알림을 예약하는 부작용이 난다.
+  final Set<String>? allowedFunctions;
+
+  /// true 면 add_expense 의 date 인자를 무시하고 오늘로 기록한다. 영수증에 찍힌
+  /// 지난달 날짜로 저장되면 지금 보고 있는 달에는 아무것도 안 나타나는데
+  /// "기록했어요"가 뜬다 — 영수증 날짜 귀속은 UI 가 그 달을 보여 줄 때 함께 결정할 문제다.
+  final bool dateFromToday;
 
   /// create_goal 분해안 확정 시트. null 이면 시트 없이 상태만 채운다(테스트·백그라운드).
   final Future<void> Function()? confirmTasks;
@@ -67,6 +79,7 @@ class FunctionDispatcher {
   }
 
   Future<void> apply(String name, Map<String, dynamic> args) async {
+    if (allowedFunctions != null && !allowedFunctions!.contains(name)) return;
     switch (name) {
       case 'add_calendar':
         await _ref
@@ -85,7 +98,7 @@ class FunctionDispatcher {
         // LLM 출력은 무검증 신뢰 금지 — amount 를 빠뜨리면 asDouble(null)==0 이라
         // 0원 행이 저장돼 파이차트·예산이 오염된다(수동 폼·OCR 과 동일 불변식).
         if (expenseAmount <= 0) break;
-        final expenseDate = args['date'] as String?;
+        final expenseDate = dateFromToday ? null : args['date'] as String?;
         await _ref
             .read(expensesRepositoryProvider)
             .insertExpense(

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/services/coach_api_service.dart';
@@ -97,7 +98,10 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
         templateKey: templateKey,
       );
     } catch (e) {
-      state = GoalPlanState(error: e.toString());
+      // 예외 원문(DioException 은 URL·헤더 일부를 담는다)을 화면에 내보내지 않는다.
+      // 진단은 debugPrint 로, 사용자에겐 '실패했다'는 사실만.
+      debugPrint('goal plan generate failed: $e');
+      state = const GoalPlanState(error: 'failed');
     }
   }
 

@@ -84,3 +84,10 @@ def test_survived_restart_true_for_pre_boot_rows(monkeypatch):
         "/ops/usage", headers={"x-admin-token": "secret"}
     ).json()
     assert body["survived_restart"] is True
+
+
+def test_unknown_period_is_422_not_500(monkeypatch):
+    """period 는 day|month 뿐 — 그 외는 입력 오류(422)지 서버 오류(500)가 아니다."""
+    monkeypatch.setenv("ADMIN_TOKEN", "secret")
+    resp = _client().get("/ops/usage?period=hour", headers={"x-admin-token": "secret"})
+    assert resp.status_code == 422

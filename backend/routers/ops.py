@@ -21,7 +21,7 @@ volume_mounted 와 함께 보면 "볼륨이 붙었고 실제로 지속된다"를
 import os
 import secrets
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Literal, Optional
 
 from fastapi import APIRouter, Header, HTTPException
 
@@ -61,7 +61,7 @@ def _require_admin(x_admin_token: Optional[str]) -> None:
 
 @router.get("/usage")
 async def usage_summary(
-    period: str = "day",
+    period: Literal["day", "month"] = "day",
     x_admin_token: Optional[str] = Header(default=None),
 ) -> Dict[str, Any]:
     """사용량 요약 + 볼륨·지속성 상태.
