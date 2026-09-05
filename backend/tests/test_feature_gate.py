@@ -33,6 +33,11 @@ def _use(feature, n, subject="inst-1", subject_type="install"):
 NOW = datetime(2026, 8, 15, 12, 0, tzinfo=timezone.utc)
 
 
+def _limit(feature, period="per_day", plan="free"):
+    """상한은 설정이 진실이다 — 숫자를 테스트에 박으면 운영 조정 때마다 깨진다."""
+    return feature_gate._config()["plans"][plan][feature][period]
+
+
 # ── 기능 게이트 ──────────────────────────────────────────────────────────
 
 
@@ -76,7 +81,7 @@ def test_unknown_plan_falls_back_to_free():
 
 
 def test_daily_limit_blocks_after_quota():
-    _use("coach_decompose", 3)  # free 는 일 3회(자리 표시자 값)
+    _use("coach_decompose", _limit("coach_decompose"))
     verdict = check_access(
         plan="free", feature="coach_decompose",
         subject_type="install", subject_id="inst-1", now=NOW,
@@ -94,13 +99,13 @@ def test_allow_carries_remaining_counts():
         subject_type="install", subject_id="inst-1", now=NOW,
     )
     assert isinstance(verdict, Allow)
-    assert verdict.remaining_today == 2
-    assert verdict.remaining_month == 29
+    assert verdict.remaining_today == _limit("coach_decompose") - 1
+    assert verdict.remaining_month == _limit("coach_decompose", "per_month") - 1
 
 
 def test_usage_is_per_subject():
     """다른 설치의 사용량이 내 상한을 깎으면 안 된다."""
-    _use("coach_decompose", 3, subject="다른-기기")
+    _use("coach_decompose", _limit("coach_decompose"), subject="다른-기기")
     verdict = check_access(
         plan="free", feature="coach_decompose",
         subject_type="install", subject_id="inst-1", now=NOW,
@@ -119,7 +124,7 @@ def test_premium_has_no_limits():
 
 
 def test_monthly_rollover_at_year_end():
-    _use("coach_decompose", 30)
+    _use("coach_decompose", _limit("coach_decompose", "per_month"))
     verdict = check_access(
         plan="free", feature="coach_decompose",
         subject_type="install", subject_id="inst-1",
@@ -150,7 +155,7 @@ def test_enforce_gate_dependency_rejects_with_402():
     from core.feature_gate import enforce_gate
     from core.request_context import caller_dependency
 
-    _use("coach_decompose", 3)
+    _use("coach_decompose", _limit("coach_decompose"))
     app = FastAPI()
 
     @app.post(
@@ -218,7 +223,7 @@ def test_kill_switch_disables_all_gates(monkeypatch):
 def test_kill_switch_ignores_falsey_values(monkeypatch):
     """=0 으로 '끄려다' 켜지면 안 된다 — 비어 있지 않은 문자열 전부를 참으로
     보는 실수를 막는다."""
-    _use("coach_decompose", 3)
+    _use("coach_decompose", _limit("coach_decompose"))
     for value in ("0", "false", "", "no"):
         monkeypatch.setenv("FEATURE_GATES_DISABLED", value)
         verdict = check_access(
@@ -240,7 +245,7 @@ def test_logout_does_not_reset_usage_gate():
 
     auth.upsert_user({"uid": "u1", "firebase": {"sign_in_provider": "google.com"}})
     auth.link_install("u1", "inst-1")
-    _use("coach_decompose", 3, subject="u1", subject_type="user")  # 로그인 상태 소진
+    _use("coach_decompose", _limit("coach_decompose"), subject="u1", subject_type="user")  # 로그인 상태 소진
 
     app = FastAPI()
 
@@ -253,3 +258,203 @@ def test_logout_does_not_reset_usage_gate():
 
     resp = TestClient(app).post("/probe", headers={"x-install-id": "inst-1"})
     assert resp.status_code == 402, "로그아웃으로 게이트를 우회했다"
+
+
+# ── 실제 앱 배선 (2026-09-05 활성화) ─────────────────────────────────────
+#
+# 위 테스트들은 판정 함수와 의존성을 격리해 본다. 아래는 main.app 그대로 —
+# "게이트가 실제로 걸려 있고, 올바른 순서로, 올바른 기능 키로" 를 고정한다.
+# 이 셋 중 하나라도 어긋나면 게이트는 모듈 테스트가 전부 초록인 채로 무력해진다.
+
+
+def _gate_feature_of(route):
+    """라우트의 의존성 목록에서 enforce_gate 표식을 찾는다. 없으면 None."""
+    for dep in route.dependant.dependencies:
+        feat = getattr(dep.call, "gate_feature", None)
+        if feat:
+            return feat
+    return None
+
+
+def test_every_llm_route_is_gated_with_its_metering_feature():
+    """LLM 을 부르는 라우트 = model_routing 의 feature 키 집합과 1:1.
+
+    계량 키와 게이트 키가 같은 이름 공간이라는 설계 전제를 배선 수준에서 검증한다.
+    새 LLM 경로를 추가하고 게이트를 빠뜨리면 여기서 걸린다(0건 매칭 가드 포함).
+    """
+    import main
+    from services import model_routing
+
+    gated = {r.path: _gate_feature_of(r) for r in main.app.routes if hasattr(r, "dependant")}
+    gated = {p: f for p, f in gated.items() if f}
+    assert gated, "게이트가 걸린 라우트가 하나도 없다 — 표식(gate_feature)이 사라졌나"
+    expected = {
+        "/parse": "parse",
+        "/coach/decompose": "coach_decompose",
+        "/coach/reschedule": "coach_reschedule",
+        "/nudge/generate": "nudge_generate",
+        "/ocr/parse": "ocr_parse",
+    }
+    assert gated == expected
+    routed = set(model_routing._config()["features"].keys())
+    assert set(expected.values()) == routed, "라우팅 feature 와 게이트 feature 가 어긋났다"
+
+
+def test_gate_runs_after_subject_and_login_resolution():
+    """게이트는 caller_dependency·optional_user **뒤**여야 한다 — 앞서면 로그인
+    사용자가 free 로 판정된다. FastAPI 는 dependant.dependencies 를 순서대로 푼다."""
+    import main
+    from core import auth
+    from core.request_context import caller_dependency
+
+    for route in main.app.routes:
+        if not hasattr(route, "dependant") or not _gate_feature_of(route):
+            continue
+        calls = [d.call for d in route.dependant.dependencies]
+        gate_idx = next(i for i, c in enumerate(calls) if getattr(c, "gate_feature", None))
+        assert caller_dependency in calls[:gate_idx], route.path
+        assert auth.optional_user in calls[:gate_idx], route.path
+
+
+def test_parse_endpoint_returns_402_and_denied_call_is_not_metered(monkeypatch):
+    """엔드투엔드: 상한 소진 → /parse 402(앱 계약 본문) · 핸들러 미도달이라 계량도
+    안 남는다(거부가 거부를 낳지 않음) · 다른 설치는 통과."""
+    from fastapi.testclient import TestClient
+
+    import main
+    from routers import parse as parse_router
+
+    async def fake_call(text, context_tab, mode, offline):
+        return {"functions_called": [], "message": "ok", "needs_clarification": False}
+
+    monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
+    n = _limit("parse")
+    _use("parse", n)
+    client = TestClient(main.app)
+    body = {"text": "내일 회의", "context_tab": "home", "mode": "coach"}
+
+    denied = client.post("/parse", json=body, headers={"x-install-id": "inst-1"})
+    assert denied.status_code == 402
+    assert denied.json()["detail"]["error_code"] == "GATE_DENIED"
+    assert denied.json()["detail"]["reason"] == "limit_daily"
+    assert usage_metering.count_in_period(
+        subject_type="install", subject_id="inst-1", feature="parse", period="day"
+    ) == n
+
+    ok = client.post("/parse", json=body, headers={"x-install-id": "inst-2"})
+    assert ok.status_code == 200
+
+
+def test_logged_in_premium_user_is_not_gated_end_to_end(monkeypatch):
+    """배선 순서의 실증: 같은 요청에 Bearer 가 실리면 users.plan 이 premium 인 계정으로
+    판정돼 상한을 넘겨도 통과한다. 게이트가 optional_user 보다 앞서면 이 테스트가 깨진다."""
+    from fastapi.testclient import TestClient
+
+    import main
+    from core import auth
+    from routers import parse as parse_router
+
+    async def fake_call(text, context_tab, mode, offline):
+        return {"functions_called": [], "message": "ok", "needs_clarification": False}
+
+    monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
+    monkeypatch.setattr(
+        auth, "_verify_id_token",
+        lambda t: {"uid": "u1", "firebase": {"sign_in_provider": "google.com"}},
+    )
+    auth.upsert_user({"uid": "u1", "firebase": {"sign_in_provider": "google.com"}})
+    with auth.connect() as conn:
+        conn.execute("UPDATE users SET plan = 'premium' WHERE uid = 'u1'")
+    _use("parse", _limit("parse") + 5, subject="u1", subject_type="user")
+
+    resp = TestClient(main.app).post(
+        "/parse",
+        json={"text": "내일 회의", "context_tab": "home", "mode": "coach"},
+        headers={"Authorization": "Bearer good", "x-install-id": "inst-1"},
+    )
+    assert resp.status_code == 200, resp.json()
+
+
+def test_byok_skips_usage_limits_but_not_feature_lock():
+    """유저 키가 실리면 사용량 게이트는 건너뛴다(비용이 우리 것이 아니다). 기능
+    게이트(enabled=false)는 BYOK 여도 잠긴다 — 상품 구분이지 원가가 아니다."""
+    from fastapi import Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from core.feature_gate import enforce_gate
+    from core.request_context import byok_dependency, caller_dependency
+
+    assert feature_gate.byok_bypasses_usage_limits(), "설정 기본값이 바뀌었다 — 이 테스트의 전제"
+    _use("coach_decompose", _limit("coach_decompose"))
+    app = FastAPI()
+    common = [Depends(caller_dependency), Depends(byok_dependency)]
+
+    @app.post("/usage", dependencies=[*common, Depends(enforce_gate("coach_decompose"))])
+    async def usage():
+        return {"ok": True}
+
+    @app.post("/locked", dependencies=[*common, Depends(enforce_gate("insights_report"))])
+    async def locked():
+        return {"ok": True}
+
+    client = TestClient(app)
+    key = {"x-install-id": "inst-1", "x-llm-api-key": "AIza-user-owned-key-0123456789"}
+    assert client.post("/usage", headers={"x-install-id": "inst-1"}).status_code == 402
+    assert client.post("/usage", headers=key).status_code == 200
+    assert client.post("/locked", headers=key).status_code == 402
+    # 너무 짧은 값은 키로 인정되지 않는다(byok_dependency 의 길이 하한) → 상한 적용.
+    short = {"x-install-id": "inst-1", "x-llm-api-key": "short"}
+    assert client.post("/usage", headers=short).status_code == 402
+
+
+def test_byok_bypass_is_config_driven(monkeypatch, tmp_path):
+    """정책을 뒤집을 때 코드가 아니라 설정 한 줄이면 된다 — 실제 파일로 검증."""
+    import json
+
+    cfg = {**feature_gate._config(), "byok_bypasses_usage_limits": False}
+    path = tmp_path / "feature_gates.json"
+    path.write_text(json.dumps(cfg), encoding="utf-8")
+    monkeypatch.setattr(feature_gate, "_CONFIG_PATH", str(path))
+    feature_gate.reload_config()
+    from fastapi import Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from core.feature_gate import enforce_gate
+    from core.request_context import byok_dependency, caller_dependency
+
+    _use("coach_decompose", _limit("coach_decompose"))
+    app = FastAPI()
+
+    @app.post(
+        "/usage",
+        dependencies=[
+            Depends(caller_dependency), Depends(byok_dependency),
+            Depends(enforce_gate("coach_decompose")),
+        ],
+    )
+    async def usage():
+        return {"ok": True}
+
+    key = {"x-install-id": "inst-1", "x-llm-api-key": "AIza-user-owned-key-0123456789"}
+    assert TestClient(app).post("/usage", headers=key).status_code == 402
+
+
+def test_kill_switch_opens_real_app_route(monkeypatch):
+    """운영 탈출구가 실제 배선에서도 통한다(환경변수만으로, 재배포 없이)."""
+    from fastapi.testclient import TestClient
+
+    import main
+    from routers import parse as parse_router
+
+    async def fake_call(text, context_tab, mode, offline):
+        return {"functions_called": [], "message": "ok", "needs_clarification": False}
+
+    monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
+    monkeypatch.setenv("FEATURE_GATES_DISABLED", "true")
+    _use("parse", _limit("parse"))
+    resp = TestClient(main.app).post(
+        "/parse",
+        json={"text": "내일 회의", "context_tab": "home", "mode": "coach"},
+        headers={"x-install-id": "inst-1"},
+    )
+    assert resp.status_code == 200

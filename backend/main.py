@@ -41,9 +41,10 @@ _secured = [
 ]
 # optional_user 는 _secured 뒤에 얹는다 — Authorization 이 있으면 계량 주체를
 # 계정으로 승격하고, 없으면 아무것도 하지 않는다(로그인은 선택).
-# ⚠️ 향후 enforce_gate(기능 게이트)를 걸 때는 반드시 이 목록 **뒤**(엔드포인트
-# dependencies)에 둘 것 — caller_dependency·optional_user 보다 앞서면 로그인
-# 사용자가 free 플랜으로 판정된다.
+# ⚠️ enforce_gate(기능 게이트)는 이 목록에 넣지 않고 각 LLM 엔드포인트의
+# dependencies 에 둔다(routers/*.py) — FastAPI 는 라우터 의존성을 먼저, 엔드포인트
+# 의존성을 나중에 실행하므로 그래야 caller_dependency·optional_user 가 주체를
+# 확정한 뒤 판정된다. 앞서면 로그인 사용자가 free 로 판정된다(배선 테스트가 고정).
 _secured_with_auth = [*_secured, Depends(optional_user)]
 app.include_router(parse.router, dependencies=_secured_with_auth)
 app.include_router(coach.router, dependencies=_secured_with_auth)

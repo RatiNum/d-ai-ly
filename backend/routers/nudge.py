@@ -7,9 +7,10 @@ routers/nudge.py — 이탈 감지 + 넛지 문구 생성 라우터.
 워커가 매일 점검 시: /nudge/check 로 대상 목표를 추리고, 각 대상에 대해
 /nudge/generate 로 문구를 만들어 FCM 발송 + nudge_log 기록(앱/워커 담당).
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from core.errors import log_router_error
+from core.feature_gate import enforce_gate
 from schemas.nudge_schema import (
     DeviatingGoal,
     NudgeCheckRequest,
@@ -41,7 +42,11 @@ async def check_deviations(req: NudgeCheckRequest) -> NudgeCheckResponse:
     )
 
 
-@router.post("/generate", response_model=NudgeGenerateResponse)
+@router.post(
+    "/generate",
+    response_model=NudgeGenerateResponse,
+    dependencies=[Depends(enforce_gate("nudge_generate"))],
+)
 async def generate_nudge(req: NudgeGenerateRequest) -> NudgeGenerateResponse:
     try:
         result = await nudge.generate(

@@ -5,9 +5,10 @@ routers/ocr.py — 영수증 OCR 텍스트 → 구조화 지출/수입.
 
 이미지는 받지 않는다(기기에서 OCR 후 즉시 삭제). PII 마스킹을 거친다.
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from core.errors import log_router_error
+from core.feature_gate import enforce_gate
 from schemas.ocr_schema import OcrRequest, OcrResponse
 from services.ocr_service import OcrService
 from services.pii_masking import PIIMasking
@@ -16,7 +17,11 @@ router = APIRouter(prefix="/ocr")
 ocr = OcrService()
 
 
-@router.post("/parse", response_model=OcrResponse)
+@router.post(
+    "/parse",
+    response_model=OcrResponse,
+    dependencies=[Depends(enforce_gate("ocr_parse"))],
+)
 async def parse_receipt(req: OcrRequest) -> OcrResponse:
     pii = PIIMasking()
     try:

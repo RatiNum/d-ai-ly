@@ -17,7 +17,7 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 ├─ core/sqlite_store.py 세 SQLite(usage/auth/push)의 경로 결정·커넥션 수명 단일화
 ├─ core/request_context.py 요청 주체(Caller) ContextVar — 계량 귀속의 단일 통로
 ├─ core/auth.py         소셜 로그인(Firebase ID 토큰 검증 · users · 설치→계정 이전)
-├─ core/feature_gate.py 요금제 게이트(check_access 단일 판정 · 상한은 설정 · 미적용 상태)
+├─ core/feature_gate.py 요금제 게이트(check_access 단일 판정 · 상한은 설정 · LLM 라우트 5종에 활성)
 ├─ core/security.py     API Key 인증(x-api-key, 상수 시간 비교)
 ├─ core/rate_limit.py   분당 한도 — 분배 키(x-install-id > x-api-key > IP) + IP 병행 버킷(×20, 헤더 로테이션 차단)
 ├─ routers/
@@ -38,7 +38,7 @@ backend/                FastAPI 백엔드 (Railway 배포: d-ai-ly-production-82
 │  ├─ measure_coach.py  COACH/넛지 지연·토큰·비용 측정(단가는 config 에서)
 │  ├─ live_smoke.py     전체 엔드포인트 라이브 스모크(BASE_URL 로 배포본 대상 가능)
 │  └─ check_volume.py   Railway 볼륨 지속성 검증(사용자 머신 실행용, stdlib 만)
-└─ tests/               pytest 117종(위 라우터·서비스 + usage_metering·auth·feature_gate·ops·llm_call·BYOK)
+└─ tests/               pytest 126종(위 라우터·서비스 + usage_metering·auth·feature_gate 배선·ops·llm_call·BYOK)
 
 app/                    Flutter 앱 — 상세는 app/README.md
 ├─ lib/core/services/   function_gemma_llm(온디바이스) · korean_datetime(결정적 날짜 산술)
@@ -174,7 +174,7 @@ uvicorn main:app --reload --port 8000
 
 ```powershell
 cd C:\D-AI-LY\backend
-venv\Scripts\python.exe -m pytest tests/ -q          # 117 passed
+venv\Scripts\python.exe -m pytest tests/ -q          # 126 passed
 cd C:\D-AI-LY\app
 flutter test                                          # 158 passed
 ```

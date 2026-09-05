@@ -1,7 +1,8 @@
 """routers/parse.py — 자연어 입력 → PII 마스킹 → LLM Function Calling → 복원."""
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from core.errors import log_router_error
+from core.feature_gate import enforce_gate
 from schemas.parse_schema import ParseRequest, ParseResponse
 from services.llm_service import LLMService
 from services.pii_masking import PIIMasking
@@ -10,7 +11,11 @@ router = APIRouter()
 llm = LLMService()
 
 
-@router.post("/parse", response_model=ParseResponse)
+@router.post(
+    "/parse",
+    response_model=ParseResponse,
+    dependencies=[Depends(enforce_gate("parse"))],
+)
 async def parse_input(req: ParseRequest) -> ParseResponse:
     pii = PIIMasking()  # 요청마다 새 인스턴스(매핑 격리)
     try:

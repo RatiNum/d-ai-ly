@@ -10,12 +10,14 @@ feature_gate.py — 요금제별 접근 제어의 단일 모듈.
   · 사용량 게이트 — 일/월 상한을 넘었는가 (usage_metering 의 카운터를 읽는다.
     계량 feature 키와 게이트 feature 키가 같은 이름 공간인 이유다.)
 
-■ 지금 켜져 있지 않다 (의도)
-게이트 모듈·설정·의존성은 완성돼 있지만 **어떤 라우터에도 강제로 걸려 있지 않다.**
-상한의 최종 숫자는 사용량 데이터가 쌓인 뒤 정하기로 했고(지시서 6절), 근거 없는
-자리 표시자 값으로 실사용자를 막는 것은 그보다 나쁘다. 켜는 방법은 라우터에
-`Depends(enforce_gate("기능명"))` 한 줄이다 — 그 시점에 코드 수정이 이 한 줄로
-끝나게 하는 것이 이번 작업의 목적이다.
+■ 켜져 있다 (2026-09-05)
+LLM 을 부르는 다섯 경로(/parse · /coach/decompose · /coach/reschedule ·
+/nudge/generate · /ocr/parse)에 `Depends(enforce_gate("기능명"))` 이 **엔드포인트
+dependencies** 로 걸려 있다. 라우터 수준(main.py `_secured_with_auth`)이 아니라
+엔드포인트에 두는 이유: FastAPI 는 include_router 의 의존성을 먼저, 엔드포인트
+의존성을 나중에 실행하므로 caller_dependency·optional_user 가 주체를 확정한 **뒤**
+판정된다. 순서가 뒤집히면 로그인 사용자가 free 로 판정된다 — tests/test_feature_gate
+의 배선 테스트가 이 순서를 고정한다. 상한 숫자와 그 근거는 설정 파일 주석에 있다.
 
 ■ 판정 주체
 로그인 사용자는 계정(plan 포함), 비로그인은 설치 ID + free 플랜으로 판정한다.
@@ -23,6 +25,12 @@ feature_gate.py — 요금제별 접근 제어의 단일 모듈.
 그렇지 않으면 로그아웃만으로 카운터가 0 부터 다시 시작해 상한이 무의미해진다.
 연결된 적 없는 설치의 카운터는 **재설치로 초기화된다** — 위조 가능한 식별자의
 한계이고, 엄격한 상한이 필요해지면 로그인을 요구하는 것이 정공법이다.
+
+■ BYOK
+유저 키(x-llm-api-key)가 실린 요청은 설정 `byok_bypasses_usage_limits` 가 참일 때
+사용량 게이트를 건너뛴다 — LLM 비용이 우리 것이 아니므로 상한의 근거(원가)가
+사라진다. 기능 게이트(enabled=false)는 BYOK 여도 적용된다: 그것은 원가가 아니라
+상품 구분이다.
 """
 import json
 import os
@@ -34,7 +42,7 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException
 
 from core import usage_metering
-from core.request_context import current_caller
+from core.request_context import current_byok_key, current_caller
 
 _CONFIG_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -51,6 +59,10 @@ def _config() -> Dict[str, Any]:
 
 def reload_config() -> None:
     _config.cache_clear()
+
+
+def byok_bypasses_usage_limits() -> bool:
+    return bool(_config().get("byok_bypasses_usage_limits", False))
 
 
 @dataclass(frozen=True)
@@ -112,12 +124,15 @@ def check_access(
     subject_type: str,
     subject_id: str,
     now: Optional[datetime] = None,
+    skip_usage_limits: bool = False,
 ) -> Allow | Deny:
     """접근 판정. 호출부는 Allow/Deny 만 본다 — 상한 값·플랜 구조를 모른다.
 
     설정에 없는 기능은 **허용**한다(fail-open). 게이트 설정 누락으로 정상 기능이
     잠기는 사고가, 미등록 기능이 잠깐 무제한인 것보다 나쁘다. 대신 계량은 어차피
     남으므로 누락을 나중에 발견할 수 있다.
+
+    skip_usage_limits — 기능 게이트만 보고 per_day/per_month 는 건너뛴다(BYOK).
     """
     if _kill_switch_on():
         # 킬스위치 — 게이트를 켠 뒤 상한 설정이 잘못돼 실사용자를 막게 되면
@@ -133,6 +148,9 @@ def check_access(
 
     if not gate.get("enabled", True):
         return Deny(reason="feature_locked", remaining=0, resets_at=None)
+
+    if skip_usage_limits:
+        return Allow(remaining_today=None, remaining_month=None)
 
     per_day = gate.get("per_day")
     per_month = gate.get("per_month")
@@ -170,7 +188,9 @@ def enforce_gate(feature: str):
                      dependencies=[Depends(enforce_gate("coach_decompose"))])
 
     Deny 면 402 로 거부한다(401=미인증, 403=권한과 구분되는 '결제 관련' 신호).
-    지금은 어떤 라우터에도 걸려 있지 않다 — 모듈 문서의 '의도' 참조.
+    반드시 caller_dependency·optional_user **뒤**에 와야 한다(모듈 문서 참조).
+    거부된 요청은 핸들러에 닿지 않으므로 계량(usage_metering)에도 남지 않는다 —
+    카운터는 '성공한 호출'만 세고, 거부가 거부를 낳지 않는다.
     """
 
     async def _dependency() -> Allow:
@@ -193,9 +213,13 @@ def enforce_gate(feature: str):
             feature=feature,
             subject_type=caller.subject_type,
             subject_id=caller.subject_id,
+            skip_usage_limits=bool(current_byok_key()) and byok_bypasses_usage_limits(),
         )
         if isinstance(verdict, Deny):
             raise HTTPException(status_code=402, detail=verdict.to_response())
         return verdict
 
+    # 배선 테스트가 "이 라우트에 어떤 기능의 게이트가 걸려 있는가"를 읽는 표식.
+    # 클로저는 이름이 전부 _dependency 라 이것 없이는 구분할 수 없다.
+    _dependency.gate_feature = feature  # type: ignore[attr-defined]
     return _dependency

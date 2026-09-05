@@ -49,15 +49,26 @@ uvicorn main:app --reload --port 8000
 - **게이트 두 종류** — 기능 게이트(`enabled`: 플랜에서 기능 자체가 잠김)와
   사용량 게이트(`per_day`/`per_month`: 상한 초과). 카운터는 usage_metering 을
   읽는다 — 계량 feature 키와 게이트 feature 키가 같은 이름 공간인 이유다.
-- **상한 값은 설정에** 있고, 지금 값들은 **자리 표시자**다(최종 숫자는 사용량
-  데이터가 쌓인 뒤 — 지시서 6절).
+- **상한 값은 설정에** 있다. 2026-09-05 초기값(free): parse 100/일·1500/월,
+  decompose·reschedule 10/일·60/월, ocr 20/일·200/월, nudge 무제한 — 근거는 설정
+  파일 주석(운영 실측 단가 기준 free 1인 최악 월 약 \$1.2). 운영 데이터가 쌓이면
+  **JSON 숫자만** 바꾼다(테스트도 설정을 읽는다).
 - **fail-open**: 설정에 없는 기능·깨진 plan 값은 허용한다. 게이트 설정 누락으로
   정상 기능이 잠기는 사고가, 미등록 기능이 잠깐 무제한인 것보다 나쁘다(계량은
   어차피 남아 누락을 나중에 발견한다).
-- **지금 어떤 라우터에도 걸려 있지 않다(의도).** 근거 없는 자리 표시자 값으로
-  실사용자를 막는 것이 더 나쁘다. 켜는 방법은 한 줄:
-  `dependencies=[Depends(enforce_gate("coach_decompose"))]` — 이 한 줄로 끝나게
-  만드는 것이 이번 작업의 목적이었다.
+- **활성 상태(2026-09-05)** — LLM 을 부르는 5개 엔드포인트(`/parse` ·
+  `/coach/decompose` · `/coach/reschedule` · `/nudge/generate` · `/ocr/parse`)에
+  `dependencies=[Depends(enforce_gate("<feature>"))]` 로 걸려 있다. **엔드포인트**
+  dependencies 인 이유: FastAPI 는 라우터 의존성을 먼저 실행하므로 그래야
+  `caller_dependency`·`optional_user` 가 주체·플랜을 확정한 뒤 판정된다.
+  `tests/test_feature_gate.py` 의 배선 테스트가 (a) 게이트 feature 집합 =
+  model_routing feature 집합 (b) 순서 (c) 실제 앱에서 402·미계량·premium 통과를 고정한다.
+- **BYOK**: `x-llm-api-key` 가 실린 요청은 `byok_bypasses_usage_limits: true`(기본)일 때
+  사용량 게이트를 건너뛴다 — 비용이 우리 것이 아니다. 기능 게이트(`enabled=false`)는
+  BYOK 여도 적용된다(상품 구분이지 원가가 아님).
+- **거부는 계량되지 않는다** — 의존성에서 402 가 나면 핸들러(→ `call_llm`)에 닿지
+  않으므로 카운터는 성공한 호출만 센다. `x-install-id` 없는 요청은 'anonymous'
+  한 버킷을 공유한다(정상 앱은 항상 보낸다).
 
 ### 거부 응답 (앱 계약)
 
@@ -187,7 +198,8 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 확실히 구분) `byok_dependency` 가 ContextVar 에 싣고, `call_llm` 이 그 키로 클라이언트를
 만든다 — 우선순위 **유저 키 > 주입된 client > 서버 키**. 서버는 키를 저장하지 않는다
 (저장 주체는 기기 Keychain/Keystore). 계량은 남되 비용은 NULL. 클라이언트는 키별로
-캐시(상한 256). 앱 UI 는 아직 없고, BYOK 사용자가 상한을 우회하는지는 **정책 미결**.
+캐시(상한 256). 앱 UI 는 아직 없다. 사용량 게이트는 BYOK 요청을 건너뛴다(기능 게이트
+섹션 참조 — 설정 `byok_bypasses_usage_limits`).
 (구조 재검토 이전엔 `client` 인자가 최우선이라 이 경로가 도달 불가능했다.)
 
 ## PII 마스킹 — 커버리지와 **과마스킹**의 균형
@@ -233,7 +245,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 117종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 126종, API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 100케이스(키 필요)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)

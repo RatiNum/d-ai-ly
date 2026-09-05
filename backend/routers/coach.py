@@ -7,9 +7,10 @@ LLM 의존 생성 작업만 백엔드에서 처리한다:
 
 complete_task / check_progress 는 앱 로컬 SQLite 연산이라 여기에 없다.
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from core.errors import log_router_error
+from core.feature_gate import enforce_gate
 from schemas.coach_schema import (
     DecomposeRequest,
     DecomposeResponse,
@@ -23,7 +24,11 @@ router = APIRouter(prefix="/coach")
 coach = CoachService()
 
 
-@router.post("/decompose", response_model=DecomposeResponse)
+@router.post(
+    "/decompose",
+    response_model=DecomposeResponse,
+    dependencies=[Depends(enforce_gate("coach_decompose"))],
+)
 async def decompose_goal(req: DecomposeRequest) -> DecomposeResponse:
     try:
         result = await coach.decompose(
@@ -52,7 +57,11 @@ async def decompose_goal(req: DecomposeRequest) -> DecomposeResponse:
         )
 
 
-@router.post("/reschedule", response_model=RescheduleResponse)
+@router.post(
+    "/reschedule",
+    response_model=RescheduleResponse,
+    dependencies=[Depends(enforce_gate("coach_reschedule"))],
+)
 async def reschedule_goal(req: RescheduleRequest) -> RescheduleResponse:
     try:
         result = await coach.reschedule(
