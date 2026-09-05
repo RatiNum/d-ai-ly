@@ -92,6 +92,7 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           const _OfflineModelTile(),
           const _DraftPreviewTile(),
+          const _InsightsSyncTile(),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.cloud),
@@ -504,6 +505,47 @@ class _DraftPreviewTileState extends State<_DraftPreviewTile> {
           : (v) async {
               setState(() => _enabled = v);
               await AppPrefs().setDraftPreview(v);
+            },
+    );
+  }
+}
+
+/// 상호작용 기록 서버 동기화 **동의** 토글.
+///
+/// 전송 경로는 아직 없다 — 이 스위치는 동의 상태만 기록한다. 부제가 그 사실을
+/// 말한다: 켜 놓았는데 아무것도 안 나가는 상태를 "동기화 중"으로 오해하면
+/// 프라이버시 정책과 어긋난다. 업로더가 생기면 **동의 이후** 기록만 보낸다.
+class _InsightsSyncTile extends StatefulWidget {
+  const _InsightsSyncTile();
+
+  @override
+  State<_InsightsSyncTile> createState() => _InsightsSyncTileState();
+}
+
+class _InsightsSyncTileState extends State<_InsightsSyncTile> {
+  bool? _enabled; // null = 저장값 로딩 중
+
+  @override
+  void initState() {
+    super.initState();
+    AppPrefs().insightsServerSync().then((v) {
+      if (mounted) setState(() => _enabled = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return SwitchListTile(
+      secondary: const Icon(Icons.cloud_sync_outlined),
+      title: Text(l.setInsightsSync),
+      subtitle: Text(l.setInsightsSyncSub),
+      value: _enabled ?? false,
+      onChanged: _enabled == null
+          ? null
+          : (v) async {
+              setState(() => _enabled = v);
+              await AppPrefs().setInsightsServerSync(v);
             },
     );
   }

@@ -542,6 +542,24 @@ abstract class AppLocalizations {
   /// **'로그아웃'**
   String get acctSignOut;
 
+  /// No description provided for @acctLinkedNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그아웃해도 이 기기는 계정에 연결된 채 남아요(서버 사용량 집계용). 계정을 삭제하면 연결도 지워져요.'**
+  String get acctLinkedNote;
+
+  /// No description provided for @setInsightsSync.
+  ///
+  /// In ko, this message translates to:
+  /// **'상호작용 기록 서버 동기화'**
+  String get setInsightsSync;
+
+  /// No description provided for @setInsightsSyncSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'동의만 기록합니다 · 전송 기능은 준비 중이라 지금은 어떤 기록도 기기 밖으로 나가지 않아요'**
+  String get setInsightsSyncSub;
+
   /// No description provided for @acctDelete.
   ///
   /// In ko, this message translates to:
@@ -1669,6 +1687,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'서버에 닿지 못해 기기에서 처리했어요.'**
   String get offlineFallbackDone;
+
+  /// No description provided for @gateFallbackDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'서버 사용 한도를 넘어 기기에서 처리했어요.'**
+  String get gateFallbackDone;
+
+  /// No description provided for @gateLimitDaily.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 사용 한도를 넘었어요. {time}에 다시 열려요.'**
+  String gateLimitDaily(String time);
+
+  /// No description provided for @gateLimitMonthly.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 사용 한도를 넘었어요. {date}에 다시 열려요.'**
+  String gateLimitMonthly(String date);
+
+  /// No description provided for @gateFeatureLocked.
+  ///
+  /// In ko, this message translates to:
+  /// **'현재 요금제에서는 쓸 수 없는 기능이에요. 설정 > 계정에서 확인해 주세요.'**
+  String get gateFeatureLocked;
+
+  /// No description provided for @decomposeFailedGeneric.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 분해에 실패했어요. 잠시 후 다시 시도해 주세요.'**
+  String get decomposeFailedGeneric;
 
   /// No description provided for @setLanguage.
   ///

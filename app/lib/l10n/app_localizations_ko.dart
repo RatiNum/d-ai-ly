@@ -233,6 +233,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get acctSignOut => '로그아웃';
 
   @override
+  String get acctLinkedNote =>
+      '로그아웃해도 이 기기는 계정에 연결된 채 남아요(서버 사용량 집계용). 계정을 삭제하면 연결도 지워져요.';
+
+  @override
+  String get setInsightsSync => '상호작용 기록 서버 동기화';
+
+  @override
+  String get setInsightsSyncSub =>
+      '동의만 기록합니다 · 전송 기능은 준비 중이라 지금은 어떤 기록도 기기 밖으로 나가지 않아요';
+
+  @override
   String get acctDelete => '계정 삭제';
 
   @override
@@ -870,6 +881,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get offlineFallbackDone => '서버에 닿지 못해 기기에서 처리했어요.';
+
+  @override
+  String get gateFallbackDone => '서버 사용 한도를 넘어 기기에서 처리했어요.';
+
+  @override
+  String gateLimitDaily(String time) {
+    return '오늘 사용 한도를 넘었어요. $time에 다시 열려요.';
+  }
+
+  @override
+  String gateLimitMonthly(String date) {
+    return '이번 달 사용 한도를 넘었어요. $date에 다시 열려요.';
+  }
+
+  @override
+  String get gateFeatureLocked => '현재 요금제에서는 쓸 수 없는 기능이에요. 설정 > 계정에서 확인해 주세요.';
+
+  @override
+  String get decomposeFailedGeneric => '목표 분해에 실패했어요. 잠시 후 다시 시도해 주세요.';
 
   @override
   String get setLanguage => '언어';

@@ -242,6 +242,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acctSignOut => 'Sign out';
 
   @override
+  String get acctLinkedNote =>
+      'This device stays linked to your account after sign-out (for server usage accounting). Deleting the account removes the link.';
+
+  @override
+  String get setInsightsSync => 'Sync interaction history to server';
+
+  @override
+  String get setInsightsSyncSub =>
+      'Records consent only · syncing isn\'t built yet, so nothing leaves your device for now';
+
+  @override
   String get acctDelete => 'Delete account';
 
   @override
@@ -885,7 +896,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get offlineFallbackDone =>
-      'Server unreachable - handled on this device.';
+      'Couldn\'t reach the server — handled on your device.';
+
+  @override
+  String get gateFallbackDone =>
+      'Server limit reached — handled on your device.';
+
+  @override
+  String gateLimitDaily(String time) {
+    return 'Daily limit reached. Resets at $time.';
+  }
+
+  @override
+  String gateLimitMonthly(String date) {
+    return 'Monthly limit reached. Resets on $date.';
+  }
+
+  @override
+  String get gateFeatureLocked =>
+      'Not available on your current plan. See Settings > Account.';
+
+  @override
+  String get decomposeFailedGeneric =>
+      'Couldn\'t plan the goal. Please try again in a moment.';
 
   @override
   String get setLanguage => 'Language';

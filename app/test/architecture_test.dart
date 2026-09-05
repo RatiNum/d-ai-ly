@@ -127,6 +127,47 @@ void main() {
         reason: '날짜 키는 core/utils/date_keys.dart 의 ymd()/ym() 을 쓸 것');
   });
 
+  test('게이트 거부(402) 판정은 core/network/gate_denied 단일 정의', () {
+    // 402 파싱이 catch 지점마다 복제되면 중첩/평면 본문 처리가 한쪽만 고쳐진다.
+    final decl = RegExp(r'static GateDenied\? tryParse\(');
+    final declaringFiles = [
+      for (final (path, src) in sources)
+        if (decl.hasMatch(src)) path,
+    ];
+    expect(declaringFiles, ['lib/core/network/gate_denied.dart']);
+    // 402 를 statusCode 로 직접 분기하는 곳이 있으면 이 단일 정의를 우회한 것이다.
+    final rawCheck = RegExp(r'statusCode\s*==\s*402');
+    final bypass = [
+      for (final (path, src) in sources)
+        if (rawCheck.hasMatch(src) && path != 'lib/core/network/gate_denied.dart') path,
+    ];
+    expect(bypass, isEmpty, reason: '402 는 GateDenied.tryParse 로만 판정할 것');
+  });
+
+  test("미분류 카테고리 리터럴 '기타' 는 정규화 모듈 밖에 없다", () {
+    // DB 엔 NULL 만 저장하고 표시는 l10n(otherCategory)이 맡는다 — 리터럴이 다시
+    // 저장 경로에 들어오면 로케일 혼재가 재발한다. 목표 템플릿의 '기타' 는 지출
+    // 카테고리가 아니라 템플릿 분류(자격증/어학/운동)라 별개 이름 공간이다.
+    const allowed = {
+      'lib/core/utils/category.dart',
+      'lib/features/goals/data/template_service.dart',
+      // v10 마이그레이션은 과거 행을 NULL 로 바꾸기 위해 옛 리터럴을 이름해야 한다.
+      'lib/core/database/database_helper.dart',
+    };
+    final literal = RegExp("'기타'");
+    final offenders = [
+      for (final (path, src) in sources)
+        if (!path.startsWith('lib/l10n/') &&
+            !allowed.contains(path) &&
+            literal.hasMatch(src) &&
+            // 주석 속 언급은 허용 — 코드 토큰으로 쓰인 경우만 잡는다.
+            src.split('\n').any((line) => literal.hasMatch(line) && !line.trimLeft().startsWith('//')))
+          path,
+    ];
+    expect(offenders, isEmpty,
+        reason: "미분류는 NULL 로 저장할 것(normalizeCategory) — '기타' 리터럴 금지");
+  });
+
   test('강등 판정은 core/network/backend_failure 단일 정의', () {
     // 같은 분류가 두 벌이 되면(과거 thinking_off 사례처럼) 한쪽만 고쳐진다.
     final decl = RegExp(r'bool isBackendUnreachable\(');

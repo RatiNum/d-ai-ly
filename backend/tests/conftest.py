@@ -16,4 +16,11 @@ def _isolate_databases(tmp_path, monkeypatch):
     monkeypatch.setenv("USAGE_DB_PATH", str(tmp_path / "usage.db"))
     monkeypatch.setenv("AUTH_DB_PATH", str(tmp_path / "auth.db"))
     monkeypatch.setenv("PUSH_DB_PATH", str(tmp_path / "push_tokens.db"))
+    # DB 는 파일마다 새것인데 auth 의 인메모리 캐시(토큰·사용자·설치→uid)는
+    # 프로세스 전역이라 테스트 간에 샌다 — 같은 'inst-1' 을 쓰는 테스트가
+    # 앞 테스트의 연결을 물려받는다. 경로 격리와 같은 자리에서 함께 비운다.
+    from core import auth  # noqa: PLC0415
+
+    auth._reset_for_test()
     yield
+    auth._reset_for_test()

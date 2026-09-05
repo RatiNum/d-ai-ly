@@ -43,6 +43,7 @@
 		<array>
 			<string>daily-nudge</string>
 			<string>daily-backup</string>
+			<string>daily-meta-extract</string>
 		</array>
 		<key>UIApplicationSceneManifest</key>
 		<dict>

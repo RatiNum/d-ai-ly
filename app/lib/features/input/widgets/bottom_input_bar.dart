@@ -7,6 +7,7 @@ import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/input_provider.dart';
+import '../../../shared/gate_message.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../data/function_dispatcher.dart';
 import '../data/input_submission_controller.dart';
@@ -128,6 +129,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         _snack(l.offlineFail, error: true);
       case SubmitKind.offlineFallbackFailed:
         _snack(l.errorMsg, error: true);
+      case SubmitKind.gateFallback:
+        _snack(l.gateFallbackDone);
+      case SubmitKind.gateDenied:
+        // 에러가 아니라 안내 — 붉은 배경을 쓰지 않는다.
+        if (mounted) _snack(gateMessage(context, outcome.gate!));
     }
   }
 

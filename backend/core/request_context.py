@@ -91,11 +91,21 @@ async def caller_dependency(
     라우터에 `dependencies=[Depends(caller_dependency)]` 로 달면 그 아래 모든
     LLM 호출이 자동으로 이 주체 앞으로 기록된다.
     """
-    caller = Caller(
-        # 길이 제한: 헤더로 임의 길이 문자열이 들어와 집계 키를 부풀리지 않게 한다
-        # (rate_limit 과 같은 규칙).
-        subject_id=(x_install_id or "anonymous")[:64],
-        subject_type="install",
+    # 길이 제한: 헤더로 임의 길이 문자열이 들어와 집계 키를 부풀리지 않게 한다
+    # (rate_limit 과 같은 규칙).
+    install = (x_install_id or "anonymous")[:64]
+    # 한 번 계정에 연결된 설치는 토큰이 없어도(로그아웃) 계정 앞으로 귀속된다 —
+    # 아니면 로그아웃만으로 사용량 카운터가 초기화돼 게이트를 무한히 우회한다.
+    # 지연 임포트: auth 는 firebase_admin 을 끌고 온다(feature_gate 와 같은 이유).
+    uid = None
+    if install != "anonymous":
+        from core.auth import uid_for_install  # noqa: PLC0415
+
+        uid = uid_for_install(install)
+    caller = (
+        Caller(subject_id=uid, subject_type="user")
+        if uid
+        else Caller(subject_id=install, subject_type="install")
     )
     _current.set(caller)
     return caller

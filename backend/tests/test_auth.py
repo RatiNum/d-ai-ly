@@ -216,3 +216,29 @@ def test_usage_ledger_survives_account_deletion(monkeypatch):
 
     rows = usage_metering.usage_by_subject("day")
     assert len(rows) == 1, "회계 기록이 사라졌다"
+
+
+def test_linked_install_is_promoted_without_token():
+    """로그아웃 상태(토큰 없음)의 요청도 연결된 설치면 계정 주체로 귀속된다."""
+    from fastapi import Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from core.request_context import caller_dependency, current_caller
+
+    auth.upsert_user(_decoded())
+    auth.link_install("u1", "inst-1")
+    app = FastAPI()
+
+    @app.get("/who", dependencies=[Depends(caller_dependency)])
+    async def who():
+        c = current_caller()
+        return {"type": c.subject_type, "id": c.subject_id}
+
+    client = TestClient(app)
+    assert client.get("/who", headers={"x-install-id": "inst-1"}).json() == {
+        "type": "user", "id": "u1"
+    }
+    # 연결된 적 없는 설치는 그대로 install 주체.
+    assert client.get("/who", headers={"x-install-id": "inst-9"}).json() == {
+        "type": "install", "id": "inst-9"
+    }

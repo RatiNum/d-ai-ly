@@ -181,6 +181,7 @@ def link_install(uid: str, install_id: str) -> None:
                 "INSERT INTO user_installs (install_id, uid) VALUES (?,?)",
                 (install_id, uid),
             )
+            _INSTALL_UID_CACHE.pop(install_id, None)  # 새 연결이 즉시 보이게
     # 사용량 이전 — usage_metering 모듈 주석에 예고돼 있던 그 마이그레이션이다.
     try:
         from core import usage_metering  # noqa: PLC0415
@@ -194,6 +195,42 @@ def link_install(uid: str, install_id: str) -> None:
     except Exception as e:  # noqa: BLE001
         # 이전 실패는 로그인 자체를 막지 않는다 — 사용량 귀속이 늦어질 뿐이다.
         logger.warning("사용량 이전 실패(무시): %s", e)
+
+
+# ── 설치 → 계정 조회 (요청 시점 승격용) ───────────────────────────────────
+#
+# 로그아웃 상태의 호출도 '한 번 연결된 설치'면 계정 앞으로 귀속시킨다. 그렇지
+# 않으면 로그아웃만으로 사용량 카운터가 0 부터 다시 시작해(install 주체) 게이트를
+# 무한히 우회할 수 있고, 집계에서도 한 사람이 두 줄로 보인다.
+# 프라이버시 트레이드오프: "로그아웃했으니 익명" 이라는 기대와 어긋난다. 그래서
+# (a) 계정 삭제 시 연결도 함께 지워지고(FK CASCADE) (b) 앱 계정 화면이 이 사실을
+# 명시한다. 조회 실패는 절대 요청을 막지 않는다 — 익명으로 진행할 뿐이다.
+
+_INSTALL_UID_CACHE: Dict[str, tuple[float, Optional[str]]] = {}
+_INSTALL_UID_TTL_SECONDS = 60
+
+
+def uid_for_install(install_id: str) -> Optional[str]:
+    """연결된 계정의 uid, 없으면 None. 요청마다 불리므로 짧게 캐시한다."""
+    if not install_id or install_id == "anonymous":
+        return None
+    now = time.time()
+    cached = _INSTALL_UID_CACHE.get(install_id)
+    if cached and now - cached[0] < _INSTALL_UID_TTL_SECONDS:
+        return cached[1]
+    try:
+        with connect() as conn:
+            row = conn.execute(
+                "SELECT uid FROM user_installs WHERE install_id = ?", (install_id,)
+            ).fetchone()
+        uid = row["uid"] if row else None
+    except Exception as e:  # noqa: BLE001
+        logger.warning("install→uid 조회 실패(익명 진행): %s", e)
+        return None
+    if len(_INSTALL_UID_CACHE) >= _TOKEN_CACHE_MAX:
+        _INSTALL_UID_CACHE.pop(next(iter(_INSTALL_UID_CACHE)))
+    _INSTALL_UID_CACHE[install_id] = (now, uid)
+    return uid
 
 
 # ── FastAPI 의존성 ──────────────────────────────────────────────────────
@@ -247,3 +284,4 @@ async def require_user(
 def _reset_for_test() -> None:
     _TOKEN_CACHE.clear()
     _USER_CACHE.clear()
+    _INSTALL_UID_CACHE.clear()

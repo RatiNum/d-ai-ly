@@ -43,11 +43,11 @@ abstract class MetaExtractor {
 /// 한 건이 실패해도 다음 건으로 넘어가고, 배치 전체가 실패해도 원문은 그대로다.
 /// 추출되지 않은 행은 `pendingExtraction` 에 계속 남아 다음 회차에 다시 시도된다.
 ///
-/// ■ ⚠️ 현재 미배선 (의도)
-/// 이 파이프라인을 부르는 프로덕션 경로가 아직 없다 — interaction_meta 는 비어
-/// 있는 게 정상이다. 규칙 기반 추출은 없느니만 못한 반쪽 데이터를 만들 수 있어,
-/// LLM 추출기(또는 통계가 필요한 인사이트 화면)를 도입할 때 background_worker 에
-/// 일일 배치로 등록한다. 그전까지 이 파일과 테스트는 스키마 계약의 고정 장치다.
+/// ■ 배선
+/// background_worker 의 `daily-meta-extract` 가 매일 1회 `runOnce()` 를 부른다
+/// (규칙 추출기). 규칙 결과는 어휘 카운트 수준이라 품질이 낮다 — 추출기를 LLM 으로
+/// 교체할 때 `interaction_meta.extractor = 'rules-v1'` 행을 골라 재추출한다
+/// (saveMeta 가 REPLACE 라 덮어쓰기로 충분).
 class MetaExtractionPipeline {
   MetaExtractionPipeline({
     required this.extractor,

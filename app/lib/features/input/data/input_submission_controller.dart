@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/network/backend_failure.dart';
+import '../../../core/network/gate_denied.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/on_device_llm.dart';
@@ -29,16 +30,27 @@ enum SubmitKind {
 
   /// 백엔드 장애 + 체인도 빈손 — 입력은 남아 있다.
   offlineFallbackFailed,
+
+  /// 서버 게이트 거부(402) → 온디바이스 체인이 처리했다. 상한의 목적은 우리 LLM
+  /// 원가 절감이라 기기에서 처리하면 사용자도 안 막히고 목적도 달성된다.
+  gateFallback,
+
+  /// 서버 게이트 거부 + 체인 빈손 — 입력은 남아 있다. [SubmitOutcome.gate] 로 사유·
+  /// 초기화 시각을 안내한다(에러가 아니라 안내).
+  gateDenied,
 }
 
 @immutable
 class SubmitOutcome {
-  const SubmitOutcome(this.kind, {this.message});
+  const SubmitOutcome(this.kind, {this.message, this.gate});
 
   final SubmitKind kind;
 
   /// 백엔드가 준 사용자용 메시지(있을 때만).
   final String? message;
+
+  /// 게이트 거부 상세(gateFallback·gateDenied 일 때만).
+  final GateDenied? gate;
 }
 
 /// 자연어 입력 한 건의 제출 흐름 — 온라인 /parse ↔ 온디바이스 강등의 단일 소유자.
@@ -106,6 +118,16 @@ class InputSubmissionController {
       try {
         result = await api.parse(text: text, contextTab: contextTab, mode: 'coach');
       } on DioException catch (e) {
+        // 게이트 거부(402)는 '닿지 못함'보다 먼저 본다 — 강등 판정은 402 를 모른다.
+        final gate = GateDenied.tryParse(e);
+        if (gate != null) {
+          final chained = await _offlineChain(
+            text, contextTab, apply, onInputConsumed,
+            whenDone: SubmitKind.gateFallback,
+            whenEmpty: SubmitKind.gateDenied,
+          );
+          return SubmitOutcome(chained.kind, gate: gate);
+        }
         // 링크가 붙어 있어도 백엔드가 죽어 있거나·깨우는 중이거나·한도를 넘겼으면
         // 사용자 입장에선 오프라인과 다르지 않다. 여기서 강등하지 않으면 모델을
         // 탑재해 두고도 정작 백엔드 장애 때 아무것도 못 한다.

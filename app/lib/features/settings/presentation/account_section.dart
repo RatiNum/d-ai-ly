@@ -126,6 +126,8 @@ class _AccountSectionState extends State<AccountSection> {
               ListTile(
                 leading: const Icon(Icons.logout),
                 title: Text(l.acctSignOut),
+                // 요청 시점 install→계정 승격(백엔드)의 프라이버시 트레이드오프를 숨기지 않는다.
+                subtitle: Text(l.acctLinkedNote),
                 enabled: !_busy,
                 onTap: () => _run(() => AuthService.instance.signOut()),
               ),

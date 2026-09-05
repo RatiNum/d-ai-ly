@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/database/database_helper.dart';
+import '../../core/utils/category.dart';
 import '../../core/utils/date_keys.dart';
 import 'backup_crypto.dart';
 
@@ -90,7 +91,13 @@ class BackupService {
         if (!data.containsKey(t)) continue;
         await txn.delete(t);
         for (final row in (data[t] as List)) {
-          await txn.insert(t, Map<String, dynamic>.from(row as Map));
+          final m = Map<String, dynamic>.from(row as Map);
+          // v10 이전 백업은 미분류를 '기타' 문자열로 담고 있다 — 복원 경로도 같은
+          // 정규화를 지나야 마이그레이션 이전 상태가 되살아나지 않는다.
+          if (t == 'expenses' || t == 'incomes') {
+            m['category'] = normalizeCategory(m['category'] as String?);
+          }
+          await txn.insert(t, m);
         }
       }
     });

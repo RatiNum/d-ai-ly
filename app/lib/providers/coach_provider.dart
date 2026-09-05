@@ -1,5 +1,8 @@
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/network/gate_denied.dart';
 
 import '../core/services/coach_api_service.dart';
 import '../features/goals/data/coach_models.dart';
@@ -20,6 +23,9 @@ class GoalPlanState {
   final String message;
   final String? error;
 
+  /// 서버 게이트 거부 — error 와 함께 실려 오며 시트가 사유·초기화 시각을 안내한다.
+  final GateDenied? gate;
+
   // 확정 시 사용할 목표 파라미터
   final String? title;
   final String? type;
@@ -34,6 +40,7 @@ class GoalPlanState {
     this.tasks = const [],
     this.message = '',
     this.error,
+    this.gate,
     this.title,
     this.type,
     this.deadline,
@@ -98,6 +105,11 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
         templateKey: templateKey,
       );
     } catch (e) {
+      final gate = e is DioException ? GateDenied.tryParse(e) : null;
+      if (gate != null) {
+        state = GoalPlanState(error: 'gate', gate: gate);
+        return;
+      }
       // 예외 원문(DioException 은 URL·헤더 일부를 담는다)을 화면에 내보내지 않는다.
       // 진단은 debugPrint 로, 사용자에겐 '실패했다'는 사실만.
       debugPrint('goal plan generate failed: $e');

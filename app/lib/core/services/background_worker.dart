@@ -1,10 +1,14 @@
 import 'package:workmanager/workmanager.dart';
 
 import '../../features/backup/backup_service.dart';
+import '../../features/insights/data/meta_extraction_pipeline.dart';
 import '../../features/nudge/data/nudge_runner.dart';
 
 const String dailyNudgeTask = 'daily-nudge';
 const String dailyBackupTask = 'daily-backup';
+// 상호작용 로그 → 메타데이터 배치(규칙 추출기). 상수를 추가하면 ios_config_test 가
+// Info.plist 의 BGTaskSchedulerPermittedIdentifiers 와 대조한다.
+const String dailyMetaTask = 'daily-meta-extract';
 
 /// workmanager 백그라운드 진입점(별도 isolate). 매일 넛지 점검·자동 백업 실행.
 @pragma('vm:entry-point')
@@ -19,6 +23,13 @@ void callbackDispatcher() {
       if (await service.isAutoBackupEnabled()) {
         await service.runAutoBackup();
       }
+    } else if (task == dailyMetaTask) {
+      // 원문은 즉시 저장되고 메타데이터는 여기서 나중에 채운다(입력 경로 지연 0).
+      // 결과 저장이 REPLACE 라 겹쳐 실행돼도 멱등 — 추출기가 LLM 으로 바뀌면
+      // 재추출 비용이 실비용이 되므로 그때 claimed_at 도입.
+      await MetaExtractionPipeline(
+        extractor: const RuleBasedMetaExtractor(),
+      ).runOnce();
     }
     return true;
   });
@@ -38,6 +49,12 @@ Future<void> registerDailyNudgeWorker() async {
     await Workmanager().registerPeriodicTask(
       dailyBackupTask,
       dailyBackupTask,
+      frequency: const Duration(hours: 24),
+    );
+    // 메타 추출도 로컬 규칙 연산 — 네트워크 제약 없음.
+    await Workmanager().registerPeriodicTask(
+      dailyMetaTask,
+      dailyMetaTask,
       frequency: const Duration(hours: 24),
     );
   } catch (_) {

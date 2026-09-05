@@ -7,6 +7,7 @@
 //   · unreachable → 초안 Future 재사용(같은 문장 두 번 추론 금지) 후 강등
 //   · 체인 빈손 → 입력 보존(사용자 문장을 잃지 않는다)
 //   · 401 → 강등하지 않고 예외 노출(설정 오류가 묻히면 안 된다)
+import 'package:daily_app/core/network/gate_denied.dart';
 import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
 import 'package:daily_app/core/services/on_device_llm.dart';
@@ -209,6 +210,7 @@ void main() {
   });
 
   _offlineChainIsolation();
+  _gateHandling();
 }
 
 class _ThrowingOnDevice implements OnDeviceLlm {
@@ -243,5 +245,67 @@ void _offlineChainIsolation() {
     );
     expect(outcome.kind, SubmitKind.offlineDone);
     expect(applied.single.single['name'], 'add_expense');
+  });
+}
+
+DioException _gate402({String reason = 'limit_daily'}) {
+  final req = RequestOptions(path: '/parse');
+  return DioException(
+    requestOptions: req,
+    type: DioExceptionType.badResponse,
+    response: Response(
+      requestOptions: req,
+      statusCode: 402,
+      data: {
+        'detail': {
+          'error_code': 'GATE_DENIED',
+          'reason': reason,
+          'remaining': 0,
+          'resets_at': '2026-08-16T00:00:00+00:00',
+        },
+      },
+    ),
+  );
+}
+
+void _gateHandling() {
+  test('402 게이트 거부 + 모델 있음 → 기기에서 처리(gateFallback)', () async {
+    final applied = <List<Map<String, dynamic>>>[];
+    final outcome = await InputSubmissionController(
+      api: _Api(error: _gate402()),
+      connectivity: _Link(true),
+      onDevice: _OnDevice(const [_call]),
+      ruleBased: const _Rule([]),
+      interactions: _Log(),
+    ).submit(
+      text: '커피 4500원',
+      contextTab: 'home',
+      draftEnabled: false,
+      apply: (calls) async => applied.add(calls),
+      onInputConsumed: () {},
+    );
+    expect(outcome.kind, SubmitKind.gateFallback);
+    expect(outcome.gate?.reason, GateReason.limitDaily);
+    expect(applied.single.single['name'], 'add_expense');
+  });
+
+  test('402 게이트 거부 + 체인 빈손 → 안내(gateDenied) + 입력 보존', () async {
+    var consumed = false;
+    final outcome = await InputSubmissionController(
+      api: _Api(error: _gate402(reason: 'feature_locked')),
+      connectivity: _Link(true),
+      onDevice: _OnDevice(const []),
+      ruleBased: const _Rule([]),
+      interactions: _Log(),
+    ).submit(
+      text: '뭔가 애매한 말',
+      contextTab: 'home',
+      draftEnabled: false,
+      apply: (_) async => fail('빈손인데 반영이 불렸다'),
+      onInputConsumed: () => consumed = true,
+    );
+    expect(outcome.kind, SubmitKind.gateDenied);
+    expect(outcome.gate?.reason, GateReason.featureLocked);
+    expect(consumed, isFalse, reason: '상한은 내일 풀린다 — 문장을 지우면 다시 타이핑해야 한다');
   });
 }

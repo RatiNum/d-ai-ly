@@ -1,10 +1,12 @@
 import 'dart:io' show Platform;
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/network/gate_denied.dart';
 import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../../core/utils/date_keys.dart';
@@ -12,6 +14,7 @@ import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../shared/gate_message.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
@@ -77,7 +80,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l.ocrFailed)));
+      // 게이트 거부는 실패가 아니라 안내 — 사유·초기화 시각을 그대로 보여준다.
+      final gate = e is DioException ? GateDenied.tryParse(e) : null;
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(gate != null ? gateMessage(context, gate) : l.ocrFailed)),
+      );
     }
   }
 

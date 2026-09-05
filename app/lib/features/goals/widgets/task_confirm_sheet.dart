@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/coach_provider.dart';
+import '../../../shared/gate_message.dart';
 
 /// AI가 분해한 주차별 태스크를 사용자가 체크해서 확정하는 Bottom Sheet.
 ///
@@ -34,10 +35,13 @@ class TaskConfirmSheet extends ConsumerWidget {
     }
 
     if (state.error != null) {
+      final gate = state.gate;
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          AppLocalizations.of(context)!.decomposeFailed('${state.error}'),
+          gate != null
+              ? gateMessage(context, gate)
+              : AppLocalizations.of(context)!.decomposeFailedGeneric,
         ),
       );
     }

@@ -32,7 +32,7 @@ class DatabaseHelper {
     if (override != null) {
       return openDatabase(
         override,
-        version: 9,
+        version: 10,
         onCreate: _createTables,
         onUpgrade: _onUpgrade,
       );
@@ -41,7 +41,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 9,
+      version: 10,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -125,6 +125,16 @@ class DatabaseHelper {
     }
     if (oldVersion < 9) {
       await _createInteractionLog(db);
+    }
+    if (oldVersion < 10) {
+      // 미분류 카테고리를 리터럴 '기타' 에서 NULL 로 — 로케일 중립 저장
+      // (core/utils/category.dart 참조). budgets 는 건드리지 않는다: 그쪽은 NULL 이
+      // '전체 월 예산' 이라는 다른 뜻이라, '기타' 이름의 카테고리 예산은 그대로 둔다.
+      for (final t in ['expenses', 'incomes']) {
+        await db.execute(
+          "UPDATE $t SET category = NULL WHERE category IN ('기타','Other','other','etc','misc')",
+        );
+      }
     }
   }
 

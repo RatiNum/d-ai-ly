@@ -1,4 +1,5 @@
 import '../../../core/database/database_helper.dart';
+import '../../../core/utils/category.dart';
 import '../../../core/utils/date_keys.dart';
 
 class ExpensesRepository {
@@ -15,7 +16,7 @@ class ExpensesRepository {
     final db = await DatabaseHelper.database;
     return db.insert('expenses', {
       'amount': amount,
-      'category': category ?? '기타',
+      'category': normalizeCategory(category),
       'merchant': merchant,
       'date': date ?? todayYmd(),
       'memo': memo,
@@ -62,7 +63,7 @@ class ExpensesRepository {
     final db = await DatabaseHelper.database;
     return db.insert('incomes', {
       'amount': amount,
-      'category': category ?? '기타',
+      'category': normalizeCategory(category),
       'date': date ?? todayYmd(),
       'is_recurring': isRecurring,
       'recur_day': recurDay,

@@ -226,3 +226,30 @@ def test_kill_switch_ignores_falsey_values(monkeypatch):
             subject_type="install", subject_id="inst-1", now=NOW,
         )
         assert isinstance(verdict, Deny), f"FEATURE_GATES_DISABLED={value!r} 가 게이트를 껐다"
+
+
+def test_logout_does_not_reset_usage_gate():
+    """로그인 상태로 상한을 소진한 뒤 로그아웃(토큰 없음)해도 같은 설치는 여전히
+    막힌다 — 요청 시점 install→uid 승격이 없으면 카운터가 0 부터 다시 시작했다."""
+    from fastapi import Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from core import auth
+    from core.feature_gate import enforce_gate
+    from core.request_context import caller_dependency
+
+    auth.upsert_user({"uid": "u1", "firebase": {"sign_in_provider": "google.com"}})
+    auth.link_install("u1", "inst-1")
+    _use("coach_decompose", 3, subject="u1", subject_type="user")  # 로그인 상태 소진
+
+    app = FastAPI()
+
+    @app.post(
+        "/probe",
+        dependencies=[Depends(caller_dependency), Depends(enforce_gate("coach_decompose"))],
+    )
+    async def probe():
+        return {"ok": True}
+
+    resp = TestClient(app).post("/probe", headers={"x-install-id": "inst-1"})
+    assert resp.status_code == 402, "로그아웃으로 게이트를 우회했다"
