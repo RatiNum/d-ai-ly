@@ -48,7 +48,7 @@ app/                    Flutter 앱 — 상세는 app/README.md
 ├─ android/             Android 앱(주 검증 대상 — 릴리스 서명·위젯·FLAG_SECURE)
 ├─ ios/                 iOS 앱 — Podfile·Info.plist·AppDelegate 갖춤, 컴파일 검증은 CI(macOS)
 │                       ⚠️ 남은 수동 작업: GoogleService-Info.plist · WidgetKit 확장 타깃 · 서명
-└─ test/                단위 테스트 158종(architecture_test 규칙 5종 포함) + integration_test/ 통합 5파일
+└─ test/                단위 테스트 186종(architecture_test 규칙 8종 포함) + integration_test/ 통합 5파일
                         (ios_config_test 는 iOS 설정↔코드 정합을 Linux 에서도 검증)
 
 finetune/               FunctionGemma 270M 한국어 파인튜닝 파이프라인 — 상세는 finetune/README.md
@@ -129,6 +129,9 @@ CORS 는 모바일 전용 클라이언트(브라우저 origin 없음)라 제한�
   토큰은 서버 SQLite 영속화. 포그라운드/백그라운드 수신 실증 완료.
 - **입력 프리웜**: 입력창 포커스 시 `/health` 핑(3분 디바운스)으로 서버 콜드스타트 선지불.
 - **OCR 영수증**: ML Kit 한국어 온디바이스 인식(이미지 미전송·즉시 삭제) → `/ocr/parse`.
+  macOS 는 Apple Vision 으로 같은 계약을 채운다.
+- **macOS 시연 모드**(`app/macos/`): 4주차 맥북 데모용 네이티브 빌드 — 온디바이스 모델·OCR·
+  앱 잠금·알림 전부 동작, 플랫폼 가용성은 `platform_caps.dart` 단일 정의. [docs/DEMO_MACOS.md](docs/DEMO_MACOS.md).
 - **i18n**: ko/en ARB(300+키), 설정 > 언어(한국어/English/시스템, 기본 한국어).
 - **백업/복원**: 전체 테이블 JSON 내보내기 → 공유 시트로 기기 밖 보관, 복원은 파일 선택.
   **백업 비밀번호**(PBKDF2+AES-GCM 암호화, 비밀번호는 미저장 — 단방향 검증값만) ·
@@ -176,7 +179,7 @@ uvicorn main:app --reload --port 8000
 cd C:\D-AI-LY\backend
 venv\Scripts\python.exe -m pytest tests/ -q          # 126 passed
 cd C:\D-AI-LY\app
-flutter test                                          # 158 passed
+flutter test                                          # 186 passed
 ```
 
 주의(로컬 Windows): 사용자명이 한글이면 `flutter test` 가 전부

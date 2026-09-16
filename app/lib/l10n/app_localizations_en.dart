@@ -620,8 +620,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get merchantLabel => 'Merchant';
 
   @override
-  String get ocrMobileOnly =>
-      'Receipt scan is available on mobile (Android/iOS).';
+  String get ocrUnsupported =>
+      'Receipt scan is not available on this platform (Android/iOS/macOS only).';
 
   @override
   String get ocrFailed => 'Couldn\'t read the receipt.';

@@ -312,7 +312,7 @@
   "expensesEmpty": "No expenses this month.",
   "editExpense": "Edit expense",
   "merchantLabel": "Merchant",
-  "ocrMobileOnly": "Receipt scan is available on mobile (Android/iOS).",
+  "ocrUnsupported": "Receipt scan is not available on this platform (Android/iOS/macOS only).",
   "ocrFailed": "Couldn't read the receipt.",
   "ocrProcessed": "Receipt processed.",
   "addExpenseTitle": "Add expense",

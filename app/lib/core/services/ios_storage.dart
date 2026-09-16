@@ -1,7 +1,7 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
+import '../platform/platform_caps.dart';
 
 /// iOS 전용 파일 저장 속성 조정.
 ///
@@ -25,7 +25,7 @@ class IosStorage {
   /// 실패해도 예외를 던지지 않는다 — 백업 속성은 부가 사항이고, 이것 때문에 모델
   /// 다운로드 성공이 실패로 뒤집히면 곤란하다. 대신 진단 로그에는 남는다.
   static Future<void> excludeFromBackup(String path) async {
-    if (kIsWeb || !Platform.isIOS) return;
+    if (!PlatformCaps.excludeFromBackup) return;
     try {
       await _channel.invokeMethod<void>('excludeFromBackup', path);
     } catch (e) {

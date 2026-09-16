@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 158종(architecture_test 규칙 5종 포함)
+flutter test                       # 단위 186종(architecture_test 규칙 8종 포함)
 flutter test integration_test -d windows   # 통합 5파일(실제 SQLite)
 ```
 
@@ -264,6 +264,29 @@ open ios/Runner.xcworkspace          # 서명·실행은 Xcode 에서
 전용" 서술은 **사실과 다르며** 이번에 패키지 빌드 훅을 열어 확인해 정정했다. 다만
 **실기기 실측은 아직 없다** — 모델 로드에 실패하면 규칙 파서로 떨어지도록 이미 설계돼
 있어 최악의 경우에도 기능이 죽지는 않는다.
+
+## macOS 시연 모드
+
+4주차 데모를 맥북으로 시연하기 위한 네이티브 macOS 빌드(`macos/`). Apple Silicon +
+macOS 13 이상. 절차·시연 순서·모바일과 다른 점은 [docs/DEMO_MACOS.md](../docs/DEMO_MACOS.md).
+
+```bash
+cd app && flutter pub get
+flutter run -d macos --dart-define=API_KEY=<x-api-key>
+```
+
+- 기능 가용성 표의 **단일 정의**는 `lib/core/platform/platform_caps.dart` 다 — 서비스는
+  `Platform.isX` 를 직접 보지 않는다(architecture_test 규칙). 온디바이스 모델·앱 잠금
+  (Touch ID)·Apple 로그인·로컬 알림은 그대로 열리고, 없는 것은 대체 구현을 둔다:
+  OCR 은 ML Kit 대신 **Apple Vision**(`macos/Runner/AppDelegate.swift`, `daily/vision_ocr`
+  채널, 카메라 대신 파일 선택), 백그라운드 작업은 workmanager 대신 **앱 내 타이머**
+  (`DesktopScheduler`, 같은 세 작업을 20초 뒤·6시간 주기로). 푸시(APNs 자격)·홈 위젯은 없다.
+- 번들 ID 는 iOS 와 같은 `com.ratinum.daily` — Firebase 는 iOS 앱 설정을 재사용한다
+  (`firebase_options.dart` 의 macOS → ios 분기, 생성기 `tool/gen_firebase_options.py`).
+- `macos/Podfile` 의 `[flutter_gemma] Setup LiteRT-LM macOS` 단계가 Metal 가속기 dylib
+  3종을 앱 번들에 프레임워크로 넣는다 — 빠지면 빌드는 되지만 모델 초기화가 실패해
+  규칙 파서로 조용히 떨어진다. `test/macos_config_test.dart` 가 이 설정들을 코드와 대조하고,
+  컴파일은 CI `macos` 잡(`flutter build macos --debug`)이 본다.
 
 ## 온디바이스 모델 동작
 

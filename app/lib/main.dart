@@ -1,7 +1,4 @@
 import 'dart:async' show runZonedGuarded, unawaited;
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
@@ -10,6 +7,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
 import 'core/licenses.dart';
+import 'core/platform/platform_caps.dart';
 import 'core/services/background_worker.dart';
 import 'core/services/error_log.dart';
 import 'core/services/function_gemma_llm.dart';
@@ -37,7 +35,7 @@ void _bootstrap() {
   );
   // 데스크톱(Windows/Linux/macOS)에서는 sqflite FFI 로 SQLite 를 사용한다.
   // (모바일은 기본 sqflite 플러그인 사용 — 이 분기를 타지 않음.)
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+  if (PlatformCaps.ffiSqlite) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }

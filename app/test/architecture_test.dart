@@ -168,6 +168,32 @@ void main() {
         reason: "미분류는 NULL 로 저장할 것(normalizeCategory) — '기타' 리터럴 금지");
   });
 
+  test('플랫폼 판정(Platform.isX)은 core/platform/platform_caps 단일 정의', () {
+    // 네 서비스가 각자 `Platform.isAndroid || Platform.isIOS` 를 들고 있다가
+    // macOS 를 추가할 때 한 곳씩 찾아 고쳐야 했다. 가용성 표는 한 파일에 두고
+    // 호출부는 PlatformCaps.<기능> 만 본다. 예외는 생성 파일(firebase_options —
+    // 생성기가 같은 판정을 찍는다).
+    const allowed = {
+      'lib/core/platform/platform_caps.dart',
+      'lib/firebase_options.dart',
+    };
+    final platformCheck = RegExp(r'\bPlatform\.is[A-Z]\w*');
+    final offenders = <String>[];
+    var allowedMatches = 0;
+    for (final (path, src) in sources) {
+      if (!platformCheck.hasMatch(src)) continue;
+      if (allowed.contains(path)) {
+        allowedMatches++;
+      } else {
+        offenders.add(path);
+      }
+    }
+    expect(allowedMatches, allowed.length,
+        reason: '허용 목록과 실제 매칭이 다르다 — 정리됐다면 허용 목록에서 지울 것');
+    expect(offenders, isEmpty,
+        reason: 'Platform.isX 직접 판정 — core/platform/platform_caps.dart 의 PlatformCaps 를 쓸 것');
+  });
+
   test('강등 판정은 core/network/backend_failure 단일 정의', () {
     // 같은 분류가 두 벌이 되면(과거 thinking_off 사례처럼) 한쪽만 고쳐진다.
     final decl = RegExp(r'bool isBackendUnreachable\(');

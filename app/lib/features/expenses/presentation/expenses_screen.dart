@@ -1,12 +1,10 @@
-import 'dart:io' show Platform;
-
 import 'package:dio/dio.dart' show DioException;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/network/gate_denied.dart';
+import '../../../core/platform/platform_caps.dart';
 import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../../core/utils/date_keys.dart';
@@ -49,8 +47,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final l = AppLocalizations.of(context)!; // async 이전에 캡처
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
-      messenger.showSnackBar(SnackBar(content: Text(l.ocrMobileOnly)));
+    if (!PlatformCaps.receiptOcr) {
+      messenger.showSnackBar(SnackBar(content: Text(l.ocrUnsupported)));
       return;
     }
     try {

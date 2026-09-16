@@ -551,7 +551,7 @@ class _InsightsSyncTileState extends State<_InsightsSyncTile> {
   }
 }
 
-/// 앱 잠금(생체인증) 토글 — 모바일에서만 노출.
+/// 앱 잠금(생체인증) 토글 — local_auth 지원 플랫폼(Android·iOS·macOS)에서만 노출.
 class _AppLockTile extends StatefulWidget {
   const _AppLockTile();
 

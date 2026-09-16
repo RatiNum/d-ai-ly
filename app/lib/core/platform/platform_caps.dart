@@ -1,0 +1,119 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+/// 플랫폼별 기능 가용성의 **단일 정의**.
+///
+/// `Platform.isAndroid || Platform.isIOS` 같은 판정이 서비스마다 흩어져 있으면
+/// 플랫폼을 하나 추가할 때(2026-09 macOS 시연 모드) 빠뜨린 곳이 런타임에야
+/// 드러난다 — 온디바이스 모델·OCR·앱 잠금·알림 네 군데가 각자 다른 판정을 갖고
+/// 있었다. 여기 한 곳에 "무엇이 어디서 되는가"를 적고, 호출부는 `Platform` 을
+/// 직접 보지 않는다(architecture_test 가 고정).
+///
+/// ■ 왜 macOS 인가
+/// 4주차 데모를 맥북으로 시연한다. iOS 시뮬레이터는 ML Kit·Metal(온디바이스
+/// 모델)이 빠지므로 **네이티브 macOS 빌드**가 실기기에 가장 가깝다. 플러그인별
+/// 지원은 아래 표와 같고, macOS 에 없는 것은 같은 계약을 만족하는 대체 구현을
+/// 둔다(OCR → Apple Vision, 백그라운드 작업 → 앱 내 타이머).
+///
+/// | 기능            | Android | iOS | macOS | 비고                                   |
+/// |-----------------|---------|-----|-------|----------------------------------------|
+/// | 온디바이스 모델 | ✓       | ✓   | ✓     | LiteRT-LM, Apple Silicon 전용          |
+/// | 영수증 OCR      | ✓ MLKit | ✓   | ✓ Vision | macOS 는 카메라 대신 파일 선택      |
+/// | 앱 잠금         | ✓       | ✓   | ✓     | Touch ID / 시스템 암호                 |
+/// | Apple 로그인    | ✗       | ✓   | ✓     | 심사 요건은 iOS 만                     |
+/// | 백그라운드 작업 | ✓       | ✓   | 타이머 | workmanager 미지원 → 앱 실행 중 주기 |
+/// | 푸시(FCM)       | ✓       | ✓   | ✗     | APNs 자격 필요 — 로컬 알림으로 대체    |
+/// | 홈 위젯         | ✓       | ✗   | ✗     |                                        |
+class PlatformCaps {
+  PlatformCaps._();
+
+  /// 현재 OS 이름(테스트에서 주입 가능하도록 [forOs] 와 분리).
+  static String get _os => kIsWeb ? 'web' : Platform.operatingSystem;
+
+  static bool get onDeviceModel => forOs(_os).onDeviceModel;
+  static bool get receiptOcr => forOs(_os).receiptOcr;
+  static bool get ocrUsesCamera => forOs(_os).ocrUsesCamera;
+  static bool get appLock => forOs(_os).appLock;
+  static bool get appleSignIn => forOs(_os).appleSignIn;
+  static bool get backgroundWorker => forOs(_os).backgroundWorker;
+  static bool get inAppScheduler => forOs(_os).inAppScheduler;
+  static bool get push => forOs(_os).push;
+  static bool get homeWidget => forOs(_os).homeWidget;
+  static bool get ffiSqlite => forOs(_os).ffiSqlite;
+  static bool get excludeFromBackup => forOs(_os).excludeFromBackup;
+  static bool get isMacOS => _os == 'macos';
+
+  /// 순수 함수 — OS 문자열(`Platform.operatingSystem` 값)로 판정한다.
+  /// 테스트가 macOS 판정을 Linux CI 에서 검증할 수 있게 하는 유일한 이유다.
+  static PlatformCapSet forOs(String os) {
+    final android = os == 'android';
+    final ios = os == 'ios';
+    final macos = os == 'macos';
+    final mobile = android || ios;
+    final desktop = os == 'windows' || os == 'linux' || macos;
+    return PlatformCapSet(
+      onDeviceModel: mobile || macos,
+      receiptOcr: mobile || macos,
+      ocrUsesCamera: mobile,
+      appLock: mobile || macos,
+      appleSignIn: ios || macos,
+      backgroundWorker: mobile,
+      inAppScheduler: desktop,
+      push: mobile,
+      homeWidget: android,
+      ffiSqlite: desktop,
+      excludeFromBackup: ios,
+    );
+  }
+}
+
+/// 한 OS 의 기능 가용성 집합(불변).
+class PlatformCapSet {
+  const PlatformCapSet({
+    required this.onDeviceModel,
+    required this.receiptOcr,
+    required this.ocrUsesCamera,
+    required this.appLock,
+    required this.appleSignIn,
+    required this.backgroundWorker,
+    required this.inAppScheduler,
+    required this.push,
+    required this.homeWidget,
+    required this.ffiSqlite,
+    required this.excludeFromBackup,
+  });
+
+  /// FunctionGemma(.litertlm) 를 이 OS 에서 돌릴 수 있는가.
+  final bool onDeviceModel;
+
+  /// 영수증 이미지 → 텍스트 인식이 가능한가(엔진은 OS 별로 다르다).
+  final bool receiptOcr;
+
+  /// OCR 입력을 카메라로 받는가(false 면 파일 선택 대화상자).
+  final bool ocrUsesCamera;
+
+  /// 생체인증 앱 잠금(local_auth).
+  final bool appLock;
+
+  /// Apple 로그인 버튼 노출.
+  final bool appleSignIn;
+
+  /// workmanager 로 OS 백그라운드 작업을 등록할 수 있는가.
+  final bool backgroundWorker;
+
+  /// OS 백그라운드가 없어 앱 실행 중 타이머로 주기 작업을 대신하는가.
+  final bool inAppScheduler;
+
+  /// FCM 푸시 등록.
+  final bool push;
+
+  /// 홈스크린 위젯 갱신.
+  final bool homeWidget;
+
+  /// sqflite 대신 FFI SQLite 를 써야 하는가(데스크톱).
+  final bool ffiSqlite;
+
+  /// 파일을 iCloud 백업에서 제외하는 속성이 있는가(iOS).
+  final bool excludeFromBackup;
+}

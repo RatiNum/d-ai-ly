@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 샌드박스 유지 — 아래 자격만 연다. Release.entitlements 와 같은 집합에
+	     디버그용(JIT·라이브러리 검증 해제)만 더한 것이다. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<!-- LiteRT-LM(온디바이스 모델)의 사전 빌드 dylib 은 우리 팀 서명이 아니다 —
+	     검증을 켜 두면 Metal 가속기 로드가 거부된다(flutter_gemma 예제와 동일). -->
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+	<!-- 백엔드 API·모델 다운로드·Firebase 로그인. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.network.server</key>
+	<true/>
+	<!-- 영수증 이미지 선택(파일 대화상자)·백업 파일 내보내기/가져오기. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- 온디바이스 모델(289MB) 상주 — 기본 메모리 한도로는 초기화 중 종료될 수 있다. -->
+	<key>com.apple.developer.kernel.extended-virtual-addressing</key>
+	<true/>
+	<key>com.apple.developer.kernel.increased-memory-limit</key>
+	<true/>
+</dict>
+</plist>

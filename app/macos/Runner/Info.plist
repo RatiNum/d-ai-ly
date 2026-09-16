@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIconFile</key>
+	<string></string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(FLUTTER_BUILD_NAME)</string>
+	<key>CFBundleVersion</key>
+	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>$(PRODUCT_COPYRIGHT)</string>
+	<key>NSMainNibFile</key>
+	<string>MainMenu</string>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<!-- Google 로그인 — iOS 와 같은 OAuth 클라이언트(번들 ID 동일). 콜백 URL 스킴은
+	     REVERSED_CLIENT_ID 다. 값은 ios/Runner/Info.plist 와 같아야 하며
+	     test/macos_config_test.dart 가 두 파일을 대조한다. -->
+	<key>GIDClientID</key>
+	<string>443125920460-5o8oukfgqck69jbjt1evgr4pndis7jau.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.443125920460-5o8oukfgqck69jbjt1evgr4pndis7jau</string>
+			</array>
+		</dict>
+	</array>
+	<!-- 앱 잠금(Touch ID). macOS 는 문구 없이도 동작하지만 시스템 시트에 사유가 실린다. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>앱 잠금을 해제할 때 본인 확인을 위해 Touch ID를 사용합니다. 생체 정보는 기기를 벗어나지 않습니다.</string>
+</dict>
+</plist>

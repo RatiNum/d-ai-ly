@@ -1,0 +1,87 @@
+# macOS 시연 모드 — 맥북 데모 절차
+
+4주차 데모(2026-09-29 주)를 맥북으로 시연하기 위한 **네이티브 macOS 빌드** 안내다.
+iOS 시뮬레이터가 아니라 macOS 앱으로 띄운다 — 시뮬레이터에는 ML Kit(OCR)과 Metal
+(온디바이스 모델)이 빠지므로 macOS 네이티브 빌드가 실기기에 가장 가깝다.
+
+## 준비물
+
+| 항목 | 요구 | 이유 |
+|------|------|------|
+| Mac | **Apple Silicon**(M1 이상), macOS 13 이상 | LiteRT-LM 네이티브가 arm64 전용 · Vision 한국어 OCR 이 macOS 13 부터 |
+| Xcode | 15 이상 + Command Line Tools | 컴파일·서명 |
+| CocoaPods | `sudo gem install cocoapods` | `macos/Podfile`(LiteRT-LM 가속기 번들 단계) |
+| Flutter | stable(3.44 이상) | 저장소 SDK 제약 |
+| 네트워크 | 첫 빌드·모델 다운로드 시 | 네이티브 라이브러리(빌드 훅)·모델 289MB |
+
+Intel Mac 은 온디바이스 모델이 돌지 않는다(빌드는 되나 모델 초기화 실패 → 규칙
+파서 폴백). 그 외 기능은 동작한다.
+
+## 빌드·실행
+
+```bash
+cd app
+flutter pub get                       # LiteRT-LM macos_arm64 네이티브를 훅이 내려받는다
+flutter run -d macos --dart-define=API_KEY=<백엔드 x-api-key>
+```
+
+- 백엔드는 기본 Railway 배포 URL 을 본다. 로컬 백엔드로 시연하려면
+  `--dart-define=API_BASE=http://localhost:8000` 을 추가한다.
+- 첫 실행에 macOS 가 **알림 권한** 시트를 띄운다 — 허용해야 알람·넛지가 보인다.
+- 창은 폰 비율(430×900)로 열린다. 늘려도 되지만 세로형이 시연에 낫다.
+- 처음 `pod install` 이 오래 걸린다(Firebase). 두 번째부터는 빠르다.
+
+빌드가 `[flutter_gemma] ERROR: macOS companion dylibs not found` 로 멈추면
+`flutter clean && flutter pub get` 으로 네이티브 캐시(`~/Library/Caches/flutter_gemma/
+native/macos_arm64`)를 다시 채운다.
+
+## 시연 전 세팅 (한 번)
+
+1. **오프라인 모델** — 설정 > 오프라인 AI 모델 > 다운로드(289MB, GitHub Release).
+   완료 후 설정 화면에 "설치됨" 이 보이면 온디바이스 경로가 열린 것이다.
+2. **로그인(선택)** — 설정 > 계정 > Google. macOS 는 iOS 와 같은 Firebase/OAuth
+   설정(번들 ID `com.ratinum.daily`)을 쓴다. Apple 로그인은 Sign in with Apple
+   자격이 서명에 들어가야 해 개인 팀 서명으로는 실패할 수 있다 — Google 로 시연한다.
+3. **앱 잠금(선택)** — 설정 > 앱 잠금 켜기 → Touch ID 시트. 켜 두면 화면 공유·녹화에
+   창 내용이 비워지므로(캡처 방지) **화면을 프로젝터로 미러링할 때는 꺼 둔다.**
+4. **영수증 이미지** — 바탕화면에 영수증 사진(jpg/png) 2~3장을 미리 둔다.
+   macOS 는 카메라 대신 파일 선택 대화상자가 열린다.
+
+## 시연 순서 (기능 → 확인할 것)
+
+| # | 조작 | 보이는 것 |
+|---|------|-----------|
+| 1 | 입력바에 "내일 오후 3시 치과 예약" | 캘린더에 일정 카드 + 결과 카드(온라인 `/parse`) |
+| 2 | "점심 9천원 썼어" | 가계부 지출 행, 카테고리 자동 분류 |
+| 3 | "6월까지 정보처리기사 따기" → 분해 | 목표 탭 계획 초안(주차별 태스크) → 확인 → 생성 |
+| 4 | Wi-Fi 끄기 → "모레 아침 8시 알람" | **온디바이스 FunctionGemma** 로 알람 등록(오프라인 배지) |
+| 5 | 가계부 > 영수증 스캔 → 파일 선택 | Apple Vision OCR → `/ocr/parse` → 지출 여러 건 등록 |
+| 6 | 설정 > 진단 로그 | 4번의 경로가 `ondevice` 로 기록됨 |
+| 7 | 넛지 | 앱 내 스케줄러가 20초 뒤 첫 점검 → 이탈 목표가 있으면 로컬 알림 |
+| 8 | 백업 > 내보내기 | 암호화 파일이 파일 대화상자로 저장됨 |
+
+4번은 Wi-Fi 를 끄기 전에 모델 설치가 끝나 있어야 한다. 오프라인에서 모델이 없으면
+규칙 파서로 떨어지는데 그것도 동작은 하지만 "온디바이스 LLM" 시연은 아니다.
+
+## macOS 에서 다른 것 (정직 기록)
+
+| 기능 | 모바일 | macOS |
+|------|--------|-------|
+| 영수증 OCR | ML Kit(카메라) | **Apple Vision**(파일 선택) — `macos/Runner/AppDelegate.swift` |
+| 백그라운드 작업 | workmanager(OS 스케줄러) | **앱 내 타이머**(20초 뒤 첫 실행, 6시간 주기, 앱 실행 중만) |
+| 푸시(FCM) | 동작 | **없음** — APNs 자격(유료 계정 서명) 필요. 넛지는 로컬 알림으로 대체 |
+| 홈 위젯 | Android | 없음 |
+| 캡처 방지 | FLAG_SECURE / 블러 | `NSWindow.sharingType = .none`(화면 공유·녹화에서 창이 비워짐) |
+| 모델 백업 제외 | iOS 만 | 해당 없음(Time Machine 은 사용자 몫) |
+
+기능 가용성 표의 단일 정의는 `app/lib/core/platform/platform_caps.dart` 이고,
+설정 ↔ 코드 정합은 `app/test/macos_config_test.dart`, 컴파일은 CI `macos` 잡이 본다.
+
+## 자주 막히는 곳
+
+- **모델 초기화 실패(진단 로그에 dlopen)** — Podfile 의 `[flutter_gemma] Setup
+  LiteRT-LM macOS` 단계가 돌지 않았다. `flutter clean` 후 재빌드.
+- **Google 로그인 창이 안 뜸** — `macos/Runner/Info.plist` 의 `GIDClientID`·URL 스킴이
+  iOS 와 같은지(macos_config_test), 번들 ID 가 `com.ratinum.daily` 인지 확인.
+- **알림이 안 보임** — 시스템 설정 > 알림 > D-AI-LY 허용. 집중 모드도 끈다.
+- **OCR 결과가 영문만** — macOS 12 이하다(한국어 인식은 13 부터).

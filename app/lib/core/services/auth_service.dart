@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../firebase_options.dart';
+import '../platform/platform_caps.dart';
 
 /// 소셜 로그인(Google·Apple) — Firebase Auth 래퍼.
 ///
@@ -18,7 +17,8 @@ import '../../firebase_options.dart';
 /// ■ Apple 로그인이 있는 이유
 /// iOS 심사 지침 4.8: 타사 소셜 로그인을 넣으면 Apple 로그인을 함께 제공해야
 /// 한다. Google 만 넣고 내면 리젝이다. Android 에서는 Apple 버튼을 숨긴다
-/// (동작은 하지만 웹뷰 경유라 UX 가 나쁘고, 요건도 iOS 에만 있다).
+/// (동작은 하지만 웹뷰 경유라 UX 가 나쁘고, 요건도 iOS 에만 있다). macOS 는
+/// 같은 네이티브 시트가 있어 보여 준다(서명에 Sign in with Apple 자격 필요).
 class AuthService {
   AuthService._();
 
@@ -50,7 +50,7 @@ class AuthService {
       Firebase.apps.isEmpty ? null : _auth.currentUser;
 
   /// Apple 버튼을 보여 줄 플랫폼인가.
-  static bool get appleAvailable => !kIsWeb && Platform.isIOS;
+  static bool get appleAvailable => PlatformCaps.appleSignIn;
 
   /// 서버 요청에 실을 ID 토큰. 비로그인이면 null — 호출부는 헤더를 생략한다.
   ///

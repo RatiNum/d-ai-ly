@@ -4,7 +4,9 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 /// 로컬 알림 래퍼: set_alarm(예약) + 넛지(즉시 표시).
-/// 미지원 플랫폼(Windows/Linux 데스크톱 등)에서는 조용히 no-op 한다(예외 전파 안 함).
+/// Android·iOS·macOS 에서 동작하고, 그 외(Windows/Linux)는 조용히 no-op 한다
+/// (예외 전파 안 함). macOS 는 iOS 와 같은 UNUserNotificationCenter 경로라
+/// Darwin 설정을 공유한다 — 알림 권한 요청은 첫 실행에 시스템 시트로 뜬다.
 class NotificationService {
   NotificationService._();
 
@@ -21,7 +23,11 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       const darwin = DarwinInitializationSettings();
-      const settings = InitializationSettings(android: android, iOS: darwin);
+      const settings = InitializationSettings(
+        android: android,
+        iOS: darwin,
+        macOS: darwin,
+      );
       await _plugin.initialize(settings);
 
       final android13 = _plugin
@@ -34,6 +40,11 @@ class NotificationService {
             IOSFlutterLocalNotificationsPlugin
           >();
       await ios?.requestPermissions(alert: true, badge: true, sound: true);
+      final macos = _plugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >();
+      await macos?.requestPermissions(alert: true, badge: true, sound: true);
 
       _supported = true;
     } catch (e) {

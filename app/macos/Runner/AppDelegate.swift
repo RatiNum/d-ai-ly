@@ -1,0 +1,106 @@
+import Cocoa
+import FlutterMacOS
+import Vision
+
+/// macOS 시연 모드의 네이티브 진입점.
+///
+/// Dart 쪽 계약은 iOS AppDelegate 와 같은 채널 이름을 쓴다 — 서비스 코드가
+/// 플랫폼별로 갈라지지 않게 하기 위해서다(core/platform/platform_caps.dart).
+///   · `daily/secure`     — 앱 잠금 켜짐 ↔ 창 캡처 방지(NSWindow.sharingType)
+///   · `daily/vision_ocr` — 영수증 이미지 경로 → 인식 텍스트(Apple Vision).
+///                          ML Kit 이 macOS 를 지원하지 않아 여기서 대체한다.
+@main
+class AppDelegate: FlutterAppDelegate {
+  override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+    return true
+  }
+
+  override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
+    return true
+  }
+}
+
+/// 앱 채널 등록 — MainFlutterWindow.awakeFromNib 에서 FlutterViewController 가
+/// 만들어진 직후 부른다(플러그인 등록과 같은 시점, 같은 메신저).
+enum DailyChannels {
+  static func register(window: NSWindow, controller: FlutterViewController) {
+    let messenger = controller.engine.binaryMessenger
+    registerSecureChannel(window: window, messenger: messenger)
+    registerVisionChannel(messenger: messenger)
+  }
+
+  // MARK: - 화면 보호
+  //
+  // macOS 에는 Android FLAG_SECURE 와 가장 가까운 것으로 `NSWindow.sharingType`
+  // 이 있다 — `.none` 이면 화면 공유·녹화·스크린샷 API(ScreenCaptureKit·CGWindow)
+  // 에서 이 창의 내용이 비워진다. iOS 보다 넓고 Android 와 거의 같은 범위지만,
+  // 외부 카메라로 화면을 찍는 것은 어느 플랫폼도 못 막는다.
+  private static func registerSecureChannel(window: NSWindow, messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "daily/secure", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "setSecure" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let enabled = (call.arguments as? Bool) ?? false
+      window.sharingType = enabled ? .none : .readOnly
+      result(nil)
+    }
+  }
+
+  // MARK: - 영수증 OCR (Apple Vision)
+  //
+  // 인식 언어는 ko-KR 우선, en-US 보조(영수증의 영문 상호·품목). 정확도 우선
+  // 모드 + 언어 보정 켜짐 — 실시간이 아니라 한 장짜리 처리라 속도보다 정확도다.
+  // 결과는 ML Kit 과 같은 형태(줄바꿈으로 이어진 텍스트)로 돌려 /ocr/parse 가
+  // 플랫폼을 구분하지 않게 한다.
+  private static func registerVisionChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "daily/vision_ocr", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "recognize", let path = call.arguments as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let image = NSImage(contentsOfFile: path),
+            let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+      else {
+        result(FlutterError(code: "IMAGE_LOAD_FAILED", message: "이미지를 열 수 없습니다", details: path))
+        return
+      }
+      let request = VNRecognizeTextRequest { request, error in
+        if let error = error {
+          DispatchQueue.main.async {
+            result(FlutterError(code: "OCR_FAILED", message: error.localizedDescription, details: nil))
+          }
+          return
+        }
+        let observations = (request.results as? [VNRecognizedTextObservation]) ?? []
+        // Vision 은 관측을 좌표순으로 보장하지 않는다 — 위→아래, 같은 줄이면
+        // 왼쪽→오른쪽으로 정렬해 영수증의 줄 순서를 복원한다(원점은 좌하단).
+        let sorted = observations.sorted { a, b in
+          let dy = a.boundingBox.midY - b.boundingBox.midY
+          if abs(dy) > 0.01 { return dy > 0 }
+          return a.boundingBox.minX < b.boundingBox.minX
+        }
+        let lines = sorted.compactMap { $0.topCandidates(1).first?.string }
+        DispatchQueue.main.async { result(lines.joined(separator: "\n")) }
+      }
+      request.recognitionLevel = .accurate
+      request.usesLanguageCorrection = true
+      // 한국어 인식은 macOS 13(Vision revision 3)부터 — 낮은 OS 는 지원 언어에
+      // 없어 설정이 실패하므로 조용히 기본(라틴)으로 둔다. 배포 타깃이 13 이라
+      // 실제로는 항상 켜진다.
+      request.recognitionLanguages = ["ko-KR", "en-US"]
+      let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+      DispatchQueue.global(qos: .userInitiated).async {
+        do {
+          try handler.perform([request])
+        } catch {
+          DispatchQueue.main.async {
+            result(FlutterError(code: "OCR_FAILED", message: error.localizedDescription, details: nil))
+          }
+        }
+      }
+    }
+  }
+}

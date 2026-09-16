@@ -1,16 +1,16 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../platform/platform_caps.dart';
+
 /// 앱 잠금(생체인증) 설정 저장 + 인증 래퍼.
 class AppLockService {
   static const _kEnabled = 'app_lock_enabled';
 
-  /// local_auth 는 모바일에서만 동작하므로 그 외 플랫폼에선 기능 자체를 숨긴다.
-  static bool get supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  /// local_auth 가 동작하는 플랫폼(Android·iOS·macOS Touch ID)에서만 기능을 보인다.
+  static bool get supported => PlatformCaps.appLock;
 
   Future<bool> isEnabled() async {
     final p = await SharedPreferences.getInstance();
@@ -33,10 +33,13 @@ class AppLockService {
   /// - Android: `FLAG_SECURE` — 스크린샷·화면 녹화·최근 앱 미리보기를 모두 차단.
   /// - iOS: 해당 API 가 없다. 앱 전환기 미리보기와 화면 녹화·미러링만 블러로
   ///   가리고, **스크린샷 자체는 막지 못한다**(AppDelegate 주석 참조).
+  /// - macOS: `NSWindow.sharingType = .none` — 화면 공유·녹화·스크린샷 API 에서
+  ///   창 내용이 비워진다(macos/Runner/AppDelegate.swift). 물리적 촬영은 어디서도
+  ///   못 막는다.
   ///
   /// 캡처 방지는 부가 방어라 채널 실패도 잠금 동작에 영향 없이 무해해야 한다.
   Future<void> setSecureFlag(bool value) async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (!supported) return;
     try {
       await _secureChannel.invokeMethod<void>('setSecure', value);
     } catch (e) {

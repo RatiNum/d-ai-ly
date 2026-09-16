@@ -609,7 +609,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get merchantLabel => '사용처';
 
   @override
-  String get ocrMobileOnly => '영수증 스캔은 모바일(Android/iOS)에서 지원돼요.';
+  String get ocrUnsupported => '영수증 스캔은 이 플랫폼에서 지원되지 않아요 (Android/iOS/macOS).';
 
   @override
   String get ocrFailed => '영수증 인식에 실패했어요.';

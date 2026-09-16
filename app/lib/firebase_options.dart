@@ -21,13 +21,17 @@ class DefaultFirebaseOptions {
   DefaultFirebaseOptions._();
 
   /// 현재 플랫폼용 옵션. 설정하지 않은 플랫폼은 던진다 — 조용히 잘못된 프로젝트로
-  /// 붙는 것보다 즉시 실패하는 편이 낫다(호출부가 android/iOS 로 이미 제한한다).
+  /// 붙는 것보다 즉시 실패하는 편이 낫다(호출부가 android/iOS/macOS 로 이미 제한한다).
+  ///
+  /// macOS 는 iOS 앱 설정을 그대로 쓴다 — FlutterFire 의 공식 경로다(macOS 앱은
+  /// Firebase 콘솔의 iOS 앱으로 등록하며, 번들 ID 가 같아야 한다: com.ratinum.daily.
+  /// macos/Runner/Configs/AppInfo.xcconfig 가 그 값을 고정한다).
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
       throw UnsupportedError('웹용 Firebase 설정이 없습니다.');
     }
     if (Platform.isAndroid) return android;
-    if (Platform.isIOS) return ios;
+    if (Platform.isIOS || Platform.isMacOS) return ios;
     throw UnsupportedError(
       '${Platform.operatingSystem} 용 Firebase 설정이 없습니다.',
     );

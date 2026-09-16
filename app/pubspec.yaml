@@ -53,6 +53,10 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
+  # macOS 시연 모드 — 독(Dock)·창 아이콘도 같은 브랜드 아이콘으로.
+  macos:
+    generate: true
+    image_path: assets/icon/icon.png
   image_path: assets/icon/icon.png
   adaptive_icon_background: "#5B5BD6"
   adaptive_icon_foreground: assets/icon/icon_fg.png

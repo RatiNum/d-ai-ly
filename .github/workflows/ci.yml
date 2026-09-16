@@ -91,3 +91,24 @@ jobs:
       # (시뮬레이터 빌드는 ML Kit 슬라이스 문제로 실기기와 다르게 깨질 수 있어
       #  실제 배포 대상과 같은 device 빌드로 검증한다.)
       - run: flutter build ios --no-codesign
+
+  # macOS 시연 모드(4주차 데모 — 맥북 시연) 컴파일 검증. AppDelegate 의 Vision OCR
+  # 채널·Podfile 의 LiteRT-LM 프레임워크 단계·자격(entitlements)은 macOS + Xcode
+  # 에서만 검증된다(설정 ↔ 코드 정합은 app 잡의 macos_config_test 가 본다).
+  # macos-latest 는 Apple Silicon 러너라 LiteRT-LM 의 arm64 전용 네이티브 라이브러리
+  # (flutter pub get 시 hook 이 내려받는다)도 그대로 링크된다.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # 디버그 빌드 — 릴리스는 서명이 필요하고, 시연도 `flutter run -d macos`(디버그)다.
+      - run: flutter build macos --debug

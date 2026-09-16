@@ -1208,11 +1208,11 @@ abstract class AppLocalizations {
   /// **'사용처'**
   String get merchantLabel;
 
-  /// No description provided for @ocrMobileOnly.
+  /// No description provided for @ocrUnsupported.
   ///
   /// In ko, this message translates to:
-  /// **'영수증 스캔은 모바일(Android/iOS)에서 지원돼요.'**
-  String get ocrMobileOnly;
+  /// **'영수증 스캔은 이 플랫폼에서 지원되지 않아요 (Android/iOS/macOS).'**
+  String get ocrUnsupported;
 
   /// No description provided for @ocrFailed.
   ///

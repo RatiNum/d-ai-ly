@@ -1,30 +1,56 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../platform/platform_caps.dart';
+
 /// 영수증 이미지 → 온디바이스 텍스트 추출. 이미지는 처리 직후 삭제(프라이버시).
+///
+/// 인식 엔진은 OS 별로 다르지만 계약은 하나다(이미지 경로 → 줄바꿈 텍스트):
+///   · Android/iOS — ML Kit 한국어 인식기
+///   · macOS — Apple Vision(`VNRecognizeTextRequest`, ko-KR·en-US). ML Kit 이
+///     macOS 를 지원하지 않아 AppDelegate 의 `daily/vision_ocr` 채널로 대체한다.
+///     카메라도 없으므로 입력은 파일 선택 대화상자(image_picker → file_selector).
+/// 어느 쪽이든 결과 텍스트는 같은 `/ocr/parse` 로 가므로 뒤 단계는 차이를 모른다.
 class OcrCaptureService {
   final ImagePicker _picker = ImagePicker();
 
-  Future<String?> captureAndRecognize({
-    ImageSource source = ImageSource.camera,
-  }) async {
-    final picked = await _picker.pickImage(source: source);
+  static const _visionChannel = MethodChannel('daily/vision_ocr');
+
+  Future<String?> captureAndRecognize({ImageSource? source}) async {
+    // 데스크톱은 카메라 소스를 지원하지 않는다(image_picker_macos 가 StateError).
+    final effective =
+        source ?? (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
+    final picked = await _picker.pickImage(source: effective);
     if (picked == null) return null;
 
-    final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
     try {
-      final input = InputImage.fromFilePath(picked.path);
-      final result = await recognizer.processImage(input);
-      return result.text;
-    } finally {
-      await recognizer.close();
-      // 처리 직후 이미지 즉시 삭제.
+      if (PlatformCaps.isMacOS) {
+        return await _visionChannel.invokeMethod<String>(
+          'recognize',
+          picked.path,
+        );
+      }
+      final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
       try {
-        await File(picked.path).delete();
-      } catch (_) {
-        // 삭제 실패는 무시(임시 파일).
+        final input = InputImage.fromFilePath(picked.path);
+        final result = await recognizer.processImage(input);
+        return result.text;
+      } finally {
+        await recognizer.close();
+      }
+    } finally {
+      // 처리 직후 이미지 즉시 삭제 — 카메라 촬영본은 임시 파일이라 지운다.
+      // 사용자가 고른 원본 파일(데스크톱 갤러리 경로)은 우리 것이 아니므로
+      // 건드리지 않는다: image_picker 는 데스크톱에서 원본 경로를 그대로 준다.
+      if (effective == ImageSource.camera) {
+        try {
+          await File(picked.path).delete();
+        } catch (_) {
+          // 삭제 실패는 무시(임시 파일).
+        }
       }
     }
   }

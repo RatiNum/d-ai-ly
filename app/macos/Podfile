@@ -1,0 +1,154 @@
+# Podfile — macOS 시연 모드 의존성.
+#
+# ■ platform 13.0 인 이유
+#   · Apple Vision 한국어 인식(VNRecognizeTextRequest ko-KR)이 macOS 13 부터다 —
+#     영수증 OCR 의 ML Kit 대체 경로(Runner/AppDelegate.swift).
+#   · LiteRT-LM(온디바이스 모델)은 Apple Silicon 전용 arm64 바이너리라 Intel Mac
+#     은 OS 버전과 무관하게 돌지 않는다(flutter_gemma_litertlm hook/build.dart).
+#   플러그인들의 최소 요구(firebase 10.15, local_auth 10.15)보다 높으므로 충돌 없음.
+#   Xcode 프로젝트의 MACOSX_DEPLOYMENT_TARGET 도 13.0 으로 맞춰 두었다.
+platform :osx, '13.0'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'ephemeral', 'Flutter-Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure \"flutter pub get\" is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Flutter-Generated.xcconfig, then run \"flutter pub get\""
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_macos_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+
+  flutter_install_all_macos_pods File.dirname(File.realpath(__FILE__))
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_macos_build_settings(target)
+    target.build_configurations.each do |config|
+      config.build_settings['MACOSX_DEPLOYMENT_TARGET'] = '13.0'
+    end
+  end
+
+  # ── LiteRT-LM 가속기 프레임워크 번들 ──────────────────────────────────────
+  # flutter_gemma_litertlm 의 hook/build.dart 는 macOS 에서 Apple 가속기 dylib 3종
+  # (GemmaModelConstraintProvider·LiteRtMetalAccelerator·LiteRtTopKMetalSampler)을
+  # Native Assets 에 **넣지 않는다** — 업스트림 바이너리의 headerpad 가 32바이트라
+  # Native Assets 의 install_name_tool 호출이 실패하기 때문(flutter_gemma #247).
+  # 대신 여기서 Native Assets 캐시(~/Library/Caches/flutter_gemma/native/macos_arm64)
+  # 의 dylib 을 앱 번들 Contents/Frameworks/<X>.framework 로 감싸 넣고, LiteRtLm 의
+  # 참조 경로를 그 프레임워크로 고친다. flutter_gemma 예제 Podfile 과 같은 스크립트다.
+  # 이 단계가 빠지면 빌드는 되지만 모델 초기화에서 dlopen 이 실패해 온디바이스
+  # 경로가 조용히 규칙 파서로 떨어진다.
+  installer.aggregate_targets.each do |aggregate_target|
+    aggregate_target.user_targets.each do |user_target|
+      phase_name = '[flutter_gemma] Setup LiteRT-LM macOS'
+
+      # RunnerTests 는 Runner 의 프레임워크를 상속만 하므로(inherit! :search_paths)
+      # 이 단계를 두면 "Cycle inside Flutter Assemble" 이 난다 — 앱 타깃에만 건다.
+      unless user_target.name == 'Runner'
+        user_target.build_phases
+          .select { |p| p.respond_to?(:name) && p.name == phase_name }
+          .each { |p| user_target.build_phases.delete(p) }
+        next
+      end
+
+      existing = user_target.shell_script_build_phases.find { |p| p.name == phase_name }
+      phase = existing || user_target.new_shell_script_build_phase(phase_name)
+      # 입력(임베드된 LiteRtLm) → 출력(스탬프)을 선언해 Xcode 가 순서를 잡게 한다.
+      # Flutter embed 단계가 매 빌드 원본 LiteRtLm 을 다시 복사하므로 입력 선언이
+      # 없으면 두 번째 빌드부터 패치가 생략돼 dlopen 이 실패한다(#368).
+      phase.input_paths = [
+        '$(BUILT_PRODUCTS_DIR)/$(PRODUCT_NAME).app/Contents/Frameworks/LiteRtLm.framework/Versions/A/LiteRtLm',
+      ]
+      phase.output_paths = ['$(DERIVED_FILE_DIR)/flutter_gemma_litertlm_macos.stamp']
+      phase.shell_script = <<~SHELL
+        set -e
+        FRAMEWORKS="${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/Contents/Frameworks"
+        if [ ! -d "${FRAMEWORKS}" ]; then
+          exit 0
+        fi
+        for base in LiteRtMetalAccelerator LiteRtTopKMetalSampler GemmaModelConstraintProvider; do
+          rm -f "${FRAMEWORKS}/lib${base}.dylib"
+        done
+        for candidate in \
+            "${HOME}/Library/Caches/flutter_gemma/native/macos_arm64" \
+            "${PODS_ROOT}/../Flutter/ephemeral/.symlinks/plugins/flutter_gemma/native/litert_lm/prebuilt/macos_arm64"; do
+          if [ -f "${candidate}/libGemmaModelConstraintProvider.dylib" ]; then
+            PLUGIN_PREBUILT="${candidate}"
+            break
+          fi
+        done
+        if [ -z "${PLUGIN_PREBUILT:-}" ]; then
+          echo "[flutter_gemma] ERROR: macOS companion dylibs not found under"
+          echo "  \$HOME/Library/Caches/flutter_gemma/native/macos_arm64/"
+          echo "  Run 'flutter clean && flutter pub get' to repopulate the Native Assets cache."
+          exit 1
+        fi
+        echo "[flutter_gemma] Using companion dylibs from: ${PLUGIN_PREBUILT}"
+        for base in GemmaModelConstraintProvider LiteRtMetalAccelerator LiteRtTopKMetalSampler; do
+          src="${PLUGIN_PREBUILT}/lib${base}.dylib"
+          if [ ! -f "${src}" ]; then
+            echo "[flutter_gemma] WARNING: ${src} not found — runtime dlopen will fail"
+            continue
+          fi
+          fw_dir="${FRAMEWORKS}/${base}.framework"
+          mkdir -p "${fw_dir}/Versions/A/Resources"
+          cp "${src}" "${fw_dir}/Versions/A/${base}"
+          install_name_tool -id "@rpath/${base}.framework/Versions/A/${base}" \\
+            "${fw_dir}/Versions/A/${base}" 2>/dev/null || true
+          (cd "${fw_dir}" && ln -sfh A Versions/Current && ln -sfh "Versions/Current/${base}" "${base}" && ln -sfh "Versions/Current/Resources" Resources)
+          cat > "${fw_dir}/Versions/A/Resources/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key><string>${base}</string>
+  <key>CFBundleIdentifier</key><string>dev.flutterberlin.flutter_gemma.${base}</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundlePackageType</key><string>FMWK</string>
+</dict>
+</plist>
+EOF
+          # install_name_tool 이 서명을 깨뜨리므로 ad-hoc 재서명 — 안 하면 dlopen 에서
+          # CODESIGNING "Invalid Page".
+          codesign --force --sign - "${fw_dir}/Versions/A/${base}" 2>/dev/null || true
+          echo "[flutter_gemma] copied ${base}.framework"
+        done
+        LITERTLM="${FRAMEWORKS}/LiteRtLm.framework/Versions/A/LiteRtLm"
+        if [ -f "${LITERTLM}" ]; then
+          install_name_tool -change \\
+            @rpath/libGemmaModelConstraintProvider.dylib \\
+            @rpath/GemmaModelConstraintProvider.framework/Versions/A/GemmaModelConstraintProvider \\
+            "${LITERTLM}" 2>/dev/null || true
+          codesign --force --sign - "${LITERTLM}" 2>/dev/null || true
+        fi
+        mkdir -p "$(dirname "${SCRIPT_OUTPUT_FILE_0}")"
+        touch "${SCRIPT_OUTPUT_FILE_0}"
+      SHELL
+    end
+  end
+end

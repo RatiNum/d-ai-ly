@@ -312,7 +312,7 @@
   "expensesEmpty": "이번 달 지출이 없어요.",
   "editExpense": "지출 수정",
   "merchantLabel": "사용처",
-  "ocrMobileOnly": "영수증 스캔은 모바일(Android/iOS)에서 지원돼요.",
+  "ocrUnsupported": "영수증 스캔은 이 플랫폼에서 지원되지 않아요 (Android/iOS/macOS).",
   "ocrFailed": "영수증 인식에 실패했어요.",
   "ocrProcessed": "영수증을 처리했어요.",
   "addExpenseTitle": "지출 추가",
