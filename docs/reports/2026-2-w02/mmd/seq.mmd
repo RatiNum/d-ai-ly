@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant U as 사용자
+  participant A as 앱 (Flutter)
+  participant B as 백엔드 (FastAPI)
+  participant L as Gemini
+  participant D as SQLite
+  U->>A: "내일 3시 팀 회의"
+  A->>B: POST /parse (텍스트, 탭 컨텍스트, 오늘 날짜)
+  B->>B: PII 마스킹 · 요금제 게이트 판정
+  B->>L: 함수 선언 9종 + 마스킹된 텍스트
+  L-->>B: add_calendar(title, date, time)
+  B->>B: 플레이스홀더 복원 · 사용량 계량
+  B-->>A: 함수 호출 목록 + 안내 문장
+  A->>A: FunctionDispatcher (상대 날짜 해소 · 스키마 검증)
+  A->>D: INSERT calendar
+  A-->>U: 캘린더 갱신 · 알람 등록 · "내일 15:00 팀 회의를 등록했어요"

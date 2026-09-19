@@ -1,0 +1,34 @@
+flowchart TB
+  subgraph L1["① 네이티브 계층"]
+    OCR["OCR<br/>ML Kit (모바일) · Vision (macOS)"]
+    WM["백그라운드 워커<br/>넛지·백업·메타 추출"]
+    NT["로컬 알림·FCM"]
+    WG["홈 위젯"]
+  end
+  subgraph L2["② 앱 계층 (Flutter + Riverpod)"]
+    UI["4탭 UI + 단일 자연어 입력바"]
+    DISP["FunctionDispatcher<br/>함수 실행 규칙·날짜·금액 보정"]
+    ONDEV["FunctionGemma 270M<br/>온디바이스 폴백"]
+    DB[("SQLite 10테이블<br/>로컬 전용")]
+    UI --> DISP --> DB
+    UI -. 오프라인 .-> ONDEV --> DISP
+  end
+  subgraph L3["③ 백엔드 계층 (FastAPI · Railway)"]
+    API["/parse · /coach · /nudge · /ocr"]
+    PII["PII 마스킹"]
+    GATE["계량 · 요금제 게이트 · BYOK"]
+    LLMC["call_llm 단일 관문<br/>라우팅·폴백"]
+    API --> PII --> GATE --> LLMC
+  end
+  subgraph L4["④ LLM 계층"]
+    G1["Gemini 3.5 Flash-Lite"]
+    G2["Gemini 3.5 Flash (폴백)"]
+  end
+  OCR ~~~ UI
+  WM ~~~ UI
+  NT ~~~ UI
+  WG ~~~ UI
+  L1 <--> UI
+  UI == "HTTPS + API Key + install-id" ==> API
+  LLMC --> G1
+  LLMC -. 실패 시 .-> G2
