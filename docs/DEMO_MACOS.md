@@ -77,6 +77,16 @@ native/macos_arm64`)를 다시 채운다.
 기능 가용성 표의 단일 정의는 `app/lib/core/platform/platform_caps.dart` 이고,
 설정 ↔ 코드 정합은 `app/test/macos_config_test.dart`, 컴파일은 CI `macos` 잡이 본다.
 
+## 실기 확인 (2026-09-19, MacBook Air Apple Silicon)
+
+빌드·실행 → 모델 다운로드("설치됨") · 자연어 입력 → 일정 생성 · 영수증 스캔 파일
+선택 창 — 세 가지 모두 동작 확인. 실행 로그에 남는 아래 두 줄은 무해하다:
+
+- `Failed to foreground app; open returned 1` — Flutter 도구가 창을 앞으로 못 가져온 것.
+  앱은 떠 있으니 Dock 에서 클릭.
+- `The operation couldn't be completed. (OSStatus error 13.)` — 샌드박스의 권한 거부
+  코드(EACCES). 어느 플러그인인지 특정되지 않았고 위 세 기능에 영향이 없었다.
+
 ## 자주 막히는 곳
 
 - **`"Runner" has entitlements that require signing with a development certificate`** —
