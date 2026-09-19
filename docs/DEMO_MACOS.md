@@ -9,7 +9,7 @@ iOS 시뮬레이터가 아니라 macOS 앱으로 띄운다 — 시뮬레이터�
 | 항목 | 요구 | 이유 |
 |------|------|------|
 | Mac | **Apple Silicon**(M1 이상), macOS 13 이상 | LiteRT-LM 네이티브가 arm64 전용 · Vision 한국어 OCR 이 macOS 13 부터 |
-| Xcode | 15 이상 + Command Line Tools | 컴파일·서명 |
+| Xcode | 15 이상 + Command Line Tools | 컴파일·서명(개인 계정의 "Sign to Run Locally"로 충분 — 유료 개발자 계정 불필요) |
 | CocoaPods | `sudo gem install cocoapods` | `macos/Podfile`(LiteRT-LM 가속기 번들 단계) |
 | Flutter | stable(3.44 이상) | 저장소 SDK 제약 |
 | 네트워크 | 첫 빌드·모델 다운로드 시 | 네이티브 라이브러리(빌드 훅)·모델 289MB |
@@ -78,6 +78,12 @@ native/macos_arm64`)를 다시 채운다.
 설정 ↔ 코드 정합은 `app/test/macos_config_test.dart`, 컴파일은 CI `macos` 잡이 본다.
 
 ## 자주 막히는 곳
+
+- **`"Runner" has entitlements that require signing with a development certificate`** —
+  entitlements 에 `com.apple.developer.*` 항목이 들어가면 유료 개발자 팀 서명 없이는
+  빌드가 거부된다(로컬 서명 "Sign to Run Locally" 는 `com.apple.security.*` 만 허용).
+  09-19 에 iOS 용 메모리 자격 2종을 제거해 해결했다 — 같은 오류가 다시 나면 두
+  entitlements 파일에 `com.apple.developer.` 가 있는지 먼저 본다(macos_config_test 가 막는다).
 
 - **모델 초기화 실패(진단 로그에 dlopen)** — Podfile 의 `[flutter_gemma] Setup
   LiteRT-LM macOS` 단계가 돌지 않았다. `flutter clean` 후 재빌드.

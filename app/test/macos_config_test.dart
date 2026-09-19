@@ -115,6 +115,11 @@ void main() {
           reason: '$f: 영수증 이미지 선택·백업 파일');
       expect(_plistTrue(ent, 'com.apple.security.cs.disable-library-validation'), isTrue,
           reason: '$f: LiteRT-LM 사전 빌드 dylib 로드');
+      // com.apple.developer.* 는 유료 개발자 팀 서명이 있어야 하는 자격이다 — 들어가면
+      // 개인 맥의 로컬 서명("Sign to Run Locally")으로 빌드가 거부된다(09-19 실측:
+      // "has entitlements that require signing with a development certificate").
+      expect(ent.contains('com.apple.developer.'), isFalse,
+          reason: '$f: 팀 서명 전용 자격 — 시연용 로컬 빌드가 깨진다');
     }
   });
 
