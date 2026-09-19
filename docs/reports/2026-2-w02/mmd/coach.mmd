@@ -3,7 +3,7 @@ flowchart LR
   DEC --> CONF["사용자 확정<br/>원하는 태스크만 선택"]
   CONF --> T[("goals + tasks")]
   T --> W["매일 백그라운드 워커<br/>/nudge/check (LLM 없음)"]
-  W -->|"이탈: 매일 2일 · 주3회 4일 · 주1회 7일"| GEN["/nudge/generate<br/>맞춤 문구"]
+  W -->|"이탈 감지"| GEN["/nudge/generate<br/>맞춤 문구"]
   GEN --> PUSH["로컬 알림"]
   T --> RS["reschedule_goal<br/>sprint · extend · redistribute"]
   RS --> T

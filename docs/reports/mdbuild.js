@@ -44,8 +44,12 @@ const para = (text, o = {}) => new Paragraph({
 });
 
 const title = (t) => new Paragraph({
-  children: [new TextRun({ text: t, font: fonts, size: 34, bold: true, color: ACCENT })],
-  spacing: { before: 0, after: 80, line: 420, lineRule: "auto" }, alignment: AlignmentType.LEFT,
+  children: [new TextRun({ text: t, font: fonts, size: 40, bold: true, color: ACCENT })],
+  spacing: { before: 0, after: 40, line: 276, lineRule: "auto" }, alignment: AlignmentType.LEFT,
+});
+const title2 = (t) => new Paragraph({
+  children: [new TextRun({ text: t, font: fonts, size: 28, bold: true, color: ACCENT })],
+  spacing: { before: 0, after: 80, line: 276, lineRule: "auto" }, alignment: AlignmentType.LEFT,
 });
 const subtitle = (t) => new Paragraph({
   children: [new TextRun({ text: t, font: fonts, size: 22, color: "4B5563" })],
@@ -111,7 +115,7 @@ function splitRow(line) {
 function parse(md) {
   const lines = md.split("\n");
   const out = [];
-  let meta = { title: null, subtitle: null };
+  let meta = { title: null, title2: null, subtitle: null };
   let widths = null;
   let paraBuf = [];
   const flushPara = () => {
@@ -122,6 +126,7 @@ function parse(md) {
     const line = raw.trimEnd();
     if (!line.trim()) { flushPara(); continue; }
     if (line.startsWith("TITLE:")) { meta.title = line.slice(6).trim(); continue; }
+    if (line.startsWith("TITLE2:")) { meta.title2 = line.slice(7).trim(); continue; }
     if (line.startsWith("SUBTITLE:")) { meta.subtitle = line.slice(9).trim(); continue; }
     if (line.startsWith("WIDTHS:")) { widths = line.slice(7).split(",").map((s) => Number(s.trim())); continue; }
     if (line === "PAGEBREAK") { flushPara(); out.push(new Paragraph({ children: [new PageBreak()] })); continue; }
@@ -163,6 +168,7 @@ function parse(md) {
   flushPara();
   const head = [];
   if (meta.title) head.push(title(meta.title));
+  if (meta.title2) head.push(title2(meta.title2));
   if (meta.subtitle) head.push(subtitle(meta.subtitle));
   return [...head, ...out];
 }
