@@ -10,10 +10,13 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/settings/app_prefs.dart';
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/home_refresh.dart';
 import '../../../providers/settings_provider.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
+import '../data/demo_seed_service.dart';
 import 'share_origin.dart';
 import 'account_section.dart';
 import 'diagnostics_screen.dart';
@@ -107,6 +110,7 @@ class SettingsScreen extends ConsumerWidget {
               MaterialPageRoute(builder: (_) => const DiagnosticsScreen()),
             ),
           ),
+          const _DemoSeedTile(),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l.setVersion),
@@ -465,6 +469,109 @@ class _BackupSectionState extends State<_BackupSection> {
           onChanged: _autoBackup == null ? null : _toggleAutoBackup,
         ),
       ],
+    );
+  }
+}
+
+/// 시연용 시드 데이터 넣기/지우기.
+///
+/// 데모 직전에 빈 앱을 "한 달 쓴 앱"으로 만든다. 사용자 데이터와 섞여도 시드만 지운다
+/// ([DemoSeedService.marker]). 진단 로그 옆에 두는 이유: 같은 '운영·점검' 묶음이고,
+/// 일반 사용자에게 눈에 띄는 자리가 아니어야 해서다.
+class _DemoSeedTile extends ConsumerStatefulWidget {
+  const _DemoSeedTile();
+
+  @override
+  ConsumerState<_DemoSeedTile> createState() => _DemoSeedTileState();
+}
+
+class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
+  static const _service = DemoSeedService();
+  bool _seeded = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _service.isSeeded().then((v) {
+      if (mounted) setState(() => _seeded = v);
+    });
+  }
+
+  /// 시드가 건드린 달(이번 달·지난 달)과 일정·목표 화면을 모두 새로고침한다.
+  void _refreshAll() {
+    final now = DateTime.now();
+    invalidateCalendarRelated(ref);
+    invalidateMoneyRelated(ref, month: ym(now));
+    invalidateMoneyRelated(ref, month: ym(DateTime(now.year, now.month - 1, 1)));
+    invalidateTaskRelated(ref);
+  }
+
+  Future<void> _run(Future<String> Function(AppLocalizations l) action) async {
+    if (_busy) return;
+    final l = AppLocalizations.of(context)!;
+    setState(() => _busy = true);
+    try {
+      final msg = await action(l);
+      _seeded = await _service.isSeeded();
+      if (!mounted) return;
+      _refreshAll();
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    } catch (e) {
+      debugPrint('demo seed failed: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorMsg)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _ask() async {
+    final l = AppLocalizations.of(context)!;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.setDemoSeed),
+        content: Text(l.setDemoSeedPrompt),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l.commonCancel),
+          ),
+          if (_seeded)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'clear'),
+              child: Text(l.setDemoSeedClear),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, 'seed'),
+            child: Text(l.setDemoSeedInsert),
+          ),
+        ],
+      ),
+    );
+    if (choice == 'seed') {
+      await _run((l) async => l.setDemoSeedDone((await _service.seed()).total));
+    } else if (choice == 'clear') {
+      await _run((l) async {
+        await _service.clear();
+        return l.setDemoSeedCleared;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return ListTile(
+      leading: const Icon(Icons.science_outlined),
+      title: Text(l.setDemoSeed),
+      subtitle: Text(_seeded ? l.setDemoSeedSubSeeded : l.setDemoSeedSub),
+      trailing: _busy
+          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          : null,
+      onTap: _busy ? null : _ask,
     );
   }
 }

@@ -608,6 +608,54 @@ abstract class AppLocalizations {
   /// **'백엔드 주소'**
   String get setBackend;
 
+  /// No description provided for @setDemoSeed.
+  ///
+  /// In ko, this message translates to:
+  /// **'시연용 데이터'**
+  String get setDemoSeed;
+
+  /// No description provided for @setDemoSeedSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정·지출·목표 1개월분을 넣거나 지웁니다 (데모 준비)'**
+  String get setDemoSeedSub;
+
+  /// No description provided for @setDemoSeedSubSeeded.
+  ///
+  /// In ko, this message translates to:
+  /// **'시연용 데이터가 들어 있어요'**
+  String get setDemoSeedSubSeeded;
+
+  /// No description provided for @setDemoSeedPrompt.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 있는 시연용 데이터는 지우고 다시 넣습니다. 직접 입력한 기록은 그대로 둡니다.'**
+  String get setDemoSeedPrompt;
+
+  /// No description provided for @setDemoSeedInsert.
+  ///
+  /// In ko, this message translates to:
+  /// **'넣기'**
+  String get setDemoSeedInsert;
+
+  /// No description provided for @setDemoSeedClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get setDemoSeedClear;
+
+  /// No description provided for @setDemoSeedDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'시연용 데이터 {n}건을 넣었어요'**
+  String setDemoSeedDone(int n);
+
+  /// No description provided for @setDemoSeedCleared.
+  ///
+  /// In ko, this message translates to:
+  /// **'시연용 데이터를 지웠어요'**
+  String get setDemoSeedCleared;
+
   /// No description provided for @setVersion.
   ///
   /// In ko, this message translates to:

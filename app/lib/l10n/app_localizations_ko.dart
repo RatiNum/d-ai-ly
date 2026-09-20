@@ -270,6 +270,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setBackend => '백엔드 주소';
 
   @override
+  String get setDemoSeed => '시연용 데이터';
+
+  @override
+  String get setDemoSeedSub => '일정·지출·목표 1개월분을 넣거나 지웁니다 (데모 준비)';
+
+  @override
+  String get setDemoSeedSubSeeded => '시연용 데이터가 들어 있어요';
+
+  @override
+  String get setDemoSeedPrompt =>
+      '이미 있는 시연용 데이터는 지우고 다시 넣습니다. 직접 입력한 기록은 그대로 둡니다.';
+
+  @override
+  String get setDemoSeedInsert => '넣기';
+
+  @override
+  String get setDemoSeedClear => '지우기';
+
+  @override
+  String setDemoSeedDone(int n) {
+    return '시연용 데이터 $n건을 넣었어요';
+  }
+
+  @override
+  String get setDemoSeedCleared => '시연용 데이터를 지웠어요';
+
+  @override
   String get setVersion => '버전';
 
   @override

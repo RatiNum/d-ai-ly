@@ -279,6 +279,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setBackend => 'Backend URL';
 
   @override
+  String get setDemoSeed => 'Demo data';
+
+  @override
+  String get setDemoSeedSub =>
+      'Insert or clear one month of events, spending and a goal (for demos)';
+
+  @override
+  String get setDemoSeedSubSeeded => 'Demo data is loaded';
+
+  @override
+  String get setDemoSeedPrompt =>
+      'Existing demo data is replaced. Records you entered yourself are kept.';
+
+  @override
+  String get setDemoSeedInsert => 'Insert';
+
+  @override
+  String get setDemoSeedClear => 'Clear';
+
+  @override
+  String setDemoSeedDone(int n) {
+    return 'Inserted $n demo records';
+  }
+
+  @override
+  String get setDemoSeedCleared => 'Demo data cleared';
+
+  @override
   String get setVersion => 'Version';
 
   @override
