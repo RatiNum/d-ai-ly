@@ -55,7 +55,13 @@ SDK 의 CMakeLists 가 `cmake_minimum_required` 를 3.5 미만으로 선언하�
 정적 단언 오류로 막는다. 플러그인 타깃에만
 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS` 를 주어 넘긴다. 근본 해결은
 local_auth 3.x(local_auth_windows 2.x)로의 업그레이드 — 앱 잠금 API 변경 여부를 보고
-8주차에 함께 처리한다. 세 번째 실행 결과는 이 절에 이어 적는다. 로컬에서는:
+8주차에 함께 처리한다.
+
+세 번째 실행: 통과. `flutter build windows --debug` 가 windows-latest 에서 약 4분에 끝났다
+(configure 경고만 남음). 확인된 것은 컴파일뿐이다 — 실행·기능(온디바이스 모델 초기화,
+Windows Hello, 파일 선택 OCR 없음, 알림 no-op)은 x64 Windows 노트북에서 실측해야 한다.
+잡을 hard-fail 로 올릴지는 담당자 결정으로 남긴다(올리면 Windows 컴파일을 깨는 변경이
+CI 에서 바로 막힌다). 로컬에서는:
 
 ```powershell
 cd app
