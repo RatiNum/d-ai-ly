@@ -48,8 +48,14 @@ CI 에 `windows` 잡을 soft-fail 로 추가했다(`continue-on-error`). 컴파�
 첫 실행(09-20) 결과: configure 단계에서 실패. firebase_core 가 내려받는 Firebase C++
 SDK 의 CMakeLists 가 `cmake_minimum_required` 를 3.5 미만으로 선언하고, windows-latest
 의 CMake 4 가 그 호환성을 제거해 거부한다. `windows/CMakeLists.txt` 에
-`CMAKE_POLICY_VERSION_MINIMUM 3.5` 를 두어 하위 디렉터리로 상속시켰다 — 두 번째 실행
-결과는 이 절에 이어 적는다. 로컬에서는:
+`CMAKE_POLICY_VERSION_MINIMUM 3.5` 를 두어 하위 디렉터리로 상속시켰다.
+
+두 번째 실행: configure 통과, 컴파일에서 실패. local_auth_windows 1.0.11 이 `/await`
+옵션으로 `<experimental/coroutine>` 을 쓰는데 러너의 MSVC STL(VS 2026 계열)이 그 헤더를
+정적 단언 오류로 막는다. 플러그인 타깃에만
+`_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS` 를 주어 넘긴다. 근본 해결은
+local_auth 3.x(local_auth_windows 2.x)로의 업그레이드 — 앱 잠금 API 변경 여부를 보고
+8주차에 함께 처리한다. 세 번째 실행 결과는 이 절에 이어 적는다. 로컬에서는:
 
 ```powershell
 cd app

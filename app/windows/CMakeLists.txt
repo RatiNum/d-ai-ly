@@ -63,6 +63,15 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# local_auth_windows 1.0.x 는 /await 옵션으로 <experimental/coroutine> 을 쓴다. 최신
+# MSVC STL(VS 2026 계열, CI windows-latest 실측)은 그 헤더를 정적 단언 오류로 막으므로
+# 플러그인 타깃에만 억제 매크로를 준다. 플러그인이 C++20 <coroutine> 으로 옮기면(2.x)
+# 지운다.
+if(TARGET local_auth_windows_plugin)
+  target_compile_definitions(local_auth_windows_plugin PRIVATE
+    _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+endif()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
