@@ -1,0 +1,61 @@
+# Windows 빌드 타깃 점검 (2026-09-20)
+
+제안서 8주차 항목(데스크톱 빌드 Windows)에 앞서, 지금 코드가 Windows 에서 무엇이
+되고 무엇을 대체 구현해야 하는지 `PlatformCaps` 와 플러그인 지원 표 기준으로 적는다.
+실기기 범위를 뺀 뒤 Windows 는 macOS 와 함께 시연·검증 빌드의 절반이다.
+
+## 현재 판정 (`platform_caps.dart` `forOs('windows')`)
+
+| 기능 | 판정 | 근거 | 대체·활성화 |
+|------|------|------|-------------|
+| 온디바이스 모델 | ✗ (꺼짐) | `onDeviceModel = mobile \|\| macos` | flutter_gemma 1.5.2 가 windows 플랫폼을 선언하고 LiteRT-LM 네이티브에 `windows_x86_64` 타르볼이 있다. x64 에서 켤 수 있는 후보 — 실측 후 판정을 `desktop` 으로 넓힌다. ARM Windows 는 없음 |
+| 영수증 OCR | ✗ | ML Kit 는 모바일 전용, Vision 은 Apple | 방법 채널로 **Windows.Media.Ocr**(WinRT, 한국어 언어팩 필요)을 runner C++ 에 붙인다. 이미지 미전송 원칙을 지키는 유일한 선택지. 서버 OCR 은 원칙 위반이라 제외 |
+| OCR 입력 | 파일 선택 | `ocrUsesCamera = mobile` | image_picker_windows 가 file_selector 로 위임 — 그대로 |
+| 앱 잠금 | ✗ | `appLock = mobile \|\| macos` | local_auth_windows 가 이미 링크된다(Windows Hello). 판정을 넓히고 실측. 캡처 방지는 `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` 를 win32_window 에 추가 |
+| Apple 로그인 | ✗ | iOS·macOS 만 | 해당 없음 |
+| Google 로그인 | 미확인 | google_sign_in 에 windows 구현이 없다 | firebase_auth 의 Windows 플러그인은 링크되지만 Google 공급자 팝업 흐름은 확인 필요. 데스크톱 시연은 로그인 없이 진행 가능(로컬 우선 설계) |
+| 백그라운드 작업 | 앱 내 타이머 | `inAppScheduler = desktop` | macOS 와 같은 `DesktopScheduler`(20초 뒤 첫 실행, 6시간 주기). 추가 작업 없음 |
+| 로컬 알림 | ✗ (no-op) | flutter_local_notifications 17.x 에 Windows 구현이 없다 → `NotificationService` 가 조용히 비활성 | 19.x 부터 `flutter_local_notifications_windows`(토스트) 지원. 업그레이드 + 초기화 설정 추가가 가장 작은 길. 알람·넛지가 안 보이면 ④ 폴백 시연이 스낵바로만 끝난다 |
+| 푸시(FCM) | ✗ | Windows 미지원 | 로컬 알림으로 대체(macOS 와 동일) |
+| 홈 위젯 | ✗ | Android 전용 | 해당 없음 |
+| SQLite | FFI | `ffiSqlite = desktop` | 이미 `main.dart` 에서 분기. 추가 작업 없음 |
+| 백업 제외 속성 | ✗ | iOS 전용 | 해당 없음 |
+
+## 링크되는 Windows 플러그인 (`windows/flutter/generated_plugins.cmake`)
+
+connectivity_plus · file_selector_windows · firebase_auth · firebase_core · flutter_gemma ·
+local_auth_windows · share_plus · url_launcher_windows, FFI: jni. 이 목록에 없는 플러그인
+(ML Kit, 로컬 알림, workmanager, home_widget, firebase_messaging, google_sign_in,
+sign_in_with_apple)은 Windows 에서 Dart 쪽 호출이 `MissingPluginException` 이 되므로
+호출부가 전부 `PlatformCaps` 뒤에 있어야 한다 — architecture_test 가 `Platform.isX`
+직접 사용을 막고 있어 새 분기는 platform_caps 한 곳에만 생긴다.
+
+## 대체 구현이 필요한 항목 (우선순위)
+
+1. 로컬 알림 — 플러그인 업그레이드로 해결 가능. 알람·넛지 시연에 직결.
+2. OCR — WinRT OCR 방법 채널. macOS Vision 채널과 같은 계약(`recognize(path) → text`).
+3. 온디바이스 모델 — 판정만 넓히면 켜질 가능성이 높다. x64 Windows 노트북에서 모델
+   초기화·추론 실측이 필요하다(GPU 는 WebGPU 가속기, 없으면 CPU).
+4. 앱 잠금 — Windows Hello 판정 넓히기 + 캡처 방지 API.
+5. Google 로그인 — 확인 후 안 되면 데스크톱은 로그인 없이(동기화 동의 기본 off 라 기능
+   손실 없음).
+
+## 빌드 확인
+
+CI 에 `windows` 잡을 soft-fail 로 추가했다(`continue-on-error`). 컴파일이 통과하는지를
+먼저 보고, 초록이면 hard-fail 로 바꾼다. 로컬에서는:
+
+```powershell
+cd app
+flutter build windows --debug
+```
+
+Visual Studio 2022 "C++ 데스크톱 개발" 워크로드가 필요하다. firebase_core 가 첫 빌드에서
+Firebase C++ SDK 를 내려받으므로 첫 빌드가 길다.
+
+## 8주차 완료 기준 (제안서 6.3 대응)
+
+- Windows 에서 4탭·입력바·캘린더·가계부·목표가 macOS 시연 빌드와 같은 동작
+- 위 우선순위 1~2 구현, 3~4 는 실측 결과에 따라 판정 확정
+- `platform_caps.dart` 표와 `macos_config_test` 에 준하는 `windows_config_test` 추가
+- DEMO_MACOS.md 와 같은 형식의 DEMO_WINDOWS.md

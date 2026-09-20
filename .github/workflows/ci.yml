@@ -112,3 +112,22 @@ jobs:
       - run: flutter pub get
       # 디버그 빌드 — 릴리스는 서명이 필요하고, 시연도 `flutter run -d macos`(디버그)다.
       - run: flutter build macos --debug
+
+  # Windows 데스크톱 빌드 점검(8주차 타깃, docs/WINDOWS_TARGET.md). 아직 대체 구현
+  # (OCR·알림·잠금)이 없어 컴파일 통과 여부만 본다 — soft-fail. 초록이 확인되면
+  # continue-on-error 를 지우고 hard-fail 로 올린다.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --debug
