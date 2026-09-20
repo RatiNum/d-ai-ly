@@ -61,6 +61,13 @@ ADD_CALENDAR = types.FunctionDeclaration(
                 type=_Type.INTEGER,
                 description="알람 설정 여부. 0=없음, 1=설정. 정수 0 또는 1만 허용.",
             ),
+            "ampm_inferred": types.Schema(
+                type=_Type.INTEGER,
+                description=(
+                    "time 의 오전/오후를 사용자가 말하지 않아 규칙으로 추정했으면 1, "
+                    "명시했으면 0 또는 생략. 정수 0 또는 1만 허용."
+                ),
+            ),
         },
         required=["title", "date"],
     ),
@@ -88,6 +95,13 @@ SET_ALARM = types.FunctionDeclaration(
                 description=(
                     "반복 주기 (선택). 예: 'daily', 'weekdays', 'weekly', 'mon,wed,fri'. "
                     "1회성이면 생략."
+                ),
+            ),
+            "ampm_inferred": types.Schema(
+                type=_Type.INTEGER,
+                description=(
+                    "time 의 오전/오후를 사용자가 말하지 않아 규칙으로 추정했으면 1, "
+                    "명시했으면 0 또는 생략. 정수 0 또는 1만 허용."
                 ),
             ),
         },

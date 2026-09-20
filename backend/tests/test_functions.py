@@ -11,8 +11,8 @@ import functions
 
 # SOT('클로드 기록 정리' §①) 함수 사양: name -> (필수 파라미터, 전체 파라미터)
 SOT_SPEC = {
-    "add_calendar": ({"title", "date"}, {"title", "date", "time", "alarm_yn"}),
-    "set_alarm": ({"label", "time"}, {"label", "time", "repeat"}),
+    "add_calendar": ({"title", "date"}, {"title", "date", "time", "alarm_yn", "ampm_inferred"}),
+    "set_alarm": ({"label", "time"}, {"label", "time", "repeat", "ampm_inferred"}),
     "add_expense": ({"amount"}, {"amount", "category", "merchant", "date"}),
     "add_income": ({"amount"}, {"amount", "category", "is_recurring", "recur_day"}),
     "create_goal": ({"title", "type"}, {"title", "type", "deadline", "target_value"}),

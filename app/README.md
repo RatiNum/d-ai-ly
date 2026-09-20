@@ -24,7 +24,7 @@ flutter run                        # 연결된 기기/에뮬레이터
 ## 테스트
 
 ```powershell
-flutter test                       # 단위 186종(architecture_test 규칙 8종 포함)
+flutter test                       # 단위 203종(architecture_test 규칙 8종 포함)
 flutter test integration_test -d windows   # 통합 5파일(실제 SQLite)
 ```
 
@@ -34,6 +34,11 @@ flutter test integration_test -d windows   # 통합 5파일(실제 SQLite)
 의 도전 세트 수치가 앱 실동작과 무관해진다. 골든(`test/fixtures/parity_golden.json`)은
 `python finetune/parity_golden.py` 가 파이썬 출력으로 생성한다 — 앱을 고치면 이 테스트가,
 채점기를 고치면 `parity_golden.py --check` 가 깨진다. 둘 다 초록이어야 수치가 유효하다.
+
+`test/ampm_correction_test.dart` 는 시각 모호성 3층(원탭 정정)을 DB 없이 검증한다 —
+일정은 같은 행의 time 만 뒤집고, 알람은 같은 id 로 재예약하며, 정정 로그를 시별 다수결로
+집계해 `FunctionDispatcher.ampmPreference` 에 넣는 왕복이 한 스키마인지 본다. 1층 규칙은
+`korean_datetime_test.dart` 의 `extractKoreanTimeInfo` 그룹과 골든이 함께 고정한다.
 
 `test/function_dispatcher_test.dart` 는 LLM 이 고른 함수 호출을 로컬에 반영하는 규칙을
 위젯 없이 검증한다 — 특히 **금액 가드**(amount 누락·0·음수·비숫자면 행을 만들지 않는다)와

@@ -873,6 +873,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get errorMsg => '오류가 발생했어요. 다시 시도해 주세요.';
 
   @override
+  String ampmRegistered(int hour, String meridiem) {
+    return '$hour시를 $meridiem으로 등록했어요';
+  }
+
+  @override
+  String get ampmAm => '오전';
+
+  @override
+  String get ampmPm => '오후';
+
+  @override
+  String get ampmToAm => '오전으로';
+
+  @override
+  String get ampmToPm => '오후로';
+
+  @override
+  String ampmChanged(String time) {
+    return '$time로 바꿨어요';
+  }
+
+  @override
   String get offlineDone => '오프라인으로 처리했어요.';
 
   @override

@@ -1670,6 +1670,42 @@ abstract class AppLocalizations {
   /// **'오류가 발생했어요. 다시 시도해 주세요.'**
   String get errorMsg;
 
+  /// No description provided for @ampmRegistered.
+  ///
+  /// In ko, this message translates to:
+  /// **'{hour}시를 {meridiem}으로 등록했어요'**
+  String ampmRegistered(int hour, String meridiem);
+
+  /// No description provided for @ampmAm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전'**
+  String get ampmAm;
+
+  /// No description provided for @ampmPm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후'**
+  String get ampmPm;
+
+  /// No description provided for @ampmToAm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전으로'**
+  String get ampmToAm;
+
+  /// No description provided for @ampmToPm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후로'**
+  String get ampmToPm;
+
+  /// No description provided for @ampmChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'{time}로 바꿨어요'**
+  String ampmChanged(String time);
+
   /// No description provided for @offlineDone.
   ///
   /// In ko, this message translates to:

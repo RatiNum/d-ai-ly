@@ -5,7 +5,9 @@ import '../core/services/connectivity_service.dart';
 import '../core/services/function_gemma_llm.dart';
 import '../core/services/on_device_llm.dart';
 import '../core/services/rule_based_offline_llm.dart';
+import '../features/input/data/ampm_correction.dart';
 import '../features/insights/data/interaction_repository.dart';
+import 'calendar_provider.dart';
 
 /// 입력 경로(온라인 /parse ↔ 온디바이스 강등)의 협력자 주입점.
 ///
@@ -36,4 +38,18 @@ final ruleBasedOfflineLlmProvider = Provider<RuleBasedOfflineLlm>(
 /// "입력바가 실제로 로깅을 호출하는가"를 가짜로 갈아끼워 검증하기 위해 필요하다.
 final interactionRepositoryProvider = Provider<InteractionRepository>(
   (_) => InteractionRepository(),
+);
+
+/// 원탭 정정 서비스(시각 모호성 3층). 정정 실행과 학습 집계를 한 객체가 맡는다.
+final ampmCorrectionServiceProvider = Provider<AmpmCorrectionService>(
+  (ref) => AmpmCorrectionService(
+    calendar: ref.read(calendarRepositoryProvider),
+    interactions: ref.read(interactionRepositoryProvider),
+  ),
+);
+
+/// 정정 이력에서 배운 시(1~11)별 오전/오후 선호. 정정할 때마다 invalidate 해
+/// 다음 제출부터 디스패처가 새 선호를 쓴다.
+final ampmPreferenceProvider = FutureProvider<Map<int, String>>(
+  (ref) => ref.read(ampmCorrectionServiceProvider).learnedPreference(),
 );

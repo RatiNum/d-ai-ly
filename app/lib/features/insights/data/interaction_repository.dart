@@ -125,6 +125,18 @@ class InteractionRepository {
     );
   }
 
+  /// 특정 출처의 기록만(예: 'ampm_correction' — 오전/오후 원탭 정정 이력).
+  Future<List<Map<String, Object?>>> bySource(String source, {int limit = 200}) async {
+    final db = await DatabaseHelper.database;
+    return db.query(
+      'interaction_log',
+      where: 'source = ?',
+      whereArgs: [source],
+      orderBy: 'occurred_at DESC',
+      limit: limit,
+    );
+  }
+
   /// 사용자가 기록을 지우는 경로 — 로컬 전용 원칙에서 삭제는 반드시 있어야 한다.
   Future<void> deleteAll() async {
     final db = await DatabaseHelper.database;

@@ -92,19 +92,60 @@ def extract_korean_date(text):
     return None
 
 
-def extract_korean_time(text):
+# 앱 korean_datetime.dart 의 오전/오후 규칙 미러(3계층 대응의 1층). 갈라지면
+# parity_golden --check 가 잡는다.
+_PM_CUE = re.compile(r"약속|회식|저녁|영화|퇴근|술|야근|데이트|야식|공연|모임|디너")
+_AM_CUE = re.compile(r"출근|수업|기상|운동|아침|등교|조식|브런치|모닝")
+_ALARM_INTENT = re.compile(r"알람|알림|깨워|기상")
+
+
+def time_intent_of(text):
+    return "alarm" if _ALARM_INTENT.search(text) else "calendar"
+
+
+def extract_korean_time_info(text, intent=None):
+    """(HH:MM, inferred) — inferred 는 오전/오후를 규칙이 기본값으로 고른 경우."""
     m = re.search(
-        r"(오전|오후|아침|저녁|밤|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?", text
+        r"(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?", text
     )
     if not m:
         return None
     hour = int(m.group(2))
-    if m.group(1) in ("오후", "저녁", "밤") and hour < 12:
+    meridiem = m.group(1)
+    inferred = False
+    if meridiem is not None:
+        if meridiem in ("오후", "저녁", "밤") and hour < 12:
+            hour += 12
+        if meridiem == "낮" and 1 <= hour <= 6:
+            hour += 12
+    elif 1 <= hour <= 6:
         hour += 12
+    elif 7 <= hour <= 11:
+        if _PM_CUE.search(text):
+            hour += 12
+        elif not _AM_CUE.search(text):
+            inferred = True
+            if (intent or time_intent_of(text)) == "calendar":
+                hour += 12
     if hour > 23:
         return None
     minute = 30 if m.group(3) == "반" else int(m.group(4) or 0)
-    return f"{hour:02d}:{minute:02d}"
+    return f"{hour:02d}:{minute:02d}", inferred
+
+
+def extract_korean_time(text):
+    info = extract_korean_time_info(text)
+    return None if info is None else info[0]
+
+
+def ampm_inferred_for(name, text, total_calls):
+    if name not in ("add_calendar", "set_alarm"):
+        return False
+    if total_calls != 1 or count_time_exprs(text) != 1:
+        return False
+    intent = "alarm" if name == "set_alarm" else "calendar"
+    info = extract_korean_time_info(text, intent)
+    return bool(info and info[1])
 
 
 _ACTION = re.compile(

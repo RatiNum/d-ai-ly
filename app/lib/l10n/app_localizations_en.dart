@@ -888,6 +888,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorMsg => 'Something went wrong. Please try again.';
 
   @override
+  String ampmRegistered(int hour, String meridiem) {
+    return 'Saved $hour o\'clock as $meridiem';
+  }
+
+  @override
+  String get ampmAm => 'AM';
+
+  @override
+  String get ampmPm => 'PM';
+
+  @override
+  String get ampmToAm => 'Make it AM';
+
+  @override
+  String get ampmToPm => 'Make it PM';
+
+  @override
+  String ampmChanged(String time) {
+    return 'Changed to $time';
+  }
+
+  @override
   String get offlineDone => 'Saved offline.';
 
   @override

@@ -78,6 +78,73 @@ void main() {
     });
   });
 
+  group('extractKoreanTimeInfo — 오전/오후 단서 없는 시각(3계층 중 1층)', () {
+    test('명시 단서·24시간 표기는 추정이 아니다', () {
+      expect(extractKoreanTimeInfo('오후 3시 회의'), (time: '15:00', inferred: false));
+      expect(extractKoreanTimeInfo('새벽 5시 알람'), (time: '05:00', inferred: false));
+      expect(extractKoreanTimeInfo('낮 2시 미팅'), (time: '14:00', inferred: false));
+      expect(extractKoreanTimeInfo('15시 회의'), (time: '15:00', inferred: false));
+    });
+
+    test('12시는 낮, 1~6시는 오후 — 모호로 보지 않는다', () {
+      expect(extractKoreanTimeInfo('12시 점심 약속'), (time: '12:00', inferred: false));
+      expect(extractKoreanTimeInfo('3시 미팅 등록'), (time: '15:00', inferred: false));
+      expect(extractKoreanTimeInfo('6시 알람'), (time: '18:00', inferred: false));
+    });
+
+    test('7~11시는 단어 단서로 가른다', () {
+      expect(extractKoreanTimeInfo('8시 약속 잡아줘'), (time: '20:00', inferred: false));
+      expect(extractKoreanTimeInfo('7시 회식 잡아줘'), (time: '19:00', inferred: false));
+      expect(extractKoreanTimeInfo('10시 수업 일정 등록해줘'), (time: '10:00', inferred: false));
+      expect(extractKoreanTimeInfo('7시 반 기상'), (time: '07:30', inferred: false));
+    });
+
+    test('단서가 없으면 일정은 오후, 알람은 오전 + inferred', () {
+      expect(extractKoreanTimeInfo('내일 9시 회의 잡아줘'), (time: '21:00', inferred: true));
+      expect(extractKoreanTimeInfo('8시 알람 맞춰줘'), (time: '08:00', inferred: true));
+      expect(
+        extractKoreanTimeInfo('내일 10시 30분 병원 예약 잡아줘'),
+        (time: '22:30', inferred: true),
+      );
+    });
+
+    test('intent 를 주면 문장 추정보다 우선한다', () {
+      expect(
+        extractKoreanTimeInfo('9시', intent: TimeIntent.alarm),
+        (time: '09:00', inferred: true),
+      );
+      expect(
+        extractKoreanTimeInfo('9시', intent: TimeIntent.calendar),
+        (time: '21:00', inferred: true),
+      );
+    });
+
+    test('timeIntentOf — 알람 어휘만 alarm', () {
+      expect(timeIntentOf('8시 알람 맞춰줘'), TimeIntent.alarm);
+      expect(timeIntentOf('7시에 깨워줘'), TimeIntent.alarm);
+      expect(timeIntentOf('내일 9시 회의'), TimeIntent.calendar);
+    });
+
+    test('ampmInferredFor — 시각 함수·단일 호출·시각 표현 1개일 때만', () {
+      expect(ampmInferredFor('add_calendar', '내일 9시 회의', totalCalls: 1), isTrue);
+      expect(ampmInferredFor('set_alarm', '8시 알람', totalCalls: 1), isTrue);
+      expect(ampmInferredFor('add_calendar', '8시 약속', totalCalls: 1), isFalse);
+      expect(ampmInferredFor('add_expense', '9시에 5천원', totalCalls: 1), isFalse);
+      expect(ampmInferredFor('add_calendar', '내일 9시 회의', totalCalls: 2), isFalse);
+      expect(
+        ampmInferredFor('add_calendar', '9시 회의하고 11시 미팅', totalCalls: 1),
+        isFalse,
+      );
+    });
+
+    test('flipAmPm 은 12시간 이동, 형식이 아니면 그대로', () {
+      expect(flipAmPm('21:00'), '09:00');
+      expect(flipAmPm('08:30'), '20:30');
+      expect(flipAmPm('12:00'), '00:00');
+      expect(flipAmPm('깨짐'), '깨짐');
+    });
+  });
+
   group('countKoreanDateExprs / countKoreanTimeExprs', () {
     test('상대어와 N월 N일을 함께 센다', () {
       expect(countKoreanDateExprs('내일 회의, 어제 지출'), 2);

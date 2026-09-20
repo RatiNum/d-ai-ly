@@ -43,6 +43,14 @@ void main() {
       expect(extractKoreanDate(t, now: today), c['date'], reason: why);
       expect(countKoreanTimeExprs(t), c['timeCount'], reason: why);
       expect(extractKoreanTime(t), c['time'], reason: why);
+      // 오전/오후 모호성 1층 규칙 — 용도 추정·기본값·추정 표식이 채점기와 같다.
+      expect(timeIntentOf(t).name, c['timeIntent'], reason: why);
+      expect(extractKoreanTimeInfo(t)?.inferred, c['timeInferred'], reason: why);
+      final inferred = c['ampmInferred'] as Map<String, dynamic>;
+      for (final name in ['add_calendar', 'set_alarm']) {
+        expect(ampmInferredFor(name, t, totalCalls: 1), inferred[name],
+            reason: '$why name=$name');
+      }
     }
   });
 

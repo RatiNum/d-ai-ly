@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../providers/calendar_provider.dart';
@@ -8,6 +9,7 @@ import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../goals/data/template_service.dart';
+import 'ampm_correction.dart';
 
 /// 알람 예약(기본값 NotificationService.scheduleAlarm) — 테스트에서 교체 가능.
 typedef AlarmScheduler =
@@ -37,10 +39,22 @@ class FunctionDispatcher {
     this.expenseSource = 'manual',
     this.allowedFunctions,
     this.dateFromToday = false,
+    this.ampmPreference = const {},
     AlarmScheduler? scheduleAlarm,
     TemplateMatcher? matchTemplate,
   }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
        _matchTemplate = matchTemplate ?? TemplateService.instance.match;
+
+  /// 사용자가 원탭 정정으로 가르친 오전/오후 선호(시 1~11 → 'am'|'pm').
+  ///
+  /// 온라인·온디바이스 어느 경로든 `ampm_inferred=1` 이 붙은 시각에만 적용한다 —
+  /// 사용자가 명시한 시각은 절대 건드리지 않는다. 적용 지점이 디스패처인 이유:
+  /// 두 경로가 여기서 합류하므로 한 곳에서 개인화된다.
+  final Map<int, String> ampmPreference;
+
+  /// 이번 applyAll 에서 오전/오후를 규칙(또는 선호)이 고른 레코드 — 결과 카드의
+  /// 원탭 정정 대상. 명시 시각은 들어오지 않는다.
+  final List<AmbiguousTime> ambiguousTimes = [];
 
   final WidgetRef _ref;
 
@@ -82,14 +96,21 @@ class FunctionDispatcher {
     if (allowedFunctions != null && !allowedFunctions!.contains(name)) return;
     switch (name) {
       case 'add_calendar':
-        await _ref
+        final calTime = _personalizedTime(args);
+        final calTitle = (args['title'] as String?) ?? '';
+        final calId = await _ref
             .read(calendarRepositoryProvider)
             .insertEvent(
-              title: (args['title'] as String?) ?? '',
+              title: calTitle,
               date: (args['date'] as String?) ?? todayYmd(),
-              time: args['time'] as String?,
+              time: calTime,
               alarmYn: asInt(args['alarm_yn']),
             );
+        if (calTime != null && _isInferred(args)) {
+          ambiguousTimes.add(AmbiguousTime(
+            kind: 'calendar', id: calId, time: calTime, label: calTitle,
+          ));
+        }
         invalidateCalendarRelated(_ref); // 캘린더 탭 + 홈 '오늘 일정' 카운트
         break;
 
@@ -180,17 +201,42 @@ class FunctionDispatcher {
         break;
 
       case 'set_alarm':
+        final alarmId = DateTime.now().millisecondsSinceEpoch.remainder(100000);
+        final alarmLabel = (args['label'] as String?) ?? alarmDefaultLabel;
+        final alarmTime = _personalizedTime(args) ?? '08:00';
+        final alarmRepeat = args['repeat'] as String?;
         await _scheduleAlarm(
-          id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
-          label: (args['label'] as String?) ?? alarmDefaultLabel,
-          time: (args['time'] as String?) ?? '08:00',
-          repeat: args['repeat'] as String?,
+          id: alarmId,
+          label: alarmLabel,
+          time: alarmTime,
+          repeat: alarmRepeat,
         );
+        if (_isInferred(args)) {
+          ambiguousTimes.add(AmbiguousTime(
+            kind: 'alarm', id: alarmId, time: alarmTime, label: alarmLabel,
+            repeat: alarmRepeat,
+          ));
+        }
         break;
 
       // check_progress·reschedule_goal·request_clarification 은
       // 상단 메시지/목표 탭에서 처리한다(여기서는 무시).
     }
+  }
+
+  static bool _isInferred(Map<String, dynamic> args) =>
+      asInt(args['ampm_inferred']) == 1;
+
+  /// 추정 시각에 사용자 선호를 덮는다. 명시 시각(플래그 없음)은 그대로.
+  String? _personalizedTime(Map<String, dynamic> args) {
+    final t = args['time'] as String?;
+    if (t == null || !_isInferred(args) || ampmPreference.isEmpty) return t;
+    final hour = int.tryParse(t.split(':').first);
+    if (hour == null) return t;
+    final want = ampmPreference[hour % 12 == 0 ? 12 : hour % 12];
+    if (want == null) return t;
+    final isPm = hour >= 12;
+    return (want == 'pm') == isPm ? t : flipAmPm(t);
   }
 
   /// LLM 이 숫자를 문자열('4500')로 흘리는 경우가 있어 캐스트가 아니라 파싱한다.

@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/home_refresh.dart';
 import '../../../providers/input_provider.dart';
 import '../../../shared/gate_message.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
+import '../data/ampm_correction.dart';
 import '../data/function_dispatcher.dart';
 import '../data/input_submission_controller.dart';
 
@@ -82,12 +84,14 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       ruleBased: ref.read(ruleBasedOfflineLlmProvider),
       interactions: ref.read(interactionRepositoryProvider),
     );
+    // 제출 한 건에 디스패처 하나 — 이번 제출이 규칙으로 고른 시각(정정 대상)을 모은다.
+    final dispatcher = _dispatcher();
     try {
       final outcome = await logic.submit(
         text: text,
         contextTab: widget.contextTab,
         draftEnabled: _draftEnabled,
-        apply: (calls) => _dispatcher().applyAll(calls),
+        apply: dispatcher.applyAll,
         // dispose 뒤 clear 는 debug 빌드에서 던져 백엔드 결과 반영을 막는다.
         onInputConsumed: () {
           if (mounted) _controller.clear();
@@ -98,6 +102,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         },
       );
       _showOutcome(l, outcome);
+      _offerAmpmCorrection(l, dispatcher.ambiguousTimes, text);
     } catch (e) {
       debugPrint('parse error: $e');
       _snack(l.errorMsg, error: true);
@@ -143,10 +148,57 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     return FunctionDispatcher(
       ref,
       alarmDefaultLabel: l.inputAlarmDefaultLabel,
+      // 아직 로드 전이면 빈 선호 — 규칙 기본값 그대로(틀려도 원탭으로 고친다).
+      ampmPreference: ref.read(ampmPreferenceProvider).valueOrNull ?? const {},
       confirmTasks: () async {
         if (mounted) await TaskConfirmSheet.show(context);
       },
     );
+  }
+
+  /// 시각 모호성 3층 — 규칙이 오전/오후를 고른 시각은 "…으로 등록했어요" 와 함께
+  /// 반대편으로 뒤집는 원탭 액션을 띄운다. 되묻지 않고 저장했으니 정정 비용은
+  /// 한 번의 터치여야 한다. 첫 항목만 다룬다(한 문장에 시각 하나가 보통이고,
+  /// 여럿이면 규칙이 애초에 플래그를 붙이지 않는다).
+  void _offerAmpmCorrection(
+    AppLocalizations l,
+    List<AmbiguousTime> ambiguous,
+    String inputText,
+  ) {
+    if (!mounted || ambiguous.isEmpty) return;
+    final a = ambiguous.first;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.ampmRegistered(a.hour12, a.isPm ? l.ampmPm : l.ampmAm)),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: a.isPm ? l.ampmToAm : l.ampmToPm,
+          onPressed: () => _flipAmpm(l, a, inputText),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _flipAmpm(
+    AppLocalizations l,
+    AmbiguousTime target,
+    String inputText,
+  ) async {
+    try {
+      final next = await ref
+          .read(ampmCorrectionServiceProvider)
+          .flip(target, inputText: inputText);
+      if (!mounted) return;
+      if (target.kind == 'calendar') invalidateCalendarRelated(ref);
+      // 다음 제출부터 배운 선호가 적용되도록 캐시를 버린다.
+      ref.invalidate(ampmPreferenceProvider);
+      _snack(l.ampmChanged(next.time));
+    } catch (e) {
+      debugPrint('ampm flip error: $e');
+      _snack(l.errorMsg, error: true);
+    }
   }
 
   void _snack(String msg, {bool error = false}) {

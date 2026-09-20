@@ -302,7 +302,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       if (byClause.length == whole.length) {
         return [
           for (var i = 0; i < whole.length; i++)
-            fixDateTime(
+            fixAndMark(
               whole[i]['name'] as String,
               Map<String, dynamic>.from(whole[i]['arguments'] as Map),
               byClause[i],
@@ -452,7 +452,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       );
       return filtered
           .map(
-            (c) => fixDateTime(
+            (c) => fixAndMark(
               c['name'] as String,
               c['arguments'] as Map<String, dynamic>,
               text,
@@ -491,6 +491,22 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       out.add({'name': name, 'arguments': args});
     }
     return out;
+  }
+
+  /// [fixDateTime] + 오전/오후 추정 표식. 보정 함수 자체는 채점기 미러와 골든으로
+  /// 대조되므로 인자 집합을 바꾸지 않고, 표식은 여기서 따로 붙인다(같은 가드).
+  @visibleForTesting
+  Map<String, dynamic> fixAndMark(
+    String name,
+    Map<String, dynamic> args,
+    String text, {
+    required int totalCalls,
+  }) {
+    final fixed = fixDateTime(name, args, text, totalCalls: totalCalls);
+    if (ampmInferredFor(name, text, totalCalls: totalCalls)) {
+      (fixed['arguments'] as Map<String, dynamic>)['ampm_inferred'] = 1;
+    }
+    return fixed;
   }
 
   /// 날짜 산술은 270M 이 월말/연말 롤오버에서 틀리므로 결정적 코드로 덮어쓴다.

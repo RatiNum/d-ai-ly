@@ -157,16 +157,54 @@ int countKoreanDateExprs(String text) {
 int countKoreanTimeExprs(String text) =>
     RegExp(r'\d{1,2}\s*시').allMatches(text).length;
 
+/// 시각 표현이 어떤 함수를 향하는가 — 오전/오후 기본값이 갈린다.
+enum TimeIntent { calendar, alarm }
+
+/// 문장에서 시각의 용도를 추정한다. 알람 어휘가 있으면 [TimeIntent.alarm].
+TimeIntent timeIntentOf(String text) =>
+    RegExp(r'알람|알림|깨워|기상').hasMatch(text)
+        ? TimeIntent.alarm
+        : TimeIntent.calendar;
+
+/// 시각 추출 결과. [inferred] 가 참이면 오전/오후를 사용자가 말하지 않아
+/// 규칙이 기본값을 골랐다는 뜻이다 — 결과 카드의 원탭 정정 대상.
+typedef KoreanTimeInfo = ({String time, bool inferred});
+
+// 7~11시의 오전/오후를 가르는 단어 단서. 문장 어디에 있든 본다.
+final _pmCue = RegExp(r'약속|회식|저녁|영화|퇴근|술|야근|데이트|야식|공연|모임|디너');
+final _amCue = RegExp(r'출근|수업|기상|운동|아침|등교|조식|브런치|모닝');
+
 /// '오후 3시' '7시 반' '아침 8시 30분' → HH:MM. 표현이 없으면 null.
-String? extractKoreanTime(String text) {
+///
+/// 오전/오후 단서가 없는 시각의 3계층 대응 중 1층(결정적 규칙):
+///   · 명시 단서(오전·오후·아침·저녁·밤·낮·새벽)나 24시간 표기(13시·0시)는 그대로
+///   · 12시는 낮, 1~6시는 오후 — 일상에서 압도적이라 모호로 보지 않는다
+///   · 7~11시는 단어 단서(약속·회식·영화… → 오후 / 출근·수업·기상·운동… → 오전)
+///   · 단서가 없으면 [inferred]=true 와 함께 기본값: 일정은 오후, 알람은 오전.
+///     이 값은 결과 카드의 원탭 정정(3층)과 사용자별 학습이 덮어쓴다.
+/// 온디바이스 후보정·규칙 파서가 공유하고, 채점기 미러(challenge_eval.py)와
+/// 골든으로 대조된다.
+KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
   final m = RegExp(
-    r'(오전|오후|아침|저녁|밤|낮)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?',
+    r'(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?',
   ).firstMatch(text);
   if (m == null) return null;
   var hour = int.parse(m.group(2)!);
   final meridiem = m.group(1);
-  if ((meridiem == '오후' || meridiem == '저녁' || meridiem == '밤') && hour < 12) {
+  var inferred = false;
+  if (meridiem != null) {
+    final pm = meridiem == '오후' || meridiem == '저녁' || meridiem == '밤';
+    if (pm && hour < 12) hour += 12;
+    if (meridiem == '낮' && hour >= 1 && hour <= 6) hour += 12;
+  } else if (hour >= 1 && hour <= 6) {
     hour += 12;
+  } else if (hour >= 7 && hour <= 11) {
+    if (_pmCue.hasMatch(text)) {
+      hour += 12;
+    } else if (!_amCue.hasMatch(text)) {
+      inferred = true;
+      if ((intent ?? timeIntentOf(text)) == TimeIntent.calendar) hour += 12;
+    }
   }
   if (hour > 23) return null;
   var minute = 0;
@@ -175,6 +213,27 @@ String? extractKoreanTime(String text) {
   } else if (m.group(4) != null) {
     minute = int.parse(m.group(4)!);
   }
-  return '${hour.toString().padLeft(2, '0')}:'
+  final hhmm = '${hour.toString().padLeft(2, '0')}:'
       '${minute.toString().padLeft(2, '0')}';
+  return (time: hhmm, inferred: inferred);
+}
+
+/// [extractKoreanTimeInfo] 의 시각만. 용도는 문장에서 추정한다.
+String? extractKoreanTime(String text) => extractKoreanTimeInfo(text)?.time;
+
+/// 오전/오후 기본값이 적용된 시각인가 — 온디바이스 결과에 `ampm_inferred` 를
+/// 붙일지 판단한다. 보정과 같은 가드(단일 호출·시각 표현 1개)를 쓴다.
+bool ampmInferredFor(String name, String text, {required int totalCalls}) {
+  if (name != 'add_calendar' && name != 'set_alarm') return false;
+  if (totalCalls != 1 || countKoreanTimeExprs(text) != 1) return false;
+  final intent = name == 'set_alarm' ? TimeIntent.alarm : TimeIntent.calendar;
+  return extractKoreanTimeInfo(text, intent: intent)?.inferred ?? false;
+}
+
+/// 'HH:MM' 의 오전↔오후를 뒤집는다(12시간 이동). 형식이 아니면 그대로.
+String flipAmPm(String hhmm) {
+  final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm);
+  if (m == null) return hhmm;
+  final h = (int.parse(m.group(1)!) + 12) % 24;
+  return '${h.toString().padLeft(2, '0')}:${m.group(2)}';
 }

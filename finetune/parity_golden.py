@@ -41,6 +41,17 @@ EDGE = [
     "1월 3일 오전 9시 회의 등록해줘",
     "오후 3시에 갔다가 5시에 나온 미용실, 컷 값 18000원 기록해줘",
     "월급 280만원 들어왔고 축하한다고 치킨 23000원 시켜먹었다",
+    # 오전/오후 모호성 1층 규칙 — 단서·기본값·용도 경계
+    "8시 약속 잡아줘",
+    "내일 9시 회의 잡아줘",
+    "8시 알람 맞춰줘",
+    "10시 수업 일정 등록해줘",
+    "7시 회식 잡아줘",
+    "3시 미팅 등록",
+    "12시 점심 약속",
+    "새벽 5시 알람",
+    "낮 2시 미팅",
+    "내일 10시 30분 병원 예약 잡아줘",
     "3만원 나왔는데 반씩 내서 15000원 냈어",
     "밤 11시 반에 약 먹으라고 알람 만들어주고 내일 병원 예약도 잡아줘",
     "그저께 택시비 9500원 썼고 어제 밥값 12000원도 냈어",
@@ -87,6 +98,11 @@ def helper_case(text):
         "date": ce.extract_korean_date(text),
         "timeCount": ce.count_time_exprs(text),
         "time": ce.extract_korean_time(text),
+        "timeIntent": ce.time_intent_of(text),
+        "timeInferred": (lambda i: None if i is None else i[1])(ce.extract_korean_time_info(text)),
+        "ampmInferred": {
+            name: ce.ampm_inferred_for(name, text, 1) for name in ("add_calendar", "set_alarm")
+        },
     }
 
 

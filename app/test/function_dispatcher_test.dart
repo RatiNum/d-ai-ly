@@ -134,9 +134,11 @@ void main() {
     Future<void> Function()? confirmTasks,
     AlarmScheduler? scheduleAlarm,
     TemplateMatcher? matchTemplate,
+    Map<int, String> ampmPreference = const {},
   }) => FunctionDispatcher(
     ref,
     alarmDefaultLabel: '알람',
+    ampmPreference: ampmPreference,
     confirmTasks: confirmTasks,
     scheduleAlarm: scheduleAlarm ?? ({required id, required label, required time, repeat}) async => true,
     matchTemplate: matchTemplate ?? (_) async => null,
@@ -217,6 +219,64 @@ void main() {
       ).apply('set_alarm', const {});
       expect(seenLabel, '알람');
       expect(seenTime, '08:00');
+    });
+  });
+
+  group('시각 모호성 — ampm_inferred 와 사용자 선호', () {
+    testWidgets('플래그가 붙은 시각만 정정 대상으로 모은다', (tester) async {
+      await boot(tester);
+      final d = make();
+      await d.applyAll([
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '회의', 'date': '2026-09-22', 'time': '21:00', 'ampm_inferred': 1},
+        },
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '명시', 'date': '2026-09-22', 'time': '15:00'},
+        },
+        {
+          'name': 'set_alarm',
+          'arguments': {'label': '기상', 'time': '08:00', 'ampm_inferred': '1'},
+        },
+      ]);
+      expect(d.ambiguousTimes.map((a) => a.kind), ['calendar', 'alarm']);
+      final cal = d.ambiguousTimes.first;
+      expect(cal.id, 1); // 가짜 리포지토리가 돌려준 행 id
+      expect(cal.label, '회의');
+      expect(cal.hour12, 9);
+      expect(cal.isPm, isTrue);
+      expect(cal.flipped, '09:00');
+      final alarm = d.ambiguousTimes.last;
+      expect(alarm.label, '기상');
+      expect(alarm.isPm, isFalse);
+    });
+
+    testWidgets('학습된 선호는 추정 시각만 뒤집고 명시 시각은 건드리지 않는다', (tester) async {
+      await boot(tester);
+      String? alarmTime;
+      final d = make(
+        ampmPreference: const {9: 'am', 8: 'pm'},
+        scheduleAlarm: ({required id, required label, required time, repeat}) async {
+          alarmTime = time;
+          return true;
+        },
+      );
+      await d.apply('add_calendar', {'title': '회의', 'time': '21:00', 'ampm_inferred': 1});
+      await d.apply('add_calendar', {'title': '명시', 'time': '21:00'});
+      await d.apply('set_alarm', {'time': '08:00', 'ampm_inferred': 1});
+      expect(calendar.events[0]['time'], '09:00'); // 9시 선호 = 오전
+      expect(calendar.events[1]['time'], '21:00'); // 플래그 없음 → 그대로
+      expect(alarmTime, '20:00'); // 8시 선호 = 오후
+      // 선호로 바꾼 시각도 여전히 정정 대상(선호가 틀릴 수 있다).
+      expect(d.ambiguousTimes.map((a) => a.time), ['09:00', '20:00']);
+    });
+
+    testWidgets('선호에 없는 시는 규칙 기본값 그대로', (tester) async {
+      await boot(tester);
+      final d = make(ampmPreference: const {9: 'am'});
+      await d.apply('add_calendar', {'title': '회의', 'time': '22:00', 'ampm_inferred': 1});
+      expect(calendar.events.single['time'], '22:00');
     });
   });
 

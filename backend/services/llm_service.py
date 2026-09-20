@@ -25,6 +25,16 @@ Rules:
 - Extract only hints from natural language; the app resolves real DB records.
 - If a required value is missing or ambiguous, do NOT guess — call
   request_clarification instead.
+- AM/PM for Korean clock times (오전/오후 모호성). When the hour is 1–11 and the
+  user gave NO explicit cue (오전·오후·아침·저녁·밤·낮·새벽), apply these rules:
+  · 1–6시 → PM (13:00–18:00). 12시 → 12:00.
+  · 7–11시 → PM if the sentence has an evening cue (약속·회식·저녁·영화·퇴근·술·
+    야근·데이트·모임), AM if it has a morning cue (출근·수업·기상·운동·아침·등교).
+  · 7–11시 with no cue: for set_alarm, or for add_calendar whose date is TODAY,
+    the wrong choice is costly → call request_clarification asking 오전/오후
+    (question_ko like "8시는 오전인가요, 오후인가요?"). Otherwise default to PM
+    for add_calendar and set ampm_inferred=1 so the app can offer a one-tap fix.
+  Explicit cues or 24-hour notation (13시, 0시) → ampm_inferred=0 or omitted.
 - Any natural-language reply to the user MUST be written in Korean.
 """
 

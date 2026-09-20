@@ -18,7 +18,6 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     if (t.isEmpty) return const [];
 
     final amount = _extractAmount(t);
-    final time = _extractTime(t);
     final date = _extractDate(t);
 
     // 우선순위: 수입 > 지출 > 알람 > 일정 (키워드 확신도 순)
@@ -43,26 +42,37 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
         },
       ];
     }
-    if (time != null && _hasAny(t, ['알람', '깨워', '기상'])) {
-      return [
-        {
-          'name': 'set_alarm',
-          'arguments': {
-            'label': _hasAny(t, ['기상', '깨워']) ? '기상' : '알람',
-            'time': time,
-            if (_hasAny(t, ['매일', '평일']))
-              'repeat': _hasAny(t, ['평일']) ? 'weekdays' : 'daily',
+    if (_hasAny(t, ['알람', '깨워', '기상'])) {
+      final alarm = extractKoreanTimeInfo(t, intent: TimeIntent.alarm);
+      if (alarm != null) {
+        return [
+          {
+            'name': 'set_alarm',
+            'arguments': {
+              'label': _hasAny(t, ['기상', '깨워']) ? '기상' : '알람',
+              'time': alarm.time,
+              if (_hasAny(t, ['매일', '평일']))
+                'repeat': _hasAny(t, ['평일']) ? 'weekdays' : 'daily',
+              // 오전/오후를 규칙이 골랐으면 표시 — 결과 카드의 원탭 정정 대상.
+              if (alarm.inferred) 'ampm_inferred': 1,
+            },
           },
-        },
-      ];
+        ];
+      }
     }
     if (date != null && _hasAny(t, ['일정', '약속', '미팅', '회의', '예약'])) {
       final title = _extractTitle(t);
       if (title != null) {
+        final cal = extractKoreanTimeInfo(t, intent: TimeIntent.calendar);
         return [
           {
             'name': 'add_calendar',
-            'arguments': {'title': title, 'date': date, 'time': ?time},
+            'arguments': {
+              'title': title,
+              'date': date,
+              'time': ?cal?.time,
+              if (cal?.inferred ?? false) 'ampm_inferred': 1,
+            },
           },
         ];
       }
@@ -74,9 +84,6 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
 
   /// '4500원' '3만원' '만 2천원' '3만 5천원' → 원 단위 double. (공용 헬퍼 위임)
   double? _extractAmount(String t) => extractKoreanAmount(t)?.toDouble();
-
-  /// '오후 3시' '7시 반' '아침 8시 30분' → HH:MM. (공용 헬퍼 위임)
-  String? _extractTime(String t) => extractKoreanTime(t);
 
   /// '오늘/내일/모레/N월 N일' → YYYY-MM-DD. (공용 헬퍼 위임)
   String? _extractDate(String t) => extractKoreanDate(t);
