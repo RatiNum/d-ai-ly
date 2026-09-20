@@ -10,6 +10,12 @@ set(BINARY_NAME "daily_app")
 # versions of CMake.
 cmake_policy(VERSION 3.14...3.25)
 
+# firebase_core 가 내려받는 Firebase C++ SDK 의 CMakeLists 가 cmake_minimum_required 를
+# 3.5 미만으로 선언한다. CMake 4 는 그 호환성을 제거해 configure 자체가 거부되므로
+# (CI windows-latest 에서 실측), 하위 디렉터리에 상속되는 이 변수로 최소 정책 버전을
+# 올려 준다. SDK 가 갱신되면 지워도 된다.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
 # Define build configuration option.
 get_property(IS_MULTICONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(IS_MULTICONFIG)

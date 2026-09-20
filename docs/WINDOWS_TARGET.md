@@ -43,7 +43,13 @@ sign_in_with_apple)은 Windows 에서 Dart 쪽 호출이 `MissingPluginException
 ## 빌드 확인
 
 CI 에 `windows` 잡을 soft-fail 로 추가했다(`continue-on-error`). 컴파일이 통과하는지를
-먼저 보고, 초록이면 hard-fail 로 바꾼다. 로컬에서는:
+먼저 보고, 초록이면 hard-fail 로 바꾼다.
+
+첫 실행(09-20) 결과: configure 단계에서 실패. firebase_core 가 내려받는 Firebase C++
+SDK 의 CMakeLists 가 `cmake_minimum_required` 를 3.5 미만으로 선언하고, windows-latest
+의 CMake 4 가 그 호환성을 제거해 거부한다. `windows/CMakeLists.txt` 에
+`CMAKE_POLICY_VERSION_MINIMUM 3.5` 를 두어 하위 디렉터리로 상속시켰다 — 두 번째 실행
+결과는 이 절에 이어 적는다. 로컬에서는:
 
 ```powershell
 cd app
