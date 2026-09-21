@@ -1,0 +1,9 @@
+flowchart LR
+  DEF["① 추정 시각<br/>ampm_inferred=1"] --> PREF{"학습된 선호?"}
+  PREF -->|"있음"| OVR["선호로 덮음"]
+  PREF -->|"없음"| SAVE["저장"]
+  OVR --> SAVE
+  SAVE --> CHIP["③ 스낵바 원탭<br/>9시를 오후로 등록했어요 [오전으로]"]
+  CHIP -->|"탭"| FLIP["12시간 뒤집기<br/>일정은 time 갱신 · 알람은 같은 id 재예약"]
+  FLIP --> LOG["interaction_log<br/>source=ampm_correction"]
+  LOG -.->|"시(1~11)별 다수결"| PREF

@@ -1,0 +1,62 @@
+erDiagram
+  goals ||--o{ tasks : "goal_id"
+  goals ||--o{ nudge_log : "goal_id"
+  goals ||--o{ goals : "parent_id"
+  interaction_log ||--o| interaction_meta : "interaction_id"
+  goals {
+    int id PK
+    text title
+    text type "habit · saving · project"
+    text status
+    text deadline
+    real progress
+    real target_value
+    text template_key
+    int parent_id
+  }
+  tasks {
+    int id PK
+    int goal_id FK
+    text title
+    text scheduled_date
+    int is_done
+    int week_number
+    text source
+  }
+  nudge_log {
+    int id PK
+    int goal_id FK
+    text message
+    text sent_at
+    int is_read
+  }
+  interaction_log {
+    int id PK
+    text session_id
+    text occurred_at
+    text input_text
+    text source
+    text functions_json
+    text sync_state
+  }
+  interaction_meta {
+    int interaction_id PK
+    text emotion
+    real sentiment_score
+    text topics_json
+    text goals_json
+    text extractor
+  }
+  mood_log {
+    int id PK
+    int mood_level
+    text recorded_at
+    text note
+  }
+  user_rewards {
+    int id PK
+    text reward_type
+    text reward_key
+    int is_unlocked
+    int is_active
+  }

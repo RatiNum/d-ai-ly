@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant U as 사용자
+  participant A as 앱 (Flutter)
+  participant O as OCR 엔진 (기기)
+  participant B as 백엔드 /ocr/parse
+  participant L as Gemini
+  participant D as SQLite
+  U->>A: 영수증 촬영 또는 파일 선택
+  A->>O: 이미지 경로
+  O-->>A: 텍스트 (ML Kit 한국어 · Apple Vision)
+  A->>A: 촬영본 즉시 삭제
+  A->>B: 텍스트만 전송
+  B->>L: add_expense · add_income 2함수만 노출
+  L-->>B: add_expense(amount, merchant, category)
+  B-->>A: 함수 호출 목록
+  A->>A: FunctionDispatcher (허용 함수 2종 · 금액 가드 · 날짜=오늘)
+  A->>D: INSERT expenses (source='ocr')
+  A-->>U: 가계부 갱신

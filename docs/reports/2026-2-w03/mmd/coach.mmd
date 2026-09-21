@@ -1,0 +1,10 @@
+flowchart LR
+  G["create_goal<br/>(8월까지 자격증 합격)"] --> DEC["/coach/decompose<br/>주차별 태스크 생성"]
+  DEC --> CONF["사용자 확정<br/>원하는 태스크만 선택"]
+  CONF --> T[("goals + tasks")]
+  T --> W["매일 백그라운드 워커<br/>/nudge/check (LLM 없음)"]
+  W -->|"이탈 감지"| GEN["/nudge/generate<br/>맞춤 문구"]
+  GEN --> PUSH["로컬 알림"]
+  T --> RS["reschedule_goal<br/>sprint · extend · redistribute"]
+  RS --> T
+  T --> P["진척 링 · 스트릭 · XP"]

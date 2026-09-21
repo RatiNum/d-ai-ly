@@ -1,0 +1,12 @@
+flowchart LR
+  REQ["요청"] --> RL["rate_limit<br/>분당 한도(IP·설치)"]
+  RL --> KEY["verify_api_key<br/>x-api-key"]
+  KEY --> BYOK["byok_dependency<br/>x-llm-api-key → ContextVar"]
+  BYOK --> CALLER["caller_dependency<br/>설치 ID · (선택) ID 토큰 검증"]
+  CALLER --> GATE["enforce_gate(feature)<br/>기능 on/off · 일·월 상한 · 킬스위치"]
+  GATE -->|"거부"| E402["402 GATE_DENIED<br/>사유 · 초기화 시각"]
+  GATE --> PII["PII 마스킹<br/>이메일·주민번호·카드·전화·이름"]
+  PII --> LLM["call_llm 단일 관문<br/>모델 체인 · 백오프 · thinking off<br/>유저 키 > 주입 client > 서버 키"]
+  LLM --> METER["usage_metering.record<br/>토큰 · 지연 · 추정 비용(BYOK 는 NULL)"]
+  METER --> UN["플레이스홀더 복원"]
+  UN --> RES["응답<br/>success · functions_called · message"]

@@ -1,0 +1,39 @@
+flowchart TB
+  subgraph P["presentation — features/*/presentation · widgets"]
+    direction LR
+    SCR["화면 15종 · 시트 4종"]
+    BAR["BottomInputBar<br/>단일 입력바"]
+  end
+  subgraph PR["providers — Riverpod"]
+    direction LR
+    PROV["도메인 provider 12파일"]
+    REFRESH["home_refresh<br/>변경 시 무효화 헬퍼"]
+  end
+  subgraph D["data — features/*/data"]
+    direction LR
+    DISP["InputSubmissionController<br/>FunctionDispatcher · AmpmCorrection"]
+    REPO["Repository 9종<br/>calendar · expenses · goals · tasks · coach<br/>nudge · mood · rewards · interaction"]
+    SVC["도메인 서비스<br/>saving · streak · template<br/>recurrence · backup"]
+  end
+  subgraph C["core"]
+    direction LR
+    NET["network<br/>dio_factory · api_service 4종<br/>backend_failure · gate_denied"]
+    LLM["on_device_llm<br/>function_gemma · rule_based"]
+    KDT["korean_datetime<br/>결정적 날짜·시각·금액"]
+    DBH["DatabaseHelper<br/>스키마 v10"]
+    NAT["notification · ocr_capture<br/>app_lock · background_worker"]
+    CAPS["platform_caps<br/>OS별 가용성 단일 정의"]
+  end
+  SCR --> PROV
+  BAR --> DISP
+  PROV --> REPO
+  DISP --> REPO
+  DISP --> NET
+  DISP --> LLM
+  DISP --> KDT
+  REPO --> DBH
+  SVC --> DBH
+  LLM --> KDT
+  LLM --> CAPS
+  NAT --> CAPS
+  REFRESH ~~~ SVC

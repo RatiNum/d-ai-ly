@@ -1,0 +1,42 @@
+erDiagram
+  recurrence_log }o..o| calendar : "kind · template_id"
+  recurrence_log }o..o| expenses : "kind · template_id"
+  recurrence_log }o..o| incomes : "kind · template_id"
+  budgets }o..o{ expenses : "category (집계)"
+  calendar {
+    int id PK
+    text title
+    text date
+    text time
+    int alarm_yn
+    text memo
+    text repeat
+  }
+  expenses {
+    int id PK
+    real amount
+    text category
+    text merchant
+    text date
+    text source "manual · ocr"
+    int is_recurring
+    int recur_day
+  }
+  incomes {
+    int id PK
+    real amount
+    text category
+    text date
+    int is_recurring
+    int recur_day
+  }
+  budgets {
+    int id PK
+    text category "NULL = 전체"
+    real amount
+  }
+  recurrence_log {
+    text kind PK
+    int template_id PK
+    text occ_date PK
+  }

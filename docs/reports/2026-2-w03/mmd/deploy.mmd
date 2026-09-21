@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph DEV["사용자 기기 — Android · iOS · macOS · Windows"]
+    direction LR
+    APP["Flutter 앱"]
+    LDB[("SQLite daily.db<br/>개인 기록 전부")]
+    MODEL["functiongemma.litertlm<br/>284MB · 앱 지원 디렉터리"]
+    APP --> LDB
+    APP --> MODEL
+  end
+  subgraph RW["Railway — FastAPI · Hobby"]
+    direction LR
+    API["main.py · 라우터 7종"]
+    VOL[("볼륨 SQLite 3개<br/>llm_usage · auth · push_tokens")]
+    API --> VOL
+  end
+  subgraph EXT["외부 서비스"]
+    direction LR
+    GEM["Gemini API<br/>3.5 Flash-Lite → 3.5 Flash"]
+    FB["Firebase<br/>Auth · FCM"]
+    REL["GitHub Release<br/>모델 파일"]
+    CI["GitHub Actions CI 6잡<br/>backend · parity · app<br/>ios · macos · windows"]
+  end
+  APP == "HTTPS · x-api-key · x-install-id · (선택) Bearer ID 토큰" ==> API
+  API --> GEM
+  API -. "토큰 검증 · 푸시 발송" .-> FB
+  APP -. "로그인 · 푸시 수신" .-> FB
+  APP -. "최초 1회 다운로드" .-> REL
