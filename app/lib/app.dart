@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/constants/demo_flags.dart';
 import 'core/services/app_lock_service.dart';
+import 'core/services/desktop_window.dart';
 import 'core/services/notification_service.dart';
 import 'l10n/app_localizations.dart';
 import 'core/theme/app_theme.dart';
@@ -16,6 +18,7 @@ import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
+import 'shared/widgets/demo_stage.dart';
 
 class DailyApp extends ConsumerWidget {
   const DailyApp({super.key});
@@ -228,6 +231,10 @@ class _MainScreenState extends ConsumerState<MainScreen>
       ref.invalidate(nudgeLogProvider);
       ref.invalidate(unreadNudgeCountProvider);
     });
+    // 시연 레이아웃은 네 칸 폭의 창이 필요하다(macOS 만 네이티브 채널, 나머지 no-op).
+    if (demoStage) {
+      DesktopWindow.resize(width: demoWindowWidth, height: demoWindowHeight);
+    }
   }
 
   @override
@@ -247,6 +254,14 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
   @override
   Widget build(BuildContext context) {
+    // 시연 빌드: 네 탭을 한 창에 펼치고 탭바를 뺀다. 같은 _screens·같은 provider 라
+    // 입력 즉시 다른 칸에 결과가 나타난다(core/constants/demo_flags.dart).
+    if (demoStage) {
+      return const DemoStage(
+        panes: _screens,
+        inputBar: BottomInputBar(contextTab: 'home'),
+      );
+    }
     return Scaffold(
       body: Stack(
         children: [

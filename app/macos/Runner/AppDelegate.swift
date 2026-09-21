@@ -9,6 +9,8 @@ import Vision
 ///   · `daily/secure`     — 앱 잠금 켜짐 ↔ 창 캡처 방지(NSWindow.sharingType)
 ///   · `daily/vision_ocr` — 영수증 이미지 경로 → 인식 텍스트(Apple Vision).
 ///                          ML Kit 이 macOS 를 지원하지 않아 여기서 대체한다.
+///   · `daily/window`     — 창 크기 조정. 시연 레이아웃(DEMO_STAGE)이 칸 4개 폭으로
+///                          창을 맞출 때 쓴다.
 @main
 class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -27,6 +29,34 @@ enum DailyChannels {
     let messenger = controller.engine.binaryMessenger
     registerSecureChannel(window: window, messenger: messenger)
     registerVisionChannel(messenger: messenger)
+    registerWindowChannel(window: window, messenger: messenger)
+  }
+
+  // MARK: - 창 크기
+  //
+  // MainFlutterWindow 는 폰 비율(430×900)로 시작한다. 시연 레이아웃은 네 칸을
+  // 가로로 펼치므로 Dart 가 시작 직후 이 채널로 창을 넓힌다. 화면보다 크면
+  // 화면에 맞춰 줄이고 가운데로 옮긴다 — 나머지는 Dart 쪽이 가로 스크롤로 감당.
+  private static func registerWindowChannel(window: NSWindow, messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "daily/window", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "resize",
+            let args = call.arguments as? [String: Any],
+            let width = args["width"] as? Double,
+            let height = args["height"] as? Double else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+      var size = NSSize(width: width, height: height)
+      if let v = visible {
+        size.width = min(size.width, v.width)
+        size.height = min(size.height, v.height)
+      }
+      window.setContentSize(size)
+      window.center()
+      result(nil)
+    }
   }
 
   // MARK: - 화면 보호
