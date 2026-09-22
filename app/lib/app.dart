@@ -198,22 +198,13 @@ class MainScreen extends ConsumerStatefulWidget {
   ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends ConsumerState<MainScreen>
-    with SingleTickerProviderStateMixin {
-  int _currentIndex = 0;
-
-  // 탭 전환 페이드-스루. AnimatedSwitcher 는 element 재생성으로 각 탭 state 를
-  // 잃기 때문에, IndexedStack 을 유지한 채 컨트롤러만 재트리거하는 방식을 쓴다.
-  late final AnimationController _tabAnim = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 220),
-    value: 1,
-  );
-  late final CurvedAnimation _tabCurve = CurvedAnimation(
-    parent: _tabAnim,
-    curve: Curves.easeOutCubic,
-  );
-
+/// 시작 작업(알림 초기화·정기 생성·넛지 점검)을 한 번만 돌리고, 셸을 띄운다.
+///
+/// 시연 빌드(DEMO_STAGE)는 셸 네 개를 한 창에 가로로 놓는다 — 각 칸이 탭바와
+/// 입력바를 그대로 가진 완전한 앱이라, 어느 칸에서든 같은 기능을 쓸 수 있고
+/// 한 칸의 입력이 다른 칸에 즉시 나타난다(같은 provider). 시작 작업은 칸이 아니라
+/// 여기서 한 번만 한다 — 셸마다 돌리면 정기 생성·넛지가 네 번 시도된다.
+class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   void initState() {
     super.initState();
@@ -238,6 +229,50 @@ class _MainScreenState extends ConsumerState<MainScreen>
   }
 
   @override
+  Widget build(BuildContext context) {
+    if (demoStage) {
+      return DemoStage(
+        panes: [
+          for (var i = 0; i < AppShell.tabCount; i++) AppShell(initialIndex: i),
+        ],
+      );
+    }
+    return const AppShell();
+  }
+}
+
+/// 4탭 + 하단 탭바 + 단일 입력바 — 앱의 화면 셸.
+///
+/// [initialIndex] 로 시작 탭을 정한다. 일반 빌드는 홈, 시연 레이아웃은 칸마다 다른
+/// 탭으로 시작하되 탭바는 살아 있어 어느 칸에서든 옮겨 다닐 수 있다.
+class AppShell extends ConsumerStatefulWidget {
+  const AppShell({super.key, this.initialIndex = 0});
+
+  final int initialIndex;
+
+  static const tabCount = 4;
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell>
+    with SingleTickerProviderStateMixin {
+  late int _currentIndex = widget.initialIndex.clamp(0, AppShell.tabCount - 1);
+
+  // 탭 전환 페이드-스루. AnimatedSwitcher 는 element 재생성으로 각 탭 state 를
+  // 잃기 때문에, IndexedStack 을 유지한 채 컨트롤러만 재트리거하는 방식을 쓴다.
+  late final AnimationController _tabAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+  late final CurvedAnimation _tabCurve = CurvedAnimation(
+    parent: _tabAnim,
+    curve: Curves.easeOutCubic,
+  );
+
+  @override
   void dispose() {
     _tabCurve.dispose();
     _tabAnim.dispose();
@@ -254,14 +289,6 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
   @override
   Widget build(BuildContext context) {
-    // 시연 빌드: 네 탭을 한 창에 펼치고 탭바를 뺀다. 같은 _screens·같은 provider 라
-    // 입력 즉시 다른 칸에 결과가 나타난다(core/constants/demo_flags.dart).
-    if (demoStage) {
-      return const DemoStage(
-        panes: _screens,
-        inputBar: BottomInputBar(contextTab: 'home'),
-      );
-    }
     return Scaffold(
       body: Stack(
         children: [
