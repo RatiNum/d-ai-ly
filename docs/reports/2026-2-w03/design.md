@@ -379,7 +379,7 @@ WIDTHS: 2400,4200,3380
 
 WIDTHS: 2000,3300,4680
 | 기능 | 인터페이스 | 변경 지점 |
-| A. 사진 → 일정 여러 개 | OCR 텍스트 → add_calendar 다건. 새 라우터 /ocr/parse_schedule 또는 /ocr/parse에 mode | OCR 캡처 서비스 재사용, 미리보기 시트에서 선택 저장, 디스패처 허용 함수에 add_calendar |
+| A. 사진 → 일정 여러 개 | OCR 텍스트 → add_calendar 다건. 새 라우터 /ocr/parse_schedule 또는 /ocr/parse에 mode | OCR 캡처 서비스 재사용, 미리보기 시트에서 선택 저장, 디스패처 허용 함수에 add_calendar. 시간표처럼 격자인 이미지는 텍스트만으로는 요일·시각이 사라지므로 기기에서 격자 해석을 먼저 한다: OCR 상자 좌표로 요일 열과 시간 행 앵커를 잡고, 색칠 칸의 세로 범위로 시작·종료 시각을 구한 뒤 "월 10:00~12:00 소프트웨어공학" 형태의 문장으로 서버에 보낸다. 12 다음에 1로 돌아가는 시간 행은 오후로 읽는다. 첫 버전은 화면 캡처와 정면 사진 대상, 기울기 보정은 범위 밖 |
 | B. 하루 한 줄 일기 | 기존 /parse에 mode=diary. 지출·complete_task·일정·무드를 한 문장에서 | 무드 함수 record_mood 추가(10번째), 일기 원문은 interaction_log에만 |
 | C. 맥락 인식 분해 | /coach/decompose 요청에 busy_dates·완료율 추가 | 앱이 캘린더와 태스크 통계를 숫자로 넘김. 분해 프롬프트 확장 |
 | D. 주간 회고 리포트 | 새 라우터 /insights/report. 집계 숫자만 전송 | 준비된 insights_report 게이트 사용, 일요일 저녁 백그라운드 작업 추가 |
