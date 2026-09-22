@@ -45,7 +45,7 @@ void main() {
       'tasks', 'scheduled_date < ? AND is_done = 0', [ymd(now)],
     );
     expect(overdue, 1);
-    final goal = await GoalsRepository().findGoalByHint('정보처리기사');
+    final goal = await GoalsRepository().findGoalByHint('자격증');
     final p = await GoalsRepository().getProgress(goal!['id'] as int);
     expect((p.total, p.done), (8, 3));
     // 지난 급여일: 9/29 기준 9/25.

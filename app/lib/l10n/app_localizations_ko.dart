@@ -425,7 +425,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get goalsEmptyTitle => '아직 목표가 없어요';
 
   @override
-  String get goalsEmptySub => '아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"';
+  String get goalsEmptySub =>
+      '아래 입력창에 말해보세요.\n예: \"3개월 안에 자격증 따기\", \"12월까지 300만원 모으기\"';
 
   @override
   String get emptyCtaAddGoal => '첫 목표 만들기';

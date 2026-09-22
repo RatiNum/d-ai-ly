@@ -200,7 +200,7 @@
   },
   "goalsTitle": "목표",
   "goalsEmptyTitle": "아직 목표가 없어요",
-  "goalsEmptySub": "아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"",
+  "goalsEmptySub": "아래 입력창에 말해보세요.\n예: \"3개월 안에 자격증 따기\", \"12월까지 300만원 모으기\"",
   "emptyCtaAddGoal": "첫 목표 만들기",
   "tooltipSavingAlloc": "저축 배분",
   "tooltipArchive": "아카이브",

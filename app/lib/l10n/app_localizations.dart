@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalsEmptySub.
   ///
   /// In ko, this message translates to:
-  /// **'아래 입력창에 말해보세요.\n예: \"3개월 안에 정처기 따기\"'**
+  /// **'아래 입력창에 말해보세요.\n예: \"3개월 안에 자격증 따기\", \"12월까지 300만원 모으기\"'**
   String get goalsEmptySub;
 
   /// No description provided for @emptyCtaAddGoal.

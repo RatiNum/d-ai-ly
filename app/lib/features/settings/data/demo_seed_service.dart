@@ -19,7 +19,7 @@ class DemoSeedService {
   static const String marker = 'demo_seed';
 
   /// 시드 목표 제목 — 대본의 "진척 확인"·넛지 시나리오가 이 이름을 부른다.
-  static const String goalTitle = '정보처리기사 실기 합격';
+  static const String goalTitle = '자격증 시험 합격';
 
   /// 이미 넣었으면 지우고 다시 넣는다(중복 없이 항상 같은 모양).
   Future<DemoSeedSummary> seed({DateTime? now}) async {
@@ -231,15 +231,16 @@ class DemoSeedService {
     (-1, 1550, '교통', '지하철', 'manual'),
   ];
 
+  // 특정 자격증 이름을 쓰지 않는다 — 보고서·화면 예시와 같은 일반형("자격증 따기").
   static const List<String> _tasks = [
     '기출 5개년 유형 정리',
-    'SQL·DB 파트 문제 풀이',
-    '프로그래밍 언어 파트 문제 풀이',
+    '1과목 핵심 정리와 문제 풀이',
+    '2과목 핵심 정리와 문제 풀이',
     '모의고사 1회 풀고 오답 정리',
-    '네트워크·보안 파트 요약',
+    '3과목 핵심 정리와 문제 풀이',
     '모의고사 2회 풀고 오답 정리',
-    '취약 파트 집중 복습',
-    '최종 모의고사·시험장 준비',
+    '취약 과목 집중 복습',
+    '최종 모의고사와 시험장 준비',
   ];
 }
 

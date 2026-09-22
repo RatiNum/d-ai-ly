@@ -437,7 +437,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalsEmptySub =>
-      'Try the input bar below.\ne.g. \"Pass the exam in 3 months\"';
+      'Try the input bar below.\ne.g. \"Get a certificate in 3 months\", \"Save 3 million won by December\"';
 
   @override
   String get emptyCtaAddGoal => 'Create your first goal';
