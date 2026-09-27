@@ -238,6 +238,8 @@
     }
   },
   "confirmCount": "Confirm {n}",
+  "weekN": "Week {n}",
+  "@weekN": {"placeholders": {"n": {"type": "String"}}},
   "@confirmCount": {
     "placeholders": {
       "n": {

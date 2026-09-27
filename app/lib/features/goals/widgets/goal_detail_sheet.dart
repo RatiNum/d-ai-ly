@@ -105,7 +105,13 @@ class GoalDetailSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final goalId = goal['id'] as int;
     final tasks = ref.watch(tasksProvider(goalId));
-    final progress = (goal['progress'] as num?)?.round() ?? 0;
+    // 시트가 열릴 때 받은 goal 맵은 그 시점의 스냅샷이라, 안에서 태스크를 완료해도
+    // 진행률이 그대로였다(바깥 카드는 provider 라 바로 바뀌는데). 태스크 기반 진행률은
+    // 완료 시 무효화되는 provider 에서 읽고, 저축 목표는 금액 기반이라 맵 값을 쓴다.
+    final live = ref.watch(goalProgressProvider(goalId)).valueOrNull;
+    final progress = goal['type'] == 'saving' || live == null || live.total == 0
+        ? (goal['progress'] as num?)?.round() ?? 0
+        : (live.done * 100 / live.total).round();
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
 
@@ -342,7 +348,9 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                   Row(
                     children: [
                       Text(
-                        'W${t['week_number'] ?? '-'}',
+                        AppLocalizations.of(
+                          context,
+                        )!.weekN('${t['week_number'] ?? '-'}'),
                         style: TextStyle(
                           fontSize: 11,
                           color: scheme.onSurfaceVariant,

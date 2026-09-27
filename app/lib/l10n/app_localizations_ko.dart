@@ -504,6 +504,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String weekN(String n) {
+    return '$n주차';
+  }
+
+  @override
   String decomposeFailed(String e) {
     return '목표 분해에 실패했어요: $e';
   }

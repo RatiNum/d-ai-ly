@@ -238,6 +238,8 @@
     }
   },
   "confirmCount": "{n}개 확정",
+  "weekN": "{n}주차",
+  "@weekN": {"placeholders": {"n": {"type": "String"}}},
   "@confirmCount": {
     "placeholders": {
       "n": {

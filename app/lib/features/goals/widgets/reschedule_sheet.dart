@@ -182,7 +182,9 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
                         title: Text(t.title),
                         subtitle: Text(
                           [
-                            'W${t.weekNumber}',
+                            AppLocalizations.of(
+                              context,
+                            )!.weekN('${t.weekNumber}'),
                             if (t.scheduledDate != null) t.scheduledDate!,
                           ].join(' · '),
                         ),

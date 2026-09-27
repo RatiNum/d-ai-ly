@@ -515,6 +515,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String weekN(String n) {
+    return 'Week $n';
+  }
+
+  @override
   String decomposeFailed(String e) {
     return 'Couldn\'t plan the goal: $e';
   }

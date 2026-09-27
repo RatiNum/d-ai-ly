@@ -1010,6 +1010,12 @@ abstract class AppLocalizations {
   /// **'{n}개 확정'**
   String confirmCount(int n);
 
+  /// No description provided for @weekN.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}주차'**
+  String weekN(String n);
+
   /// No description provided for @decomposeFailed.
   ///
   /// In ko, this message translates to:

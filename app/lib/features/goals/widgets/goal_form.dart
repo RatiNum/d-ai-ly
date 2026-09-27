@@ -106,9 +106,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
               TextButton.icon(
                 icon: const Icon(Icons.event, size: 18),
                 label: Text(
-                  _deadline == null
-                      ? l.deadlineBtn
-                      : ymd(_deadline!),
+                  _deadline == null ? l.deadlineBtn : ymd(_deadline!),
                 ),
                 onPressed: _pickDeadline,
               ),
