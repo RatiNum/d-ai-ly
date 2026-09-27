@@ -114,6 +114,11 @@ class ErrorLog {
   @visibleForTesting
   static List<String> get recentEntries => List.unmodifiable(_recent);
 
+  /// 지금까지 큐에 들어간 파일 쓰기가 전부 끝나면 완료된다. 테스트가 앞선 record()
+  /// 의 지연 쓰기를 흘려보낸 뒤 파일 상태를 검사할 때 쓴다(쓰기는 직렬 체인이다).
+  @visibleForTesting
+  static Future<void> get pendingWrites => _writeChain;
+
   @visibleForTesting
   static void resetForTest() {
     _recent.clear();

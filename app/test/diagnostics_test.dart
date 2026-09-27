@@ -95,6 +95,9 @@ void main() {
       // 화살표 본문 setState 가 Future 를 돌려주면 디버그 단언에 걸려 화면이 안 바뀌고,
       // 그 단언 오류가 방금 비운 로그에 새로 쌓였다(시연 체크리스트 '진단 로그 비우기').
       await tester.runAsync(() async {
+        // 앞선 단위 테스트의 record() 가 큐에 남긴 파일 쓰기가 이 임시 디렉터리로
+        // 뒤늦게 떨어진다(리눅스 CI 에서 재현). 체인이 다 끝난 뒤 파일을 새로 쓴다.
+        await ErrorLog.pendingWrites;
         File('${dir.path}/diagnostics.log').writeAsStringSync('old entry\n');
       });
       await tester.pumpWidget(
