@@ -322,7 +322,10 @@ class _EventTile extends ConsumerWidget {
                 position: PopupMenuPosition.under,
                 // 항목 위아래의 빈 띠(ListTile 이 메뉴 항목 안에서 또 여백을 잡던 것)를
                 // 없애고, 메뉴 자체는 둥근 모서리 + 얇은 테두리로 카드와 같은 결.
-                menuPadding: const EdgeInsets.symmetric(vertical: 6),
+                // 메뉴 위아래 띠는 menuPadding 이다 — 0 으로 두고, 강조 배경이
+                // 둥근 모서리를 따라 잘리도록 클립한다.
+                menuPadding: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(color: scheme.outlineVariant),
@@ -338,7 +341,7 @@ class _EventTile extends ConsumerWidget {
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     value: 'edit',
-                    height: 40,
+                    height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: _MenuRow(
                       icon: Icons.edit_outlined,
@@ -348,7 +351,7 @@ class _EventTile extends ConsumerWidget {
                   ),
                   PopupMenuItem(
                     value: 'delete',
-                    height: 40,
+                    height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: _MenuRow(
                       icon: Icons.delete_outline,
