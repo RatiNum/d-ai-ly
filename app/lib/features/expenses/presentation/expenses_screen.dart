@@ -69,9 +69,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           expenseSource: 'ocr',
           allowedFunctions: const {'add_expense', 'add_income'},
           dateFromToday: true,
-        ).applyAll(
-          funcs.map((f) => Map<String, dynamic>.from(f as Map)),
-        );
+        ).applyAll(funcs.map((f) => Map<String, dynamic>.from(f as Map)));
       }
       messenger.showSnackBar(
         SnackBar(
@@ -83,7 +81,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       final gate = e is DioException ? GateDenied.tryParse(e) : null;
       if (!context.mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(gate != null ? gateMessage(context, gate) : l.ocrFailed)),
+        SnackBar(
+          content: Text(
+            gate != null ? gateMessage(context, gate) : l.ocrFailed,
+          ),
+        ),
       );
     }
   }
@@ -176,8 +178,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               onPressed: isCurrentMonth
                   ? null
                   : () => setState(
-                      () =>
-                          _anchor = DateTime(_anchor.year, _anchor.month + 1, 1),
+                      () => _anchor = DateTime(
+                        _anchor.year,
+                        _anchor.month + 1,
+                        1,
+                      ),
                     ),
             ),
           ],
@@ -524,9 +529,9 @@ class _EmptyHistory extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
           if (showCta && filter != 'all') ...[
             const SizedBox(height: 12),
@@ -585,7 +590,12 @@ class _ExpenseTile extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final category = expense['category'] as String?;
     final t = tint;
-    // 날짜는 그룹 헤더가 담당 — subtitle 은 카테고리만.
+    // 날짜는 그룹 헤더가 담당 — subtitle 은 카테고리와 영수증 출처만.
+    final subtitleParts = [
+      if (category != null && category.isNotEmpty) category,
+      if (expense['source'] == 'ocr')
+        AppLocalizations.of(context)!.expenseSourceOcr,
+    ];
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ListTile(
@@ -610,9 +620,12 @@ class _ExpenseTile extends ConsumerWidget {
               AppLocalizations.of(context)!.expenseLabel,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: (category != null && category.isNotEmpty)
-            ? Text(category, style: const TextStyle(fontSize: 12))
-            : null,
+        subtitle: subtitleParts.isEmpty
+            ? null
+            : Text(
+                subtitleParts.join(' · '),
+                style: const TextStyle(fontSize: 12),
+              ),
         onTap: () => _editDialog(context, ref),
         onLongPress: () => _showActions(context, ref),
         // 금액 단독 트레일링 — 케밥 제거로 정렬 리듬 유지(액션은 롱프레스 시트).
@@ -717,9 +730,7 @@ class _ExpenseTile extends ConsumerWidget {
           .updateExpense(
             expense['id'] as int,
             // 콤마 포맷터가 붙어 있으므로 파싱 전에 구분자 제거.
-            amount: double.tryParse(
-              amountCtrl.text.replaceAll(',', '').trim(),
-            ),
+            amount: double.tryParse(amountCtrl.text.replaceAll(',', '').trim()),
             // 빈 문자열로 덮으면 타일 제목의 category 폴백이 죽는다 — 빈 값은 null.
             merchant: merchantCtrl.text.trim().isEmpty
                 ? null

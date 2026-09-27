@@ -686,6 +686,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrProcessed => 'Receipt processed.';
 
   @override
+  String get expenseSourceOcr => 'Receipt scan';
+
+  @override
   String get addExpenseTitle => 'Add expense';
 
   @override

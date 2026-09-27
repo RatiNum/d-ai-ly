@@ -1,7 +1,12 @@
 // 진단 로그·설치 ID — 둘 다 '실패해도 앱을 방해하지 않는다'가 핵심 계약이다.
 import 'package:daily_app/core/services/error_log.dart';
 import 'package:daily_app/core/settings/install_id.dart';
+import 'package:daily_app/features/settings/presentation/diagnostics_screen.dart';
+import 'package:daily_app/l10n/app_localizations.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,6 +61,61 @@ void main() {
       expect(passedThrough, isTrue, reason: '기본 콘솔 출력 등이 죽으면 안 된다');
       expect(ErrorLog.recentEntries.single, contains('chained'));
       FlutterError.onError = original;
+    });
+  });
+
+  group('DiagnosticsScreen — 비우기', () {
+    const channel = MethodChannel('plugins.flutter.io/path_provider');
+    late Directory dir;
+
+    setUp(() {
+      ErrorLog.resetForTest();
+      dir = Directory.systemTemp.createTempSync('diag_');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (_) async => dir.path);
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      dir.deleteSync(recursive: true);
+    });
+
+    // 파일 I/O 는 가짜 시계 밖에서 끝나야 FutureBuilder 가 풀린다.
+    Future<void> settleIo(WidgetTester tester) async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+    }
+
+    testWidgets('비우면 곧바로 빈 화면이 된다(옛 기록이 남아 보이지 않는다)', (tester) async {
+      // 화살표 본문 setState 가 Future 를 돌려주면 디버그 단언에 걸려 화면이 안 바뀌고,
+      // 그 단언 오류가 방금 비운 로그에 새로 쌓였다(시연 체크리스트 '진단 로그 비우기').
+      await tester.runAsync(() async {
+        File('${dir.path}/diagnostics.log').writeAsStringSync('old entry\n');
+      });
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('ko'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DiagnosticsScreen(),
+        ),
+      );
+      await settleIo(tester);
+      expect(find.textContaining('old entry'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await settleIo(tester);
+      await settleIo(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('old entry'), findsNothing);
+      expect(find.textContaining('기록된 오류가 없습니다'), findsOneWidget);
+      expect(File('${dir.path}/diagnostics.log').existsSync(), isFalse);
     });
   });
 

@@ -674,6 +674,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ocrProcessed => '영수증을 처리했어요.';
 
   @override
+  String get expenseSourceOcr => '영수증 인식';
+
+  @override
   String get addExpenseTitle => '지출 추가';
 
   @override

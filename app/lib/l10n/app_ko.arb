@@ -334,6 +334,7 @@
   "ocrUnsupported": "영수증 스캔은 이 플랫폼에서 지원되지 않아요 (Android/iOS/macOS).",
   "ocrFailed": "영수증 인식에 실패했어요.",
   "ocrProcessed": "영수증을 처리했어요.",
+  "expenseSourceOcr": "영수증 인식",
   "addExpenseTitle": "지출 추가",
   "amountRequired": "금액 (필수)",
   "categoryHintExpense": "분류 (예: 식비)",

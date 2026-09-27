@@ -334,6 +334,7 @@
   "ocrUnsupported": "Receipt scan is not available on this platform (Android/iOS/macOS only).",
   "ocrFailed": "Couldn't read the receipt.",
   "ocrProcessed": "Receipt processed.",
+  "expenseSourceOcr": "Receipt scan",
   "addExpenseTitle": "Add expense",
   "amountRequired": "Amount (required)",
   "categoryHintExpense": "Category (e.g. Food)",

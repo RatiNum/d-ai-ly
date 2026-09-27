@@ -1322,6 +1322,12 @@ abstract class AppLocalizations {
   /// **'영수증을 처리했어요.'**
   String get ocrProcessed;
 
+  /// No description provided for @expenseSourceOcr.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증 인식'**
+  String get expenseSourceOcr;
+
   /// No description provided for @addExpenseTitle.
   ///
   /// In ko, this message translates to:

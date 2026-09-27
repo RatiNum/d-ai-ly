@@ -19,7 +19,11 @@ class DiagnosticsScreen extends StatefulWidget {
 class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   late Future<String> _log = ErrorLog.read();
 
-  void _reload() => setState(() => _log = ErrorLog.read());
+  // 블록 본문이어야 한다 — 화살표 본문은 대입된 Future 를 돌려줘 디버그 빌드의
+  // setState 단언에 걸리고, 비운 직후 화면이 옛 기록을 그대로 보여 준다.
+  void _reload() => setState(() {
+    _log = ErrorLog.read();
+  });
 
   Future<void> _share() async {
     // async 갭 이전에 잡는다(위젯이 사라진 뒤엔 계산할 수 없다).
