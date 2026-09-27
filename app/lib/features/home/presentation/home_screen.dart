@@ -13,6 +13,7 @@ import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
 import '../widgets/today_card.dart';
 import '../widgets/xp_card.dart';
+import '../../../shared/layout.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -59,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+            padding: EdgeInsets.fromLTRB(16, 16, 16, listBottomPadding(context)),
             children: [
               const HomeHeroCard(),
               const SizedBox(height: 12),

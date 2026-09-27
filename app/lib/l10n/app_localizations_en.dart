@@ -616,6 +616,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterTitle => 'Please enter a title.';
 
   @override
+  String get calAlarmToggle => 'Alarm';
+
+  @override
+  String get calClearTime => 'Clear time';
+
+  @override
+  String get calEventMenu => 'Event menu';
+
+  @override
+  String get calDeleteConfirmTitle => 'Delete event';
+
+  @override
+  String calDeleteConfirmBody(String title) {
+    return 'Delete \'$title\'?';
+  }
+
+  @override
+  String get calDeleted => 'Event deleted.';
+
+  @override
+  String get commonUndo => 'Undo';
+
+  @override
   String expensesTitleOf(String month) {
     return 'Money · $month';
   }
@@ -916,15 +939,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorMsg => 'Something went wrong. Please try again.';
 
   @override
-  String ampmRegistered(int hour, String meridiem) {
-    return 'Saved $hour o\'clock as $meridiem';
+  String ampmRegisteredAm(int hour) {
+    return 'Saved $hour o\'clock as AM';
   }
 
   @override
-  String get ampmAm => 'AM';
-
-  @override
-  String get ampmPm => 'PM';
+  String ampmRegisteredPm(int hour) {
+    return 'Saved $hour o\'clock as PM';
+  }
 
   @override
   String get ampmToAm => 'Make it AM';
@@ -933,8 +955,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ampmToPm => 'Make it PM';
 
   @override
-  String ampmChanged(String time) {
-    return 'Changed to $time';
+  String ampmChanged(String time, String particle) {
+    return 'Changed to $time$particle';
   }
 
   @override

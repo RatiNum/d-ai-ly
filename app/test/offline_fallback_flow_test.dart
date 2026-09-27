@@ -30,6 +30,7 @@ class _FailingApi extends ApiService {
     String contextTab = 'home',
     String mode = 'coach',
     bool offline = false,
+    String? today,
   }) async =>
       throw error;
 }

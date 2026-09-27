@@ -605,6 +605,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enterTitle => '제목을 입력해 주세요.';
 
   @override
+  String get calAlarmToggle => '알림';
+
+  @override
+  String get calClearTime => '시간 지우기';
+
+  @override
+  String get calEventMenu => '일정 메뉴';
+
+  @override
+  String get calDeleteConfirmTitle => '일정 삭제';
+
+  @override
+  String calDeleteConfirmBody(String title) {
+    return '\'$title\' 일정을 지울까요?';
+  }
+
+  @override
+  String get calDeleted => '일정을 지웠어요.';
+
+  @override
+  String get commonUndo => '되돌리기';
+
+  @override
   String expensesTitleOf(String month) {
     return '가계부 · $month';
   }
@@ -901,15 +924,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get errorMsg => '오류가 발생했어요. 다시 시도해 주세요.';
 
   @override
-  String ampmRegistered(int hour, String meridiem) {
-    return '$hour시를 $meridiem으로 등록했어요';
+  String ampmRegisteredAm(int hour) {
+    return '$hour시를 오전으로 등록했어요';
   }
 
   @override
-  String get ampmAm => '오전';
-
-  @override
-  String get ampmPm => '오후';
+  String ampmRegisteredPm(int hour) {
+    return '$hour시를 오후로 등록했어요';
+  }
 
   @override
   String get ampmToAm => '오전으로';
@@ -918,8 +940,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ampmToPm => '오후로';
 
   @override
-  String ampmChanged(String time) {
-    return '$time로 바꿨어요';
+  String ampmChanged(String time, String particle) {
+    return '$time$particle 바꿨어요';
   }
 
   @override

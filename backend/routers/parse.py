@@ -28,6 +28,7 @@ async def parse_input(req: ParseRequest) -> ParseResponse:
             context_tab=req.context_tab,
             mode=req.mode,
             offline=req.offline,
+            today=req.today,
         )
 
         # 3) 함수 인자·응답 메시지의 플레이스홀더 복원

@@ -6,7 +6,54 @@ library;
 
 import '../utils/date_keys.dart';
 
-/// '오늘/내일/모레/어제/그저께/N월 N일' → YYYY-MM-DD. 표현이 없으면 null.
+const _weekdayIndex = {'월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6, '일': 7};
+
+/// '이번 주·다음 주·다다음 주·지난 주 + 요일'. 긴 접두어(다다음)를 먼저 둔다.
+final _weekRelativeExpr = RegExp(
+  r'(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)요일',
+);
+
+/// 접두어 없는 요일('목요일에 회의'). '매주 월요일' 같은 반복 규칙은 날짜가 아니다.
+final _bareWeekdayExpr = RegExp(r'(월|화|수|목|금|토|일)요일');
+final _weeklyRepeatExpr = RegExp(r'매주|격주|매\s*(월|화|수|목|금|토|일)요일');
+
+const _weekOffset = {
+  '이번': 0, '다음': 1, '담': 1, '다다음': 2, '다담': 2, '지난': -1, '저번': -1,
+};
+
+/// 한국식 주 계산 — 한 주는 월요일에 시작해 일요일에 끝난다.
+///
+/// '다음 주 목요일'은 오늘이 속한 월~일 주의 다음 주 목요일이다. 일요일에 말해도
+/// 일요일은 아직 이번 주이므로 바로 돌아오는 목요일이 된다(일요일 시작 달력으로
+/// 계산하면 한 주가 더 밀린다 — 시연 리허설에서 실제로 난 오류). 접두어 없는
+/// 요일은 오늘 이후 가장 가까운 그 요일(오늘이 그 요일이면 오늘).
+String? _weekRelativeDate(String text, DateTime base) {
+  final today = DateTime(base.year, base.month, base.day);
+  final m = _weekRelativeExpr.firstMatch(text);
+  if (m != null) {
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final d = monday.add(
+      Duration(days: _weekOffset[m.group(1)]! * 7 + _weekdayIndex[m.group(2)]! - 1),
+    );
+    return ymd(d);
+  }
+  if (_weeklyRepeatExpr.hasMatch(text)) return null;
+  final b = _bareWeekdayExpr.firstMatch(text);
+  if (b == null) return null;
+  final ahead = (_weekdayIndex[b.group(1)]! - today.weekday) % 7;
+  return ymd(today.add(Duration(days: ahead)));
+}
+
+/// 텍스트 안의 주 단위 날짜 표현 개수(접두어+요일, 없으면 반복 규칙 아닌 요일).
+int _countWeekdayExprs(String text) {
+  final rel = _weekRelativeExpr.allMatches(text).length;
+  if (rel > 0) return rel;
+  if (_weeklyRepeatExpr.hasMatch(text)) return 0;
+  return _bareWeekdayExpr.allMatches(text).length;
+}
+
+/// '오늘/내일/모레/어제/그저께/다음 주 목요일/목요일/N월 N일' → YYYY-MM-DD.
+/// 표현이 없으면 null.
 String? extractKoreanDate(String text, {DateTime? now}) {
   final base = now ?? DateTime.now();
   if (text.contains('오늘')) return ymd(base);
@@ -16,6 +63,8 @@ String? extractKoreanDate(String text, {DateTime? now}) {
     return ymd(base.subtract(const Duration(days: 2)));
   }
   if (text.contains('어제')) return ymd(base.subtract(const Duration(days: 1)));
+  final weekly = _weekRelativeDate(text, base);
+  if (weekly != null) return weekly;
   final md = RegExp(r'(\d{1,2})\s*월\s*(\d{1,2})\s*일').firstMatch(text);
   if (md != null) {
     final month = int.parse(md.group(1)!);
@@ -143,12 +192,13 @@ bool clauseHasContent(String text) =>
     countKoreanTimeExprs(text) > 0 ||
     countKoreanDateExprs(text) > 0;
 
-/// 텍스트 안의 날짜 표현 개수(상대어 + N월 N일). 보정 적용 판단용.
+/// 텍스트 안의 날짜 표현 개수(상대어 + 주·요일 + N월 N일). 보정 적용 판단용.
 int countKoreanDateExprs(String text) {
   var n = 0;
   for (final k in ['오늘', '내일', '모레', '그저께', '그제', '어제']) {
     n += k.allMatches(text).length;
   }
+  n += _countWeekdayExprs(text);
   n += RegExp(r'\d{1,2}\s*월\s*\d{1,2}\s*일').allMatches(text).length;
   return n;
 }

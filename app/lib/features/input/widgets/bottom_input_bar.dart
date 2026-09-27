@@ -9,6 +9,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/input_provider.dart';
 import '../../../shared/gate_message.dart';
+import '../../../shared/korean_josa.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../data/ampm_correction.dart';
 import '../data/function_dispatcher.dart';
@@ -171,7 +172,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text(l.ampmRegistered(a.hour12, a.isPm ? l.ampmPm : l.ampmAm)),
+        content: Text(
+          a.isPm ? l.ampmRegisteredPm(a.hour12) : l.ampmRegisteredAm(a.hour12),
+        ),
         duration: const Duration(seconds: 6),
         action: SnackBarAction(
           label: a.isPm ? l.ampmToAm : l.ampmToPm,
@@ -194,7 +197,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       if (target.kind == 'calendar') invalidateCalendarRelated(ref);
       // 다음 제출부터 배운 선호가 적용되도록 캐시를 버린다.
       ref.invalidate(ampmPreferenceProvider);
-      _snack(l.ampmChanged(next.time));
+      // 영문 로케일은 조사 자리가 비어 있다(빈 문자열).
+      final particle = Localizations.localeOf(context).languageCode == 'ko'
+          ? josaRoForTime(next.time)
+          : '';
+      _snack(l.ampmChanged(next.time, particle));
     } catch (e) {
       debugPrint('ampm flip error: $e');
       _snack(l.errorMsg, error: true);

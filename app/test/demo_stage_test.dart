@@ -5,14 +5,25 @@ import 'package:daily_app/shared/widgets/demo_stage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 앱 셸의 축소판 — 탭바 + 입력바(ScaffoldMessenger.of 로 알림) + 본문.
+/// 앱 셸의 축소판 — 탭바 + 입력바(ScaffoldMessenger.of 로 알림) + 시트 버튼 + 본문.
 Widget _shell(String title) => Scaffold(
   appBar: AppBar(title: Text(title)),
   body: Builder(
-    builder: (context) => ElevatedButton(
-      onPressed: () => ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$title 완료'))),
-      child: Text('$title 보내기'),
+    builder: (context) => Column(
+      children: [
+        ElevatedButton(
+          onPressed: () => ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$title 완료'))),
+          child: Text('$title 보내기'),
+        ),
+        ElevatedButton(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            builder: (_) => SizedBox(height: 200, child: Text('$title 시트')),
+          ),
+          child: Text('$title 시트 열기'),
+        ),
+      ],
     ),
   ),
   bottomNavigationBar: NavigationBar(
@@ -65,6 +76,21 @@ void main() {
     final cal = _paneRect(tester, '캘린더');
     expect(snack.left, greaterThanOrEqualTo(cal.left));
     expect(snack.right, lessThanOrEqualTo(cal.right));
+  });
+
+  testWidgets('한 칸에서 연 시트는 그 칸 안에만 뜬다(칸별 내비게이터)', (tester) async {
+    await pumpAt(tester, Size(demoWindowWidth, demoWindowHeight));
+    await tester.tap(find.text('목표 시트 열기'));
+    await tester.pumpAndSettle();
+    expect(find.text('목표 시트'), findsOneWidget);
+    final sheet = tester.getRect(find.text('목표 시트'));
+    final goals = _paneRect(tester, '목표');
+    expect(sheet.left, greaterThanOrEqualTo(goals.left));
+    expect(sheet.right, lessThanOrEqualTo(goals.right));
+    // 다른 칸은 가려지지 않아 그대로 조작된다.
+    await tester.tap(find.text('홈 보내기'));
+    await tester.pump();
+    expect(find.text('홈 완료'), findsOneWidget);
   });
 
   testWidgets('창이 좁으면 칸을 줄이고, 최소 폭 아래면 가로 스크롤한다', (tester) async {

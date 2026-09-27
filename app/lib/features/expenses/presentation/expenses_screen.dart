@@ -19,6 +19,7 @@ import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
 import '../widgets/income_form.dart';
 import '../widgets/monthly_trend.dart';
+import '../../../shared/layout.dart';
 
 /// 수입 틴트(bg, fg) — 밝기별.
 (Color, Color) incomeTint(bool isDark) => isDark
@@ -252,7 +253,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           );
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, listBottomPadding(context)),
             children: [
               // 잔액 히어로 타일(전체 폭)
               Container(

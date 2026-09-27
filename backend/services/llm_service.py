@@ -17,11 +17,16 @@ from services.llm_common import extract_function_calls, function_calling_config,
 
 SYSTEM_PROMPT = """You are D-AI-LY, a personal daily-management assistant.
 Analyze the user's Korean input and call the appropriate function(s).
-Today's date is {today}.
+Today's date is {today} ({weekday}).
 
 Rules:
 - Resolve relative dates ("내일", "어제", "다음 주 금요일") against today's date.
   This includes PAST dates: "어제 4500원 썼어" → add_expense with date = yesterday.
+- Korean weeks start on MONDAY and end on Sunday. "이번 주" is the Mon–Sun week
+  that contains today, "다음 주" is the following Mon–Sun week, "다다음 주" the one
+  after that, "지난 주" the previous one. "다음 주 목요일" is the Thursday of next
+  week even when today is Sunday (Sunday still belongs to this week). A bare
+  weekday ("목요일에") means the nearest upcoming one (today if it is that day).
 - Extract only hints from natural language; the app resolves real DB records.
 - If a required value is missing or ambiguous, do NOT guess — call
   request_clarification instead.
@@ -43,28 +48,47 @@ class LLMService:
     def __init__(self, api_key: str | None = None):
         self.client = make_client(api_key)
 
-    def _config(self, mode: str, offline: bool) -> types.GenerateContentConfig:
+    @staticmethod
+    def resolve_today(today: str | None) -> date:
+        """앱이 보낸 기기 날짜를 우선하고, 없거나 깨졌으면 서버 날짜."""
+        if today:
+            try:
+                return date.fromisoformat(today)
+            except ValueError:
+                pass
+        return date.today()
+
+    @staticmethod
+    def system_prompt(today: date) -> str:
+        return SYSTEM_PROMPT.format(today=today.isoformat(), weekday=today.strftime("%A"))
+
+    def _config(self, mode: str, offline: bool, today: date) -> types.GenerateContentConfig:
         return function_calling_config(
-            system_instruction=SYSTEM_PROMPT.format(today=date.today().isoformat()),
+            system_instruction=self.system_prompt(today),
             tools=[functions.get_tool(mode, offline=offline)],
             temperature=0,
         )
 
-    async def _generate(self, prompt: str, mode: str, offline: bool):
+    async def _generate(self, prompt: str, mode: str, offline: bool, today: date):
         # 라우팅·폴백·계량은 단일 관문(call_llm)이 처리한다.
         return await call_llm(
             feature="parse",
             contents=prompt,
-            config=self._config(mode, offline),
+            config=self._config(mode, offline, today),
             client=self.client,
         )
 
     async def call_function(
-        self, text: str, context_tab: str = "home", mode: str = "coach", offline: bool = False
+        self,
+        text: str,
+        context_tab: str = "home",
+        mode: str = "coach",
+        offline: bool = False,
+        today: str | None = None,
     ) -> Dict[str, Any]:
         prompt = f"Context tab: {context_tab}\nMode: {mode}\nUser input: {text}"
 
-        response = await self._generate(prompt, mode, offline)
+        response = await self._generate(prompt, mode, offline, self.resolve_today(today))
 
         functions_called: List[Dict[str, Any]] = extract_function_calls(response)
 

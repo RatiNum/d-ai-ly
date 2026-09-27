@@ -40,7 +40,8 @@ class DailyApp extends ConsumerWidget {
       themeMode: resolveThemeMode(themeChoice),
       home: _AppLockGate(
         child: onboarded.when(
-          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          loading: () =>
+              const Scaffold(body: Center(child: CircularProgressIndicator())),
           error: (_, _) => const MainScreen(),
           data: (done) => done ? const MainScreen() : const OnboardingScreen(),
         ),
@@ -173,10 +174,9 @@ class _AppLockGateState extends State<_AppLockGate>
             const SizedBox(height: 8),
             Text(
               l.appLockLockedMsg,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
             const SizedBox(height: 28),
             FilledButton.icon(
@@ -289,50 +289,72 @@ class _AppShellState extends ConsumerState<AppShell>
 
   @override
   Widget build(BuildContext context) {
+    // 입력바를 본문 위 레이어가 아니라 하단 독(입력바 + 탭바)에 둔다. Scaffold 는
+    // 스낵바를 하단 위젯 **위에** 올리므로, 결과 스낵바가 입력창을 가리지 않는다
+    // (본문 레이어에 두면 스낵바가 그 위에 겹친다 — 리허설에서 지적된 불편).
+    // extendBody 로 본문이 독 뒤까지 이어져 입력바의 블러가 여전히 내용을 비춘다.
     return Scaffold(
-      body: Stack(
-        children: [
-          // 입력바는 별도 레이어라 페이드 대상에서 제외 — IndexedStack 만 감싼다.
-          FadeTransition(
-            opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
-            child: ScaleTransition(
-              scale: Tween(begin: 0.99, end: 1.0).animate(_tabCurve),
-              child: IndexedStack(index: _currentIndex, children: _screens),
-            ),
-          ),
-          Positioned(
-            bottom: 8,
-            left: 0,
-            right: 0,
-            child: BottomInputBar(contextTab: _tabs[_currentIndex]),
-          ),
-        ],
+      extendBody: true,
+      body: FadeTransition(
+        opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.99, end: 1.0).animate(_tabCurve),
+          child: IndexedStack(index: _currentIndex, children: _screens),
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          if (index == _currentIndex) return;
-          setState(() => _currentIndex = index);
-          _tabAnim.forward(from: 0);
-        },
-        destinations: [
-          NavigationDestination(
+      bottomNavigationBar: _BottomDock(
+        inputBar: BottomInputBar(contextTab: _tabs[_currentIndex]),
+        navigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: (index) {
+            if (index == _currentIndex) return;
+            setState(() => _currentIndex = index);
+            _tabAnim.forward(from: 0);
+          },
+          destinations: [
+            NavigationDestination(
               icon: const Icon(Icons.home_outlined),
               selectedIcon: const Icon(Icons.home),
-              label: AppLocalizations.of(context)!.navHome),
-          NavigationDestination(
+              label: AppLocalizations.of(context)!.navHome,
+            ),
+            NavigationDestination(
               icon: const Icon(Icons.flag_outlined),
               selectedIcon: const Icon(Icons.flag),
-              label: AppLocalizations.of(context)!.navGoals),
-          NavigationDestination(
+              label: AppLocalizations.of(context)!.navGoals,
+            ),
+            NavigationDestination(
               icon: const Icon(Icons.calendar_month_outlined),
               selectedIcon: const Icon(Icons.calendar_month),
-              label: AppLocalizations.of(context)!.navCalendar),
-          NavigationDestination(
+              label: AppLocalizations.of(context)!.navCalendar,
+            ),
+            NavigationDestination(
               icon: const Icon(Icons.account_balance_wallet_outlined),
               selectedIcon: const Icon(Icons.account_balance_wallet),
-              label: AppLocalizations.of(context)!.navExpenses),
-        ],
+              label: AppLocalizations.of(context)!.navExpenses,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 하단 독 — 입력바 위, 탭바 아래. 키보드가 올라오면 독 전체를 키보드 위로 올리고
+/// 탭바는 숨긴다(입력 중에는 탭 이동보다 입력창이 보이는 것이 먼저다).
+class _BottomDock extends StatelessWidget {
+  const _BottomDock({required this.inputBar, required this.navigationBar});
+
+  final Widget inputBar;
+  final Widget navigationBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [inputBar, if (keyboard == 0) navigationBar],
       ),
     );
   }

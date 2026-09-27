@@ -9,6 +9,9 @@ class ParseRequest(BaseModel):
     context_tab: str = "home"  # home / calendar / expenses / goals
     mode: str = "coach"        # basic / coach
     offline: bool = False      # True 면 기본 4개 함수만 노출
+    # 기기의 오늘(YYYY-MM-DD). 서버는 UTC 라 한국 아침에는 '오늘'이 하루 어긋난다 —
+    # 상대 날짜('내일', '다음 주 목요일')는 기기 날짜 기준이어야 한다. 없으면 서버 날짜.
+    today: str | None = None
 
 
 class FunctionCall(BaseModel):

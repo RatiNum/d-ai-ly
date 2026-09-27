@@ -29,6 +29,7 @@ class _Api extends ApiService {
     String contextTab = 'home',
     String mode = 'coach',
     bool offline = false,
+    String? today,
   }) async {
     if (error != null) throw error!;
     return result!;

@@ -18,7 +18,10 @@ class _FakeCalendar extends CalendarRepository {
     String? title,
     String? date,
     String? time,
+    bool clearTime = false,
     int? alarmYn,
+    String? repeat,
+    String? memo,
   }) async {
     updates.add((id, time));
   }

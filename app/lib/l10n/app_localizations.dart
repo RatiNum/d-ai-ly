@@ -1196,6 +1196,48 @@ abstract class AppLocalizations {
   /// **'제목을 입력해 주세요.'**
   String get enterTitle;
 
+  /// No description provided for @calAlarmToggle.
+  ///
+  /// In ko, this message translates to:
+  /// **'알림'**
+  String get calAlarmToggle;
+
+  /// No description provided for @calClearTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간 지우기'**
+  String get calClearTime;
+
+  /// No description provided for @calEventMenu.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 메뉴'**
+  String get calEventMenu;
+
+  /// No description provided for @calDeleteConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 삭제'**
+  String get calDeleteConfirmTitle;
+
+  /// No description provided for @calDeleteConfirmBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{title}\' 일정을 지울까요?'**
+  String calDeleteConfirmBody(String title);
+
+  /// No description provided for @calDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정을 지웠어요.'**
+  String get calDeleted;
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In ko, this message translates to:
+  /// **'되돌리기'**
+  String get commonUndo;
+
   /// No description provided for @expensesTitleOf.
   ///
   /// In ko, this message translates to:
@@ -1718,23 +1760,17 @@ abstract class AppLocalizations {
   /// **'오류가 발생했어요. 다시 시도해 주세요.'**
   String get errorMsg;
 
-  /// No description provided for @ampmRegistered.
+  /// No description provided for @ampmRegisteredAm.
   ///
   /// In ko, this message translates to:
-  /// **'{hour}시를 {meridiem}으로 등록했어요'**
-  String ampmRegistered(int hour, String meridiem);
+  /// **'{hour}시를 오전으로 등록했어요'**
+  String ampmRegisteredAm(int hour);
 
-  /// No description provided for @ampmAm.
+  /// No description provided for @ampmRegisteredPm.
   ///
   /// In ko, this message translates to:
-  /// **'오전'**
-  String get ampmAm;
-
-  /// No description provided for @ampmPm.
-  ///
-  /// In ko, this message translates to:
-  /// **'오후'**
-  String get ampmPm;
+  /// **'{hour}시를 오후로 등록했어요'**
+  String ampmRegisteredPm(int hour);
 
   /// No description provided for @ampmToAm.
   ///
@@ -1751,8 +1787,8 @@ abstract class AppLocalizations {
   /// No description provided for @ampmChanged.
   ///
   /// In ko, this message translates to:
-  /// **'{time}로 바꿨어요'**
-  String ampmChanged(String time);
+  /// **'{time}{particle} 바꿨어요'**
+  String ampmChanged(String time, String particle);
 
   /// No description provided for @offlineDone.
   ///

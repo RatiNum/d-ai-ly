@@ -15,6 +15,7 @@ import '../widgets/goal_detail_sheet.dart';
 import '../widgets/goal_form.dart';
 import 'archived_goals_screen.dart';
 import 'saving_allocation_screen.dart';
+import '../../../shared/layout.dart';
 
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
@@ -63,7 +64,7 @@ class GoalsScreen extends ConsumerWidget {
             );
           }
           return ListView(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 120),
+            padding: EdgeInsets.fromLTRB(8, 8, 8, listBottomPadding(context)),
             children: [for (final g in list) _GoalCard(goal: g)],
           );
         },

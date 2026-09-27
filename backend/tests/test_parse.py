@@ -28,7 +28,7 @@ def test_parse_pii_roundtrip_restores_string_args_only(monkeypatch):
     """전화번호가 마스킹되어 LLM에 전달되고, 문자열 인자·메시지에서만 복원된다."""
     seen = {}
 
-    async def fake_call(text, context_tab, mode, offline):
+    async def fake_call(text, context_tab, mode, offline, today=None):
         seen["masked_text"] = text
         return {
             # LLM 은 플레이스홀더를 그대로 인자에 되돌려준다고 가정
@@ -62,7 +62,7 @@ def test_parse_pii_roundtrip_restores_string_args_only(monkeypatch):
 
 
 def test_parse_exception_returns_error_code_and_korean_fallback(monkeypatch):
-    async def boom(text, context_tab, mode, offline):
+    async def boom(text, context_tab, mode, offline, today=None):
         raise RuntimeError("gemini down")
 
     monkeypatch.setattr(parse_router.llm, "call_function", boom)
@@ -93,7 +93,7 @@ def _fn_part(name, args):
 def test_clarification_branch_exposes_question(monkeypatch):
     svc = LLMService(api_key="test-key")
 
-    async def fake_generate(prompt, mode, offline):
+    async def fake_generate(prompt, mode, offline, today):
         return _fake_response(
             parts=[_fn_part("request_clarification", {"intent": "add_calendar", "question_ko": "언제로 잡을까요?"})]
         )
@@ -108,7 +108,7 @@ def test_clarification_branch_exposes_question(monkeypatch):
 def test_no_candidates_defensive_fallback(monkeypatch):
     svc = LLMService(api_key="test-key")
 
-    async def fake_generate(prompt, mode, offline):
+    async def fake_generate(prompt, mode, offline, today):
         return _fake_response(candidates=False)
 
     monkeypatch.setattr(svc, "_generate", fake_generate)

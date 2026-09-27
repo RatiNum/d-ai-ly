@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../constants/api_constants.dart';
 import '../network/dio_factory.dart';
+import '../utils/date_keys.dart';
 
 /// /parse 호출 클라이언트 (자연어 → Function Calling).
 class ApiService {
@@ -20,6 +21,7 @@ class ApiService {
     String contextTab = 'home',
     String mode = 'coach',
     bool offline = false,
+    String? today,
   }) async {
     final res = await _dio.post(
       ApiConstants.parse,
@@ -28,6 +30,8 @@ class ApiService {
         'context_tab': contextTab,
         'mode': mode,
         'offline': offline,
+        // 상대 날짜의 기준은 기기의 오늘이다 — 서버는 UTC 라 한국 아침엔 어제다.
+        'today': today ?? todayYmd(),
       },
       options: Options(
         sendTimeout: parseTimeout,

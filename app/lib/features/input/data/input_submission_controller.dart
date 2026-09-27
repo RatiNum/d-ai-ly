@@ -10,6 +10,7 @@ import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/on_device_llm.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../insights/data/interaction_repository.dart';
+import 'backend_harmonizer.dart';
 
 /// 제출 한 건이 어떻게 끝났는가. 위젯은 이 값을 l10n 문구로 바꿔 보여줄 뿐이다.
 enum SubmitKind {
@@ -150,8 +151,11 @@ class InputSubmissionController {
         );
       }
       final funcs = (result['functions_called'] as List?) ?? const [];
-      final calls =
-          funcs.map((f) => Map<String, dynamic>.from(f as Map)).toList();
+      // 날짜·시각은 온디바이스 경로와 같은 결정적 규칙을 지난다(경로별 결과 차이 방지).
+      final calls = harmonizeBackendCalls(
+        funcs.map((f) => Map<String, dynamic>.from(f as Map)).toList(),
+        text,
+      );
       await apply(calls);
       // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
       // 방금 사용자가 한 작업에는 영향이 없다.

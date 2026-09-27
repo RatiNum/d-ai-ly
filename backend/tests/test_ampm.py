@@ -5,8 +5,10 @@
 빠지면 모델이 추측 시각을 표식 없이 내고, 스키마에 플래그가 없으면 모델이 넣고
 싶어도 넣을 수 없다.
 """
+from datetime import date
+
 import functions
-from services.llm_service import SYSTEM_PROMPT
+from services.llm_service import SYSTEM_PROMPT, LLMService
 
 
 def test_schema_has_ampm_flag_on_time_functions_only():
@@ -16,6 +18,18 @@ def test_schema_has_ampm_flag_on_time_functions_only():
         assert "ampm_inferred" not in (functions.DECLARATIONS_BY_NAME[name].parameters.required or [])
     for name in ("add_expense", "add_income", "create_goal"):
         assert "ampm_inferred" not in functions.DECLARATIONS_BY_NAME[name].parameters.properties
+
+
+def test_prompt_uses_device_today_and_monday_start_week():
+    # 기기 날짜가 오면 그 날짜·요일이 프롬프트에 들어간다(서버 UTC 날짜가 아니라).
+    d = LLMService.resolve_today("2026-09-27")
+    assert d.isoformat() == "2026-09-27"
+    p = LLMService.system_prompt(d)
+    assert "2026-09-27 (Sunday)" in p
+    assert "start on MONDAY" in p and "다음 주 목요일" in p
+    # 깨진 값·None 은 서버 날짜로 조용히 폴백.
+    assert LLMService.resolve_today("not-a-date") == date.today()
+    assert LLMService.resolve_today(None) == date.today()
 
 
 def test_prompt_states_default_and_clarification_rules():

@@ -568,12 +568,12 @@
     "아 월요일이라 그런가 개피곤하네.. 커피나 마시고 싶다 진짜"
    ],
    "actionClauses": [],
-   "hasContent": false,
+   "hasContent": true,
    "amountCount": 0,
    "amountValues": [],
    "amount": null,
-   "dateCount": 0,
-   "date": null,
+   "dateCount": 1,
+   "date": "2026-08-10",
    "timeCount": 0,
    "time": null,
    "timeIntent": "calendar",
@@ -1858,6 +1858,209 @@
    "time": null,
    "timeIntent": "calendar",
    "timeInferred": null,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "splitClauses": [
+    "다음주 목요일 3시 회의 잡아줘"
+   ],
+   "actionClauses": [
+    "다음주 목요일 3시 회의 잡아줘"
+   ],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 1,
+   "date": "2026-08-20",
+   "timeCount": 1,
+   "time": "15:00",
+   "timeIntent": "calendar",
+   "timeInferred": false,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "splitClauses": [
+    "다음 주 금요일 저녁 7시 동창회"
+   ],
+   "actionClauses": [],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 1,
+   "date": "2026-08-21",
+   "timeCount": 1,
+   "time": "19:00",
+   "timeIntent": "calendar",
+   "timeInferred": false,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "splitClauses": [
+    "담주 수요일 14시 교수님 면담 일정 잡아주세요"
+   ],
+   "actionClauses": [
+    "담주 수요일 14시 교수님 면담 일정 잡아주세요"
+   ],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 1,
+   "date": "2026-08-19",
+   "timeCount": 1,
+   "time": "14:00",
+   "timeIntent": "calendar",
+   "timeInferred": false,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "splitClauses": [
+    "이번주 월요일 9시 출근 알람"
+   ],
+   "actionClauses": [],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 1,
+   "date": "2026-08-10",
+   "timeCount": 1,
+   "time": "09:00",
+   "timeIntent": "alarm",
+   "timeInferred": false,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "splitClauses": [
+    "다다음주 화요일 오후 2시 치과 예약"
+   ],
+   "actionClauses": [],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 1,
+   "date": "2026-08-25",
+   "timeCount": 1,
+   "time": "14:00",
+   "timeIntent": "calendar",
+   "timeInferred": false,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "splitClauses": [
+    "지난주 화요일 커피값 4500원 썼어"
+   ],
+   "actionClauses": [
+    "지난주 화요일 커피값 4500원 썼어"
+   ],
+   "hasContent": true,
+   "amountCount": 1,
+   "amountValues": [
+    4500
+   ],
+   "amount": 4500,
+   "dateCount": 1,
+   "date": "2026-08-04",
+   "timeCount": 0,
+   "time": null,
+   "timeIntent": "calendar",
+   "timeInferred": null,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "splitClauses": [
+    "목요일에 병원 예약 잡아줘"
+   ],
+   "actionClauses": [
+    "목요일에 병원 예약 잡아줘"
+   ],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 1,
+   "date": "2026-08-13",
+   "timeCount": 0,
+   "time": null,
+   "timeIntent": "calendar",
+   "timeInferred": null,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "splitClauses": [
+    "월요일 아침 9시 팀 회의 캘린더에 넣어줘"
+   ],
+   "actionClauses": [
+    "월요일 아침 9시 팀 회의 캘린더에 넣어줘"
+   ],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 1,
+   "date": "2026-08-10",
+   "timeCount": 1,
+   "time": "09:00",
+   "timeIntent": "calendar",
+   "timeInferred": false,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "splitClauses": [
+    "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘"
+   ],
+   "actionClauses": [
+    "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘"
+   ],
+   "hasContent": true,
+   "amountCount": 0,
+   "amountValues": [],
+   "amount": null,
+   "dateCount": 0,
+   "date": null,
+   "timeCount": 1,
+   "time": "09:00",
+   "timeIntent": "calendar",
+   "timeInferred": false,
    "ampmInferred": {
     "add_calendar": false,
     "set_alarm": false
@@ -5091,6 +5294,387 @@
    ]
   },
   {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 4500
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 4500
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
    "text": "커피 두 잔 기록해줘",
    "calls": [
     {
@@ -8154,7 +8738,7 @@
     "name": "add_calendar",
     "arguments": {
      "title": "고정제목",
-     "date": "1999-01-01",
+     "date": "2026-08-10",
      "time": "00:00"
     }
    }
@@ -8220,7 +8804,8 @@
    "out": {
     "name": "add_expense",
     "arguments": {
-     "amount": 1
+     "amount": 1,
+     "date": "2026-08-10"
     }
    }
   },
@@ -8235,7 +8820,8 @@
    "out": {
     "name": "add_expense",
     "arguments": {
-     "amount": 1
+     "amount": 1,
+     "date": "1999-01-01"
     }
    }
   },
@@ -14855,6 +15441,1156 @@
   },
   {
    "text": "그저께 택시비 9500원 썼고 어제 밥값 12000원도 냈어",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-20",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "2026-08-20"
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "다음주 목요일 3시 회의 잡아줘",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-21",
+     "time": "19:00"
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "19:00"
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "2026-08-21"
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "다음 주 금요일 저녁 7시 동창회",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-19",
+     "time": "14:00"
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "14:00"
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "2026-08-19"
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "담주 수요일 14시 교수님 면담 일정 잡아주세요",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-10",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "2026-08-10"
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "이번주 월요일 9시 출근 알람",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-25",
+     "time": "14:00"
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "14:00"
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "2026-08-25"
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "다다음주 화요일 오후 2시 치과 예약",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-04",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 4500,
+     "date": "2026-08-04"
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 4500
+    }
+   }
+  },
+  {
+   "text": "지난주 화요일 커피값 4500원 썼어",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-13",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "2026-08-13"
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "목요일에 병원 예약 잡아줘",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "2026-08-10",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "2026-08-10"
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1,
+     "date": "1999-01-01"
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "매주 월요일 아침 9시 팀 회의 캘린더에 넣어줘",
    "name": "add_income",
    "args": {
     "amount": 1

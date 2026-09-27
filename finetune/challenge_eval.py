@@ -71,6 +71,38 @@ def parse_calls(text):
 
 
 # ── 앱 korean_datetime.dart 와 동일한 보정 ──────────────────────────────────
+_WEEKDAY_INDEX = {"월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6, "일": 7}
+_WEEK_RELATIVE = re.compile(r"(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)요일")
+_BARE_WEEKDAY = re.compile(r"(월|화|수|목|금|토|일)요일")
+_WEEKLY_REPEAT = re.compile(r"매주|격주|매\s*(월|화|수|목|금|토|일)요일")
+_WEEK_OFFSET = {"이번": 0, "다음": 1, "담": 1, "다다음": 2, "다담": 2, "지난": -1, "저번": -1}
+
+
+def _week_relative_date(text):
+    """한국식 주 계산 미러 — 월요일 시작. '다음 주 목요일'은 일요일에 말해도 바로 돌아오는 목요일."""
+    m = _WEEK_RELATIVE.search(text)
+    if m:
+        monday = TODAY - timedelta(days=TODAY.isoweekday() - 1)
+        d = monday + timedelta(days=_WEEK_OFFSET[m.group(1)] * 7 + _WEEKDAY_INDEX[m.group(2)] - 1)
+        return d.isoformat()
+    if _WEEKLY_REPEAT.search(text):
+        return None
+    b = _BARE_WEEKDAY.search(text)
+    if not b:
+        return None
+    ahead = (_WEEKDAY_INDEX[b.group(1)] - TODAY.isoweekday()) % 7
+    return (TODAY + timedelta(days=ahead)).isoformat()
+
+
+def _count_weekday_exprs(text):
+    rel = len(_WEEK_RELATIVE.findall(text))
+    if rel:
+        return rel
+    if _WEEKLY_REPEAT.search(text):
+        return 0
+    return len(_BARE_WEEKDAY.findall(text))
+
+
 def extract_korean_date(text):
     if "오늘" in text:
         return TODAY.isoformat()
@@ -82,6 +114,9 @@ def extract_korean_date(text):
         return (TODAY - timedelta(days=2)).isoformat()
     if "어제" in text:
         return (TODAY - timedelta(days=1)).isoformat()
+    weekly = _week_relative_date(text)
+    if weekly:
+        return weekly
     m = re.search(r"(\d{1,2})\s*월\s*(\d{1,2})\s*일", text)
     if m:
         mo, d = int(m.group(1)), int(m.group(2))
@@ -193,6 +228,7 @@ def action_clauses(text):
 
 def count_date_exprs(text):
     n = sum(text.count(k) for k in ["오늘", "내일", "모레", "그저께", "그제", "어제"])
+    n += _count_weekday_exprs(text)
     return n + len(re.findall(r"\d{1,2}\s*월\s*\d{1,2}\s*일", text))
 
 

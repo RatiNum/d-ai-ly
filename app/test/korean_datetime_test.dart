@@ -35,6 +35,51 @@ void main() {
     });
   });
 
+  group('extractKoreanDate — 한국식 주 계산(월요일 시작)', () {
+    final sunday = DateTime(2026, 9, 27); // 일요일: 이번 주는 9/21(월)~9/27(일)
+
+    test('일요일에 말한 다음주 목요일은 다다음 주가 아니라 돌아오는 목요일', () {
+      expect(extractKoreanDate('다음주 목요일 3시 회의 잡아줘', now: sunday), '2026-10-01');
+      expect(extractKoreanDate('다음 주 금요일 저녁 7시 동창회', now: sunday), '2026-10-02');
+      expect(extractKoreanDate('담주 수요일 14시 면담', now: sunday), '2026-09-30');
+    });
+
+    test('이번주·다다음주·지난주', () {
+      expect(extractKoreanDate('이번주 월요일 9시 출근', now: sunday), '2026-09-21');
+      expect(extractKoreanDate('이번 주 일요일 등산', now: sunday), '2026-09-27');
+      expect(extractKoreanDate('다다음주 화요일 치과', now: sunday), '2026-10-06');
+      expect(extractKoreanDate('지난주 화요일 커피값 4500원', now: sunday), '2026-09-15');
+    });
+
+    test('평일에 말해도 같은 규칙 — 수요일 기준 다음주 월요일', () {
+      final wednesday = DateTime(2026, 9, 23);
+      expect(extractKoreanDate('다음주 월요일 회의', now: wednesday), '2026-09-28');
+      expect(extractKoreanDate('이번주 금요일 회식', now: wednesday), '2026-09-25');
+    });
+
+    test('접두어 없는 요일은 오늘 이후 가장 가까운 그 요일(오늘 포함)', () {
+      final wednesday = DateTime(2026, 9, 23);
+      expect(extractKoreanDate('목요일에 병원 예약', now: wednesday), '2026-09-24');
+      expect(extractKoreanDate('월요일 아침 9시 팀 회의', now: wednesday), '2026-09-28');
+      expect(extractKoreanDate('수요일 저녁 약속', now: wednesday), '2026-09-23');
+    });
+
+    test('매주 X요일은 반복 규칙이라 날짜가 아니다', () {
+      expect(extractKoreanDate('매주 월요일 아침 9시 팀 회의', now: sunday), isNull);
+      expect(countKoreanDateExprs('매주 월요일 아침 9시 팀 회의'), 0);
+    });
+
+    test('오늘·내일 같은 상대어가 함께 있으면 그쪽이 우선', () {
+      expect(extractKoreanDate('내일 목요일 회의', now: sunday), '2026-09-28');
+    });
+
+    test('개수 — 접두어+요일은 1, 접두어 없는 요일은 요일 수', () {
+      expect(countKoreanDateExprs('다음주 목요일 회의'), 1);
+      expect(countKoreanDateExprs('목요일이나 금요일 회의'), 2);
+      expect(countKoreanDateExprs('다음주 목요일하고 내일 회의'), 2);
+    });
+  });
+
   group('extractKoreanDate — N월 N일', () {
     final base = DateTime(2026, 8, 11);
 

@@ -6,9 +6,10 @@ import '../../../core/constants/korean_holidays.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
-import '../../../providers/home_refresh.dart';
+import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
+import '../../../shared/layout.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -93,7 +94,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           final selYmd = ymd(_selected);
           final dayEvents = list.where((e) => e['date'] == selYmd).toList();
           return ListView(
-            padding: const EdgeInsets.only(bottom: 120),
+            padding: EdgeInsets.only(bottom: listBottomPadding(context)),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -217,8 +218,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       TextButton.icon(
                         icon: const Icon(Icons.add, size: 18),
                         label: Text(l.calAddForDay),
-                        onPressed: () =>
-                            EventFormSheet.show(context, initialDate: _selected),
+                        onPressed: () => EventFormSheet.show(
+                          context,
+                          initialDate: _selected,
+                        ),
                       ),
                     ],
                   ),
@@ -240,7 +243,6 @@ class _EventTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final id = event['id'] as int;
     final scheme = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final time = event['time'] as String?;
@@ -249,144 +251,116 @@ class _EventTile extends ConsumerWidget {
     final hasAlarm = event['alarm_yn'] == 1;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            // 좌측 고정폭 시간 컬럼(시간 없으면 '종일') — 세로 정렬로 스캔 속도 확보.
-            SizedBox(
-              width: 48,
-              child: Text(
-                time ?? l.calAllDay,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: time != null
-                      ? scheme.onSurface
-                      : scheme.onSurfaceVariant,
+      clipBehavior: Clip.antiAlias,
+      // 행 전체를 탭하면 수정 시트 — 메뉴를 열지 않아도 바로 고칠 수 있다.
+      child: InkWell(
+        onTap: () => _edit(context, ref),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              // 좌측 고정폭 시간 컬럼(시간 없으면 '종일') — 세로 정렬로 스캔 속도 확보.
+              SizedBox(
+                width: 48,
+                child: Text(
+                  time ?? l.calAllDay,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: time != null
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            // 이벤트 컬러 액센트 바(구글 캘린더 리스트 관례).
-            Container(
-              width: 4,
-              height: 36,
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(2),
+              const SizedBox(width: 10),
+              // 이벤트 컬러 액센트 바(구글 캘린더 리스트 관례).
+              Container(
+                width: 4,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      event['title'] as String? ?? '',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        event['title'] as String? ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (hasRepeat) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.repeat,
+                        size: 14,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                    // 저장만 되고 안 보이던 alarm_yn 을 아이콘으로 노출.
+                    if (hasAlarm) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.notifications_none,
+                        size: 14,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: l.calEventMenu,
+                onSelected: (value) async {
+                  if (value == 'delete') {
+                    await deleteEventWithUndo(context, ref, event);
+                  } else if (value == 'edit') {
+                    await _edit(context, ref);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.edit_outlined),
+                      title: Text(l.commonEdit),
                     ),
                   ),
-                  if (hasRepeat) ...[
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.repeat,
-                      size: 14,
-                      color: scheme.onSurfaceVariant,
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.delete_outline, color: scheme.error),
+                      title: Text(
+                        l.commonDelete,
+                        style: TextStyle(color: scheme.error),
+                      ),
                     ),
-                  ],
-                  // 저장만 되고 안 보이던 alarm_yn 을 아이콘으로 노출.
-                  if (hasAlarm) ...[
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.notifications_none,
-                      size: 14,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ],
+                  ),
                 ],
               ),
-            ),
-            PopupMenuButton<String>(
-              onSelected: (value) async {
-                if (value == 'delete') {
-                  await ref.read(calendarRepositoryProvider).deleteEvent(id);
-                  invalidateCalendarRelated(ref);
-                } else if (value == 'edit') {
-                  await _editDialog(context, ref);
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: Text(AppLocalizations.of(context)!.commonEdit),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(AppLocalizations.of(context)!.commonDelete),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _editDialog(BuildContext context, WidgetRef ref) async {
-    final titleCtrl = TextEditingController(
-      text: event['title'] as String? ?? '',
-    );
-    final timeCtrl = TextEditingController(
-      text: event['time'] as String? ?? '',
-    );
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)!.editEvent),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleCtrl,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.titleLabel,
-              ),
-            ),
-            TextField(
-              controller: timeCtrl,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.timeHHMM,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(AppLocalizations.of(context)!.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(AppLocalizations.of(context)!.commonSave),
-          ),
-        ],
-      ),
-    );
-    if (saved == true) {
-      await ref
-          .read(calendarRepositoryProvider)
-          .updateEvent(
-            event['id'] as int,
-            title: titleCtrl.text.trim(),
-            time: timeCtrl.text.trim().isEmpty ? null : timeCtrl.text.trim(),
-          );
-      invalidateCalendarRelated(ref);
+  /// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final result = await EventFormSheet.show(context, event: event);
+    if (result == EventFormResult.delete && context.mounted) {
+      await deleteEventWithUndo(context, ref, event);
     }
-    titleCtrl.dispose();
-    timeCtrl.dispose();
   }
 }
