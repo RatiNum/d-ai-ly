@@ -713,10 +713,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryHintIncome => 'Category (e.g. Salary)';
 
   @override
-  String get recurringMonthlyIncome => 'Monthly recurring';
+  String get editIncome => 'Edit income';
 
   @override
   String get wonSuffix => ' KRW';
+
+  @override
+  String get moneyDeleteConfirmTitle => 'Delete entry';
+
+  @override
+  String moneyDeleteConfirmBody(String label, String amount) {
+    return 'Delete \'$label\' ($amount)?';
+  }
+
+  @override
+  String get expenseDeleted => 'Expense deleted.';
+
+  @override
+  String get incomeDeleted => 'Income deleted.';
+
+  @override
+  String get recurringMonthlyIncome => 'Monthly recurring';
 
   @override
   String get todayLabel => 'Today';

@@ -701,10 +701,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get categoryHintIncome => '분류 (예: 급여)';
 
   @override
-  String get recurringMonthlyIncome => '매월 정기 수입';
+  String get editIncome => '수입 수정';
 
   @override
   String get wonSuffix => '원';
+
+  @override
+  String get moneyDeleteConfirmTitle => '내역 삭제';
+
+  @override
+  String moneyDeleteConfirmBody(String label, String amount) {
+    return '\'$label\' $amount 내역을 지울까요?';
+  }
+
+  @override
+  String get expenseDeleted => '지출을 지웠어요.';
+
+  @override
+  String get incomeDeleted => '수입을 지웠어요.';
+
+  @override
+  String get recurringMonthlyIncome => '매월 정기 수입';
 
   @override
   String get todayLabel => '오늘';

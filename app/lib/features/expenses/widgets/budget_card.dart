@@ -50,7 +50,11 @@ class BudgetCard extends ConsumerWidget {
         child: Align(
           alignment: Alignment.centerLeft,
           child: ActionChip(
-            avatar: Icon(Icons.savings_outlined, size: 18, color: scheme.primary),
+            avatar: Icon(
+              Icons.savings_outlined,
+              size: 18,
+              color: scheme.primary,
+            ),
             label: Text(l.budgetSetCta),
             onPressed: () => BudgetEditSheet.show(context, budgets),
           ),
@@ -84,10 +88,7 @@ class BudgetCard extends ConsumerWidget {
     final catRows = [
       for (final c in catBudgets)
         if (c.budget > 0)
-          (
-            category: c.category,
-            ratio: (spentBy[c.category] ?? 0) / c.budget,
-          ),
+          (category: c.category, ratio: (spentBy[c.category] ?? 0) / c.budget),
     ]..sort((a, b) => b.ratio.compareTo(a.ratio));
     final topCats = catRows.take(3).toList();
 
@@ -105,14 +106,17 @@ class BudgetCard extends ConsumerWidget {
                 children: [
                   Text(
                     l.budgetSectionTitle,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const Spacer(),
                   // 탭 편집 가능함을 암시하는 저채도 아이콘.
-                  Icon(Icons.edit_outlined, size: 16, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.edit_outlined,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -165,7 +169,11 @@ class BudgetCard extends ConsumerWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.error_outline, size: 13, color: scheme.error),
+                        Icon(
+                          Icons.error_outline,
+                          size: 13,
+                          color: scheme.error,
+                        ),
                         const SizedBox(width: 3),
                         Text(
                           l.budgetOverLabel,
@@ -227,12 +235,15 @@ class BudgetCard extends ConsumerWidget {
                             textAlign: TextAlign.right,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight:
-                                  c.ratio > 1.0 ? FontWeight.w700 : FontWeight.w400,
+                              fontWeight: c.ratio > 1.0
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
                               color: c.ratio > 1.0
                                   ? scheme.error
                                   : scheme.onSurfaceVariant,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ),
@@ -274,7 +285,7 @@ class BudgetEditSheet extends ConsumerStatefulWidget {
 class _BudgetEditSheetState extends ConsumerState<BudgetEditSheet> {
   final _overall = TextEditingController();
   final List<({TextEditingController name, TextEditingController amount})>
-      _rows = [];
+  _rows = [];
 
   /// 저장 시 목록에서 사라진 카테고리를 delete 하기 위한 원본 스냅샷.
   final Set<String> _initialCategories = {};
@@ -355,7 +366,10 @@ class _BudgetEditSheetState extends ConsumerState<BudgetEditSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.budgetEditTitle, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              l.budgetEditTitle,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _overall,
@@ -368,10 +382,9 @@ class _BudgetEditSheetState extends ConsumerState<BudgetEditSheet> {
               children: [
                 Text(
                   l.budgetCategorySection,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const Spacer(),
                 TextButton.icon(
@@ -396,8 +409,9 @@ class _BudgetEditSheetState extends ConsumerState<BudgetEditSheet> {
                       flex: 5,
                       child: TextField(
                         controller: _rows[i].name,
-                        decoration:
-                            InputDecoration(labelText: l.categoryHintExpense),
+                        decoration: InputDecoration(
+                          labelText: l.categoryHintExpense,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),

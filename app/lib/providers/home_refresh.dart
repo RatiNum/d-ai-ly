@@ -42,6 +42,20 @@ void invalidateMoneyRelated(
   unawaited(WidgetService.update());
 }
 
+/// [invalidateMoneyRelated] 의 컨테이너 판 — 위젯이 사라진 뒤 도는 콜백(삭제 되돌리기
+/// 스낵바)은 ref 를 쓸 수 없어 컨테이너로 무효화한다.
+void invalidateMoneyRelatedIn(
+  ProviderContainer container, {
+  String? month,
+  bool income = true,
+  bool expense = true,
+}) {
+  final m = month ?? todayYm();
+  if (expense) container.invalidate(expensesProvider(m));
+  if (income) container.invalidate(incomesProvider(m));
+  unawaited(WidgetService.update());
+}
+
 /// 프로바이더는 그대로 두고 홈스크린 위젯만 갱신(예산 설정 등 화면 밖 동기화 전용).
 void notifyMoneyChanged() {
   unawaited(WidgetService.update());

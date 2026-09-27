@@ -1376,17 +1376,47 @@ abstract class AppLocalizations {
   /// **'분류 (예: 급여)'**
   String get categoryHintIncome;
 
-  /// No description provided for @recurringMonthlyIncome.
+  /// No description provided for @editIncome.
   ///
   /// In ko, this message translates to:
-  /// **'매월 정기 수입'**
-  String get recurringMonthlyIncome;
+  /// **'수입 수정'**
+  String get editIncome;
 
   /// No description provided for @wonSuffix.
   ///
   /// In ko, this message translates to:
   /// **'원'**
   String get wonSuffix;
+
+  /// No description provided for @moneyDeleteConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'내역 삭제'**
+  String get moneyDeleteConfirmTitle;
+
+  /// No description provided for @moneyDeleteConfirmBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{label}\' {amount} 내역을 지울까요?'**
+  String moneyDeleteConfirmBody(String label, String amount);
+
+  /// No description provided for @expenseDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출을 지웠어요.'**
+  String get expenseDeleted;
+
+  /// No description provided for @incomeDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입을 지웠어요.'**
+  String get incomeDeleted;
+
+  /// No description provided for @recurringMonthlyIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'매월 정기 수입'**
+  String get recurringMonthlyIncome;
 
   /// No description provided for @todayLabel.
   ///

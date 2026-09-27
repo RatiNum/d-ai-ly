@@ -8,16 +8,15 @@ import '../../../core/platform/platform_caps.dart';
 import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../../core/utils/date_keys.dart';
-import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
-import '../../../providers/home_refresh.dart';
 import '../../../shared/gate_message.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
 import '../widgets/income_form.dart';
+import '../widgets/money_actions.dart';
 import '../widgets/monthly_trend.dart';
 import '../../../shared/layout.dart';
 
@@ -626,9 +625,9 @@ class _ExpenseTile extends ConsumerWidget {
                 subtitleParts.join(' · '),
                 style: const TextStyle(fontSize: 12),
               ),
-        onTap: () => _editDialog(context, ref),
+        onTap: () => _edit(context, ref),
         onLongPress: () => _showActions(context, ref),
-        // 금액 단독 트레일링 — 케밥 제거로 정렬 리듬 유지(액션은 롱프레스 시트).
+        // 금액 단독 트레일링 — 케밥 제거로 정렬 리듬 유지(탭=수정 시트, 롱프레스=액션).
         trailing: Text(
           '-${AppLocalizations.of(context)!.amountWon((expense['amount'] as num?)?.round() ?? 0)}',
           style: TextStyle(
@@ -641,13 +640,11 @@ class _ExpenseTile extends ConsumerWidget {
     );
   }
 
-  /// 롱프레스 액션 시트. Dismissible+비동기 provider 갱신 조합은
-  /// 'still part of the tree' 예외를 유발해, 시트 pop 이후 repository 를
-  /// 호출하는 방식으로 비동기 갱신 문제를 회피한다.
+  /// 롱프레스 액션 시트(수정·삭제). 시트 pop 이후 repository 를 호출해 비동기 갱신
+  /// 예외를 회피한다. 삭제는 확인 다이얼로그 + 되돌리기 스낵바를 거친다.
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final id = expense['id'] as int;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -671,79 +668,40 @@ class _ExpenseTile extends ConsumerWidget {
         ),
       ),
     );
+    if (!context.mounted) return;
     if (action == 'delete') {
-      await ref.read(expensesRepositoryProvider).deleteExpense(id);
-      invalidateMoneyRelated(ref, month: month, income: false);
-    } else if (action == 'edit' && context.mounted) {
-      await _editDialog(context, ref);
+      await deleteMoneyWithUndo(
+        context,
+        ref,
+        expense,
+        isIncome: false,
+        month: month,
+      );
+    } else if (action == 'edit') {
+      await _edit(context, ref);
     }
   }
 
-  Future<void> _editDialog(BuildContext context, WidgetRef ref) async {
-    final amountCtrl = TextEditingController(
-      text: ThousandsInputFormatter.format(
-        (expense['amount'] as num?)?.round() ?? 0,
-      ),
+  /// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final result = await ExpenseFormSheet.show(
+      context,
+      month,
+      expense: expense,
     );
-    final merchantCtrl = TextEditingController(
-      text: expense['merchant'] as String? ?? '',
-    );
-    final saved = await showDialog<bool>(
-      context: context,
-      useRootNavigator: false,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)!.editExpense),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: amountCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsInputFormatter()],
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.amountLabel,
-              ),
-            ),
-            TextField(
-              controller: merchantCtrl,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.merchantLabel,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(AppLocalizations.of(context)!.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(AppLocalizations.of(context)!.commonSave),
-          ),
-        ],
-      ),
-    );
-    if (saved == true) {
-      await ref
-          .read(expensesRepositoryProvider)
-          .updateExpense(
-            expense['id'] as int,
-            // 콤마 포맷터가 붙어 있으므로 파싱 전에 구분자 제거.
-            amount: double.tryParse(amountCtrl.text.replaceAll(',', '').trim()),
-            // 빈 문자열로 덮으면 타일 제목의 category 폴백이 죽는다 — 빈 값은 null.
-            merchant: merchantCtrl.text.trim().isEmpty
-                ? null
-                : merchantCtrl.text.trim(),
-          );
-      invalidateMoneyRelated(ref, month: month, income: false);
+    if (result == MoneyFormResult.delete && context.mounted) {
+      await deleteMoneyWithUndo(
+        context,
+        ref,
+        expense,
+        isIncome: false,
+        month: month,
+      );
     }
-    amountCtrl.dispose();
-    merchantCtrl.dispose();
   }
 }
 
-/// 수입 내역 타일(+금액, 초록 틴트). 롱프레스 시트로 삭제만 지원.
+/// 수입 내역 타일(+금액, 초록 틴트). 탭=수정 시트, 롱프레스=수정·삭제.
 class _IncomeTile extends ConsumerWidget {
   const _IncomeTile({required this.income, required this.month});
 
@@ -790,8 +748,9 @@ class _IncomeTile extends ConsumerWidget {
           ],
         ),
         // 날짜는 그룹 헤더가 담당 — subtitle 제거.
+        onTap: () => _edit(context, ref),
         onLongPress: () => _showActions(context, ref),
-        // 금액 단독 트레일링(케밥 제거) — 삭제는 롱프레스 시트로.
+        // 금액 단독 트레일링(케밥 제거) — 탭=수정 시트, 롱프레스=액션.
         trailing: Text(
           '+${l.amountWon((income['amount'] as num?)?.round() ?? 0)}',
           style: TextStyle(
@@ -804,12 +763,11 @@ class _IncomeTile extends ConsumerWidget {
     );
   }
 
-  /// 롱프레스 액션 시트(삭제만). 시트 pop 이후 repository 호출로
-  /// 비동기 갱신 예외를 회피한다.
+  /// 롱프레스 액션 시트(수정·삭제). 시트 pop 이후 repository 를 호출해 비동기 갱신
+  /// 예외를 회피한다. 삭제는 확인 다이얼로그 + 되돌리기 스낵바를 거친다.
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final id = income['id'] as int;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -817,6 +775,11 @@ class _IncomeTile extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l.commonEdit),
+              onTap: () => Navigator.pop(sheetContext, 'edit'),
+            ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
               iconColor: scheme.error,
@@ -828,9 +791,30 @@ class _IncomeTile extends ConsumerWidget {
         ),
       ),
     );
+    if (!context.mounted) return;
     if (action == 'delete') {
-      await ref.read(expensesRepositoryProvider).deleteIncome(id);
-      invalidateMoneyRelated(ref, month: month, expense: false);
+      await deleteMoneyWithUndo(
+        context,
+        ref,
+        income,
+        isIncome: true,
+        month: month,
+      );
+    } else if (action == 'edit') {
+      await _edit(context, ref);
+    }
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final result = await IncomeFormSheet.show(context, month, income: income);
+    if (result == MoneyFormResult.delete && context.mounted) {
+      await deleteMoneyWithUndo(
+        context,
+        ref,
+        income,
+        isIncome: true,
+        month: month,
+      );
     }
   }
 }

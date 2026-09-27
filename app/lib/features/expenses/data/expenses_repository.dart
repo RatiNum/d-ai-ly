@@ -93,19 +93,52 @@ class ExpensesRepository {
     );
   }
 
+  /// null 인 인자는 건드리지 않는다. 분류·사용처를 비우려면 [clearCategory]·[clearMerchant].
   Future<void> updateExpense(
     int id, {
     double? amount,
     String? category,
+    bool clearCategory = false,
     String? merchant,
+    bool clearMerchant = false,
+    String? date,
   }) async {
     final db = await DatabaseHelper.database;
     final values = <String, Object?>{};
     if (amount != null) values['amount'] = amount;
-    if (category != null) values['category'] = category;
-    if (merchant != null) values['merchant'] = merchant;
+    if (clearCategory) {
+      values['category'] = null;
+    } else if (category != null) {
+      values['category'] = normalizeCategory(category);
+    }
+    if (clearMerchant) {
+      values['merchant'] = null;
+    } else if (merchant != null) {
+      values['merchant'] = merchant;
+    }
+    if (date != null) values['date'] = date;
     if (values.isEmpty) return;
     await db.update('expenses', values, where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> updateIncome(
+    int id, {
+    double? amount,
+    String? category,
+    bool clearCategory = false,
+    String? date,
+  }) async {
+    final db = await DatabaseHelper.database;
+    final values = <String, Object?>{};
+    if (amount != null) values['amount'] = amount;
+    if (clearCategory) {
+      values['category'] = null;
+    } else if (category != null) {
+      values['category'] = normalizeCategory(category);
+    }
+    if (date != null) values['date'] = date;
+    if (values.isEmpty) return;
+    await db.update('incomes', values, where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> deleteExpense(int id) async {
@@ -117,6 +150,28 @@ class ExpensesRepository {
     final db = await DatabaseHelper.database;
     await db.delete('incomes', where: 'id = ?', whereArgs: [id]);
   }
+
+  /// 지운 지출을 같은 내용으로 되살린다(삭제 되돌리기). id 는 새로 난다.
+  Future<int> restoreExpense(Map<String, dynamic> row) => insertExpense(
+    amount: (row['amount'] as num?)?.toDouble() ?? 0,
+    category: row['category'] as String?,
+    merchant: row['merchant'] as String?,
+    date: row['date'] as String?,
+    memo: row['memo'] as String?,
+    source: row['source'] as String? ?? 'manual',
+    isRecurring: row['is_recurring'] == 1 ? 1 : 0,
+    recurDay: row['recur_day'] as int?,
+  );
+
+  /// 지운 수입을 같은 내용으로 되살린다(삭제 되돌리기). id 는 새로 난다.
+  Future<int> restoreIncome(Map<String, dynamic> row) => insertIncome(
+    amount: (row['amount'] as num?)?.toDouble() ?? 0,
+    category: row['category'] as String?,
+    date: row['date'] as String?,
+    isRecurring: row['is_recurring'] == 1 ? 1 : 0,
+    recurDay: row['recur_day'] as int?,
+    memo: row['memo'] as String?,
+  );
 
   /// 정기 수입 템플릿(is_recurring=1, recur_day 보유).
   Future<List<Map<String, dynamic>>> getRecurringIncomes() async {
@@ -157,11 +212,9 @@ class ExpensesRepository {
   /// update 시도 후 미존재 시 insert 하는 2단계 방식.
   Future<void> upsertOverallBudget(double amount) async {
     final db = await DatabaseHelper.database;
-    final updated = await db.update(
-      'budgets',
-      {'amount': amount},
-      where: 'category IS NULL',
-    );
+    final updated = await db.update('budgets', {
+      'amount': amount,
+    }, where: 'category IS NULL');
     if (updated == 0) {
       await db.insert('budgets', {'category': null, 'amount': amount});
     }

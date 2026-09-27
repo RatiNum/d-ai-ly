@@ -1,24 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/utils/date_keys.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
+import 'money_actions.dart';
 
-/// 수동 수입 입력. 정기 수입 + 저축 자동 배분 연동.
+/// 수입 폼 시트 — 새 수입 추가(정기 수입·저축 자동 배분 연동)와 기존 수입 수정.
+///
+/// 수정 모드([income] 있음)는 금액·분류·날짜를 채워 보여 주고 하단에 삭제 버튼을 둔다.
+/// 수정은 저축 배분을 다시 돌리지 않는다(이미 배분된 금액을 되감을 수 없다).
 class IncomeFormSheet extends ConsumerStatefulWidget {
-  const IncomeFormSheet({super.key, required this.month});
+  const IncomeFormSheet({super.key, required this.month, this.income});
 
   final String month;
 
-  static Future<void> show(BuildContext context, String month) {
-    return showModalBottomSheet<void>(
+  /// 수정할 수입 행(incomes 테이블). null 이면 추가 모드.
+  final Map<String, dynamic>? income;
+
+  static Future<MoneyFormResult?> show(
+    BuildContext context,
+    String month, {
+    Map<String, dynamic>? income,
+  }) {
+    return showModalBottomSheet<MoneyFormResult>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => IncomeFormSheet(month: month),
+      builder: (_) => IncomeFormSheet(month: month, income: income),
     );
   }
 
@@ -27,10 +40,27 @@ class IncomeFormSheet extends ConsumerStatefulWidget {
 }
 
 class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
-  final _amount = TextEditingController();
-  final _category = TextEditingController();
+  late final TextEditingController _amount = TextEditingController(
+    text: widget.income == null
+        ? ''
+        : ThousandsInputFormatter.format(
+            (widget.income!['amount'] as num?)?.round() ?? 0,
+          ),
+  );
+  late final TextEditingController _category = TextEditingController(
+    text: widget.income?['category'] as String? ?? '',
+  );
   final _recurDay = TextEditingController();
   bool _recurring = false;
+  late DateTime _date = _initialDate();
+
+  bool get _editing => widget.income != null;
+
+  DateTime _initialDate() {
+    final raw = widget.income?['date'] as String?;
+    final parsed = raw == null ? null : DateTime.tryParse(raw);
+    return parsed ?? DateTime.now();
+  }
 
   @override
   void dispose() {
@@ -50,6 +80,17 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
     );
   }
 
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      useRootNavigator: false,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
   Future<void> _save() async {
     // 콤마 포맷터가 붙어 있으므로 파싱 전에 구분자 제거.
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
@@ -59,48 +100,75 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
       );
       return;
     }
-    await ref
-        .read(expensesRepositoryProvider)
-        .insertIncome(
-          amount: amount,
-          category: _category.text.trim().isEmpty
-              ? null
-              : _category.text.trim(),
-          isRecurring: _recurring ? 1 : 0,
-          recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
-        );
-    invalidateMoneyRelated(ref, month: widget.month, expense: false);
-    if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
-      invalidateTaskRelated(ref); // 목표 완료 가능 → XP 포함
+    final category = _category.text.trim();
+    final repo = ref.read(expensesRepositoryProvider);
+    final date = ymd(_date);
+    if (_editing) {
+      await repo.updateIncome(
+        widget.income!['id'] as int,
+        amount: amount,
+        category: category.isEmpty ? null : category,
+        clearCategory: category.isEmpty,
+        date: date,
+      );
+      final oldMonth = (widget.income!['date'] as String?)?.substring(0, 7);
+      if (oldMonth != null && oldMonth != date.substring(0, 7)) {
+        invalidateMoneyRelated(ref, month: oldMonth, expense: false);
+      }
+      invalidateMoneyRelated(ref, month: date.substring(0, 7), expense: false);
+    } else {
+      await repo.insertIncome(
+        amount: amount,
+        category: category.isEmpty ? null : category,
+        date: date,
+        isRecurring: _recurring ? 1 : 0,
+        recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
+      );
+      invalidateMoneyRelated(ref, month: date.substring(0, 7), expense: false);
+      if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
+        invalidateTaskRelated(ref); // 목표 완료 가능 → XP 포함
+      }
     }
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) Navigator.of(context).pop(MoneyFormResult.saved);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context).toString();
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
+        20,
+        4,
+        20,
         16 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.addIncomeTitle, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
+          Text(
+            _editing ? l.editIncome : l.addIncomeTitle,
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _amount,
+            autofocus: !_editing,
             keyboardType: TextInputType.number,
             inputFormatters: [ThousandsInputFormatter()],
-            decoration: InputDecoration(labelText: l.amountRequired),
+            decoration: InputDecoration(
+              labelText: l.amountRequired,
+              prefixIcon: const Icon(Icons.payments_outlined),
+              suffixText: l.wonSuffix,
+            ),
           ),
           // 만원 단위 퀵 가산 칩 — 큰 금액 입력 축약.
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
             child: Wrap(
               spacing: 6,
               children: [
@@ -119,26 +187,66 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
               ],
             ),
           ),
+          const SizedBox(height: 8),
           TextField(
             controller: _category,
-            decoration: InputDecoration(labelText: l.categoryHintIncome),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.recurringMonthlyIncome),
-            value: _recurring,
-            onChanged: (v) => setState(() => _recurring = v),
-          ),
-          if (_recurring)
-            TextField(
-              controller: _recurDay,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.recurDayLabel),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: InputDecoration(
+              labelText: l.categoryHintIncome,
+              prefixIcon: const Icon(Icons.label_outline),
             ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.calendar_today, size: 18),
+            label: Text(DateFormat.MMMEd(locale).format(_date)),
+            onPressed: _pickDate,
+          ),
+          if (!_editing) ...[
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.recurringMonthlyIncome),
+              value: _recurring,
+              onChanged: (v) => setState(() => _recurring = v),
+            ),
+            if (_recurring)
+              TextField(
+                controller: _recurDay,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l.recurDayLabel),
+              ),
+          ],
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(onPressed: _save, child: Text(l.commonSave)),
+          Row(
+            children: [
+              if (_editing) ...[
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: scheme.error),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: Text(l.commonDelete),
+                  onPressed: () =>
+                      Navigator.of(context).pop(MoneyFormResult.delete),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l.commonCancel),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  icon: const Icon(Icons.check, size: 18),
+                  label: Text(l.commonSave),
+                  onPressed: _save,
+                ),
+              ] else
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _save,
+                    child: Text(l.commonSave),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

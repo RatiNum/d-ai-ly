@@ -59,10 +59,9 @@ class MonthlyTrend extends ConsumerWidget {
           children: [
             Text(
               l.monthlyTrendSection,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -125,16 +124,18 @@ class MonthlyTrend extends ConsumerWidget {
                       fitInsideHorizontally: true,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                           BarTooltipItem(
-                        compact.format(rod.toY),
-                        TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                          color: groupIndex == months.length - 1
-                              ? scheme.primary
-                              : scheme.onSurfaceVariant,
-                        ),
-                      ),
+                            compact.format(rod.toY),
+                            TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: groupIndex == months.length - 1
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
                     ),
                   ),
                   barGroups: [
