@@ -35,6 +35,7 @@ class GoalDetailSheet extends ConsumerWidget {
     String? deadline = goal['deadline'] as String?;
     final saved = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           title: Text(AppLocalizations.of(context)!.editGoal),
@@ -56,6 +57,7 @@ class GoalDetailSheet extends ConsumerWidget {
                     onPressed: () async {
                       final picked = await showDatePicker(
                         context: context,
+                        useRootNavigator: false,
                         initialDate: deadline != null
                             ? (DateTime.tryParse(deadline!) ?? DateTime.now())
                             : DateTime.now(),
@@ -368,6 +370,7 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
     final ctrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context)!.savingDeposit),
         content: TextField(
@@ -408,6 +411,7 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
     final ratioCtrl = TextEditingController(text: '1');
     final ok = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context)!.addSubGoal),
         content: Column(

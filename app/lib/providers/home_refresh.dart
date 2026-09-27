@@ -54,3 +54,11 @@ void invalidateCalendarRelated(WidgetRef ref) {
   // 홈스크린 위젯도 같은 변경 시점에 최신화(실패 무해 best-effort).
   unawaited(WidgetService.update());
 }
+
+/// [invalidateCalendarRelated] 의 컨테이너 판 — 위젯이 이미 사라진 뒤에 도는 콜백
+/// (삭제 되돌리기 스낵바 등)은 ref 를 쓸 수 없어 컨테이너로 무효화한다.
+void invalidateCalendarRelatedIn(ProviderContainer container) {
+  container.invalidate(calendarEventsProvider);
+  container.invalidate(todayEventsProvider);
+  unawaited(WidgetService.update());
+}

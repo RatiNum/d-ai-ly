@@ -44,6 +44,7 @@ class _AccountSectionState extends State<AccountSection> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(l.acctDelete),
         content: Text(l.acctDeleteConfirm),

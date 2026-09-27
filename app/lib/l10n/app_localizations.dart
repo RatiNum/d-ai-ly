@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @onbTitle3.
   ///
   /// In ko, this message translates to:
-  /// **'놓치면 살짝 넛지'**
+  /// **'놓치면 살짝 알림'**
   String get onbTitle3;
 
   /// No description provided for @onbBody3.
@@ -899,7 +899,7 @@ abstract class AppLocalizations {
   /// No description provided for @tooltipNudge.
   ///
   /// In ko, this message translates to:
-  /// **'넛지'**
+  /// **'알림'**
   String get tooltipNudge;
 
   /// No description provided for @tooltipSearch.
@@ -1595,7 +1595,7 @@ abstract class AppLocalizations {
   /// No description provided for @nudgeTitle.
   ///
   /// In ko, this message translates to:
-  /// **'넛지'**
+  /// **'알림'**
   String get nudgeTitle;
 
   /// No description provided for @markAllRead.
@@ -1607,7 +1607,7 @@ abstract class AppLocalizations {
   /// No description provided for @nudgeEmptyTitle.
   ///
   /// In ko, this message translates to:
-  /// **'받은 넛지가 없어요'**
+  /// **'받은 알림이 없어요'**
   String get nudgeEmptyTitle;
 
   /// No description provided for @nudgeEmptySub.

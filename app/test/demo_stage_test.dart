@@ -23,6 +23,15 @@ Widget _shell(String title) => Scaffold(
           ),
           child: Text('$title 시트 열기'),
         ),
+        ElevatedButton(
+          // 앱의 확인 다이얼로그와 같은 호출 방식(useRootNavigator: false).
+          onPressed: () => showDialog<void>(
+            context: context,
+            useRootNavigator: false,
+            builder: (_) => AlertDialog(title: Text('$title 확인')),
+          ),
+          child: Text('$title 확인 열기'),
+        ),
       ],
     ),
   ),
@@ -88,6 +97,20 @@ void main() {
     expect(sheet.left, greaterThanOrEqualTo(goals.left));
     expect(sheet.right, lessThanOrEqualTo(goals.right));
     // 다른 칸은 가려지지 않아 그대로 조작된다.
+    await tester.tap(find.text('홈 보내기'));
+    await tester.pump();
+    expect(find.text('홈 완료'), findsOneWidget);
+  });
+
+  testWidgets('한 칸에서 연 다이얼로그도 그 칸 안에만 뜬다', (tester) async {
+    await pumpAt(tester, Size(demoWindowWidth, demoWindowHeight));
+    await tester.tap(find.text('캘린더 확인 열기'));
+    await tester.pumpAndSettle();
+    final dialog = tester.getRect(find.byType(AlertDialog));
+    final cal = _paneRect(tester, '캘린더');
+    expect(dialog.left, greaterThanOrEqualTo(cal.left));
+    expect(dialog.right, lessThanOrEqualTo(cal.right));
+    // 배경 가림막(barrier)도 그 칸에만 — 다른 칸의 버튼이 눌린다.
     await tester.tap(find.text('홈 보내기'));
     await tester.pump();
     expect(find.text('홈 완료'), findsOneWidget);

@@ -42,6 +42,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   Future<void> _pickDeadline() async {
     final picked = await showDatePicker(
       context: context,
+      useRootNavigator: false,
       initialDate: _deadline ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),

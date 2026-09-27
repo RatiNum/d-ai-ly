@@ -179,6 +179,7 @@ class _BackupSectionState extends State<_BackupSection> {
     bool checking = false;
     final result = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(l.backupPassEnterTitle),
@@ -236,6 +237,7 @@ class _BackupSectionState extends State<_BackupSection> {
     String? error;
     final result = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text(l.backupPassSetTitle),
@@ -302,6 +304,7 @@ class _BackupSectionState extends State<_BackupSection> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(l.backupPassClear),
         content: Text(l.backupPassClearConfirm),
@@ -328,6 +331,7 @@ class _BackupSectionState extends State<_BackupSection> {
     final l = AppLocalizations.of(context)!;
     final action = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(l.backupPassTitle),
         actions: [
@@ -379,6 +383,7 @@ class _BackupSectionState extends State<_BackupSection> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(l.setImportConfirmTitle),
         content: Text(l.setImportConfirmBody),
@@ -531,6 +536,7 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
     final l = AppLocalizations.of(context)!;
     final choice = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (ctx) => AlertDialog(
         title: Text(l.setDemoSeed),
         content: Text(l.setDemoSeedPrompt),

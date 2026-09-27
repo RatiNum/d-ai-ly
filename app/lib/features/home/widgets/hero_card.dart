@@ -49,6 +49,7 @@ class HomeHeroCard extends ConsumerWidget {
   Future<void> _pickMood(BuildContext context, WidgetRef ref) async {
     await showDialog<void>(
       context: context,
+      useRootNavigator: false,
       builder: (dialogContext) => SimpleDialog(
         title: Text(AppLocalizations.of(context)!.moodDialogTitle),
         contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),

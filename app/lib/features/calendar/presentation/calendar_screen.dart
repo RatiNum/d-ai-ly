@@ -50,6 +50,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   Future<void> _pickMonth() async {
     final picked = await showDatePicker(
       context: context,
+      useRootNavigator: false,
       initialDate: _selected,
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
@@ -318,6 +319,15 @@ class _EventTile extends ConsumerWidget {
               ),
               PopupMenuButton<String>(
                 tooltip: l.calEventMenu,
+                position: PopupMenuPosition.under,
+                // 항목 위아래의 빈 띠(ListTile 이 메뉴 항목 안에서 또 여백을 잡던 것)를
+                // 없애고, 메뉴 자체는 둥근 모서리 + 얇은 테두리로 카드와 같은 결.
+                menuPadding: const EdgeInsets.symmetric(vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: scheme.outlineVariant),
+                ),
+                color: scheme.surfaceContainerLow,
                 onSelected: (value) async {
                   if (value == 'delete') {
                     await deleteEventWithUndo(context, ref, event);
@@ -328,23 +338,22 @@ class _EventTile extends ConsumerWidget {
                 itemBuilder: (context) => [
                   PopupMenuItem(
                     value: 'edit',
-                    child: ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.edit_outlined),
-                      title: Text(l.commonEdit),
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: _MenuRow(
+                      icon: Icons.edit_outlined,
+                      label: l.commonEdit,
+                      color: scheme.onSurface,
                     ),
                   ),
                   PopupMenuItem(
                     value: 'delete',
-                    child: ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.delete_outline, color: scheme.error),
-                      title: Text(
-                        l.commonDelete,
-                        style: TextStyle(color: scheme.error),
-                      ),
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: _MenuRow(
+                      icon: Icons.delete_outline,
+                      label: l.commonDelete,
+                      color: scheme.error,
                     ),
                   ),
                 ],
@@ -362,5 +371,36 @@ class _EventTile extends ConsumerWidget {
     if (result == EventFormResult.delete && context.mounted) {
       await deleteEventWithUndo(context, ref, event);
     }
+  }
+}
+
+/// 팝업 메뉴 한 줄 — 아이콘·문구를 같은 색으로, 여백 없이.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 12),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
   }
 }

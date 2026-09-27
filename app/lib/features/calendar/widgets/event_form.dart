@@ -92,6 +92,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
+      useRootNavigator: false,
       initialDate: _date,
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
@@ -102,6 +103,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
       context: context,
+      useRootNavigator: false,
       initialTime: _time ?? TimeOfDay.now(),
     );
     if (picked != null) setState(() => _time = picked);

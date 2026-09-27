@@ -42,7 +42,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onbBody2 => '목표를 주차별 태스크로 나누고 진행을 추적해요.';
 
   @override
-  String get onbTitle3 => '놓치면 살짝 넛지';
+  String get onbTitle3 => '놓치면 살짝 알림';
 
   @override
   String get onbBody3 => '이탈을 감지해 부드럽게 다시 시작하도록 도와요.';
@@ -441,7 +441,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tooltipAddGoal => '목표 추가';
 
   @override
-  String get tooltipNudge => '넛지';
+  String get tooltipNudge => '알림';
 
   @override
   String get tooltipSearch => '검색';
@@ -838,13 +838,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get badgeFirstGoal => '첫 목표 달성';
 
   @override
-  String get nudgeTitle => '넛지';
+  String get nudgeTitle => '알림';
 
   @override
   String get markAllRead => '모두 읽음';
 
   @override
-  String get nudgeEmptyTitle => '받은 넛지가 없어요';
+  String get nudgeEmptyTitle => '받은 알림이 없어요';
 
   @override
   String get nudgeEmptySub => '목표를 며칠 미뤄두면 코치가 살짝 알려줘요.';

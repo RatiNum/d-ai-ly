@@ -18,9 +18,11 @@ Future<bool> deleteEventWithUndo(
 ) async {
   final l = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
   final title = event['title'] as String? ?? '';
   final ok = await showDialog<bool>(
     context: context,
+    useRootNavigator: false,
     builder: (dialogContext) => AlertDialog(
       icon: const Icon(Icons.delete_outline),
       title: Text(l.calDeleteConfirmTitle),
@@ -57,7 +59,9 @@ Future<bool> deleteEventWithUndo(
           label: l.commonUndo,
           onPressed: () async {
             await repo.restoreEvent(event);
-            invalidateCalendarRelated(ref);
+            // 이 시점엔 타일이 이미 목록에서 사라져 위젯 ref 를 쓸 수 없다(첫 구현의
+            // 되돌리기가 저장은 하고도 화면을 못 갱신한 이유). 컨테이너로 무효화.
+            invalidateCalendarRelatedIn(container);
           },
         ),
       ),

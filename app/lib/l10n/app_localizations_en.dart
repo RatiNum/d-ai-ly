@@ -452,7 +452,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipAddGoal => 'Add goal';
 
   @override
-  String get tooltipNudge => 'Nudges';
+  String get tooltipNudge => 'Alerts';
 
   @override
   String get tooltipSearch => 'Search';
@@ -851,13 +851,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get badgeFirstGoal => 'First goal achieved';
 
   @override
-  String get nudgeTitle => 'Nudges';
+  String get nudgeTitle => 'Alerts';
 
   @override
   String get markAllRead => 'Mark all read';
 
   @override
-  String get nudgeEmptyTitle => 'No nudges yet';
+  String get nudgeEmptyTitle => 'No alerts yet';
 
   @override
   String get nudgeEmptySub => 'Your coach nudges you when a goal goes quiet.';

@@ -677,6 +677,7 @@ class _ExpenseTile extends ConsumerWidget {
     );
     final saved = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context)!.editExpense),
         content: Column(
