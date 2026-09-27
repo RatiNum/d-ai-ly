@@ -140,7 +140,9 @@ void main() {
     alarmDefaultLabel: '알람',
     ampmPreference: ampmPreference,
     confirmTasks: confirmTasks,
-    scheduleAlarm: scheduleAlarm ?? ({required id, required label, required time, repeat}) async => true,
+    scheduleAlarm:
+        scheduleAlarm ??
+        ({required id, required label, required time, repeat}) async => true,
     matchTemplate: matchTemplate ?? (_) async => null,
   );
 
@@ -168,7 +170,11 @@ void main() {
       await make().applyAll([
         {
           'name': 'add_expense',
-          'arguments': {'amount': 4500, 'merchant': '스타벅스', 'date': '2026-07-31'},
+          'arguments': {
+            'amount': 4500,
+            'merchant': '스타벅스',
+            'date': '2026-07-31',
+          },
         },
         {
           'name': 'add_income',
@@ -187,9 +193,7 @@ void main() {
       expect(expenses.expenses.single['amount'], 4500.0);
     });
 
-    testWidgets('숫자가 아닌 값은 0 으로 떨어져 가드에 걸린다(예외로 흐름을 끊지 않음)', (
-      tester,
-    ) async {
+    testWidgets('숫자가 아닌 값은 0 으로 떨어져 가드에 걸린다(예외로 흐름을 끊지 않음)', (tester) async {
       await boot(tester);
       await make().apply('add_expense', {'amount': '몰라'});
       expect(expenses.expenses, isEmpty);
@@ -211,11 +215,12 @@ void main() {
       String? seenLabel;
       String? seenTime;
       await make(
-        scheduleAlarm: ({required id, required label, required time, repeat}) async {
-          seenLabel = label;
-          seenTime = time;
-          return true;
-        },
+        scheduleAlarm:
+            ({required id, required label, required time, repeat}) async {
+              seenLabel = label;
+              seenTime = time;
+              return true;
+            },
       ).apply('set_alarm', const {});
       expect(seenLabel, '알람');
       expect(seenTime, '08:00');
@@ -229,7 +234,12 @@ void main() {
       await d.applyAll([
         {
           'name': 'add_calendar',
-          'arguments': {'title': '회의', 'date': '2026-09-22', 'time': '21:00', 'ampm_inferred': 1},
+          'arguments': {
+            'title': '회의',
+            'date': '2026-09-22',
+            'time': '21:00',
+            'ampm_inferred': 1,
+          },
         },
         {
           'name': 'add_calendar',
@@ -257,12 +267,17 @@ void main() {
       String? alarmTime;
       final d = make(
         ampmPreference: const {9: 'am', 8: 'pm'},
-        scheduleAlarm: ({required id, required label, required time, repeat}) async {
-          alarmTime = time;
-          return true;
-        },
+        scheduleAlarm:
+            ({required id, required label, required time, repeat}) async {
+              alarmTime = time;
+              return true;
+            },
       );
-      await d.apply('add_calendar', {'title': '회의', 'time': '21:00', 'ampm_inferred': 1});
+      await d.apply('add_calendar', {
+        'title': '회의',
+        'time': '21:00',
+        'ampm_inferred': 1,
+      });
       await d.apply('add_calendar', {'title': '명시', 'time': '21:00'});
       await d.apply('set_alarm', {'time': '08:00', 'ampm_inferred': 1});
       expect(calendar.events[0]['time'], '09:00'); // 9시 선호 = 오전
@@ -275,18 +290,82 @@ void main() {
     testWidgets('선호에 없는 시는 규칙 기본값 그대로', (tester) async {
       await boot(tester);
       final d = make(ampmPreference: const {9: 'am'});
-      await d.apply('add_calendar', {'title': '회의', 'time': '22:00', 'ampm_inferred': 1});
+      await d.apply('add_calendar', {
+        'title': '회의',
+        'time': '22:00',
+        'ampm_inferred': 1,
+      });
       expect(calendar.events.single['time'], '22:00');
     });
   });
 
   group('COACH·기타', () {
-    testWidgets('complete_task 는 힌트를 그대로 넘긴다(미매칭이어도 예외 없음)', (
-      tester,
-    ) async {
+    testWidgets('complete_task 는 힌트를 그대로 넘긴다(미매칭이어도 예외 없음)', (tester) async {
       await boot(tester);
       await make().apply('complete_task', {'task_hint': '스트레칭'});
       expect(tasks.hint, '스트레칭');
+    });
+
+    test('coerceGoalType — 점수 목표를 saving 으로 내도 project 로 바로잡는다', () {
+      // 리허설 사례: '12월까지 토익 800점 받기' → 모델 saving(target 800) → 0원/800원.
+      expect(
+        FunctionDispatcher.coerceGoalType(
+          'saving',
+          title: '12월까지 토익 800점 받기',
+          hasTemplate: true,
+        ),
+        'project',
+      );
+      expect(
+        FunctionDispatcher.coerceGoalType(
+          'saving',
+          title: '책 12권 읽기',
+          hasTemplate: false,
+        ),
+        'project',
+      );
+      // 돈 단서가 있으면 saving 그대로.
+      expect(
+        FunctionDispatcher.coerceGoalType(
+          'saving',
+          title: '6개월에 300만원 모으기',
+          hasTemplate: false,
+        ),
+        'saving',
+      );
+      expect(
+        FunctionDispatcher.coerceGoalType(
+          'saving',
+          title: '비상금 만들기',
+          hasTemplate: false,
+        ),
+        'saving',
+      );
+      // habit·project 는 건드리지 않고, 템플릿이 있으면 무조건 project.
+      expect(
+        FunctionDispatcher.coerceGoalType(
+          'habit',
+          title: '매일 30분 독서',
+          hasTemplate: false,
+        ),
+        'habit',
+      );
+      expect(
+        FunctionDispatcher.coerceGoalType(
+          'habit',
+          title: '정처기 따기',
+          hasTemplate: true,
+        ),
+        'project',
+      );
+      expect(
+        FunctionDispatcher.coerceGoalType(
+          null,
+          title: '뭐든',
+          hasTemplate: false,
+        ),
+        'project',
+      );
     });
 
     testWidgets('create_goal 은 템플릿 매칭 시 확정 시트를 부른다', (tester) async {

@@ -262,25 +262,48 @@ class _TaskRow extends ConsumerStatefulWidget {
 }
 
 class _TaskRowState extends ConsumerState<_TaskRow> {
-  bool _localDone = false;
+  /// 탭 직후의 로컬 상태(커밋 전). null 이면 DB 값을 따른다.
+  bool? _localDone;
+  bool _busy = false;
 
-  bool get _done => widget.task['is_done'] == 1 || _localDone;
+  bool get _done => _localDone ?? widget.task['is_done'] == 1;
 
-  Future<void> _complete() async {
-    if (_done) return; // 완료 행·연타 방지
+  @override
+  void didUpdateWidget(covariant _TaskRow old) {
+    super.didUpdateWidget(old);
+    // DB 값이 새로 내려오면(다른 경로의 완료 처리 등) 로컬 임시값은 버린다.
+    if (old.task['is_done'] != widget.task['is_done']) _localDone = null;
+  }
+
+  /// 탭 = 완료 ↔ 되돌리기 토글. 완료 행을 다시 탭해도 풀 수 없던 것이 리허설 지적.
+  Future<void> _toggle() async {
+    if (_busy) return; // 연타 방지
+    _busy = true;
     // ref 는 dispose 후 사용 불가 — 애니메이션 대기 전에 미리 읽어둔다.
     final repo = ref.read(tasksRepositoryProvider);
-    setState(() => _localDone = true);
-    // 체크 채움·취소선 페이드가 보인 다음 커밋한다.
-    await Future.delayed(const Duration(milliseconds: 350));
-    // 시트를 350ms 안에 닫아도 탭한 완료는 반드시 DB 에 반영돼야 한다.
-    await repo.completeTask(widget.task['id'] as int);
-    // 방금 완료로 목표가 100% 됐는지 확인해 보상 문구의 격을 나눈다.
-    final all = await repo.getTasksByGoal(widget.goalId);
-    final goalCompleted = all.isNotEmpty && all.every((t) => t['is_done'] == 1);
-    if (!mounted) return;
-    invalidateTaskRelated(ref, goalId: widget.goalId);
-    showXpSnack(context, goalCompleted: goalCompleted);
+    final next = !_done;
+    setState(() => _localDone = next);
+    try {
+      if (next) {
+        // 체크 채움·취소선 페이드가 보인 다음 커밋한다.
+        await Future.delayed(const Duration(milliseconds: 350));
+        // 시트를 350ms 안에 닫아도 탭한 완료는 반드시 DB 에 반영돼야 한다.
+        await repo.completeTask(widget.task['id'] as int);
+        // 방금 완료로 목표가 100% 됐는지 확인해 보상 문구의 격을 나눈다.
+        final all = await repo.getTasksByGoal(widget.goalId);
+        final goalCompleted =
+            all.isNotEmpty && all.every((t) => t['is_done'] == 1);
+        if (!mounted) return;
+        invalidateTaskRelated(ref, goalId: widget.goalId);
+        showXpSnack(context, goalCompleted: goalCompleted);
+      } else {
+        await repo.uncompleteTask(widget.task['id'] as int);
+        if (!mounted) return;
+        invalidateTaskRelated(ref, goalId: widget.goalId);
+      }
+    } finally {
+      _busy = false;
+    }
   }
 
   @override
@@ -290,12 +313,12 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     final done = _done;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: done ? null : _complete,
+      onTap: _toggle,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
         child: Row(
           children: [
-            RoundCheck(checked: done, size: 20, onTap: done ? null : _complete),
+            RoundCheck(checked: done, size: 20, onTap: _toggle),
             const SizedBox(width: 4),
             Expanded(
               child: Column(

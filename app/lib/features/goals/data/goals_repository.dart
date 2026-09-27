@@ -188,6 +188,27 @@ class TasksRepository {
     }
   }
 
+  /// 완료를 되돌린다(잘못 누른 체크). progress 도 다시 계산한다.
+  Future<void> uncompleteTask(int taskId) async {
+    final db = await DatabaseHelper.database;
+    await db.update(
+      'tasks',
+      {'is_done': 0, 'completed_at': null},
+      where: 'id = ?',
+      whereArgs: [taskId],
+    );
+    final rows = await db.query(
+      'tasks',
+      columns: ['goal_id'],
+      where: 'id = ?',
+      whereArgs: [taskId],
+      limit: 1,
+    );
+    if (rows.isNotEmpty) {
+      await GoalsRepository().recomputeProgress(rows.first['goal_id'] as int);
+    }
+  }
+
   /// complete_task: 자연어 hint 로 미완료 태스크 1건을 찾아 완료. 못 찾으면 null.
   Future<Map<String, dynamic>?> completeTaskByHint(String hint) async {
     final db = await DatabaseHelper.database;

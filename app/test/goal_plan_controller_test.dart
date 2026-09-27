@@ -73,6 +73,65 @@ void main() {
     expect(c.state.hasPlan, false); // 초기화
   });
 
+  group('spreadTemplateTasks — 템플릿 주차를 마감 기간에 배치', () {
+    const toeic = [
+      GoalTask(weekNumber: 1, title: 'W1'),
+      GoalTask(weekNumber: 2, title: 'W2'),
+      GoalTask(weekNumber: 3, title: 'W3'),
+      GoalTask(weekNumber: 4, title: 'W4'),
+      GoalTask(weekNumber: 5, title: 'W5'),
+      GoalTask(weekNumber: 6, title: 'W6'),
+    ];
+    final today = DateTime(2026, 9, 27);
+
+    test('12월까지: 6주 커리큘럼이 14주에 걸쳐 벌어지고 날짜가 마감 안에 있다', () {
+      final p = spreadTemplateTasks(toeic, deadline: '2026-12-31', now: today);
+      expect(p.totalWeeks, 14); // (95일 + 6) ~/ 7
+      expect(p.tasks.map((t) => t.weekNumber), [1, 3, 5, 8, 10, 12]);
+      expect(p.tasks.first.scheduledDate, '2026-10-03');
+      expect(p.tasks.last.scheduledDate, '2026-12-19');
+      for (final t in p.tasks) {
+        expect(t.scheduledDate!.compareTo('2026-12-31') <= 0, isTrue);
+      }
+      expect(p.tasks.length, 6, reason: '태스크 수는 커리큘럼 그대로');
+    });
+
+    test('마감이 짧으면 한 주에 여러 태스크가 들어간다', () {
+      final p = spreadTemplateTasks(toeic, deadline: '2026-10-18', now: today);
+      expect(p.totalWeeks, 3);
+      expect(p.tasks.map((t) => t.weekNumber), [1, 1, 2, 2, 3, 3]);
+      expect(p.tasks.last.scheduledDate, '2026-10-17');
+    });
+
+    test('마감이 없으면 템플릿 주차 그대로 + 날짜만 붙는다', () {
+      final p = spreadTemplateTasks(toeic, now: today);
+      expect(p.totalWeeks, 6);
+      expect(p.tasks.map((t) => t.weekNumber), [1, 2, 3, 4, 5, 6]);
+      expect(p.tasks.first.scheduledDate, '2026-10-03');
+    });
+
+    test('마감이 지났거나 오늘이면 1주로 압축하고 날짜는 마감을 넘지 않는다', () {
+      final p = spreadTemplateTasks(toeic, deadline: '2026-09-27', now: today);
+      expect(p.totalWeeks, 1);
+      expect(p.tasks.every((t) => t.scheduledDate == '2026-09-27'), isTrue);
+    });
+
+    test('generateFromTemplate 이 배치 결과를 상태에 싣는다', () {
+      final c = GoalPlanController(_FakeCoachRepository());
+      c.generateFromTemplate(
+        title: '12월까지 토익 800점 받기',
+        type: 'project',
+        templateKey: 'toeic',
+        tasks: toeic,
+        deadline: '2026-12-31',
+        now: today,
+      );
+      expect(c.state.totalWeeks, 14);
+      expect(c.state.tasks.last.weekNumber, 12);
+      expect(c.state.type, 'project');
+    });
+  });
+
   test('cancel 은 상태만 비운다(생성된 목표 없음)', () async {
     final c = GoalPlanController(_FakeCoachRepository());
     await c.generate(title: 't', type: 'project');

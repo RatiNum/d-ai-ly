@@ -107,9 +107,14 @@ class FunctionDispatcher {
               alarmYn: asInt(args['alarm_yn']),
             );
         if (calTime != null && _isInferred(args)) {
-          ambiguousTimes.add(AmbiguousTime(
-            kind: 'calendar', id: calId, time: calTime, label: calTitle,
-          ));
+          ambiguousTimes.add(
+            AmbiguousTime(
+              kind: 'calendar',
+              id: calId,
+              time: calTime,
+              label: calTitle,
+            ),
+          );
         }
         invalidateCalendarRelated(_ref); // 캘린더 탭 + 홈 '오늘 일정' 카운트
         break;
@@ -131,7 +136,11 @@ class FunctionDispatcher {
             );
         // 저장한 레코드의 월을 무효화한다 — 지금 기준으로 잡으면 월초에 '어제 5만원
         // 썼어' 를 넣었을 때 지난달 provider 가 갱신되지 않는다.
-        invalidateMoneyRelated(_ref, month: monthOf(expenseDate), income: false);
+        invalidateMoneyRelated(
+          _ref,
+          month: monthOf(expenseDate),
+          income: false,
+        );
         break;
 
       case 'add_income':
@@ -151,16 +160,15 @@ class FunctionDispatcher {
         // 수입은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 → 이번 달 무효화.
         invalidateMoneyRelated(_ref, expense: false);
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
-        if (await _ref.read(savingServiceProvider).allocateIncome(
-          incomeAmount,
-        )) {
+        if (await _ref
+            .read(savingServiceProvider)
+            .allocateIncome(incomeAmount)) {
           invalidateTaskRelated(_ref);
         }
         break;
 
       case 'create_goal':
         final title = (args['title'] as String?) ?? '';
-        final type = (args['type'] as String?) ?? 'project';
         final deadline = args['deadline'] as String?;
         final targetValue = args['target_value'] == null
             ? null
@@ -168,6 +176,11 @@ class FunctionDispatcher {
         final ctrl = _ref.read(goalPlanControllerProvider.notifier);
         // 자격증 등 템플릿이 매칭되면 백엔드 없이 즉시 분해(오프라인 가능).
         final template = await _matchTemplate(title);
+        final type = coerceGoalType(
+          args['type'] as String?,
+          title: title,
+          hasTemplate: template != null,
+        );
         if (template != null) {
           ctrl.generateFromTemplate(
             title: title,
@@ -212,10 +225,15 @@ class FunctionDispatcher {
           repeat: alarmRepeat,
         );
         if (_isInferred(args)) {
-          ambiguousTimes.add(AmbiguousTime(
-            kind: 'alarm', id: alarmId, time: alarmTime, label: alarmLabel,
-            repeat: alarmRepeat,
-          ));
+          ambiguousTimes.add(
+            AmbiguousTime(
+              kind: 'alarm',
+              id: alarmId,
+              time: alarmTime,
+              label: alarmLabel,
+              repeat: alarmRepeat,
+            ),
+          );
         }
         break;
 
@@ -226,6 +244,26 @@ class FunctionDispatcher {
 
   static bool _isInferred(Map<String, dynamic> args) =>
       asInt(args['ampm_inferred']) == 1;
+
+  /// 돈 목표의 단서 — 이것이 없는 제목은 저축 목표가 아니다.
+  static final _moneyCue = RegExp(r'원|₩|저축|모으|모아|적금|예금|돈|자금|비상금');
+
+  /// LLM 이 고른 목표 유형을 제목으로 검증한다.
+  ///
+  /// '12월까지 토익 800점 받기'를 모델이 saving(target_value=800)으로 내서 저축
+  /// 목표(0원/800원)로 저장된 리허설 사례. 유형은 추적 방식이라 틀리면 화면 전체가
+  /// 어긋나므로 코드가 한 번 더 본다. 템플릿(커리큘럼)이 매칭되면 project 이고,
+  /// saving 은 제목에 돈 단서가 있을 때만 인정한다. 그 외는 모델 값을 따른다.
+  static String coerceGoalType(
+    String? type, {
+    required String title,
+    required bool hasTemplate,
+  }) {
+    if (hasTemplate) return 'project';
+    final t = type ?? 'project';
+    if (t == 'saving' && !_moneyCue.hasMatch(title)) return 'project';
+    return t;
+  }
 
   /// 추정 시각에 사용자 선호를 덮는다. 명시 시각(플래그 없음)은 그대로.
   String? _personalizedTime(Map<String, dynamic> args) {

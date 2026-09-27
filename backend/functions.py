@@ -191,8 +191,9 @@ CREATE_GOAL = types.FunctionDeclaration(
                 enum=["habit", "saving", "project"],
                 description=(
                     "목표 유형 (필수). habit=반복 습관(매일/주N회 추적), "
-                    "saving=저축·수치 목표(target_value 누적), "
-                    "project=기한 내 주차별 태스크로 달성(자격증·프로젝트 등 포함)."
+                    "saving=돈을 모으는 목표에만(원 단위 target_value 누적), "
+                    "project=기한 내 주차별 태스크로 달성(자격증·어학 점수·프로젝트 등). "
+                    "'토익 800점'처럼 점수·횟수가 목표인 것은 saving 이 아니라 project 다."
                 ),
             ),
             "deadline": types.Schema(
@@ -201,7 +202,7 @@ CREATE_GOAL = types.FunctionDeclaration(
             ),
             "target_value": types.Schema(
                 type=_Type.NUMBER,
-                description="목표 수치 (선택). 예: 저축 3000000, 독서 12(권), 러닝 100(km).",
+                description="목표 수치 (선택). 예: 저축 3000000, 독서 12(권), 러닝 100(km), 토익 800(점).",
             ),
         },
         required=["title", "type"],

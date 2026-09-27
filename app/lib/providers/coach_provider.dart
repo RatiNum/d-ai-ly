@@ -53,18 +53,18 @@ class GoalPlanState {
   int get selectedCount => tasks.where((t) => t.selected).length;
 
   GoalPlanState copyWith({List<GoalTask>? tasks}) => GoalPlanState(
-        loading: loading,
-        totalWeeks: totalWeeks,
-        tasks: tasks ?? this.tasks,
-        message: message,
-        error: error,
-        title: title,
-        type: type,
-        deadline: deadline,
-        targetValue: targetValue,
-        blockedDates: blockedDates,
-        templateKey: templateKey,
-      );
+    loading: loading,
+    totalWeeks: totalWeeks,
+    tasks: tasks ?? this.tasks,
+    message: message,
+    error: error,
+    title: title,
+    type: type,
+    deadline: deadline,
+    targetValue: targetValue,
+    blockedDates: blockedDates,
+    templateKey: templateKey,
+  );
 }
 
 class GoalPlanController extends StateNotifier<GoalPlanState> {
@@ -118,6 +118,10 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
   }
 
   /// 템플릿(자격증 등)에서 가져온 태스크로 분해 상태를 채운다(백엔드 미사용).
+  ///
+  /// 템플릿의 주차는 커리큘럼 길이(토익 6주)일 뿐이고, 사용자의 기간은 마감이 정한다.
+  /// 마감이 있으면 [spreadTemplateTasks] 로 그 기간에 맞춰 늘리거나 압축한다 —
+  /// '12월까지'인데 6주 계획이 10월에 끝나던 리허설 사례.
   void generateFromTemplate({
     required String title,
     required String type,
@@ -125,14 +129,12 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     required List<GoalTask> tasks,
     String? deadline,
     double? targetValue,
+    DateTime? now,
   }) {
-    var maxWeek = 0;
-    for (final t in tasks) {
-      if (t.weekNumber > maxWeek) maxWeek = t.weekNumber;
-    }
+    final spread = spreadTemplateTasks(tasks, deadline: deadline, now: now);
     state = GoalPlanState(
-      totalWeeks: maxWeek,
-      tasks: tasks,
+      totalWeeks: spread.totalWeeks,
+      tasks: spread.tasks,
       // UI 계층(BuildContext 없음)이라 l10n 접근 불가 — 시트에서 코드로 치환.
       message: '@templateLoaded',
       title: title,
@@ -174,7 +176,68 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
   }
 }
 
+/// 템플릿 태스크를 시작일~마감 기간에 배치한 결과.
+typedef SpreadPlan = ({int totalWeeks, List<GoalTask> tasks});
+
+/// 템플릿의 주차(1..W)를 실제 기간(1..N주)에 비례 배치하고 날짜를 붙인다.
+///
+/// N ≥ W 면 태스크 사이가 벌어지고(6주 커리큘럼을 13주에 걸쳐), N < W 면 한 주에
+/// 여러 태스크가 들어간다. 마감이 없으면 템플릿 주차 그대로다. 각 태스크의 날짜는
+/// 배치된 주의 마지막 날이며 마감을 넘지 않는다. 백엔드 분해와 같은 주 계산
+/// (남은 일수를 7로 올림, 최소 1주)을 쓴다.
+SpreadPlan spreadTemplateTasks(
+  List<GoalTask> tasks, {
+  String? deadline,
+  DateTime? now,
+}) {
+  final base = now ?? DateTime.now();
+  final today = DateTime(base.year, base.month, base.day);
+  var templateWeeks = 0;
+  for (final t in tasks) {
+    if (t.weekNumber > templateWeeks) templateWeeks = t.weekNumber;
+  }
+  if (templateWeeks == 0) return (totalWeeks: 0, tasks: tasks);
+
+  final due = deadline == null ? null : DateTime.tryParse(deadline);
+  final int totalWeeks;
+  if (due == null) {
+    totalWeeks = templateWeeks;
+  } else {
+    final days = DateTime(
+      due.year,
+      due.month,
+      due.day,
+    ).difference(today).inDays;
+    totalWeeks = days <= 0 ? 1 : (days + 6) ~/ 7;
+  }
+
+  String dateFor(int week) {
+    var d = today.add(Duration(days: week * 7 - 1));
+    if (due != null && d.isAfter(due)) {
+      d = DateTime(due.year, due.month, due.day);
+    }
+    return '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+  }
+
+  final out = [
+    for (final t in tasks)
+      () {
+        final week = ((t.weekNumber - 1) * totalWeeks) ~/ templateWeeks + 1;
+        return GoalTask(
+          weekNumber: week,
+          title: t.title,
+          scheduledDate: dateFor(week),
+          isDone: t.isDone,
+          selected: t.selected,
+        );
+      }(),
+  ];
+  return (totalWeeks: totalWeeks, tasks: out);
+}
+
 final goalPlanControllerProvider =
     StateNotifierProvider<GoalPlanController, GoalPlanState>(
-  (ref) => GoalPlanController(ref.watch(coachRepositoryProvider)),
-);
+      (ref) => GoalPlanController(ref.watch(coachRepositoryProvider)),
+    );
