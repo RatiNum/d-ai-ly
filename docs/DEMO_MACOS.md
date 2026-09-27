@@ -25,6 +25,10 @@ flutter pub get                       # LiteRT-LM macos_arm64 네이티브를 �
 flutter run -d macos --dart-define=API_KEY=<백엔드 x-api-key>
 ```
 
+`API_KEY` 는 Railway Variables 의 `BACKEND_API_KEY` 와 같은 값이어야 한다. Gemini 키가
+아니다 — Gemini 키는 서버에만 있고 앱 명령줄에는 들어가지 않는다. 값이 다르면 `/parse`
+가 401 을 돌려주고, 401 은 인증 오류라 온디바이스로 강등되지 않고 오류 스낵바로 보인다.
+
 - 백엔드는 기본 Railway 배포 URL 을 본다. 로컬 백엔드로 시연하려면
   `--dart-define=API_BASE=http://localhost:8000` 을 추가한다.
 - **시연 레이아웃**: `--dart-define=DEMO_STAGE=true` 를 더하면 앱 셸 네 개가 한 창에
