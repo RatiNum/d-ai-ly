@@ -1,0 +1,138 @@
+# 비교 실험 자동 실행 인계 — 맥북 로컬 세션용
+
+이 문서는 타 앱 비교 50문장 실험의 D-AI-LY 두 열(온라인·오프라인)과 Gemini Flash 단독
+대조군 열을 맥북 로컬 Claude Code 세션이 돌리기 위한 것이다. 로컬 세션은 아래 범위만
+맡는다. 그 밖의 일(보고서, Notion, 데모 리허설, CI 설정, 백엔드 배포, 새 기능)은 건드리지
+않는다. 실험 자체를 막는 버그가 있을 때만 예외.
+
+## 범위
+
+- [experiments/compare_50.md](experiments/compare_50.md) 의 '자동 실행' 절대로 세 열을
+  돌리고, 결과 JSON 과 채점 출력을 `docs/experiments/compare_50/` 아래에 남긴다.
+- 채점 결과를 compare_50.md 의 종합 비교표와 문장별 기록 표에 옮겨 적는다. 상대 앱 세 열
+  (Google 캘린더, Dola, Apple 캘린더)은 사람이 하므로 비워 둔다.
+- 하네스·채점기가 틀렸을 때만 고친다. 앱 해석 규칙(korean_datetime, harmonizer,
+  dispatcher)은 고치지 않는다. 틀린 문장은 그대로 기록하고 이유를 적는다. 그것이 실험
+  결과다.
+- 끝나면 `main-7mgmo9` 에 커밋·푸시한다. 커밋 제목·본문·코드·문서에 AI 어시스턴트의
+  모델명을 쓰지 않는다. 하네스가 붙이는 `Co-Authored-By` / `Claude-Session` 트레일러는
+  기존 커밋과 같이 그대로 둔다. 앱이 쓰는 모델(gemini-3.5-flash-lite, FunctionGemma 270M)은
+  이 규칙의 대상이 아니다.
+
+## 사전 조건 (사용자가 세션 시작 전에 확인)
+
+- `~/d-ai-ly` 에 저장소가 있고 `main-7mgmo9` 브랜치다.
+- `backend/.env` 에 `GEMINI_API_KEY` 가 있다. `BACKEND_API_KEY` 는 비워 둔다(로컬은 인증 off).
+- 백엔드 venv 가 있다(`backend/venv`). 없으면 세션이 만든다.
+- 시연 빌드에서 설정 > 오프라인 AI 모델이 "설치됨" 이다. 아니면 앱을 띄워 다운로드
+  (289MB, Wi-Fi 필요)한 뒤 세션을 시작한다. 모델 파일은 앱 지원 디렉터리에 있고
+  하네스가 같은 경로를 읽는다.
+- Wi-Fi 는 켠 채로 둔다. 오프라인 열은 온디바이스 체인을 직접 부르므로 끄지 않는다.
+
+## 실행 절차
+
+세션이 아래를 순서대로 한다. 한 단계가 실패하면 다음으로 넘어가지 말고 '실패 대응'을 본다.
+
+1. 최신 코드
+   ```bash
+   cd ~/d-ai-ly && git pull origin main-7mgmo9
+   ```
+2. 로컬 백엔드를 백그라운드로 띄우고 살았는지 확인
+   ```bash
+   cd ~/d-ai-ly/backend && source venv/bin/activate && \
+     nohup uvicorn main:app --port 8000 > /tmp/backend.log 2>&1 &
+   sleep 3 && curl -s http://127.0.0.1:8000/health
+   ```
+   venv 가 없으면 `python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt`.
+3. D-AI-LY 두 열
+   ```bash
+   cd ~/d-ai-ly/app
+   flutter test integration_test/compare_50_test.dart -d macos \
+     --dart-define=API_BASE=http://127.0.0.1:8000 \
+     --dart-define=COMPARE_CASES=$PWD/../docs/experiments/compare_50.json \
+     --dart-define=COMPARE_OUT=/tmp/compare_daily.json 2>&1 | tee /tmp/compare_daily.log
+   ```
+   첫 빌드 1~3분, 실행 59문장 온라인 + 50문장 오프라인으로 5~10분. 로그에
+   `offline model available: true` 가 나와야 한다. `false` 면 모델 미설치다(사전 조건).
+4. Gemini Flash 단독 열
+   ```bash
+   cd ~/d-ai-ly && source backend/venv/bin/activate && \
+     python3 finetune/compare_gemini_bare.py --today $(date +%F) -o /tmp/compare_gemini_bare.json
+   ```
+5. 채점
+   ```bash
+   cd ~/d-ai-ly
+   python3 finetune/compare_score.py /tmp/compare_daily.json --md | tee /tmp/compare_daily_score.txt
+   python3 finetune/compare_score.py /tmp/compare_gemini_bare.json --md | tee /tmp/compare_gemini_bare_score.txt
+   ```
+6. 결과 보존
+   ```bash
+   D=$(date +%F); mkdir -p docs/experiments/compare_50
+   cp /tmp/compare_daily.json docs/experiments/compare_50/daily_$D.json
+   cp /tmp/compare_daily_score.txt docs/experiments/compare_50/daily_$D.txt
+   cp /tmp/compare_gemini_bare.json docs/experiments/compare_50/gemini_bare_$D.json
+   cp /tmp/compare_gemini_bare_score.txt docs/experiments/compare_50/gemini_bare_$D.txt
+   ```
+7. compare_50.md 채우기
+   - 종합 비교표의 Gemini Flash 단독·D-AI-LY 온라인·D-AI-LY 오프라인 열에 `--md` 출력의
+     유형별 점수와 Q·H 횟수를 적는다. 상대 앱 세 열은 비워 둔다.
+   - 문장별 기록 표의 같은 세 열에 ○/×/Q/H 를 적고, × 인 문장은 채점기가 찍은 이유를
+     비고에 한 줄로 옮긴다.
+   - '결과' 절에 기준일, 백엔드(로컬), 모델 상태, 응답 ms 중앙값·최대·3초 초과 건수를 적는다.
+     문장은 서술형으로, 굵은 글씨 없이.
+8. 백엔드 내리고 커밋·푸시
+   ```bash
+   pkill -f "uvicorn main:app"
+   cd ~/d-ai-ly && git checkout app/pubspec.lock
+   git add docs/experiments && git commit -m "비교 실험 D-AI-LY·Gemini 단독 열 실측 결과 (기준일 YYYY-MM-DD)"
+   git push -u origin main-7mgmo9
+   ```
+   커밋 본문에 유형별 합계 세 열과 틀린 문장 번호를 적는다.
+
+## 실패 대응
+
+- 하네스가 `COMPARE_CASES` 없다고 멈춤 — `$PWD` 가 `app` 이 아니다. 3단계 명령을 `app` 에서 다시.
+- 온라인 열 전부 `error dio 401` — 로컬 `.env` 에 `BACKEND_API_KEY` 가 들어 있다. 지우고
+  백엔드 재시작. Railway 로 돌리는 경우에만 `--dart-define=API_KEY=<BACKEND_API_KEY>` 를 준다.
+- 온라인 열 전부 `error dio connectionError` — 백엔드가 안 떠 있다. `/tmp/backend.log` 확인.
+- 온라인 열이 몇 건만 `error dio 503` 이나 `rejected` — Gemini 과부하다. 그 번호만 기록 표에
+  '재시도'로 적고 `COMPARE_MODES=online` 으로 한 번 더 돌려 그 번호 결과만 바꿔 넣는다.
+  두 번째도 실패면 × 로 두고 이유를 적는다.
+- `offline model available: false` — 모델 미설치. 시연 빌드를 띄워 설정 > 오프라인 AI 모델
+  다운로드 후 다시. 하네스에서 다운로드를 시도하지 않는다.
+- 오프라인 열 경로가 전부 `rules` — 모델이 있는데 로드가 안 된 것이다. `/tmp/compare_daily.log`
+  에서 `FunctionGemma` 줄을 본다. 고치지 말고 결과와 로그를 그대로 남기고 사용자에게 알린다.
+- 채점기가 `unknown date rule` 로 멈춤 — compare_50.json 의 규칙 오타. 그 문장만 고치고 다시
+  채점. 이 수정은 커밋에 포함한다.
+- Gemini 단독 스크립트가 `GEMINI_API_KEY 가 없다` — venv 를 활성화하지 않았거나 `.env` 위치가
+  `backend/` 가 아니다.
+- 기대값이 명백히 틀렸다고 판단되는 문장(예: 규칙 해석 차이) — 고치지 말고 비고에 적는다.
+  기대값 수정은 사용자가 결정한다.
+
+## 클로드 코드 터미널에서 시작하는 법
+
+터미널(Terminal, iTerm2 등)에서:
+
+```bash
+cd ~/d-ai-ly && git pull origin main-7mgmo9
+claude --model fable --effort ultracode
+```
+
+세션이 열리면 아래를 그대로 붙여 넣는다. 범위 제한이 첫 문장에 있어야 세션이 다른 일로
+번지지 않는다.
+
+```
+이 세션은 docs/COMPARE_HANDOFF.md 의 범위만 맡는다. 데모 리허설·보고서·Notion·배포·새 기능은
+건드리지 않는다. 문서를 먼저 읽고 '실행 절차' 1~8단계를 순서대로 진행해줘. 앱 해석 규칙은
+고치지 말고, 틀린 문장은 이유와 함께 그대로 기록해. 한 단계가 실패하면 '실패 대응'대로
+하고, 거기 없는 문제는 멈추고 나에게 물어봐. 끝나면 유형별 합계 세 열과 틀린 문장 번호를
+보고해줘.
+```
+
+세션이 중간에 멈추고 묻는 경우는 위 '실패 대응'에 없는 문제일 때만이다. 7단계까지 끝나면
+compare_50.md 의 표가 채워져 있고 8단계에서 푸시된다. 푸시 뒤 CI 여섯 잡은 결과 파일만
+바뀌므로 그대로 통과해야 한다.
+
+이 세션이 끝나면 남는 일은 상대 앱 세 열(Google 캘린더, Dola, Apple 캘린더)을 사람이 같은
+문장으로 넣어 채점하는 것과, 그 뒤 4주차 보고서를 제목 → 개요 → 비교표 순으로 쓰는 것이다.
+둘 다 이 세션 범위 밖이다.
