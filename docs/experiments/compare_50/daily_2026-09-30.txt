@@ -40,7 +40,7 @@
  38 E ○ ---   678ms backend 내일 3시 치과ㄱㄱ
  39 E ○ ---  1024ms backend 낼 저녁 7시 반 친구랑 밥
  40 E × -H-   707ms backend 이번주 금욜 저녁 회식 있음  ← calendar: time 19:00; extra 1
- 41 E × -H-   862ms backend 모레 아침 여덟시 알람 맞춰줘  ← alarm: title 기상; extra 1
+ 41 E ○ ---   862ms backend 모레 아침 여덟시 알람 맞춰줘
  42 E ○ ---   818ms backend 다담주 월요일 오전 열시 발표 잡아줘
  43 E ○ ---   894ms backend 낼모레 점심 12시 약속 ㅇㅋ
  44 E ○ ---   640ms backend 금요일 밤 열한시 반 야근 끝
@@ -64,10 +64,10 @@
   B 상대 날짜     9/10  Q=0 H=1
   C 오전·오후 모호  8/8  Q=0 H=0
   D 복합 의도     5/8  Q=0 H=3
-  E 구어체·오타    6/8  Q=0 H=2
+  E 구어체·오타    7/8  Q=0 H=1
   F 범위 밖      5/6  Q=3 H=1
   G 기능 범위     9/9  Q=0 H=0
-  합계 52/59
+  합계 53/59
   응답 ms: 중앙 838 · 최대 1245 · 3초 초과 0건
 
 == offline (기준일 2026-09-30) ==
@@ -111,7 +111,7 @@
  38 E × -H-   180ms model   내일 3시 치과ㄱㄱ  ← calendar: kind expense; extra 1
  39 E × ---   249ms none    낼 저녁 7시 반 친구랑 밥  ← no call
  40 E × ---   780ms none    이번주 금욜 저녁 회식 있음  ← no call
- 41 E × -H-   193ms model   모레 아침 여덟시 알람 맞춰줘  ← alarm: title 기상; extra 1
+ 41 E ○ ---   193ms model   모레 아침 여덟시 알람 맞춰줘
  42 E × -H-   206ms model   다담주 월요일 오전 열시 발표 잡아줘  ← calendar: time None; extra 1
  43 E × -H-   306ms model   낼모레 점심 12시 약속 ㅇㅋ  ← calendar: kind expense; extra 2
  44 E × -H-   190ms model   금요일 밤 열한시 반 야근 끝  ← calendar: kind alarm; extra 1
@@ -131,10 +131,10 @@
   B 상대 날짜     1/10  Q=0 H=7
   C 오전·오후 모호  4/8  Q=0 H=2
   D 복합 의도     0/8  Q=0 H=1
-  E 구어체·오타    0/8  Q=0 H=5
+  E 구어체·오타    1/8  Q=0 H=4
   F 범위 밖      3/6  Q=0 H=3
   G 기능 범위     3/5  Q=0 H=0
-  합계 15/55
+  합계 16/55
   응답 ms: 중앙 244 · 최대 2732 · 3초 초과 0건
 
 | 유형 | 문장 수 | online | offline |
@@ -143,6 +143,6 @@
 | B 상대 날짜 | 10 | 9/10 | 1/10 |
 | C 오전·오후 모호 | 8 | 8/8 | 4/8 |
 | D 복합 의도 | 8 | 5/8 | 0/8 |
-| E 구어체·오타 | 8 | 6/8 | 0/8 |
+| E 구어체·오타 | 8 | 7/8 | 1/8 |
 | F 범위 밖 | 6 | 5/6 | 3/6 |
 | G 기능 범위 | 9 | 9/9 | 3/5 |

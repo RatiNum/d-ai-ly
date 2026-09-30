@@ -62,7 +62,7 @@
     {"id": 38, "type": "E", "text": "내일 3시 치과ㄱㄱ", "expect": [{"kind": "calendar", "title": ["치과"], "date": "tomorrow", "time": ["15:00"]}]},
     {"id": 39, "type": "E", "text": "낼 저녁 7시 반 친구랑 밥", "expect": [{"kind": "calendar", "title": ["밥", "친구"], "date": "tomorrow", "time": ["19:30"]}]},
     {"id": 40, "type": "E", "text": "이번주 금욜 저녁 회식 있음", "expect": [{"kind": "calendar", "title": ["회식"], "date": "weekday:5:0", "time": [], "time_optional": true}]},
-    {"id": 41, "type": "E", "text": "모레 아침 여덟시 알람 맞춰줘", "expect": [{"kind": "alarm", "title": ["알람"], "date": "none", "time": ["08:00"]}]},
+    {"id": 41, "type": "E", "text": "모레 아침 여덟시 알람 맞춰줘", "expect": [{"kind": "alarm", "title": ["알람", "기상"], "date": "none", "time": ["08:00"]}]},
     {"id": 42, "type": "E", "text": "다담주 월요일 오전 열시 발표 잡아줘", "expect": [{"kind": "calendar", "title": ["발표"], "date": "weekday:1:2", "time": ["10:00"]}]},
     {"id": 43, "type": "E", "text": "낼모레 점심 12시 약속 ㅇㅋ", "expect": [{"kind": "calendar", "title": ["약속", "점심"], "date": "day_after", "time": ["12:00"]}]},
     {"id": 44, "type": "E", "text": "금요일 밤 열한시 반 야근 끝", "expect": [{"kind": "calendar", "title": ["야근"], "date": "bare:5", "time": ["23:30"]}]},
