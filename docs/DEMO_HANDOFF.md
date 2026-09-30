@@ -54,6 +54,12 @@
 - Railway 배포본(`BACKEND_API_KEY`)으로 응답 3초 초과 여부 재측정(아래 '응답 시간' 참고).
   ③~⑤ 리허설은 로컬 백엔드로 했다.
 - 실제 영수증 사진 1장으로 ③ 확인(리허설은 생성한 영수증 이미지로 했다).
+- 타 앱 비교 50문장의 D-AI-LY 두 열 자동 실행 — `docs/experiments/compare_50.md` 의
+  '자동 실행' 절 그대로. 모델 설치 상태에서 `flutter test integration_test/compare_50_test.dart
+  -d macos --dart-define=...` 한 번이면 온라인·오프라인 결과가 JSON 으로 남고
+  `python3 finetune/compare_score.py` 가 채점한다. 결과 JSON 과 채점 출력을 그대로
+  `docs/experiments/compare_50/daily_<날짜>.json`·`.txt` 로 커밋한다. 상대 앱 세 열은 사람이
+  한다(이 세션 범위 밖).
 
 ## 실행
 

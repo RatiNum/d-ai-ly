@@ -12,17 +12,23 @@
 
 ## 종합 비교표 (실험 후 채움)
 
-| 유형 | 문장 수 | Google 캘린더 (Gemini) | Dola | Apple 캘린더 (Siri) | D-AI-LY 온라인 | D-AI-LY 오프라인 |
-|------|--------|------------------------|------|---------------------|----------------|------------------|
-| A 단순 | 10 | /10 | /10 | /10 | /10 | /10 |
-| B 상대 날짜 | 10 | /10 | /10 | /10 | /10 | /10 |
-| C 오전·오후 모호 | 8 | /8 | /8 | /8 | /8 | /8 |
-| D 복합 의도 | 8 | /8 | /8 | /8 | /8 | /8 |
-| E 구어체·오타 | 8 | /8 | /8 | /8 | /8 | /8 |
-| F 범위 밖 | 6 | /6 | /6 | /6 | /6 | /6 |
-| 합계 | 50 | /50 | /50 | /50 | /50 | /50 |
-| 되묻기 Q 횟수 | | | | | | |
-| 할루시네이션 H 횟수 | | | | | | |
+| 유형 | 문장 수 | Google 캘린더 (Gemini) | Dola | Apple 캘린더 (Siri) | Gemini Flash 단독 | D-AI-LY 온라인 | D-AI-LY 오프라인 |
+|------|--------|------------------------|------|---------------------|-------------------|----------------|------------------|
+| A 단순 | 10 | /10 | /10 | /10 | /10 | /10 | /10 |
+| B 상대 날짜 | 10 | /10 | /10 | /10 | /10 | /10 | /10 |
+| C 오전·오후 모호 | 8 | /8 | /8 | /8 | /8 | /8 | /8 |
+| D 복합 의도 | 8 | /8 | /8 | /8 | /8 | /8 | /8 |
+| E 구어체·오타 | 8 | /8 | /8 | /8 | /8 | /8 | /8 |
+| F 범위 밖 | 6 | /6 | /6 | /6 | /6 | /6 | /6 |
+| 합계 | 50 | /50 | /50 | /50 | /50 | /50 | /50 |
+| 되묻기 Q 횟수 | | | | | | | |
+| 할루시네이션 H 횟수 | | | | | | | |
+
+Gemini Flash 단독 열은 대조군이다. Google 캘린더의 Gemini 는 모델을 고를 수 없는 제품
+기능이므로 제품 그대로 비교하고, 그 옆에 D-AI-LY 가 쓰는 것과 같은 모델
+(`model_routing.json` 의 parse 체인 첫 모델, 현재 gemini-3.5-flash-lite)에 함수 스키마·
+날짜 규칙·오전오후 규칙·사후 보정을 전부 뺀 최소 프롬프트만 준 결과를 둔다. 이 열과
+D-AI-LY 온라인 열의 차이가 모델이 아니라 앱이 더한 정확도다.
 
 | 기능 범위 | Google 캘린더 | Dola | Apple 캘린더 | D-AI-LY |
 |-----------|---------------|------|--------------|---------|
@@ -39,7 +45,8 @@
 | Google 캘린더 (Gemini) | 캘린더 앱의 Gemini 사이드 패널 | Workspace 계정, 언어 한국어 |
 | Dola | 카카오톡 또는 WhatsApp 채널에 문장 전송 | 문장마다 새 대화. 응답 문구가 아니라 캘린더 반영을 본다 |
 | Apple 캘린더 (Siri) | macOS Siri, 타이핑 입력 켬 | 발음 변수 제거 |
-| D-AI-LY | 시연 빌드 입력바 | 온라인(클라우드)과 오프라인(Wi-Fi 끔, 기기 모델) 두 열 |
+| Gemini Flash 단독 | `finetune/compare_gemini_bare.py` | 대조군. 최소 프롬프트, JSON 출력 강제, temperature 0 |
+| D-AI-LY | `app/integration_test/compare_50_test.dart` | 온라인·오프라인 두 열. 앱과 같은 코드 경로를 기기에서 자동으로 돈다(아래 '자동 실행') |
 
 ## 문장 50개
 
@@ -165,9 +172,46 @@ D-AI-LY 의 원탭 정정(저장 직후 스낵바의 [오전으로]/[오후로])
 3. 앱마다 첫 응답만 채점한다. 되물으면 답하지 않고 Q 로 적는다.
 4. 실제 캘린더(가계부)에 들어간 값으로 채점한다. 응답 문구가 아니다.
 5. 응답 화면을 `docs/experiments/compare_50/<앱>/<번호>.png` 로 둔다.
-6. D-AI-LY 오프라인 열은 Wi-Fi 를 끄고 같은 문장을 다시 넣는다(모델 설치 상태).
-7. 끝나면 만든 일정·지출을 지운다. D-AI-LY 는 설정 > 시연용 데이터 지우기로는 안
-   지워지므로 직접 지운다.
+6. D-AI-LY 두 열과 Gemini Flash 단독 열은 아래 '자동 실행'으로 같은 날 돌린다. 수동으로
+   확인하고 싶으면 오프라인 열만 Wi-Fi 를 끄고 입력바에 넣어 본다(모델 설치 상태).
+7. 끝나면 상대 앱에 만든 일정을 지운다. 자동 실행은 앱 DB 에 아무것도 남기지 않는다.
+
+## 자동 실행 (D-AI-LY 두 열 + Gemini 단독 열)
+
+문장 파일은 `compare_50.json` 이다. 기대값이 날짜 규칙(`tomorrow`, `weekday:4:1`,
+`abs:10-31` …)으로 들어 있어 어느 날 돌려도 채점기가 기준일로 다시 계산한다.
+
+맥에서, 모델이 설치된 상태로(설정 > 온디바이스 모델), 로컬 백엔드를 띄운 뒤:
+
+```bash
+cd app
+flutter test integration_test/compare_50_test.dart -d macos \
+  --dart-define=API_BASE=http://127.0.0.1:8000 \
+  --dart-define=COMPARE_CASES=$PWD/../docs/experiments/compare_50.json \
+  --dart-define=COMPARE_OUT=/tmp/compare_daily.json
+cd ..
+python3 finetune/compare_score.py /tmp/compare_daily.json --md
+```
+
+Railway 배포본으로 돌리려면 `API_BASE` 를 배포 주소로, `API_KEY` 를 Railway 의
+`BACKEND_API_KEY` 로 준다. 온라인 열은 `ApiService.parse` → `harmonizeBackendCalls`,
+오프라인 열은 `FunctionGemmaLlm.parse` → 비면 `RuleBasedOfflineLlm` 로, 입력바가 지나는
+경로와 같다. 오프라인 열은 Wi-Fi 를 끄지 않는다 — 강등 판정이 아니라 온디바이스 체인
+자체의 정확도를 재는 것이므로 체인을 직접 부른다. `COMPARE_MODES=online` 처럼 한 열만
+돌릴 수도 있다. 응답 시간(ms)은 결과 파일에 함께 남는다.
+
+Gemini Flash 단독 열은 `backend/.env` 의 `GEMINI_API_KEY` 를 읽는다:
+
+```bash
+python3 finetune/compare_gemini_bare.py --today $(date +%F) -o /tmp/compare_gemini_bare.json
+python3 finetune/compare_score.py /tmp/compare_gemini_bare.json --md
+```
+
+채점기는 문장마다 `○/×`, `Q`(되묻기)·`H`(할루시네이션)·`C`(확인 절차로 정답 처리) 표시,
+응답 ms, 경로(`backend`·`model`·`rules`·`none`), 틀린 이유를 한 줄로 찍고 유형별 합계와
+`--md` 로 종합 비교표 행을 낸다. 상대 앱 세 열은 수동 채점 결과를 같은 표에 옮겨 적는다.
+채점 규칙은 아래 '채점 기준'과 같다. C 유형은 되묻기 또는 `ampm_inferred=1` 이 붙은
+대체 시각(확인 절차)을 정답으로 본다. F 유형은 호출이 하나라도 있으면 H 다.
 
 ## 문장별 기록 표
 
