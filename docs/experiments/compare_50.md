@@ -14,15 +14,15 @@
 
 | 유형 | 문장 수 | Google 캘린더 (Gemini) | Dola | Apple 캘린더 (Siri) | Gemini Flash 단독 | D-AI-LY 온라인 | D-AI-LY 오프라인 |
 |------|--------|------------------------|------|---------------------|-------------------|----------------|------------------|
-| A 단순 | 10 | /10 | /10 | /10 | /10 | /10 | /10 |
-| B 상대 날짜 | 10 | /10 | /10 | /10 | /10 | /10 | /10 |
-| C 오전·오후 모호 | 8 | /8 | /8 | /8 | /8 | /8 | /8 |
-| D 복합 의도 | 8 | /8 | /8 | /8 | /8 | /8 | /8 |
-| E 구어체·오타 | 8 | /8 | /8 | /8 | /8 | /8 | /8 |
-| F 범위 밖 | 6 | /6 | /6 | /6 | /6 | /6 | /6 |
-| 합계 | 50 | /50 | /50 | /50 | /50 | /50 | /50 |
-| 되묻기 Q 횟수 | | | | | | | |
-| 할루시네이션 H 횟수 | | | | | | | |
+| A 단순 | 10 | /10 | /10 | /10 | 10/10 | 10/10 | 4/10 |
+| B 상대 날짜 | 10 | /10 | /10 | /10 | 9/10 | 9/10 | 1/10 |
+| C 오전·오후 모호 | 8 | /8 | /8 | /8 | 5/8 | 8/8 | 4/8 |
+| D 복합 의도 | 8 | /8 | /8 | /8 | 6/8 | 5/8 | 0/8 |
+| E 구어체·오타 | 8 | /8 | /8 | /8 | 7/8 | 6/8 | 0/8 |
+| F 범위 밖 | 6 | /6 | /6 | /6 | 6/6 | 5/6 | 3/6 |
+| 합계 | 50 | /50 | /50 | /50 | 43/50 | 43/50 | 12/50 |
+| 되묻기 Q 횟수 |  |  |  |  | 3 | 3 | 0 |
+| 할루시네이션 H 횟수 |  |  |  |  | 7 | 7 | 21 |
 
 Gemini Flash 단독 열은 대조군이다. Google 캘린더의 Gemini 는 모델을 고를 수 없는 제품
 기능이므로 제품 그대로 비교하고, 그 옆에 D-AI-LY 가 쓰는 것과 같은 모델
@@ -184,12 +184,15 @@ D-AI-LY 의 원탭 정정(저장 직후 스낵바의 [오전으로]/[오후로])
 맥에서, 모델이 설치된 상태로(설정 > 온디바이스 모델), 로컬 백엔드를 띄운 뒤:
 
 ```bash
+C=~/Library/Containers/com.ratinum.daily/Data/tmp   # 맥 앱은 샌드박스라 저장소 경로·/tmp 를 못 읽는다
+cp docs/experiments/compare_50.json $C/
 cd app
 flutter test integration_test/compare_50_test.dart -d macos \
   --dart-define=API_BASE=http://127.0.0.1:8000 \
-  --dart-define=COMPARE_CASES=$PWD/../docs/experiments/compare_50.json \
-  --dart-define=COMPARE_OUT=/tmp/compare_daily.json
+  --dart-define=COMPARE_CASES=$C/compare_50.json \
+  --dart-define=COMPARE_OUT=$C/compare_daily.json
 cd ..
+cp $C/compare_daily.json /tmp/compare_daily.json
 python3 finetune/compare_score.py /tmp/compare_daily.json --md
 ```
 
@@ -219,61 +222,80 @@ python3 finetune/compare_score.py /tmp/compare_gemini_bare.json --md
 
 | # | Google 캘린더 | Dola | Apple 캘린더 | Gemini 단독 | D-AI-LY 온라인 | D-AI-LY 오프라인 | 비고 |
 |---|---------------|------|--------------|-------------|----------------|------------------|------|
-| 1 | | | | | | | |
-| 2 | | | | | | | |
-| 3 | | | | | | | |
-| 4 | | | | | | | |
-| 5 | | | | | | | |
-| 6 | | | | | | | |
-| 7 | | | | | | | |
-| 8 | | | | | | | |
-| 9 | | | | | | | |
-| 10 | | | | | | | |
-| 11 | | | | | | | |
-| 12 | | | | | | | |
-| 13 | | | | | | | |
-| 14 | | | | | | | |
-| 15 | | | | | | | |
-| 16 | | | | | | | |
-| 17 | | | | | | | |
-| 18 | | | | | | | |
-| 19 | | | | | | | |
-| 20 | | | | | | | |
-| 21 | | | | | | | |
-| 22 | | | | | | | |
-| 23 | | | | | | | |
-| 24 | | | | | | | |
-| 25 | | | | | | | |
-| 26 | | | | | | | |
-| 27 | | | | | | | |
-| 28 | | | | | | | |
-| 29 | | | | | | | |
-| 30 | | | | | | | |
-| 31 | | | | | | | |
-| 32 | | | | | | | |
-| 33 | | | | | | | |
-| 34 | | | | | | | |
-| 35 | | | | | | | |
-| 36 | | | | | | | |
-| 37 | | | | | | | |
-| 38 | | | | | | | |
-| 39 | | | | | | | |
-| 40 | | | | | | | |
-| 41 | | | | | | | |
-| 42 | | | | | | | |
-| 43 | | | | | | | |
-| 44 | | | | | | | |
-| 45 | | | | | | | |
-| 46 | | | | | | | |
-| 47 | | | | | | | |
-| 48 | | | | | | | |
-| 49 | | | | | | | |
-| 50 | | | | | | | |
+| 1 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind alarm; extra 1 |
+| 2 |  |  |  | ○ | ○ | ○ |  |
+| 3 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 4 |  |  |  | ○ | ○ | ○ |  |
+| 5 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: title 식비; extra 1 |
+| 6 |  |  |  | ○ | ○ | ○ |  |
+| 7 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 8 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind expense; extra 1 |
+| 9 |  |  |  | ○ | ○ | ○ |  |
+| 10 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 11 |  |  |  | ○ | ○ | ○ |  |
+| 12 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 13 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind expense; extra 1 |
+| 14 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind alarm; extra 1 |
+| 15 |  |  |  | × H | × H | × H | Gemini 단독: calendar: kind expense; extra 1; D-AI-LY 온라인: calendar: date 2026-10-31; extra 1; D-AI-LY 오프라인: calendar: kind alarm; extra 1. 기준일이 말일(09-30)이라 기대 날짜는 오늘. 온라인은 다음 달 말일을 넣었다 |
+| 16 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 17 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind expense; extra 1 |
+| 18 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: date 2026-10-02; extra 1 |
+| 19 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind alarm; extra 1. 기준일이 수요일이라 기대 날짜는 오늘(09-30). 온라인은 13:00 전에 실행되어 오늘로 넣었다 |
+| 20 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind alarm; extra 2 |
+| 21 |  |  |  | × H | ○ | ○ | Gemini 단독: calendar: time 08:00; extra 1 |
+| 22 |  |  |  | × H | ○ C | × H | Gemini 단독: calendar: time 09:00; extra 1; D-AI-LY 오프라인: calendar: title 회고; extra 1. 기준일이 수요일이라 기대 날짜는 오늘. 온라인은 21:00 + ampm_inferred=1 이라 확인 절차로 인정(C) |
+| 23 |  |  |  | ○ | ○ | ○ |  |
+| 24 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 25 |  |  |  | × H | ○ C | × H | Gemini 단독: alarm: time 06:00; extra 1; D-AI-LY 오프라인: alarm: time 18:00; extra 1 |
+| 26 |  |  |  | ○ | ○ C | ○ C |  |
+| 27 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 28 |  |  |  | ○ | ○ | ○ |  |
+| 29 |  |  |  | × H | × H | × | Gemini 단독: calendar: time 18:00; extra 1; D-AI-LY 온라인: calendar: time 19:00; extra 1; D-AI-LY 오프라인: calendar: missing. 온라인은 시각 없는 '저녁'을 19:00 으로 채움(앱 기본값 설계, 이 실험 규칙에서는 H) |
+| 30 |  |  |  | ○ | × H | × | D-AI-LY 온라인: calendar: date 2025-10-06; extra 1; D-AI-LY 오프라인: calendar: kind expense. 온라인 날짜의 연도가 2025(요일은 맞음) |
+| 31 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: alarm 또는 calendar: missing |
+| 32 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: calendar: missing |
+| 33 |  |  |  | × H | × H | × H | Gemini 단독: calendar: time 19:00; extra 1; D-AI-LY 온라인: calendar: time 19:00; extra 1; D-AI-LY 오프라인: calendar: kind expense; calendar: kind expense; extra 2. 온라인·Gemini 단독 모두 시각 없는 '저녁'을 기본 시각으로 채움(규칙상 H) |
+| 34 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: calendar: missing |
+| 35 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: calendar: time 20:00 |
+| 36 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: calendar: kind expense |
+| 37 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 38 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind expense; extra 1 |
+| 39 |  |  |  | ○ | ○ | × | D-AI-LY 오프라인: no call |
+| 40 |  |  |  | × H | × H | × | Gemini 단독: calendar: time 18:00; extra 1; D-AI-LY 온라인: calendar: time 19:00; extra 1; D-AI-LY 오프라인: no call. 온라인·Gemini 단독 모두 시각 없는 '저녁'을 기본 시각으로 채움(규칙상 H) |
+| 41 |  |  |  | ○ | × H | × H | D-AI-LY 온라인: alarm: title 기상; extra 1; D-AI-LY 오프라인: alarm: title 기상; extra 1. 온라인은 라벨 '기상'·시각 08:00. 기대 제목이 '알람'만이라 ×(기대값 재검토 대상, 사용자 판단) |
+| 42 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: time None; extra 1 |
+| 43 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind expense; extra 2 |
+| 44 |  |  |  | ○ | ○ | × H | D-AI-LY 오프라인: calendar: kind alarm; extra 1 |
+| 45 |  |  |  | ○ | ○ | ○ |  |
+| 46 |  |  |  | ○ | ○ | ○ |  |
+| 47 |  |  |  | ○ Q | ○ Q | × H | D-AI-LY 오프라인: created ['add_expense'] |
+| 48 |  |  |  | ○ Q | × H | ○ | D-AI-LY 온라인: created ['reschedule_goal']. 온라인은 되묻지 않고 reschedule_goal(mode extend) 호출 |
+| 49 |  |  |  | ○ | ○ Q | × H | D-AI-LY 오프라인: created ['set_alarm'] |
+| 50 |  |  |  | ○ Q | ○ Q | × H | D-AI-LY 오프라인: created ['add_calendar'] |
 
 ## 결과 (실험 후 채움)
 
-- 실행일 / 기준일 / 백엔드(로컬·Railway) / 온디바이스 모델 상태:
-- D-AI-LY 응답 ms 중앙값·최대·3초 초과 건수:
-- 앱별 점수와 유형별 표는 위 종합 비교표에.
-- 대표 실패 사례(앱별 2~3개, 캡처 번호):
-- D-AI-LY 가 진 문장과 원인(규칙 수정 대상):
+- 실행일 / 기준일 / 백엔드(로컬·Railway) / 온디바이스 모델 상태: 2026-09-30 실행, 기준일
+  2026-09-30(수). 백엔드는 로컬(127.0.0.1:8000, 인증 off, parse 체인 첫 모델
+  gemini-3.5-flash-lite). 온디바이스 모델은 설치됨(functiongemma.litertlm 284MB, 하네스 로그
+  `offline model available: true`). D-AI-LY 두 열과 Gemini 단독 열은 자동 실행으로 같은 날
+  돌렸고 오류·재시도 없음. 상대 앱 세 열은 아직 비어 있다. 원본은 `compare_50/` 의
+  `daily_2026-09-30.*` 와 `gemini_bare_2026-09-30.*`.
+- D-AI-LY 응답 ms 중앙값·최대·3초 초과 건수: 온라인 838 · 1245 · 0건(59문장). 오프라인
+  244 · 2732 · 0건(55문장, 경로는 model 35 · rules 5 · none 15). Gemini 단독은 920 · 1343 · 0건.
+- 앱별 점수와 유형별 표는 위 종합 비교표에. A~F 합계는 Gemini 단독 43/50, D-AI-LY 온라인
+  43/50, D-AI-LY 오프라인 12/50. 기능 범위 문장은 온라인 9/9(G1~G9), 오프라인 3/5(G1·G4·G5 만,
+  G2·G3 은 호출 없음), Gemini 단독 5/5(G1~G5).
+- 대표 실패 사례(앱별 2~3개, 캡처 번호): 상대 앱은 수동 채점 뒤 채움. D-AI-LY 온라인은
+  15(말일을 다음 달로), 30(연도 2025), 29·33·40(시각 없는 '저녁'을 19:00 으로 저장). 오프라인은
+  1(치과를 알람으로), 13·17·38(일정을 지출로), 47·49·50(범위 밖 문장에 호출). Gemini 단독은
+  21·22·25(확인 절차 없이 오전 선택), 29·33·40('저녁'을 18:00~19:00 으로 저장).
+- D-AI-LY 가 진 문장과 원인(규칙 수정 대상): 온라인 × 는 15·29·30·33·40·41·48 일곱 문장.
+  15 는 기준일이 말일인데 다음 달 말일(10-31)을 넣었다. 30 은 날짜의 연도가 2025 로 나왔다.
+  29·33·40 은 시각 없는 '저녁'을 19:00 으로 채웠다(앱의 기본값 설계지만 이 실험 규칙에서는
+  H). 41 은 알람 라벨을 '기상'으로 붙여 기대 제목 '알람'과 어긋났다(시각 08:00 은 맞음, 기대값
+  재검토 대상). 48 은 맥락 없는 '그거'에 되묻지 않고 reschedule_goal 을 불렀다. 오프라인 × 는
+  38문장으로 종류 오분류(일정을 알람·지출로) 12, 호출 없음 10, 복합 의도에서 건수 부족 7, 제목
+  3, 범위 밖 문장에 호출 3, 시각 2, 날짜 1 이다. 온라인과 Gemini 단독의 A~F 합계는 43/50 으로
+  같고, 온라인이 C 에서 +3(확인 절차), D·E·F 에서 각 -1 이다. 채점기의 H 는 기대와 맞지 않은
+  호출을 모두 세므로(잘못된 종류·날짜 포함) 수동 채점의 H 정의보다 넓다.

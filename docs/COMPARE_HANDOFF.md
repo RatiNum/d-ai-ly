@@ -44,16 +44,21 @@
    sleep 3 && curl -s http://127.0.0.1:8000/health
    ```
    venv 가 없으면 `python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt`.
-3. D-AI-LY 두 열
+3. D-AI-LY 두 열. 맥 앱은 샌드박스라 저장소 경로와 `/tmp` 를 읽고 쓸 수 없다. 문장 파일을
+   앱 컨테이너의 tmp 로 복사해 넣고 결과도 거기로 받은 뒤 꺼낸다.
    ```bash
+   C=~/Library/Containers/com.ratinum.daily/Data/tmp
+   cp ~/d-ai-ly/docs/experiments/compare_50.json $C/
    cd ~/d-ai-ly/app
    flutter test integration_test/compare_50_test.dart -d macos \
      --dart-define=API_BASE=http://127.0.0.1:8000 \
-     --dart-define=COMPARE_CASES=$PWD/../docs/experiments/compare_50.json \
-     --dart-define=COMPARE_OUT=/tmp/compare_daily.json 2>&1 | tee /tmp/compare_daily.log
+     --dart-define=COMPARE_CASES=$C/compare_50.json \
+     --dart-define=COMPARE_OUT=$C/compare_daily.json 2>&1 | tee /tmp/compare_daily.log
+   cp $C/compare_daily.json /tmp/compare_daily.json
    ```
-   첫 빌드 1~3분, 실행 59문장 온라인 + 50문장 오프라인으로 5~10분. 로그에
-   `offline model available: true` 가 나와야 한다. `false` 면 모델 미설치다(사전 조건).
+   첫 빌드 1~3분, 실행 59문장 온라인 + 55문장 오프라인으로 2~10분(2026-09-30 실측은 빌드
+   제외 1분 16초). 로그에 `offline model available: true` 가 나와야 한다. `false` 면 모델
+   미설치다(사전 조건).
 4. Gemini Flash 단독 열
    ```bash
    cd ~/d-ai-ly && source backend/venv/bin/activate && \
@@ -91,7 +96,9 @@
 
 ## 실패 대응
 
-- 하네스가 `COMPARE_CASES` 없다고 멈춤 — `$PWD` 가 `app` 이 아니다. 3단계 명령을 `app` 에서 다시.
+- 하네스가 `COMPARE_CASES` 없다고 멈춤 — 3단계의 `cp` 를 빠뜨렸거나 경로가 다르다. 3단계를 다시.
+- 하네스가 `PathAccessException … Operation not permitted` 로 멈춤 — 맥 앱 샌드박스가 컨테이너
+  밖 파일을 막은 것이다. 3단계처럼 문장 파일을 컨테이너 tmp 로 복사하고 출력도 거기로 받는다.
 - 온라인 열 전부 `error dio 401` — 로컬 `.env` 에 `BACKEND_API_KEY` 가 들어 있다. 지우고
   백엔드 재시작. Railway 로 돌리는 경우에만 `--dart-define=API_KEY=<BACKEND_API_KEY>` 를 준다.
 - 온라인 열 전부 `error dio connectionError` — 백엔드가 안 떠 있다. `/tmp/backend.log` 확인.

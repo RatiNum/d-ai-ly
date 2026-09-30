@@ -5,13 +5,17 @@
 //   오프라인 = FunctionGemmaLlm.parse → 비면 RuleBasedOfflineLlm (오프라인 체인과 동일)
 // 결과는 JSON 으로 써서 finetune/compare_score.py 가 채점한다.
 //
-// 실행(맥, 모델 설치 상태, 로컬 백엔드 또는 Railway):
+// 실행(맥, 모델 설치 상태, 로컬 백엔드 또는 Railway). 맥 앱은 샌드박스라 저장소
+// 경로와 /tmp 를 읽고 쓸 수 없으므로 문장 파일과 결과 파일은 앱 컨테이너의 tmp 에 둔다:
+//   C=~/Library/Containers/com.ratinum.daily/Data/tmp
+//   cp docs/experiments/compare_50.json $C/
 //   cd app && flutter test integration_test/compare_50_test.dart -d macos \
 //     --dart-define=API_BASE=http://127.0.0.1:8000 \
-//     --dart-define=COMPARE_CASES=$PWD/../docs/experiments/compare_50.json \
-//     --dart-define=COMPARE_OUT=/tmp/compare_daily.json \
+//     --dart-define=COMPARE_CASES=$C/compare_50.json \
+//     --dart-define=COMPARE_OUT=$C/compare_daily.json \
 //     --dart-define=COMPARE_MODES=online,offline
-//   python3 ../finetune/compare_score.py /tmp/compare_daily.json --md
+//   cp $C/compare_daily.json /tmp/ && \
+//     python3 ../finetune/compare_score.py /tmp/compare_daily.json --md
 //
 // 오프라인 열은 Wi-Fi 를 끌 필요가 없다 — 온디바이스 체인을 직접 부른다(강등 판정이
 // 아니라 체인 자체의 정확도를 재는 것이므로).
