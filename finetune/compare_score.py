@@ -152,6 +152,7 @@ def score_case(case, result, today, mode):
     used = set()
     confirmed_any = False
     why = []
+    unmatched = []
     for e in expects:
         hit = None
         for i, c in enumerate(calls):
@@ -163,15 +164,34 @@ def score_case(case, result, today, mode):
                 confirmed_any = confirmed_any or confirmed
                 break
         if hit is None:
-            # 기대 1건에 맞는 호출이 없다 — 가장 가까운 호출의 사유를 남긴다
-            reasons = [match_call(e, c, today, mode)[2] for i, c in enumerate(calls) if i not in used]
-            why.append(f"{e['kind']}: {reasons[0] if reasons else 'missing'}")
+            unmatched.append(e)
         else:
             used.add(hit)
-    extra = len(calls) - len(used)
-    h = extra > 0
-    if h:
+    leftover = [c for i, c in enumerate(calls) if i not in used]
+    for e in unmatched:
+        # 기대 1건에 맞는 호출이 없다 — 같은 종류의 남은 호출이 있으면 그 사유를, 없으면 첫 사유를
+        same = [c for c in leftover if KIND_OF.get(c["name"], c["name"]) in e["kind"].split("|")]
+        pool = same or leftover
+        reason = match_call(e, pool[0], today, mode)[2] if pool else "missing"
+        why.append(f"{e['kind']}: {reason}")
+    # H 는 문장에 없던 정보를 만든 경우만: 기대보다 많은 건수, 또는 시각을 말하지 않은
+    # 기대(time·time_with_confirm 모두 없음)에 시각을 채운 호출. 잘못 읽은 값(날짜·종류·
+    # 제목 오류)은 × 이지만 H 가 아니다 — compare_50.md '오답과 할루시네이션의 경계'.
+    extra = len(calls) - len(expects)
+    invented = False
+    for c in leftover:
+        kind = KIND_OF.get(c["name"], c["name"])
+        args = c.get("arguments") or {}
+        for e in unmatched:
+            if kind in e["kind"].split("|") and kind in ("calendar", "alarm") \
+                    and args.get("time") is not None \
+                    and not e.get("time") and not e.get("time_with_confirm"):
+                invented = True
+    if extra > 0:
         why.append(f"extra {extra}")
+    if invented:
+        why.append("invented time")
+    h = extra > 0 or invented
     score = 1 if not why else 0
     return {"score": score, "q": q, "h": h, "confirmed": confirmed_any, "why": "; ".join(why)}
 

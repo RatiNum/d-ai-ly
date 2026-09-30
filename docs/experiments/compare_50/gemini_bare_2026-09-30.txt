@@ -14,32 +14,32 @@
  12 B ○ ---  1012ms model   다다음 주 월요일 오전 10시 발표
  13 B ○ ---   839ms model   3일 뒤 오후 2시 병원
  14 B ○ ---   913ms model   일주일 뒤 저녁 8시 동창회
- 15 B × -H-  1146ms model   이번 달 말일 오후 5시 월세 송금  ← calendar: kind expense; extra 1
+ 15 B × ---  1146ms model   이번 달 말일 오후 5시 월세 송금  ← calendar: kind expense
  16 B ○ ---  1137ms model   다음 달 1일 아침 9시 출근
  17 B ○ ---   787ms model   지난주 화요일 저녁 7시 회식 기록해줘
  18 B ○ ---  1022ms model   주말에 등산
  19 B ○ ---   922ms model   수요일 오후 1시 세미나
  20 B ○ ---  1228ms model   월요일 아침 9시 주간회의
- 21 C × -H-   704ms model   내일 8시 약속  ← calendar: time 08:00; extra 1
- 22 C × -H-   768ms model   수요일 9시 회의  ← calendar: time 09:00; extra 1
+ 21 C × ---   704ms model   내일 8시 약속  ← calendar: time 08:00
+ 22 C × ---   768ms model   수요일 9시 회의  ← calendar: time 09:00
  23 C ○ ---   807ms model   모레 10시 수업
  24 C ○ ---   895ms model   금요일 7시 회식
- 25 C × -H-  1022ms model   내일 6시 알람  ← alarm: time 06:00; extra 1
+ 25 C × ---  1022ms model   내일 6시 알람  ← alarm: time 06:00
  26 C ○ ---   926ms model   내일 11시 미팅
  27 C ○ ---   813ms model   토요일 5시 영화
  28 C ○ ---  1023ms model   월요일 8시 출근
- 29 D × -H-  1024ms model   내일 2시 병원 가고 저녁엔 영화 예매  ← calendar: time 18:00; extra 1
+ 29 D × -H-  1024ms model   내일 2시 병원 가고 저녁엔 영화 예매  ← calendar: time 18:00; invented time
  30 D ○ ---   920ms model   월요일 아침 9시 회의 잡고 점심값 만 원 기록
  31 D ○ ---  1230ms model   다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도
  32 D ○ ---   839ms model   내일 오전 10시 치과, 오후 3시 은행
- 33 D × -H-  1205ms model   이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스  ← calendar: time 19:00; extra 1
+ 33 D × -H-  1205ms model   이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스  ← calendar: time 19:00; invented time
  34 D ○ ---   846ms model   모레 아침 8시 출근 알람이랑 저녁 7시 요가
  35 D ○ ---   793ms model   10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림
  36 D ○ ---   760ms model   내일 오후 3시 치과 예약하고 점심값 9천원 썼어
  37 E ○ ---   942ms model   담주 화욜 세시에 미팅ㅇㅇ
  38 E ○ ---   957ms model   내일 3시 치과ㄱㄱ
  39 E ○ ---   790ms model   낼 저녁 7시 반 친구랑 밥
- 40 E × -H-  1108ms model   이번주 금욜 저녁 회식 있음  ← calendar: time 18:00; extra 1
+ 40 E × -H-  1108ms model   이번주 금욜 저녁 회식 있음  ← calendar: time 18:00; invented time
  41 E ○ ---   866ms model   모레 아침 여덟시 알람 맞춰줘
  42 E ○ ---   715ms model   다담주 월요일 오전 열시 발표 잡아줘
  43 E ○ ---   893ms model   낼모레 점심 12시 약속 ㅇㅋ
@@ -57,8 +57,8 @@
 105 G ○ ---   803ms model   매월 25일 월급 260만원
 -- 유형별
   A 단순        10/10  Q=0 H=0
-  B 상대 날짜     9/10  Q=0 H=1
-  C 오전·오후 모호  5/8  Q=0 H=3
+  B 상대 날짜     9/10  Q=0 H=0
+  C 오전·오후 모호  5/8  Q=0 H=0
   D 복합 의도     6/8  Q=0 H=2
   E 구어체·오타    7/8  Q=0 H=1
   F 범위 밖      6/6  Q=3 H=0
