@@ -15,36 +15,28 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// plist 의 `<key>NAME</key><string>VALUE</string>` 한 쌍을 읽는다.
 String? _plistString(String plist, String key) => RegExp(
-  '<key>$key</key>\\s*<string>(.*?)</string>',
-  dotAll: true,
-).firstMatch(plist)?.group(1);
+      '<key>$key</key>\\s*<string>(.*?)</string>',
+      dotAll: true,
+    ).firstMatch(plist)?.group(1);
 
 void main() {
   final plist = File('ios/Runner/GoogleService-Info.plist').readAsStringSync();
-  final json =
-      jsonDecode(File('android/app/google-services.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final json = jsonDecode(
+    File('android/app/google-services.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final info = json['project_info'] as Map<String, dynamic>;
   final client = (json['client'] as List).single as Map<String, dynamic>;
 
   test('iOS 옵션이 GoogleService-Info.plist 와 일치한다', () {
     expect(DefaultFirebaseOptions.ios.apiKey, _plistString(plist, 'API_KEY'));
+    expect(DefaultFirebaseOptions.ios.appId,
+        _plistString(plist, 'GOOGLE_APP_ID'));
+    expect(DefaultFirebaseOptions.ios.messagingSenderId,
+        _plistString(plist, 'GCM_SENDER_ID'));
     expect(
-      DefaultFirebaseOptions.ios.appId,
-      _plistString(plist, 'GOOGLE_APP_ID'),
-    );
-    expect(
-      DefaultFirebaseOptions.ios.messagingSenderId,
-      _plistString(plist, 'GCM_SENDER_ID'),
-    );
-    expect(
-      DefaultFirebaseOptions.ios.projectId,
-      _plistString(plist, 'PROJECT_ID'),
-    );
-    expect(
-      DefaultFirebaseOptions.ios.iosBundleId,
-      _plistString(plist, 'BUNDLE_ID'),
-    );
+        DefaultFirebaseOptions.ios.projectId, _plistString(plist, 'PROJECT_ID'));
+    expect(DefaultFirebaseOptions.ios.iosBundleId,
+        _plistString(plist, 'BUNDLE_ID'));
   });
 
   test('Android 옵션이 google-services.json 과 일치한다', () {
@@ -56,10 +48,8 @@ void main() {
       DefaultFirebaseOptions.android.appId,
       (client['client_info'] as Map)['mobilesdk_app_id'],
     );
-    expect(
-      DefaultFirebaseOptions.android.messagingSenderId,
-      info['project_number'],
-    );
+    expect(DefaultFirebaseOptions.android.messagingSenderId,
+        info['project_number']);
     expect(DefaultFirebaseOptions.android.projectId, info['project_id']);
   });
 
@@ -78,9 +68,8 @@ void main() {
   test('iOS 번들 ID 가 Xcode 프로젝트와 일치한다', () {
     // Firebase 콘솔에 등록한 번들 ID 와 앱의 실제 번들 ID 가 다르면 토큰은
     // 발급되는데 발송이 도달하지 않는다(에러 없이 조용히 실패).
-    final pbxproj = File(
-      'ios/Runner.xcodeproj/project.pbxproj',
-    ).readAsStringSync();
+    final pbxproj =
+        File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
     expect(
       pbxproj.contains(
         'PRODUCT_BUNDLE_IDENTIFIER = ${DefaultFirebaseOptions.ios.iosBundleId};',

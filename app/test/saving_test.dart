@@ -3,9 +3,7 @@ import 'package:daily_app/features/goals/data/saving_service.dart';
 
 void main() {
   test('waterfall: 단일 목표는 전액 배분', () {
-    final a = computeWaterfall([
-      (id: 1, target: 1000, current: 0, weight: 1),
-    ], 300);
+    final a = computeWaterfall([(id: 1, target: 1000, current: 0, weight: 1)], 300);
     expect(a.single.goalId, 1);
     expect(a.single.amount, 300);
   });
@@ -57,9 +55,8 @@ void main() {
   });
 
   test('manual 은 빈 배분', () {
-    final a = allocateByStrategy(AllocStrategy.manual, [
-      (id: 1, target: 1000, current: 0, weight: 1),
-    ], 300);
+    final a = allocateByStrategy(AllocStrategy.manual,
+        [(id: 1, target: 1000, current: 0, weight: 1)], 300);
     expect(a, isEmpty);
   });
 }

@@ -37,7 +37,9 @@ void main() {
     test('5xx·429 는 서버 사정이라 강등한다', () {
       for (final code in [500, 502, 503, 504, 429]) {
         expect(
-          isBackendUnreachable(of(DioExceptionType.badResponse, status: code)),
+          isBackendUnreachable(
+            of(DioExceptionType.badResponse, status: code),
+          ),
           isTrue,
           reason: '$code',
         );
@@ -48,7 +50,9 @@ void main() {
       // 조용히 온디바이스로 넘어가면 잘못된 API 키를 영영 눈치채지 못한다.
       for (final code in [400, 401, 403, 404]) {
         expect(
-          isBackendUnreachable(of(DioExceptionType.badResponse, status: code)),
+          isBackendUnreachable(
+            of(DioExceptionType.badResponse, status: code),
+          ),
           isFalse,
           reason: '$code',
         );
@@ -64,13 +68,18 @@ void main() {
       );
       // 파싱 실패 등 코드 버그가 오프라인으로 위장되면 안 된다.
       expect(
-        isBackendUnreachable(of(DioExceptionType.unknown, error: TypeError())),
+        isBackendUnreachable(
+          of(DioExceptionType.unknown, error: TypeError()),
+        ),
         isFalse,
       );
     });
 
     test('취소는 사용자 의도라 강등하지 않는다', () {
-      expect(isBackendUnreachable(of(DioExceptionType.cancel)), isFalse);
+      expect(
+        isBackendUnreachable(of(DioExceptionType.cancel)),
+        isFalse,
+      );
     });
   });
 }

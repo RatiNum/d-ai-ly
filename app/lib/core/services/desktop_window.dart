@@ -13,16 +13,10 @@ class DesktopWindow {
 
   static const _channel = MethodChannel('daily/window');
 
-  static Future<void> resize({
-    required double width,
-    required double height,
-  }) async {
+  static Future<void> resize({required double width, required double height}) async {
     if (!PlatformCaps.isMacOS) return;
     try {
-      await _channel.invokeMethod<void>('resize', {
-        'width': width,
-        'height': height,
-      });
+      await _channel.invokeMethod<void>('resize', {'width': width, 'height': height});
     } catch (e) {
       debugPrint('window resize skipped: $e');
     }

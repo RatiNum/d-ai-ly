@@ -29,19 +29,19 @@ List<String> _plistArray(String plist, String key) {
     dotAll: true,
   ).firstMatch(plist);
   if (match == null) return const [];
-  return RegExp(
-    '<string>(.*?)</string>',
-  ).allMatches(match.group(1)!).map((m) => m.group(1)!.trim()).toList();
+  return RegExp('<string>(.*?)</string>')
+      .allMatches(match.group(1)!)
+      .map((m) => m.group(1)!.trim())
+      .toList();
 }
 
-bool _plistHasKey(String plist, String key) =>
-    plist.contains('<key>$key</key>');
+bool _plistHasKey(String plist, String key) => plist.contains('<key>$key</key>');
 
 /// plist 의 `<key>NAME</key><string>..</string>` 단일 값을 읽는다.
 String? _plistString(String plist, String key) => RegExp(
-  '<key>$key</key>\\s*<string>(.*?)</string>',
-  dotAll: true,
-).firstMatch(plist)?.group(1)?.trim();
+      '<key>$key</key>\\s*<string>(.*?)</string>',
+      dotAll: true,
+    ).firstMatch(plist)?.group(1)?.trim();
 
 // 최상위 게터로 둔다 — main 안에서 즉시 읽으면 파일이 없을 때 테스트 로드 자체가
 // 깨져서 어느 단언이 실패했는지 보이지 않는다(지연 읽기).
@@ -51,6 +51,7 @@ String get podfile => _read('ios/Podfile');
 String get pbxproj => _read('ios/Runner.xcodeproj/project.pbxproj');
 
 void main() {
+
   group('Info.plist 권한 문구 — 없으면 호출 즉시 앱이 죽는다', () {
     test('카메라·사진(영수증 OCR)', () {
       expect(_plistHasKey(plist, 'NSCameraUsageDescription'), isTrue);
@@ -66,16 +67,16 @@ void main() {
 
   test('BGTaskScheduler 식별자가 background_worker 상수와 일치한다', () {
     final worker = _read('lib/core/services/background_worker.dart');
-    final declared = RegExp(
-      r"const String \w+ = '([\w-]+)';",
-    ).allMatches(worker).map((m) => m.group(1)!).toSet();
+    final declared = RegExp(r"const String \w+ = '([\w-]+)';")
+        .allMatches(worker)
+        .map((m) => m.group(1)!)
+        .toSet();
     expect(declared, isNotEmpty, reason: '작업 상수를 못 찾았습니다(정규식 확인)');
     final permitted = _plistArray(plist, 'BGTaskSchedulerPermittedIdentifiers');
     expect(
       permitted.toSet(),
       containsAll(declared),
-      reason:
-          'Dart 에서 등록하는 작업이 Info.plist 에 선언되지 않았습니다. '
+      reason: 'Dart 에서 등록하는 작업이 Info.plist 에 선언되지 않았습니다. '
           'iOS 는 선언되지 않은 식별자를 등록하면 예외를 던집니다.',
     );
   });
@@ -91,11 +92,7 @@ void main() {
 
   test('한국어 OCR 을 쓰면 Podfile 에 한국어 ML Kit pod 이 있어야 한다', () {
     final ocr = _read('lib/core/services/ocr_capture_service.dart');
-    expect(
-      ocr.contains('TextRecognitionScript.korean'),
-      isTrue,
-      reason: '전제 확인',
-    );
+    expect(ocr.contains('TextRecognitionScript.korean'), isTrue, reason: '전제 확인');
     expect(
       podfile.contains('GoogleMLKit/TextRecognitionKorean'),
       isTrue,
@@ -104,16 +101,15 @@ void main() {
   });
 
   test('배포 타깃이 Podfile 과 Xcode 프로젝트에서 일치한다', () {
-    final podTarget = RegExp(
-      r"platform :ios, '([\d.]+)'",
-    ).firstMatch(podfile)?.group(1);
+    final podTarget =
+        RegExp(r"platform :ios, '([\d.]+)'").firstMatch(podfile)?.group(1);
     expect(podTarget, isNotNull);
-    final projectTargets = RegExp(
-      r'IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);',
-    ).allMatches(pbxproj).map((m) => m.group(1)!).toSet();
-    expect(projectTargets, {
-      podTarget,
-    }, reason: '둘이 어긋나면 pod 해석은 되는데 Xcode 컴파일에서 깨진다');
+    final projectTargets = RegExp(r'IPHONEOS_DEPLOYMENT_TARGET = ([\d.]+);')
+        .allMatches(pbxproj)
+        .map((m) => m.group(1)!)
+        .toSet();
+    expect(projectTargets, {podTarget},
+        reason: '둘이 어긋나면 pod 해석은 되는데 Xcode 컴파일에서 깨진다');
     // 하한은 두 제약의 **최댓값**이다: ML Kit 6.0 → 15.5, flutter_gemma(SPM) → 16.0.
     // CocoaPods 쪽만 보고 15.5 로 잡았다가 Xcode 통합 단계에서 깨진 적이 있다.
     expect(double.parse(podTarget!), greaterThanOrEqualTo(16.0));
@@ -125,9 +121,9 @@ void main() {
 
   test('번들 ID 가 Android applicationId 와 같은 네임스페이스다', () {
     final gradle = _read('android/app/build.gradle.kts');
-    final appId = RegExp(
-      r'applicationId\s*=\s*"([\w.]+)"',
-    ).firstMatch(gradle)?.group(1);
+    final appId = RegExp(r'applicationId\s*=\s*"([\w.]+)"')
+        .firstMatch(gradle)
+        ?.group(1);
     expect(appId, isNotNull);
     expect(
       pbxproj.contains('PRODUCT_BUNDLE_IDENTIFIER = $appId;'),
@@ -142,28 +138,18 @@ void main() {
     // 원본이다 — 콘솔에서 파일을 재다운로드하면 이 대조가 어긋남을 잡아 준다.
     test('GIDClientID 가 GoogleService-Info.plist 의 CLIENT_ID 와 같다', () {
       final clientId = _plistString(googleService, 'CLIENT_ID');
-      expect(
-        clientId,
-        isNotNull,
-        reason:
-            'CLIENT_ID 없음 — Google provider 를 켜기 전에 받은 plist 다. '
-            'Firebase 콘솔에서 재다운로드해야 한다',
-      );
-      expect(
-        _plistString(plist, 'GIDClientID'),
-        clientId,
-        reason: 'GIDClientID 불일치 — iOS Google 로그인이 초기화에서 실패한다',
-      );
+      expect(clientId, isNotNull,
+          reason: 'CLIENT_ID 없음 — Google provider 를 켜기 전에 받은 plist 다. '
+              'Firebase 콘솔에서 재다운로드해야 한다');
+      expect(_plistString(plist, 'GIDClientID'), clientId,
+          reason: 'GIDClientID 불일치 — iOS Google 로그인이 초기화에서 실패한다');
     });
 
     test('URL 스킴에 REVERSED_CLIENT_ID 가 등록돼 있다', () {
       final reversed = _plistString(googleService, 'REVERSED_CLIENT_ID');
       expect(reversed, isNotNull);
-      expect(
-        _plistArray(plist, 'CFBundleURLSchemes'),
-        contains(reversed),
-        reason: 'URL 스킴 누락 — 로그인 후 앱으로 돌아오지 못한다(리다이렉트 실패)',
-      );
+      expect(_plistArray(plist, 'CFBundleURLSchemes'), contains(reversed),
+          reason: 'URL 스킴 누락 — 로그인 후 앱으로 돌아오지 못한다(리다이렉트 실패)');
     });
   });
 
@@ -180,25 +166,17 @@ void main() {
         matches++;
         // 호출 시작부터 다음 ');' 까지를 인자 블록으로 본다.
         final end = src.indexOf(');', m.start);
-        final block = end == -1
-            ? src.substring(m.start)
-            : src.substring(m.start, end);
+        final block = end == -1 ? src.substring(m.start) : src.substring(m.start, end);
         if (!block.contains('sharePositionOrigin')) offenders.add(file.path);
       }
     }
     // 전제 단언: 매칭 0건이면 지키려던 회귀가 그대로 빠져나간다 — share_plus 가
     // 새 API(SharePlus.instance.share 등)로 이행하면 이 테스트는 통과만 하고
     // 아무것도 검사하지 않게 된다. 그 순간을 실패로 드러낸다.
-    expect(
-      matches,
-      greaterThan(0),
-      reason: 'share 호출을 하나도 못 찾음 — API 가 바뀌었는지 확인 후 정규식 갱신',
-    );
-    expect(
-      offenders,
-      isEmpty,
-      reason: 'sharePositionOrigin 누락 — iPad 에서 크래시하거나 UI 가 멈춘다',
-    );
+    expect(matches, greaterThan(0),
+        reason: 'share 호출을 하나도 못 찾음 — API 가 바뀌었는지 확인 후 정규식 갱신');
+    expect(offenders, isEmpty,
+        reason: 'sharePositionOrigin 누락 — iPad 에서 크래시하거나 UI 가 멈춘다');
   });
 
   test('모든 파일 선택 타입 그룹이 iOS UTI 를 갖는다', () {
@@ -213,22 +191,13 @@ void main() {
       for (final m in RegExp(r'XTypeGroup\(').allMatches(src)) {
         matches++;
         final end = src.indexOf(');', m.start);
-        final block = end == -1
-            ? src.substring(m.start)
-            : src.substring(m.start, end);
+        final block = end == -1 ? src.substring(m.start) : src.substring(m.start, end);
         if (!block.contains('uniformTypeIdentifiers')) offenders.add(file.path);
       }
     }
     // 전제 단언 — 위 share 테스트와 같은 이유(0건 매칭 = 검사 증발).
-    expect(
-      matches,
-      greaterThan(0),
-      reason: 'XTypeGroup 호출을 못 찾음 — API 가 바뀌었는지 확인 후 정규식 갱신',
-    );
-    expect(
-      offenders,
-      isEmpty,
-      reason: 'uniformTypeIdentifiers 누락 — iOS 파일 선택 실패',
-    );
+    expect(matches, greaterThan(0),
+        reason: 'XTypeGroup 호출을 못 찾음 — API 가 바뀌었는지 확인 후 정규식 갱신');
+    expect(offenders, isEmpty, reason: 'uniformTypeIdentifiers 누락 — iOS 파일 선택 실패');
   });
 }

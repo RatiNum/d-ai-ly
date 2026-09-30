@@ -5,9 +5,8 @@ import 'package:flutter/foundation.dart';
 void registerAppLicenses() {
   LicenseRegistry.addLicense(() async* {
     yield const LicenseEntryWithLineBreaks(['Pretendard'], _pretendardOfl);
-    yield const LicenseEntryWithLineBreaks([
-      'FunctionGemma / Gemma',
-    ], _gemmaNotice);
+    yield const LicenseEntryWithLineBreaks(
+        ['FunctionGemma / Gemma'], _gemmaNotice);
   });
 }
 

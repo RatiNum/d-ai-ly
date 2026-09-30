@@ -4,9 +4,7 @@ import '../features/nudge/data/nudge_repository.dart';
 
 final nudgeRepositoryProvider = Provider((ref) => NudgeRepository());
 
-final nudgeLogProvider = FutureProvider<List<Map<String, dynamic>>>((
-  ref,
-) async {
+final nudgeLogProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ref.watch(nudgeRepositoryProvider).getNudges();
 });
 

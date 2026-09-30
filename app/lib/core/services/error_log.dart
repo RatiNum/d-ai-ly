@@ -49,8 +49,7 @@ class ErrorLog {
   /// 한 건 기록. **어떤 경우에도 예외를 던지지 않는다**(로깅이 앱을 죽이면 본말전도).
   static void record(Object error, StackTrace? stack, {String? context}) {
     try {
-      final head =
-          '── ${DateTime.now().toIso8601String()}'
+      final head = '── ${DateTime.now().toIso8601String()}'
           '${context == null ? '' : ' [$context]'}';
       final trace = stack == null
           ? ''

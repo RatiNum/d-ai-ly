@@ -70,7 +70,7 @@ void main() {
           {
             'name': 'add_expense',
             'arguments': {'amount': 4500},
-          },
+          }
         ],
         contextTab: 'expenses',
       );
@@ -103,20 +103,17 @@ void main() {
       final base = DateTime.utc(2026, 8, 15, 10);
       await repo.logInteraction(inputText: 'a', functions: const [], at: base);
       await repo.logInteraction(
-        inputText: 'b',
-        functions: const [],
-        at: base.add(const Duration(minutes: 5)),
-      );
+          inputText: 'b',
+          functions: const [],
+          at: base.add(const Duration(minutes: 5)));
       // 간격을 넘기면 새 세션.
       await repo.logInteraction(
-        inputText: 'c',
-        functions: const [],
-        at: base.add(const Duration(hours: 2)),
-      );
+          inputText: 'c',
+          functions: const [],
+          at: base.add(const Duration(hours: 2)));
 
-      final sessions = (await repo.recent())
-          .map((r) => r['session_id'])
-          .toSet();
+      final sessions =
+          (await repo.recent()).map((r) => r['session_id']).toSet();
       expect(sessions, hasLength(2));
     });
   });
@@ -140,10 +137,8 @@ void main() {
 
     test('실패한 건은 다음 회차에 다시 시도된다', () async {
       await repo.logInteraction(inputText: '오늘 힘들었어', functions: const []);
-      await MetaExtractionPipeline(
-        extractor: _AlwaysFails(),
-        repository: repo,
-      ).runOnce();
+      await MetaExtractionPipeline(extractor: _AlwaysFails(), repository: repo)
+          .runOnce();
 
       // 여전히 미추출 목록에 남아 있어야 한다.
       expect(await repo.pendingExtraction(), hasLength(1));
@@ -158,10 +153,8 @@ void main() {
 
     test('null 을 돌려준 건도 소진되지 않는다', () async {
       await repo.logInteraction(inputText: 'x', functions: const []);
-      await MetaExtractionPipeline(
-        extractor: _ReturnsNull(),
-        repository: repo,
-      ).runOnce();
+      await MetaExtractionPipeline(extractor: _ReturnsNull(), repository: repo)
+          .runOnce();
       expect(await repo.pendingExtraction(), hasLength(1));
     });
 
@@ -193,17 +186,15 @@ void main() {
         at: DateTime(2026, 2, 1),
       );
       final pending = await repo.pendingExtraction();
-      expect(
-        pending.map((r) => r['input_text']),
-        ['오늘 정말 좋았어'],
-        reason: '빈 원문 60건이 앞을 막아 실제 입력이 배치에 못 들어갔다',
-      );
+      expect(pending.map((r) => r['input_text']), ['오늘 정말 좋았어'],
+          reason: '빈 원문 60건이 앞을 막아 실제 입력이 배치에 못 들어갔다');
     });
   });
 
   group('메타데이터 저장', () {
     test('배열은 JSON 으로 왕복한다', () async {
-      final id = await repo.logInteraction(inputText: 'x', functions: const []);
+      final id = await repo.logInteraction(
+          inputText: 'x', functions: const []);
       await repo.saveMeta(
         interactionId: id!,
         emotion: 'positive',
@@ -220,7 +211,8 @@ void main() {
     });
 
     test('재추출은 덮어쓴다(모델 교체 후 갱신)', () async {
-      final id = await repo.logInteraction(inputText: 'x', functions: const []);
+      final id =
+          await repo.logInteraction(inputText: 'x', functions: const []);
       await repo.saveMeta(interactionId: id!, emotion: 'neutral');
       await repo.saveMeta(interactionId: id, emotion: 'positive');
       final rows = await repo.recent();
@@ -232,10 +224,8 @@ void main() {
   group('규칙 기반 초안 추출기', () {
     test('근거가 없으면 점수를 지어내지 않는다', () async {
       // '중립 0점'으로 적으면 실제로는 판단 불가인 것이 데이터에 섞인다.
-      final meta = await const RuleBasedMetaExtractor().extract({
-        'input_text': '내일 3시 회의',
-        'functions_json': '[]',
-      });
+      final meta = await const RuleBasedMetaExtractor()
+          .extract({'input_text': '내일 3시 회의', 'functions_json': '[]'});
       expect(meta!.sentimentScore, isNull);
       expect(meta.emotion, isNull);
     });

@@ -154,14 +154,13 @@ class BackupService {
 
   Future<void> _pruneAutoBackups(Directory dir) async {
     final pattern = RegExp(r'daily_backup_\d{8}\.json$');
-    final files =
-        dir
-            .listSync()
-            .whereType<File>()
-            .where((f) => pattern.hasMatch(f.path))
-            .toList()
-          // 파일명이 날짜라 사전순 정렬 = 시간순 정렬.
-          ..sort((a, b) => a.path.compareTo(b.path));
+    final files = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) => pattern.hasMatch(f.path))
+        .toList()
+      // 파일명이 날짜라 사전순 정렬 = 시간순 정렬.
+      ..sort((a, b) => a.path.compareTo(b.path));
     for (var i = 0; i < files.length - maxAutoBackups; i++) {
       try {
         await files[i].delete();

@@ -8,20 +8,13 @@ class NudgeRepository {
 
   Future<int> unreadCount() async {
     final db = await DatabaseHelper.database;
-    final rows = await db.rawQuery(
-      'SELECT COUNT(*) AS c FROM nudge_log WHERE is_read = 0',
-    );
+    final rows = await db.rawQuery('SELECT COUNT(*) AS c FROM nudge_log WHERE is_read = 0');
     return (rows.first['c'] as num?)?.toInt() ?? 0;
   }
 
   Future<void> markRead(int id) async {
     final db = await DatabaseHelper.database;
-    await db.update(
-      'nudge_log',
-      {'is_read': 1},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await db.update('nudge_log', {'is_read': 1}, where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> markAllRead() async {

@@ -24,9 +24,7 @@ String todayYm() => ym(DateTime.now());
 /// UTC 자정 기준으로 빼야 DST 전환이 있는 타임존에서도 일수 절삭이 없다.
 int daysUntil(DateTime target, {DateTime? from}) {
   final base = from ?? DateTime.now();
-  return DateTime.utc(
-    target.year,
-    target.month,
-    target.day,
-  ).difference(DateTime.utc(base.year, base.month, base.day)).inDays;
+  return DateTime.utc(target.year, target.month, target.day)
+      .difference(DateTime.utc(base.year, base.month, base.day))
+      .inDays;
 }

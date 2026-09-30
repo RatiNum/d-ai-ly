@@ -107,9 +107,7 @@ class DemoSeedService {
         'week_number': i + 1,
         'source': 'ai_recommended',
         'is_rescheduled': 0,
-        'completed_at': done
-            ? today.add(Duration(days: offset)).toIso8601String()
-            : null,
+        'completed_at': done ? today.add(Duration(days: offset)).toIso8601String() : null,
       });
     }
     await tasks.commit(noResult: true);
@@ -150,11 +148,7 @@ class DemoSeedService {
     if (goalIds.isNotEmpty) {
       final marks = List.filled(goalIds.length, '?').join(',');
       batch.delete('tasks', where: 'goal_id IN ($marks)', whereArgs: goalIds);
-      batch.delete(
-        'nudge_log',
-        where: 'goal_id IN ($marks)',
-        whereArgs: goalIds,
-      );
+      batch.delete('nudge_log', where: 'goal_id IN ($marks)', whereArgs: goalIds);
       batch.delete('goals', where: 'template_key = ?', whereArgs: [marker]);
     }
     batch.delete('calendar', where: 'memo = ?', whereArgs: [marker]);
@@ -166,29 +160,18 @@ class DemoSeedService {
   /// 시드가 들어 있는가(설정 화면 부제·버튼 상태용).
   Future<bool> isSeeded() async {
     final db = await DatabaseHelper.database;
-    final n = Sqflite.firstIntValue(
-      await db.rawQuery('SELECT COUNT(*) FROM goals WHERE template_key = ?', [
-        marker,
-      ]),
-    );
+    final n = Sqflite.firstIntValue(await db.rawQuery(
+      'SELECT COUNT(*) FROM goals WHERE template_key = ?',
+      [marker],
+    ));
     return (n ?? 0) > 0;
   }
 
-  static Future<void> _upsertBudget(
-    Database db,
-    String? category,
-    double amount,
-  ) async {
+  static Future<void> _upsertBudget(Database db, String? category, double amount) async {
     final updated = category == null
-        ? await db.update('budgets', {
-            'amount': amount,
-          }, where: 'category IS NULL')
-        : await db.update(
-            'budgets',
-            {'amount': amount},
-            where: 'category = ?',
-            whereArgs: [category],
-          );
+        ? await db.update('budgets', {'amount': amount}, where: 'category IS NULL')
+        : await db.update('budgets', {'amount': amount},
+            where: 'category = ?', whereArgs: [category]);
     if (updated == 0) {
       await db.insert('budgets', {'category': category, 'amount': amount});
     }

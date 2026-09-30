@@ -293,40 +293,38 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               children: [
                 if (_draft != null) _draftStrip(scheme),
                 Row(
-                  children: [
-                    const SizedBox(width: 4),
-                    _sparkleIcon(scheme),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        focusNode: _focusNode,
-                        decoration: InputDecoration(
-                          hintText: _hintFor(AppLocalizations.of(context)!),
-                          border: InputBorder.none,
-                          filled: false,
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                          ),
-                        ),
-                        onSubmitted: (_) => _onSubmit(),
-                        textInputAction: TextInputAction.send,
-                      ),
+              children: [
+                const SizedBox(width: 4),
+                _sparkleIcon(scheme),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    decoration: InputDecoration(
+                      hintText: _hintFor(AppLocalizations.of(context)!),
+                      border: InputBorder.none,
+                      filled: false,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    _isLoading
-                        ? const Padding(
-                            padding: EdgeInsets.all(10),
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          )
-                        : IconButton.filled(
-                            tooltip: AppLocalizations.of(context)!.a11ySend,
-                            icon: const Icon(Icons.arrow_upward_rounded),
-                            onPressed: _onSubmit,
-                          ),
+                    onSubmitted: (_) => _onSubmit(),
+                    textInputAction: TextInputAction.send,
+                  ),
+                ),
+                _isLoading
+                    ? const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton.filled(
+                        tooltip: AppLocalizations.of(context)!.a11ySend,
+                        icon: const Icon(Icons.arrow_upward_rounded),
+                        onPressed: _onSubmit,
+                      ),
                   ],
                 ),
               ],
@@ -362,9 +360,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               _draft!.map((c) => _draftLabel(l, c)).join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],

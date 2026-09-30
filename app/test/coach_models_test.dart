@@ -8,11 +8,7 @@ void main() {
       true,
     );
     expect(
-      GoalTask.fromJson({
-        'week_number': 2,
-        'title': 'b',
-        'is_done': false,
-      }).isDone,
+      GoalTask.fromJson({'week_number': 2, 'title': 'b', 'is_done': false}).isDone,
       false,
     );
   });

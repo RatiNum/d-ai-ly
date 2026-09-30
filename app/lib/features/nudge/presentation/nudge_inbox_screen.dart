@@ -47,23 +47,14 @@ class NudgeInboxScreen extends ConsumerWidget {
               return ListTile(
                 leading: Icon(
                   read ? Icons.notifications_none : Icons.notifications_active,
-                  color: read
-                      ? Colors.grey
-                      : Theme.of(context).colorScheme.primary,
+                  color: read ? Colors.grey : Theme.of(context).colorScheme.primary,
                 ),
                 title: Text(n['message'] as String? ?? ''),
-                subtitle: Text(
-                  (n['sent_at'] as String? ?? '')
-                      .replaceFirst('T', ' ')
-                      .split('.')
-                      .first,
-                ),
+                subtitle: Text((n['sent_at'] as String? ?? '').replaceFirst('T', ' ').split('.').first),
                 onTap: read
                     ? null
                     : () async {
-                        await ref
-                            .read(nudgeRepositoryProvider)
-                            .markRead(n['id'] as int);
+                        await ref.read(nudgeRepositoryProvider).markRead(n['id'] as int);
                         ref.invalidate(nudgeLogProvider);
                         ref.invalidate(unreadNudgeCountProvider);
                       },

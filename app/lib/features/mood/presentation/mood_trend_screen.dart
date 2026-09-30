@@ -47,15 +47,9 @@ class MoodTrendScreen extends ConsumerWidget {
                 gridData: const FlGridData(show: true, drawVerticalLine: false),
                 borderData: FlBorderData(show: false),
                 titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
+                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
@@ -64,10 +58,7 @@ class MoodTrendScreen extends ConsumerWidget {
                       getTitlesWidget: (value, meta) {
                         final i = value.toInt();
                         if (i < 1 || i > 5) return const SizedBox.shrink();
-                        return Text(
-                          _emojis[i],
-                          style: const TextStyle(fontSize: 16),
-                        );
+                        return Text(_emojis[i], style: const TextStyle(fontSize: 16));
                       },
                     ),
                   ),

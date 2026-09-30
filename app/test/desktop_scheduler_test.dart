@@ -17,10 +17,7 @@ void main() {
   test('첫 실행 지연은 앱 기동보다 길고 주기는 하루보다 짧다', () {
     // 기동 직후 DB 초기화와 겹치지 않게 지연을 두고, 하루 1회 규칙(넛지)은
     // 작업 자신이 지키므로 주기는 그보다 촘촘해도 된다.
-    expect(
-      DesktopScheduler.initialDelay,
-      greaterThanOrEqualTo(const Duration(seconds: 5)),
-    );
+    expect(DesktopScheduler.initialDelay, greaterThanOrEqualTo(const Duration(seconds: 5)));
     expect(DesktopScheduler.interval, lessThan(const Duration(hours: 24)));
   });
 }

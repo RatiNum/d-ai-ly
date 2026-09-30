@@ -30,31 +30,20 @@ class RewardsScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 28,
-                        child: Text(l.levelShort(level)),
-                      ),
+                      CircleAvatar(radius: 28, child: Text(l.levelShort(level))),
                       const SizedBox(height: 12),
-                      Text(
-                        l.xpAmount(s.xp),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                      Text(l.xpAmount(s.xp), style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 8),
                       LinearProgressIndicator(value: progress),
                       const SizedBox(height: 8),
-                      Text(
-                        l.xpStat(s.doneTasks, s.completedGoals),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      Text(l.xpStat(s.doneTasks, s.completedGoals),
+                          style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                l.badgesSection,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              Text(l.badgesSection, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               for (final b in badges)
                 ListTile(
@@ -63,14 +52,11 @@ class RewardsScreen extends ConsumerWidget {
                     color: b.unlocked ? Colors.amber : Colors.grey,
                   ),
                   title: Text(badgeLabel(l, b.key)),
-                  trailing: Text(
-                    b.unlocked ? l.badgeUnlocked : l.badgeLocked,
-                    style: TextStyle(
-                      color: b.unlocked
-                          ? Theme.of(context).colorScheme.primary
-                          : Colors.grey,
-                    ),
-                  ),
+                  trailing: Text(b.unlocked ? l.badgeUnlocked : l.badgeLocked,
+                      style: TextStyle(
+                          color: b.unlocked
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.grey)),
                 ),
             ],
           );
@@ -82,8 +68,8 @@ class RewardsScreen extends ConsumerWidget {
 
 /// 배지 key → 로컬라이즈 라벨(다른 화면에서도 재사용).
 String badgeLabel(AppLocalizations l, String key) => switch (key) {
-  'first_task' => l.badgeFirstTask,
-  'ten_tasks' => l.badgeTenTasks,
-  'first_goal' => l.badgeFirstGoal,
-  final k => k,
-};
+      'first_task' => l.badgeFirstTask,
+      'ten_tasks' => l.badgeTenTasks,
+      'first_goal' => l.badgeFirstGoal,
+      final k => k,
+    };

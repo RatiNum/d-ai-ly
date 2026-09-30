@@ -12,11 +12,7 @@ class MoodRepository {
 
   Future<Map<String, dynamic>?> latest() async {
     final db = await DatabaseHelper.database;
-    final rows = await db.query(
-      'mood_log',
-      orderBy: 'recorded_at DESC',
-      limit: 1,
-    );
+    final rows = await db.query('mood_log', orderBy: 'recorded_at DESC', limit: 1);
     return rows.isEmpty ? null : rows.first;
   }
 

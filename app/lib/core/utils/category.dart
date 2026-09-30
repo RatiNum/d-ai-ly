@@ -12,13 +12,6 @@
 String? normalizeCategory(String? raw) {
   final v = raw?.trim();
   if (v == null || v.isEmpty) return null;
-  const uncategorized = {
-    '기타',
-    'other',
-    'others',
-    'etc',
-    'misc',
-    'uncategorized',
-  };
+  const uncategorized = {'기타', 'other', 'others', 'etc', 'misc', 'uncategorized'};
   return uncategorized.contains(v.toLowerCase()) ? null : v;
 }

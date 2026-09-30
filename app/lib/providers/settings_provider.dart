@@ -43,17 +43,17 @@ class ThemeController extends StateNotifier<ThemeChoice> {
 
 final themeControllerProvider =
     StateNotifierProvider<ThemeController, ThemeChoice>(
-      (ref) => ThemeController(ref.watch(appPrefsProvider)),
-    );
+  (ref) => ThemeController(ref.watch(appPrefsProvider)),
+);
 
 enum LanguageChoice { ko, en, system }
 
 /// 앱 표시 언어. 기본 한국어(혼용 방지) — system 은 기기 언어 따름.
 Locale? resolveLocale(LanguageChoice c) => switch (c) {
-  LanguageChoice.ko => const Locale('ko'),
-  LanguageChoice.en => const Locale('en'),
-  LanguageChoice.system => null,
-};
+      LanguageChoice.ko => const Locale('ko'),
+      LanguageChoice.en => const Locale('en'),
+      LanguageChoice.system => null,
+    };
 
 class LanguageController extends StateNotifier<LanguageChoice> {
   final AppPrefs _prefs;
@@ -78,8 +78,8 @@ class LanguageController extends StateNotifier<LanguageChoice> {
 
 final languageControllerProvider =
     StateNotifierProvider<LanguageController, LanguageChoice>(
-      (ref) => LanguageController(ref.watch(appPrefsProvider)),
-    );
+  (ref) => LanguageController(ref.watch(appPrefsProvider)),
+);
 
 final onboardedProvider = FutureProvider<bool>((ref) async {
   return ref.watch(appPrefsProvider).isOnboarded();

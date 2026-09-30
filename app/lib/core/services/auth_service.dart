@@ -46,7 +46,8 @@ class AuthService {
     yield* _auth.userChanges();
   }
 
-  User? get currentUser => Firebase.apps.isEmpty ? null : _auth.currentUser;
+  User? get currentUser =>
+      Firebase.apps.isEmpty ? null : _auth.currentUser;
 
   /// Apple 버튼을 보여 줄 플랫폼인가.
   static bool get appleAvailable => PlatformCaps.appleSignIn;

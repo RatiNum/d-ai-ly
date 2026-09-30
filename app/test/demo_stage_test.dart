@@ -12,9 +12,8 @@ Widget _shell(String title) => Scaffold(
     builder: (context) => Column(
       children: [
         ElevatedButton(
-          onPressed: () => ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('$title 완료'))),
+          onPressed: () => ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('$title 완료'))),
           child: Text('$title 보내기'),
         ),
         ElevatedButton(
@@ -47,8 +46,9 @@ Widget _shell(String title) => Scaffold(
 
 const _titles = ['홈', '목표', '캘린더', '가계부'];
 
-Widget _stage() =>
-    MaterialApp(home: DemoStage(panes: [for (final t in _titles) _shell(t)]));
+Widget _stage() => MaterialApp(
+  home: DemoStage(panes: [for (final t in _titles) _shell(t)]),
+);
 
 Rect _paneRect(WidgetTester tester, String title) => tester.getRect(
   find.ancestor(of: find.text(title), matching: find.byType(Scaffold)).first,

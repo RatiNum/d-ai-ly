@@ -92,5 +92,5 @@ int get holidayDataLastYear => koreanHolidays.keys
     .reduce((a, b) => a > b ? a : b);
 
 /// 해당 연도가 검증된 표에 들어 있는가.
-bool isHolidayDataCovered(int year) =>
-    koreanHolidays.keys.any((k) => k.startsWith('$year-'));
+bool isHolidayDataCovered(int year) => koreanHolidays.keys
+    .any((k) => k.startsWith('$year-'));

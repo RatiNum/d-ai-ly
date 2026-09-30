@@ -33,7 +33,10 @@ class ApiService {
         // 상대 날짜의 기준은 기기의 오늘이다 — 서버는 UTC 라 한국 아침엔 어제다.
         'today': today ?? todayYmd(),
       },
-      options: Options(sendTimeout: parseTimeout, receiveTimeout: parseTimeout),
+      options: Options(
+        sendTimeout: parseTimeout,
+        receiveTimeout: parseTimeout,
+      ),
     );
     return res.data as Map<String, dynamic>;
   }

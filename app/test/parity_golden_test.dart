@@ -45,18 +45,11 @@ void main() {
       expect(extractKoreanTime(t), c['time'], reason: why);
       // 오전/오후 모호성 1층 규칙 — 용도 추정·기본값·추정 표식이 채점기와 같다.
       expect(timeIntentOf(t).name, c['timeIntent'], reason: why);
-      expect(
-        extractKoreanTimeInfo(t)?.inferred,
-        c['timeInferred'],
-        reason: why,
-      );
+      expect(extractKoreanTimeInfo(t)?.inferred, c['timeInferred'], reason: why);
       final inferred = c['ampmInferred'] as Map<String, dynamic>;
       for (final name in ['add_calendar', 'set_alarm']) {
-        expect(
-          ampmInferredFor(name, t, totalCalls: 1),
-          inferred[name],
-          reason: '$why name=$name',
-        );
+        expect(ampmInferredFor(name, t, totalCalls: 1), inferred[name],
+            reason: '$why name=$name');
       }
     }
   });
@@ -64,7 +57,8 @@ void main() {
   test('dropGhostAmountCalls 가 파이썬 채점기와 동일하게 걸러낸다', () {
     for (final c in (golden['ghost'] as List).cast<Map<String, dynamic>>()) {
       final calls = [
-        for (final x in c['calls'] as List) Map<String, dynamic>.from(x as Map),
+        for (final x in c['calls'] as List)
+          Map<String, dynamic>.from(x as Map),
       ];
       final out = FunctionGemmaLlm.dropGhostAmountCalls(
         calls,

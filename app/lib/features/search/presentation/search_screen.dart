@@ -64,9 +64,9 @@ class _SearchScreenState extends State<SearchScreen> {
 }
 
 String _kindLabel(AppLocalizations l, String code) => switch (code) {
-  'event' => l.kindEvent,
-  'expense' => l.kindExpense,
-  'goal' => l.kindGoal,
-  'task' => l.kindTask,
-  final c => c,
-};
+      'event' => l.kindEvent,
+      'expense' => l.kindExpense,
+      'goal' => l.kindGoal,
+      'task' => l.kindTask,
+      final c => c,
+    };

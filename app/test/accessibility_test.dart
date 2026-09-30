@@ -13,30 +13,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(Widget child, {double textScale = 1.0, Size? size}) => MediaQuery(
-  data: MediaQueryData(
-    textScaler: TextScaler.linear(textScale),
-    size: size ?? const Size(400, 800),
-  ),
-  child: MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    locale: const Locale('ko'),
-    // 달력은 실제로 스크롤 컨테이너 안에 놓인다 — 세로는 스크롤되므로
-    // 여기서 잡으려는 것은 **가로 오버플로**다(좁은 화면·큰 글씨).
-    home: Scaffold(body: SingleChildScrollView(child: child)),
-  ),
-);
+      data: MediaQueryData(
+        textScaler: TextScaler.linear(textScale),
+        size: size ?? const Size(400, 800),
+      ),
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('ko'),
+        // 달력은 실제로 스크롤 컨테이너 안에 놓인다 — 세로는 스크롤되므로
+        // 여기서 잡으려는 것은 **가로 오버플로**다(좁은 화면·큰 글씨).
+        home: Scaffold(body: SingleChildScrollView(child: child)),
+      ),
+    );
 
 MonthCalendar _calendar() => MonthCalendar(
-  month: DateTime(2026, 8, 1),
-  selected: DateTime(2026, 8, 15),
-  weekdayLabels: const ['일', '월', '화', '수', '목', '금', '토'],
-  eventDates: const {},
-  onSelect: (_) {},
-  onPrev: () {},
-  onNext: () {},
-  onTitleTap: () {},
-);
+      month: DateTime(2026, 8, 1),
+      selected: DateTime(2026, 8, 15),
+      weekdayLabels: const ['일', '월', '화', '수', '목', '금', '토'],
+      eventDates: const {},
+      onSelect: (_) {},
+      onPrev: () {},
+      onNext: () {},
+      onTitleTap: () {},
+    );
 
 void main() {
   testWidgets('월 이동 버튼에 접근성 라벨이 있다', (tester) async {
@@ -51,9 +51,7 @@ void main() {
     await tester.pumpWidget(_wrap(_calendar()));
     expect(
       find.byWidgetPredicate(
-        (w) =>
-            w is Semantics &&
-            w.properties.label == '연·월 선택' &&
+        (w) => w is Semantics && w.properties.label == '연·월 선택' &&
             w.properties.button == true,
       ),
       findsOneWidget,
@@ -77,7 +75,10 @@ void main() {
     await tester.pumpWidget(_wrap(_calendar()));
     for (final icon in [Icons.chevron_left, Icons.chevron_right]) {
       final size = tester.getSize(
-        find.ancestor(of: find.byIcon(icon), matching: find.byType(IconButton)),
+        find.ancestor(
+          of: find.byIcon(icon),
+          matching: find.byType(IconButton),
+        ),
       );
       expect(size.width, greaterThanOrEqualTo(48));
       expect(size.height, greaterThanOrEqualTo(48));

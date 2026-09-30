@@ -22,18 +22,17 @@ import 'account_section.dart';
 import 'diagnostics_screen.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
-final packageInfoProvider = FutureProvider<PackageInfo>(
-  (_) => PackageInfo.fromPlatform(),
-);
+final packageInfoProvider =
+    FutureProvider<PackageInfo>((_) => PackageInfo.fromPlatform());
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   static String _themeLabel(AppLocalizations l, ThemeChoice c) => switch (c) {
-    ThemeChoice.light => l.themeLight,
-    ThemeChoice.dark => l.themeDark,
-    ThemeChoice.auto => l.themeAuto,
-  };
+        ThemeChoice.light => l.themeLight,
+        ThemeChoice.dark => l.themeDark,
+        ThemeChoice.auto => l.themeAuto,
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,10 +44,8 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         children: [
           ListTile(
-            title: Text(
-              l.setTheme,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+            title: Text(l.setTheme,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           for (final c in ThemeChoice.values)
             ListTile(
@@ -58,10 +55,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
           const Divider(),
           ListTile(
-            title: Text(
-              l.setLanguage,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+            title: Text(l.setLanguage,
+                style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           for (final c in LanguageChoice.values)
             ListTile(
@@ -211,8 +206,7 @@ class _BackupSectionState extends State<_BackupSection> {
                       if (verify) {
                         setDialogState(() => checking = true);
                         final verifier = await _service.passphraseVerifier();
-                        final ok =
-                            verifier != null &&
+                        final ok = verifier != null &&
                             await BackupCrypto.checkVerifier(value, verifier);
                         if (!context.mounted) return;
                         if (!ok) {
@@ -300,9 +294,7 @@ class _BackupSectionState extends State<_BackupSection> {
     final messenger = ScaffoldMessenger.of(context);
     final value = await _promptNewPassphrase();
     if (value == null) return;
-    await _service.setPassphraseVerifier(
-      await BackupCrypto.makeVerifier(value),
-    );
+    await _service.setPassphraseVerifier(await BackupCrypto.makeVerifier(value));
     if (mounted) setState(() => _hasPassphrase = true);
     messenger.showSnackBar(SnackBar(content: Text(l.backupPassSaved)));
   }
@@ -459,9 +451,7 @@ class _BackupSectionState extends State<_BackupSection> {
         ListTile(
           leading: const Icon(Icons.upload_file),
           title: Text(l.setExport),
-          subtitle: Text(
-            _hasPassphrase ? l.setExportSubEncrypted : l.setExportSub,
-          ),
+          subtitle: Text(_hasPassphrase ? l.setExportSubEncrypted : l.setExportSub),
           onTap: _export,
         ),
         ListTile(
@@ -518,10 +508,7 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
     final now = DateTime.now();
     invalidateCalendarRelated(ref);
     invalidateMoneyRelated(ref, month: ym(now));
-    invalidateMoneyRelated(
-      ref,
-      month: ym(DateTime(now.year, now.month - 1, 1)),
-    );
+    invalidateMoneyRelated(ref, month: ym(DateTime(now.year, now.month - 1, 1)));
     invalidateTaskRelated(ref);
   }
 
@@ -538,9 +525,7 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
     } catch (e) {
       debugPrint('demo seed failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l.errorMsg)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorMsg)));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -590,11 +575,7 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
       title: Text(l.setDemoSeed),
       subtitle: Text(_seeded ? l.setDemoSeedSubSeeded : l.setDemoSeedSub),
       trailing: _busy
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
+          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
           : null,
       onTap: _busy ? null : _ask,
     );

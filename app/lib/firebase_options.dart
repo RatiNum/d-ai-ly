@@ -32,7 +32,9 @@ class DefaultFirebaseOptions {
     }
     if (Platform.isAndroid) return android;
     if (Platform.isIOS || Platform.isMacOS) return ios;
-    throw UnsupportedError('${Platform.operatingSystem} 용 Firebase 설정이 없습니다.');
+    throw UnsupportedError(
+      '${Platform.operatingSystem} 용 Firebase 설정이 없습니다.',
+    );
   }
 
   static const FirebaseOptions android = FirebaseOptions(

@@ -33,19 +33,17 @@ void main() {
       overrides: [coachRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
-    container
-        .read(goalPlanControllerProvider.notifier)
-        .generateFromTemplate(
-          title: '토익 800점 받기',
-          type: 'project',
-          templateKey: 'toeic',
-          tasks: const [
-            GoalTask(weekNumber: 1, title: '기본 문법'),
-            GoalTask(weekNumber: 2, title: 'LC 파트1·2'),
-            GoalTask(weekNumber: 3, title: 'LC 파트3·4'),
-          ],
-          now: DateTime(2026, 9, 27),
-        );
+    container.read(goalPlanControllerProvider.notifier).generateFromTemplate(
+      title: '토익 800점 받기',
+      type: 'project',
+      templateKey: 'toeic',
+      tasks: const [
+        GoalTask(weekNumber: 1, title: '기본 문법'),
+        GoalTask(weekNumber: 2, title: 'LC 파트1·2'),
+        GoalTask(weekNumber: 3, title: 'LC 파트3·4'),
+      ],
+      now: DateTime(2026, 9, 27),
+    );
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
