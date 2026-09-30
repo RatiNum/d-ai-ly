@@ -52,14 +52,21 @@ class DemoStage extends StatelessWidget {
             children: [
               for (var i = 0; i < panes.length; i++) ...[
                 if (i > 0)
-                  VerticalDivider(width: 1, thickness: 1, color: scheme.outlineVariant),
+                  VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: scheme.outlineVariant,
+                  ),
                 SizedBox(width: w, child: _pane(panes[i])),
               ],
             ],
           );
           final total = w * panes.length + (panes.length - 1);
           if (total > constraints.maxWidth) {
-            return SingleChildScrollView(scrollDirection: Axis.horizontal, child: row);
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: row,
+            );
           }
           return Align(alignment: Alignment.topLeft, child: row);
         },

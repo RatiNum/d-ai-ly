@@ -22,7 +22,8 @@ class OcrCaptureService {
   Future<String?> captureAndRecognize({ImageSource? source}) async {
     // 데스크톱은 카메라 소스를 지원하지 않는다(image_picker_macos 가 StateError).
     final effective =
-        source ?? (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
+        source ??
+        (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
     final picked = await _picker.pickImage(source: effective);
     if (picked == null) return null;
 

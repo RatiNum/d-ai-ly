@@ -13,8 +13,9 @@ String gateMessage(BuildContext context, GateDenied gate) {
       final time = at == null ? '' : TimeOfDay.fromDateTime(at).format(context);
       return l.gateLimitDaily(time);
     case GateReason.limitMonthly:
-      final date =
-          at == null ? '' : MaterialLocalizations.of(context).formatShortMonthDay(at);
+      final date = at == null
+          ? ''
+          : MaterialLocalizations.of(context).formatShortMonthDay(at);
       return l.gateLimitMonthly(date);
     case GateReason.featureLocked:
       return l.gateFeatureLocked;

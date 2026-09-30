@@ -167,7 +167,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 이 함수는 [reset] 을 부르지 않는다: 자동 경로는 곧바로 설치를 이어가고,
   /// 설정 화면은 스스로 reset 을 부른다(자동 경로에서 _initFailed 를 되돌리면
   /// 실패 루프가 생길 수 있다).
-  Future<void> downloadModel({void Function(double progress)? onProgress}) async {
+  Future<void> downloadModel({
+    void Function(double progress)? onProgress,
+  }) async {
     final path = await modelPath();
     await Directory(File(path).parent.path).create(recursive: true);
     try {
@@ -276,7 +278,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       }
       // debugPrint 는 긴 줄을 감아 JSON 이 깨지므로 print 사용.
       // ignore: avoid_print
-      print('FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls, ...trace})}');
+      print(
+        'FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls, ...trace})}',
+      );
     }
     // ignore: avoid_print
     print('FG_EVAL done ${fgEvalCases.length}');
@@ -373,6 +377,80 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     ];
   }
 
+  // '원' 단독은 병원·학원·공원에 걸리므로 금액 표기('4500원'·'삼만원')만 본다.
+  static final _moneyCue = RegExp(
+    r'[\d일이삼사오육칠팔구십백천만]\s*원|₩|결제|썼|샀|냈|지출|수입|월급|급여|입금|용돈|'
+    r'벌었|들어왔|환불|환급|값|비용|택시비|식비|교통비|회비|병원비|관리비|통신비|월세',
+  );
+  static final _alarmCue = RegExp(r'알람|알림|깨워|기상|울려|타이머|리마인');
+  static final _scheduleVerb = RegExp(r'잡아|넣어|등록|추가|캘린더|일정|예약|스케줄');
+
+  /// 어휘 근거가 없는 종류의 호출을 바로잡는다.
+  ///
+  /// 비교 실험에서 온디바이스 오답의 최대 원인이 종류 오분류였다 — '내일 오후 3시
+  /// 치과'를 알람으로, '3일 뒤 오후 2시 병원'을 지출로. 270M 은 고르기를 자주 틀리므로
+  /// 코드가 문장의 어휘로 한 번 더 본다(목표 유형을 제목으로 검증하는 것과 같은 원칙).
+  ///   · 돈 어휘·금액이 없는 지출·수입 → 날짜나 시각이 있으면 일정으로, 없으면 버림
+  ///   · 알람 어휘가 없는 알람 → 일정으로(라벨을 제목으로)
+  ///   · 날짜·시각·일정 동사가 하나도 없는 일정, 또는 잡담·질문 문장의 일정 → 버림
+  ///     ('회의 자료 좀 대신 만들어줘', '오늘 점심 뭐 먹지')
+  @visibleForTesting
+  static List<Map<String, dynamic>> retargetMisclassified(
+    List<Map<String, dynamic>> calls,
+    String text,
+  ) {
+    final hasMoney =
+        _moneyCue.hasMatch(text) || countKoreanAmountExprs(text) > 0;
+    final hasAlarm = _alarmCue.hasMatch(text);
+    final hasWhen =
+        countKoreanDateExprs(text) > 0 || countKoreanTimeExprs(text) > 0;
+    final chatter = looksLikeChatter(text);
+    final out = <Map<String, dynamic>>[];
+    for (final c in calls) {
+      final name = c['name'] as String;
+      final args = Map<String, dynamic>.from(c['arguments'] as Map);
+      Map<String, dynamic> asCalendar(String? title) => {
+        'name': 'add_calendar',
+        'arguments': {
+          'title': title ?? koreanTitleFallback(text) ?? text.trim(),
+          if (args['time'] is String) 'time': args['time'],
+          if (args['date'] is String) 'date': args['date'],
+        },
+      };
+      switch (name) {
+        case 'add_expense':
+        case 'add_income':
+          if (hasMoney) {
+            out.add(c);
+          } else if (hasWhen && !chatter) {
+            out.add(
+              asCalendar(
+                args['merchant'] as String? ?? koreanTitleFallback(text),
+              ),
+            );
+          }
+          break;
+        case 'set_alarm':
+          if (hasAlarm) {
+            out.add(c);
+          } else if (!chatter) {
+            out.add(
+              asCalendar(koreanTitleFallback(text) ?? args['label'] as String?),
+            );
+          }
+          break;
+        case 'add_calendar':
+          if (chatter) break;
+          if (!hasWhen && !_scheduleVerb.hasMatch(text)) break;
+          out.add(c);
+          break;
+        default:
+          out.add(c);
+      }
+    }
+    return out;
+  }
+
   /// 평가 계측용 — 파이프라인의 중간 산출을 그대로 돌려준다.
   ///
   /// [parse] 는 절 분할 재시도 정책까지 적용한 최종값만 주므로, 정책 자체를
@@ -447,7 +525,10 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       // 유령 금액 호출은 보정 이전에 걷어낸다 — 1콜로 줄어야 fixDateTime 의
       // single 가드가 다시 켜져 금액·날짜 덮어쓰기가 살아난다.
       final filtered = dropGhostAmountCalls(
-        calls.where((c) => _allowed.contains(c['name'])).toList(),
+        retargetMisclassified(
+          calls.where((c) => _allowed.contains(c['name'])).toList(),
+          text,
+        ),
         text,
       );
       return filtered

@@ -31,8 +31,7 @@ class _FailingApi extends ApiService {
     String mode = 'coach',
     bool offline = false,
     String? today,
-  }) async =>
-      throw error;
+  }) async => throw error;
 }
 
 class _Connected extends ConnectivityService {
@@ -46,8 +45,7 @@ class _NoModel implements OnDeviceLlm {
   Future<List<Map<String, dynamic>>> parse(
     String text, {
     bool basicOnly = true,
-  }) async =>
-      const [];
+  }) async => const [];
 }
 
 class _FakeExpenses extends ExpensesRepository {
@@ -70,13 +68,13 @@ class _FakeExpenses extends ExpensesRepository {
 }
 
 DioException _status(int code) => DioException(
-      requestOptions: RequestOptions(path: '/parse'),
-      type: DioExceptionType.badResponse,
-      response: Response(
-        requestOptions: RequestOptions(path: '/parse'),
-        statusCode: code,
-      ),
-    );
+  requestOptions: RequestOptions(path: '/parse'),
+  type: DioExceptionType.badResponse,
+  response: Response(
+    requestOptions: RequestOptions(path: '/parse'),
+    statusCode: code,
+  ),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -122,8 +120,10 @@ void main() {
       findsOneWidget,
       reason: '오프라인과 서버 장애는 사용자에게 다른 상황이다',
     );
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
-        isEmpty);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
   });
 
   testWidgets('429(한도 소진)도 강등 대상이다', (tester) async {
@@ -144,8 +144,7 @@ void main() {
     expect(expenses.expenses, hasLength(1));
   });
 
-  testWidgets('401 은 강등하지 않는다 — 키 오류를 오프라인으로 위장하면 원인이 묻힌다',
-      (tester) async {
+  testWidgets('401 은 강등하지 않는다 — 키 오류를 오프라인으로 위장하면 원인이 묻힌다', (tester) async {
     await pump(tester, _status(401));
     await submit(tester, '스타벅스에서 4500원 썼어');
 

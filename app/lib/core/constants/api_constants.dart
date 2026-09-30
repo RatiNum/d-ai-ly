@@ -7,7 +7,8 @@
 class ApiConstants {
   ApiConstants._();
 
-  static const String _prodBase = 'https://d-ai-ly-production-826a.up.railway.app';
+  static const String _prodBase =
+      'https://d-ai-ly-production-826a.up.railway.app';
   static const String _override = String.fromEnvironment('API_BASE');
 
   static String get baseUrl => _override.isNotEmpty ? _override : _prodBase;

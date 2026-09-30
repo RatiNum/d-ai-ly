@@ -25,8 +25,8 @@ class PrewarmService {
           .get<void>('/health')
           .then((_) => debugPrint('prewarm: /health ok'))
           .catchError((Object e) {
-        debugPrint('prewarm skipped: $e');
-      }),
+            debugPrint('prewarm skipped: $e');
+          }),
     );
   }
 }

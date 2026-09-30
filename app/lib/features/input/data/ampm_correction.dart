@@ -72,7 +72,10 @@ class AmpmCorrectionService {
   final AlarmScheduler _scheduleAlarm;
 
   /// 레코드의 오전/오후를 뒤집고 이력을 남긴다. 뒤집힌 레코드를 돌려준다.
-  Future<AmbiguousTime> flip(AmbiguousTime target, {required String inputText}) async {
+  Future<AmbiguousTime> flip(
+    AmbiguousTime target, {
+    required String inputText,
+  }) async {
     final next = target.withTime(target.flipped);
     if (target.kind == 'calendar') {
       await calendar.updateEvent(target.id, time: next.time);
@@ -107,7 +110,9 @@ class AmpmCorrectionService {
   /// 반환 값은 [FunctionDispatcher.ampmPreference] 에 그대로 들어간다.
   Future<Map<int, String>> learnedPreference() async {
     final rows = await interactions.bySource(ampmCorrectionSource);
-    return preferenceFrom(rows.map((r) => r['functions_json'] as String? ?? '[]'));
+    return preferenceFrom(
+      rows.map((r) => r['functions_json'] as String? ?? '[]'),
+    );
   }
 
   /// 순수 집계 — 테스트가 DB 없이 검증한다.

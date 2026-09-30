@@ -35,12 +35,19 @@ class NudgeRunner {
           'goal_id': gid,
           'title': g['title'],
           'frequency': _frequencyFor(g['type'] as String?),
-          'days_inactive': await _daysInactive(db, gid, g['created_at'] as String?),
+          'days_inactive': await _daysInactive(
+            db,
+            gid,
+            g['created_at'] as String?,
+          ),
         });
       }
 
       final alreadyToday = await _nudgedTodayIds(db, today);
-      final deviating = await _api.check(activities, alreadyNudgedToday: alreadyToday);
+      final deviating = await _api.check(
+        activities,
+        alreadyNudgedToday: alreadyToday,
+      );
 
       for (final d in deviating) {
         final gid = d['goal_id'] as int;

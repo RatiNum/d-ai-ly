@@ -46,8 +46,11 @@ class SearchRepository {
         );
         return [
           for (final r in rows)
-            SearchHit(r['kind'] as String? ?? '', r['label'] as String? ?? '',
-                r['sub'] as String? ?? ''),
+            SearchHit(
+              r['kind'] as String? ?? '',
+              r['label'] as String? ?? '',
+              r['sub'] as String? ?? '',
+            ),
         ];
       } catch (_) {
         // 폴백
@@ -58,7 +61,8 @@ class SearchRepository {
 
   Future<bool> _ftsAvailable(Database db) async {
     final r = await db.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='search_fts'");
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='search_fts'",
+    );
     return r.isNotEmpty;
   }
 
@@ -66,7 +70,10 @@ class SearchRepository {
   Future<void> _rebuildIndex(Database db) async {
     await db.delete('search_fts');
     final batch = db.batch();
-    for (final r in await db.query('calendar', columns: ['id', 'title', 'date'])) {
+    for (final r in await db.query(
+      'calendar',
+      columns: ['id', 'title', 'date'],
+    )) {
       batch.insert('search_fts', {
         'kind': 'event',
         'ref_id': r['id'],
@@ -74,8 +81,10 @@ class SearchRepository {
         'sub': r['date'] ?? '',
       });
     }
-    for (final r
-        in await db.query('expenses', columns: ['id', 'merchant', 'category', 'date'])) {
+    for (final r in await db.query(
+      'expenses',
+      columns: ['id', 'merchant', 'category', 'date'],
+    )) {
       batch.insert('search_fts', {
         'kind': 'expense',
         'ref_id': r['id'],
@@ -83,8 +92,11 @@ class SearchRepository {
         'sub': r['date'] ?? '',
       });
     }
-    for (final r in await db.query('goals',
-        columns: ['id', 'title', 'status'], where: "status != 'abandoned'")) {
+    for (final r in await db.query(
+      'goals',
+      columns: ['id', 'title', 'status'],
+      where: "status != 'abandoned'",
+    )) {
       batch.insert('search_fts', {
         'kind': 'goal',
         'ref_id': r['id'],
@@ -92,7 +104,10 @@ class SearchRepository {
         'sub': r['status'] ?? '',
       });
     }
-    for (final r in await db.query('tasks', columns: ['id', 'title', 'scheduled_date'])) {
+    for (final r in await db.query(
+      'tasks',
+      columns: ['id', 'title', 'scheduled_date'],
+    )) {
       batch.insert('search_fts', {
         'kind': 'task',
         'ref_id': r['id'],
@@ -106,26 +121,59 @@ class SearchRepository {
   Future<List<SearchHit>> _likeSearch(Database db, String q) async {
     final like = '%$q%';
     final hits = <SearchHit>[];
-    for (final r in await db.query('calendar',
-        where: 'title LIKE ?', whereArgs: [like], limit: 20)) {
-      hits.add(SearchHit('event', r['title'] as String? ?? '', r['date'] as String? ?? ''));
+    for (final r in await db.query(
+      'calendar',
+      where: 'title LIKE ?',
+      whereArgs: [like],
+      limit: 20,
+    )) {
+      hits.add(
+        SearchHit(
+          'event',
+          r['title'] as String? ?? '',
+          r['date'] as String? ?? '',
+        ),
+      );
     }
-    for (final r in await db.query('expenses',
-        where: 'merchant LIKE ? OR category LIKE ?', whereArgs: [like, like], limit: 20)) {
-      hits.add(SearchHit(
-        'expense',
-        (r['merchant'] as String?) ?? (r['category'] as String?) ?? '',
-        '${(r['amount'] as num?)?.round() ?? 0} · ${r['date'] ?? ''}',
-      ));
+    for (final r in await db.query(
+      'expenses',
+      where: 'merchant LIKE ? OR category LIKE ?',
+      whereArgs: [like, like],
+      limit: 20,
+    )) {
+      hits.add(
+        SearchHit(
+          'expense',
+          (r['merchant'] as String?) ?? (r['category'] as String?) ?? '',
+          '${(r['amount'] as num?)?.round() ?? 0} · ${r['date'] ?? ''}',
+        ),
+      );
     }
-    for (final r in await db.query('goals',
-        where: "title LIKE ? AND status != 'abandoned'", whereArgs: [like], limit: 20)) {
-      hits.add(SearchHit('goal', r['title'] as String? ?? '', r['status'] as String? ?? ''));
+    for (final r in await db.query(
+      'goals',
+      where: "title LIKE ? AND status != 'abandoned'",
+      whereArgs: [like],
+      limit: 20,
+    )) {
+      hits.add(
+        SearchHit(
+          'goal',
+          r['title'] as String? ?? '',
+          r['status'] as String? ?? '',
+        ),
+      );
     }
     for (final r in await db.rawQuery(
-        'SELECT title, scheduled_date FROM tasks WHERE title LIKE ? LIMIT 20', [like])) {
-      hits.add(SearchHit(
-          'task', r['title'] as String? ?? '', r['scheduled_date'] as String? ?? ''));
+      'SELECT title, scheduled_date FROM tasks WHERE title LIKE ? LIMIT 20',
+      [like],
+    )) {
+      hits.add(
+        SearchHit(
+          'task',
+          r['title'] as String? ?? '',
+          r['scheduled_date'] as String? ?? '',
+        ),
+      );
     }
     return hits;
   }

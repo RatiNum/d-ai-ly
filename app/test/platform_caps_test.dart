@@ -10,7 +10,11 @@ void main() {
     final mac = PlatformCaps.forOs('macos');
     expect(mac.onDeviceModel, isTrue);
     expect(mac.receiptOcr, isTrue);
-    expect(mac.ocrUsesCamera, isFalse, reason: 'image_picker_macos 는 카메라 소스를 던진다');
+    expect(
+      mac.ocrUsesCamera,
+      isFalse,
+      reason: 'image_picker_macos 는 카메라 소스를 던진다',
+    );
     expect(mac.appLock, isTrue);
     expect(mac.appleSignIn, isTrue);
     expect(mac.inAppScheduler, isTrue, reason: 'workmanager 미지원 → 앱 내 타이머');
@@ -62,8 +66,11 @@ void main() {
   test('OS 백그라운드와 앱 내 스케줄러는 서로 배타적이다', () {
     for (final os in ['android', 'ios', 'macos', 'windows', 'linux', 'web']) {
       final c = PlatformCaps.forOs(os);
-      expect(c.backgroundWorker && c.inAppScheduler, isFalse,
-          reason: '$os: 같은 작업이 두 번 등록된다');
+      expect(
+        c.backgroundWorker && c.inAppScheduler,
+        isFalse,
+        reason: '$os: 같은 작업이 두 번 등록된다',
+      );
     }
   });
 }

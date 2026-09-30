@@ -8,6 +8,7 @@
     (amount 수치 동일 / date·time 문자열 동일 / title·label 은 느슨 포함 비교)
 시스템 정확도 = 모델 출력에 앱과 동일한 한국어 날짜·시각 코드 보정을 적용한 뒤 채점.
 """
+import calendar
 import json
 import re
 import sys
@@ -72,10 +73,31 @@ def parse_calls(text):
 
 # ── 앱 korean_datetime.dart 와 동일한 보정 ──────────────────────────────────
 _WEEKDAY_INDEX = {"월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6, "일": 7}
-_WEEK_RELATIVE = re.compile(r"(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)요일")
-_BARE_WEEKDAY = re.compile(r"(월|화|수|목|금|토|일)요일")
-_WEEKLY_REPEAT = re.compile(r"매주|격주|매\s*(월|화|수|목|금|토|일)요일")
+_WEEK_RELATIVE = re.compile(r"(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)(요일|욜)")
+_BARE_WEEKDAY = re.compile(r"(월|화|수|목|금|토|일)(요일|욜)")
+_WEEKLY_REPEAT = re.compile(r"매주|격주|매\s*(월|화|수|목|금|토|일)(요일|욜)")
 _WEEK_OFFSET = {"이번": 0, "다음": 1, "담": 1, "다다음": 2, "다담": 2, "지난": -1, "저번": -1}
+_DAYS_AHEAD = re.compile(r"(\d+)\s*일\s*(뒤|후)")
+_WEEKS_AHEAD = re.compile(r"(일주일|(\d+)\s*주)\s*(뒤|후)")
+_MONTH_END = re.compile(r"(다음\s*달|담\s*달|내달|이번\s*달|이달)?\s*(말일|월말)")
+_MONTH_DAY = re.compile(r"(다음\s*달|담\s*달|내달|이번\s*달|이달)\s*(\d{1,2})\s*일")
+_MONTH_DATE = re.compile(r"(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일")
+_NAEL = re.compile(r"(^|\s)낼(?![가-힣])")
+
+
+def _last_day_of(year, month):
+    while month > 12:
+        month -= 12
+        year += 1
+    return date(year, month, calendar.monthrange(year, month)[1])
+
+
+def _weekend_date(text):
+    if "주말" not in text:
+        return None
+    if TODAY.isoweekday() == 7:
+        return TODAY.isoformat()
+    return (TODAY + timedelta(days=(6 - TODAY.isoweekday()) % 7)).isoformat()
 
 
 def _week_relative_date(text):
@@ -114,12 +136,36 @@ def extract_korean_date(text):
         return (TODAY - timedelta(days=2)).isoformat()
     if "어제" in text:
         return (TODAY - timedelta(days=1)).isoformat()
+    if _NAEL.search(text):
+        return (TODAY + timedelta(days=1)).isoformat()
     weekly = _week_relative_date(text)
     if weekly:
         return weekly
-    m = re.search(r"(\d{1,2})\s*월\s*(\d{1,2})\s*일", text)
+    weekend = _weekend_date(text)
+    if weekend:
+        return weekend
+    m = _DAYS_AHEAD.search(text)
     if m:
-        mo, d = int(m.group(1)), int(m.group(2))
+        return (TODAY + timedelta(days=int(m.group(1)))).isoformat()
+    m = _WEEKS_AHEAD.search(text)
+    if m:
+        n = 1 if m.group(2) is None else int(m.group(2))
+        return (TODAY + timedelta(days=7 * n)).isoformat()
+    m = _MONTH_DAY.search(text)
+    if m:
+        month = TODAY.month + (0 if m.group(1).startswith("이") else 1)
+        last = _last_day_of(TODAY.year, month)
+        day = min(int(m.group(2)), last.day)
+        return date(last.year, last.month, day).isoformat()
+    m = _MONTH_END.search(text)
+    if m:
+        nxt = m.group(1) is not None and not m.group(1).startswith("이")
+        return _last_day_of(TODAY.year, TODAY.month + (1 if nxt else 0)).isoformat()
+    m = _MONTH_DATE.search(text)
+    if m:
+        mo, d = int(m.group(2)), int(m.group(3))
+        if m.group(1):
+            return date(int(m.group(1)), mo, d).isoformat()
         cand = date(TODAY.year, mo, d)
         if cand < TODAY:
             cand = date(TODAY.year + 1, mo, d)
@@ -138,10 +184,22 @@ def time_intent_of(text):
     return "alarm" if _ALARM_INTENT.search(text) else "calendar"
 
 
+_NUMERAL_HOUR = re.compile(r"(열두|열한|열|아홉|여덟|일곱|여섯|다섯|네|세|두|한)\s*시(?!간)")
+_NUMERAL_HOURS = {"한": 1, "두": 2, "세": 3, "네": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8,
+                  "아홉": 9, "열": 10, "열한": 11, "열두": 12}
+
+
+def normalize_korean_hours(text):
+    """한글 수사 시각('세시')과 정오·자정을 숫자 표기로(앱 normalizeKoreanHours 미러)."""
+    t = _NUMERAL_HOUR.sub(lambda m: f"{_NUMERAL_HOURS[m.group(1)]}시", text)
+    return t.replace("정오", "12시").replace("자정", "0시")
+
+
 def extract_korean_time_info(text, intent=None):
     """(HH:MM, inferred) — inferred 는 오전/오후를 규칙이 기본값으로 고른 경우."""
     m = re.search(
-        r"(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?", text
+        r"(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?",
+        normalize_korean_hours(text),
     )
     if not m:
         return None
@@ -227,9 +285,14 @@ def action_clauses(text):
 
 
 def count_date_exprs(text):
-    n = sum(text.count(k) for k in ["오늘", "내일", "모레", "그저께", "그제", "어제"])
+    n = sum(text.count(k) for k in ["오늘", "내일", "모레", "그저께", "그제", "어제", "주말"])
+    n += len(_NAEL.findall(text))
     n += _count_weekday_exprs(text)
-    return n + len(re.findall(r"\d{1,2}\s*월\s*\d{1,2}\s*일", text))
+    n += len(_DAYS_AHEAD.findall(text))
+    n += len(_WEEKS_AHEAD.findall(text))
+    n += len(_MONTH_DAY.findall(text))
+    n += len(_MONTH_END.findall(text))
+    return n + len(_MONTH_DATE.findall(text))
 
 
 # 앱 extractKoreanAmount 미러 — 숫자 기반 표기만(한글 수사는 모델 담당).
@@ -318,7 +381,7 @@ def clause_has_content(text):
 
 
 def count_time_exprs(text):
-    return len(re.findall(r"\d{1,2}\s*시", text))
+    return len(re.findall(r"\d{1,2}\s*시", normalize_korean_hours(text)))
 
 
 def fix_datetime(call, text, total_calls):

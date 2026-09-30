@@ -6,13 +6,21 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final sunday = DateTime(2026, 9, 27); // 일요일 — 월요일 시작 주의 마지막 날
 
-  Map<String, dynamic> call(String name, Map<String, dynamic> args) =>
-      {'name': name, 'arguments': args};
+  Map<String, dynamic> call(String name, Map<String, dynamic> args) => {
+    'name': name,
+    'arguments': args,
+  };
 
   group('harmonizeBackendCalls — 날짜', () {
     test('다음주 목요일: 모델이 다다음 주로 계산해도 돌아오는 목요일로 덮어쓴다', () {
       final out = harmonizeBackendCalls(
-        [call('add_calendar', {'title': '회의', 'date': '2026-10-08', 'time': '15:00'})],
+        [
+          call('add_calendar', {
+            'title': '회의',
+            'date': '2026-10-08',
+            'time': '15:00',
+          }),
+        ],
         '다음주 목요일 오후 3시 회의 잡아줘',
         now: sunday,
       );
@@ -23,35 +31,196 @@ void main() {
 
     test('날짜 표현이 없거나 둘 이상이면 모델 값을 둔다', () {
       final none = harmonizeBackendCalls(
-        [call('add_calendar', {'title': '회의', 'date': '2026-10-08'})],
-        '3일 뒤에 회의',
+        [
+          call('add_calendar', {'title': '회의', 'date': '2026-10-08'}),
+        ],
+        '회의 일정 넣어줘',
         now: sunday,
       );
       expect(none.single['arguments']['date'], '2026-10-08');
       final two = harmonizeBackendCalls(
-        [call('add_calendar', {'title': '회의', 'date': '2026-09-28'})],
+        [
+          call('add_calendar', {'title': '회의', 'date': '2026-09-28'}),
+        ],
         '내일이나 모레 회의',
         now: sunday,
       );
       expect(two.single['arguments']['date'], '2026-09-28');
     });
 
-    test('호출이 둘 이상이면 손대지 않는다(절 경계를 모른다)', () {
-      final calls = [
-        call('add_calendar', {'title': '치과', 'date': '2026-09-28', 'time': '15:00'}),
-        call('add_expense', {'amount': 9000}),
-      ];
-      expect(
-        harmonizeBackendCalls(calls, '내일 오후 3시 치과 예약하고 점심값 9천원 썼어', now: sunday),
-        same(calls),
+    test("13번: 'N일 뒤'도 코드가 계산한다", () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': '병원', 'date': '2026-10-03'}),
+        ],
+        '3일 뒤 오후 2시 병원',
+        now: sunday,
       );
+      expect(out.single['arguments']['date'], '2026-09-30');
+    });
+
+    test('호출이 둘이어도 날짜 표현이 하나면 두 호출이 그 날짜를 공유한다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '치과',
+            'date': '2026-09-29',
+            'time': '15:00',
+          }),
+          call('add_expense', {'amount': 9000}),
+        ],
+        '내일 오후 3시 치과 예약하고 점심값 9천원 썼어',
+        now: sunday,
+      );
+      expect(out[0]['arguments']['date'], '2026-09-28');
+      expect(out[0]['arguments']['time'], '15:00');
+      expect(out[1]['arguments']['amount'], 9000);
+      expect(out[1]['arguments']['date'], '2026-09-28');
+    });
+
+    test('30번: 월요일 회의 + 지출 — 작년 요일로 돌아온 날짜를 돌아오는 월요일로', () {
+      final wed = DateTime(2026, 9, 30);
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '회의',
+            'date': '2025-10-06',
+            'time': '09:00',
+          }),
+          call('add_expense', {'amount': 10000, 'date': '2025-10-06'}),
+        ],
+        '월요일 아침 9시 회의 잡고 점심값 만 원 기록',
+        now: wed,
+      );
+      expect(out[0]['arguments']['date'], '2026-10-05');
+      expect(
+        out[1]['arguments']['date'],
+        '2026-10-05',
+        reason: '같은 날짜 표현을 공유한다',
+      );
+    });
+
+    test('15번: 기준일이 말일이면 이번 달 말일은 오늘', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '월세 송금',
+            'date': '2026-10-31',
+            'time': '17:00',
+          }),
+        ],
+        '이번 달 말일 오후 5시 월세 송금',
+        now: DateTime(2026, 9, 30),
+      );
+      expect(out.single['arguments']['date'], '2026-09-30');
+    });
+
+    test('연도를 말한 문장은 그대로 둔다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': '동창회', 'date': '2025-10-06'}),
+        ],
+        '2025년 10월 6일 동창회 기록',
+        now: DateTime(2026, 9, 30),
+      );
+      expect(out.single['arguments']['date'], '2025-10-06');
+    });
+  });
+
+  group('harmonizeBackendCalls — 문장에 없던 시각 제거', () {
+    final wed = DateTime(2026, 9, 30);
+
+    test("40번: '저녁'만 있고 시가 없으면 종일 일정", () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '회식',
+            'date': '2026-10-02',
+            'time': '19:00',
+          }),
+        ],
+        '이번주 금욜 저녁 회식 있음',
+        now: wed,
+      );
+      expect(out.single['arguments'].containsKey('time'), isFalse);
+      expect(out.single['arguments']['date'], '2026-10-02');
+    });
+
+    test('29번: 두 일정 중 시가 없는 쪽만 지운다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '병원',
+            'date': '2026-10-01',
+            'time': '14:00',
+          }),
+          call('add_calendar', {
+            'title': '영화 예매',
+            'date': '2026-10-01',
+            'time': '19:00',
+          }),
+        ],
+        '내일 2시 병원 가고 저녁엔 영화 예매',
+        now: wed,
+      );
+      expect(out[0]['arguments']['time'], '14:00');
+      expect(out[1]['arguments'].containsKey('time'), isFalse);
+    });
+
+    test('한글 수사·HH:MM 표기·반 시각은 문장에 있는 시각이다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '발표',
+            'date': '2026-10-12',
+            'time': '10:00',
+          }),
+          call('add_calendar', {
+            'title': '야근',
+            'date': '2026-10-02',
+            'time': '23:30',
+          }),
+        ],
+        '다담주 월요일 오전 열시 발표 잡고 금요일 밤 열한시 반 야근',
+        now: wed,
+      );
+      expect(out[0]['arguments']['time'], '10:00');
+      expect(out[1]['arguments']['time'], '23:30');
+      final colon = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': 'a', 'time': '15:00'}),
+          call('add_calendar', {'title': 'b', 'time': '17:00'}),
+        ],
+        '15:00 회의랑 17:00 미팅',
+        now: wed,
+      );
+      expect(colon[0]['arguments']['time'], '15:00');
+      expect(colon[1]['arguments']['time'], '17:00');
+    });
+
+    test('알람은 시각을 지우지 않는다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': '동창회', 'time': '19:00'}),
+          call('set_alarm', {'label': '동창회', 'time': '06:30'}),
+        ],
+        '다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도',
+        now: wed,
+      );
+      expect(out[1]['arguments']['time'], '06:30');
     });
   });
 
   group('harmonizeBackendCalls — 오전/오후 표식', () {
     test('9시 회의: 서버가 표식 없이 시각만 주면 규칙 기본값(오후) + 표식을 붙인다', () {
       final out = harmonizeBackendCalls(
-        [call('add_calendar', {'title': '회의', 'date': '2026-09-29', 'time': '09:00'})],
+        [
+          call('add_calendar', {
+            'title': '회의',
+            'date': '2026-09-29',
+            'time': '09:00',
+          }),
+        ],
         '모레 9시 회의 잡아줘',
         now: sunday,
       );
@@ -61,7 +230,9 @@ void main() {
 
     test('알람은 오전 기본값 + 표식', () {
       final out = harmonizeBackendCalls(
-        [call('set_alarm', {'label': '알람', 'time': '20:00'})],
+        [
+          call('set_alarm', {'label': '알람', 'time': '20:00'}),
+        ],
         '8시에 알람 맞춰줘',
         now: sunday,
       );
@@ -71,7 +242,13 @@ void main() {
 
     test('서버가 이미 표식을 붙였으면 서버 값을 존중한다', () {
       final out = harmonizeBackendCalls(
-        [call('add_calendar', {'title': '회의', 'time': '09:00', 'ampm_inferred': 1})],
+        [
+          call('add_calendar', {
+            'title': '회의',
+            'time': '09:00',
+            'ampm_inferred': 1,
+          }),
+        ],
         '모레 9시 회의 잡아줘',
         now: sunday,
       );
@@ -81,7 +258,9 @@ void main() {
 
     test('명시 단서가 있으면 규칙 시각으로 맞추되 표식은 없다', () {
       final out = harmonizeBackendCalls(
-        [call('add_calendar', {'title': '회의', 'time': '09:00'})],
+        [
+          call('add_calendar', {'title': '회의', 'time': '09:00'}),
+        ],
         '내일 저녁 9시 회의',
         now: sunday,
       );
@@ -90,7 +269,9 @@ void main() {
     });
 
     test('금액·다른 함수는 건드리지 않는다', () {
-      final calls = [call('add_expense', {'amount': 9000, 'date': '2026-09-27'})];
+      final calls = [
+        call('add_expense', {'amount': 9000, 'date': '2026-09-27'}),
+      ];
       final out = harmonizeBackendCalls(calls, '커피 4500원 두 잔 샀어', now: sunday);
       expect(out.single['arguments']['amount'], 9000);
     });

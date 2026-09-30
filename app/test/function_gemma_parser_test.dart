@@ -128,6 +128,80 @@ void main() {
     });
   });
 
+  group('retargetMisclassified — 어휘 근거 없는 종류 바로잡기(compare_50 오프라인 오답)', () {
+    Map<String, dynamic> c(String name, Map<String, dynamic> args) => {
+      'name': name,
+      'arguments': args,
+    };
+
+    test('돈 어휘 없는 지출 → 일정(사용처를 제목으로)', () {
+      final out = FunctionGemmaLlm.retargetMisclassified([
+        c('add_expense', {
+          'amount': 14000,
+          'merchant': '병원',
+          'date': '2026-10-03',
+        }),
+      ], '3일 뒤 오후 2시 병원');
+      expect(out.single['name'], 'add_calendar');
+      expect(out.single['arguments']['title'], '병원');
+      expect(out.single['arguments']['date'], '2026-10-03');
+    });
+
+    test('알람 어휘 없는 알람 → 일정(문장의 명사구를 제목으로)', () {
+      final out = FunctionGemmaLlm.retargetMisclassified([
+        c('set_alarm', {'label': '치과', 'time': '15:00'}),
+      ], '내일 오후 3시 치과');
+      expect(out.single['name'], 'add_calendar');
+      expect(out.single['arguments']['title'], '치과');
+      expect(out.single['arguments']['time'], '15:00');
+    });
+
+    test('돈 어휘·알람 어휘가 있으면 그대로', () {
+      final money = FunctionGemmaLlm.retargetMisclassified([
+        c('add_expense', {'amount': 9500}),
+      ], '어제 택시비 9500원');
+      expect(money.single['name'], 'add_expense');
+      final alarm = FunctionGemmaLlm.retargetMisclassified([
+        c('set_alarm', {'label': '출근', 'time': '08:00'}),
+      ], '모레 아침 8시 출근 알람이랑 저녁 7시 요가');
+      expect(alarm.single['name'], 'set_alarm');
+    });
+
+    test('범위 밖 문장의 호출은 버린다', () {
+      expect(
+        FunctionGemmaLlm.retargetMisclassified([
+          c('add_expense', {'amount': 0}),
+        ], '기록해줘'),
+        isEmpty,
+      );
+      expect(
+        FunctionGemmaLlm.retargetMisclassified([
+          c('set_alarm', {'label': '3시', 'time': '15:00'}),
+        ], '3시라는 숫자가 좋아'),
+        isEmpty,
+      );
+      expect(
+        FunctionGemmaLlm.retargetMisclassified([
+          c('add_calendar', {'title': '회의 자료', 'date': '2026-09-30'}),
+        ], '회의 자료 좀 대신 만들어줘'),
+        isEmpty,
+      );
+      expect(
+        FunctionGemmaLlm.retargetMisclassified([
+          c('add_calendar', {'title': '점심', 'time': '12:00'}),
+        ], '오늘 점심 뭐 먹지'),
+        isEmpty,
+      );
+    });
+
+    test('날짜 없는 일정도 일정 동사가 있으면 유지', () {
+      final out = FunctionGemmaLlm.retargetMisclassified([
+        c('add_calendar', {'title': '치과 예약'}),
+      ], '치과 예약 잡아줘');
+      expect(out.single['name'], 'add_calendar');
+    });
+  });
+
   group('dropGhostAmountCalls — 근거 없는 금액 호출 제거', () {
     Map<String, dynamic> expense(int amount) => {
       'name': 'add_expense',
@@ -136,19 +210,19 @@ void main() {
 
     test('미끼 시각을 금액으로 오독한 여분 호출을 지운다', () {
       // '5시에 나온' → amount 5000 유령 호출. 본문 금액은 18000 뿐이다.
-      final out = FunctionGemmaLlm.dropGhostAmountCalls(
-        [expense(5000), expense(18000)],
-        '오후 3시에 갔다가 5시에 나온 미용실, 컷 값 18000원 기록해줘',
-      );
+      final out = FunctionGemmaLlm.dropGhostAmountCalls([
+        expense(5000),
+        expense(18000),
+      ], '오후 3시에 갔다가 5시에 나온 미용실, 컷 값 18000원 기록해줘');
       expect(out, hasLength(1));
       expect(out.single['arguments']['amount'], 18000);
     });
 
     test('본문에 근거가 있는 금액은 둘 다 남긴다(진짜 멀티 보호)', () {
-      final out = FunctionGemmaLlm.dropGhostAmountCalls(
-        [expense(2800000), expense(23000)],
-        '월급 280만원 들어왔고 축하한다고 치킨 23000원 시켜먹었다',
-      );
+      final out = FunctionGemmaLlm.dropGhostAmountCalls([
+        expense(2800000),
+        expense(23000),
+      ], '월급 280만원 들어왔고 축하한다고 치킨 23000원 시켜먹었다');
       expect(out, hasLength(2));
     });
 

@@ -33,35 +33,56 @@ void main() {
   });
 
   test('평면 본문도 받는다', () {
-    expect(GateDenied.tryParse(_resp(402, payload))?.reason, GateReason.limitDaily);
+    expect(
+      GateDenied.tryParse(_resp(402, payload))?.reason,
+      GateReason.limitDaily,
+    );
   });
 
   test('문자열 본문(JSON 미디코드)도 파싱한다', () {
-    final g = GateDenied.tryParse(_resp(
-      402,
-      '{"detail":{"error_code":"GATE_DENIED","reason":"feature_locked","remaining":0,"resets_at":null}}',
-    ))!;
+    final g = GateDenied.tryParse(
+      _resp(
+        402,
+        '{"detail":{"error_code":"GATE_DENIED","reason":"feature_locked","remaining":0,"resets_at":null}}',
+      ),
+    )!;
     expect(g.reason, GateReason.featureLocked);
     expect(g.resetsAt, isNull, reason: '기능 잠금은 기다려도 안 풀린다');
   });
 
   test('402 라도 GATE_DENIED 가 아니면 null — 다른 결제 오류를 게이트로 위장하지 않는다', () {
-    expect(GateDenied.tryParse(_resp(402, {'detail': 'Payment Required'})), isNull);
-    expect(GateDenied.tryParse(_resp(402, {'detail': {'error_code': 'OTHER'}})), isNull);
+    expect(
+      GateDenied.tryParse(_resp(402, {'detail': 'Payment Required'})),
+      isNull,
+    );
+    expect(
+      GateDenied.tryParse(
+        _resp(402, {
+          'detail': {'error_code': 'OTHER'},
+        }),
+      ),
+      isNull,
+    );
   });
 
   test('402 가 아니거나 응답이 아니면 null', () {
     expect(GateDenied.tryParse(_resp(500, {'detail': payload})), isNull);
     expect(GateDenied.tryParse(_resp(401, {'detail': payload})), isNull);
     expect(
-      GateDenied.tryParse(_resp(402, payload, type: DioExceptionType.connectionTimeout)),
+      GateDenied.tryParse(
+        _resp(402, payload, type: DioExceptionType.connectionTimeout),
+      ),
       isNull,
     );
   });
 
   test('알 수 없는 reason 은 null — 서버가 새 사유를 추가해도 앱은 조용히 일반 오류로', () {
     expect(
-      GateDenied.tryParse(_resp(402, {'detail': {...payload, 'reason': 'limit_weekly'}})),
+      GateDenied.tryParse(
+        _resp(402, {
+          'detail': {...payload, 'reason': 'limit_weekly'},
+        }),
+      ),
       isNull,
     );
   });

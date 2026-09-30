@@ -9,6 +9,41 @@ import 'on_device_llm.dart';
 class RuleBasedOfflineLlm implements OnDeviceLlm {
   const RuleBasedOfflineLlm();
 
+  /// 시각만 있고 날짜가 없는 문장을 일정으로 볼 근거가 되는 어휘.
+  /// ('3시라는 숫자가 좋아'는 시각이 있어도 일정이 아니다.)
+  static const _scheduleCues = [
+    '일정',
+    '약속',
+    '미팅',
+    '회의',
+    '예약',
+    '수업',
+    '모임',
+    '파티',
+    '회식',
+    '면담',
+    '세미나',
+    '검진',
+    '운동',
+    '헬스',
+    '영화',
+    '출근',
+    '퇴근',
+    '발표',
+    '면접',
+    '송금',
+    '기상',
+    '밥',
+    '등산',
+    '축구',
+    '여행',
+    '출장',
+    '식사',
+    '강의',
+    '병원',
+    '치과',
+  ];
+
   @override
   Future<List<Map<String, dynamic>>> parse(
     String text, {
@@ -33,7 +68,7 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
         },
       ];
     }
-    if (amount != null && _hasAny(t, ['썼', '지출', '결제', '샀', '냈'])) {
+    if (amount != null && _hasAny(t, ['썼', '지출', '결제', '샀', '냈', '값', '비 '])) {
       final merchant = _extractMerchant(t);
       return [
         {
@@ -60,16 +95,20 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
         ];
       }
     }
-    if (date != null && _hasAny(t, ['일정', '약속', '미팅', '회의', '예약'])) {
-      final title = _extractTitle(t);
+    // 일정: 날짜가 있으면 그 날, 시각만 있으면 일정 어휘가 있을 때 오늘.
+    // 잡담·질문('오늘 점심 뭐 먹지')은 날짜가 있어도 만들지 않는다.
+    final cal = extractKoreanTimeInfo(t, intent: TimeIntent.calendar);
+    final qualifies =
+        date != null || (cal != null && _hasAny(t, _scheduleCues));
+    if (qualifies && !looksLikeChatter(t)) {
+      final title = koreanTitleFallback(t) ?? _extractTitle(t);
       if (title != null) {
-        final cal = extractKoreanTimeInfo(t, intent: TimeIntent.calendar);
         return [
           {
             'name': 'add_calendar',
             'arguments': {
               'title': title,
-              'date': date,
+              'date': ?date,
               'time': ?cal?.time,
               if (cal?.inferred ?? false) 'ampm_inferred': 1,
             },
@@ -85,7 +124,7 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
   /// '4500원' '3만원' '만 2천원' '3만 5천원' → 원 단위 double. (공용 헬퍼 위임)
   double? _extractAmount(String t) => extractKoreanAmount(t)?.toDouble();
 
-  /// '오늘/내일/모레/N월 N일' → YYYY-MM-DD. (공용 헬퍼 위임)
+  /// '오늘/내일/모레/N월 N일/…' → YYYY-MM-DD. (공용 헬퍼 위임)
   String? _extractDate(String t) => extractKoreanDate(t);
 
   /// 'OO에서 ... 썼어' 의 사용처.

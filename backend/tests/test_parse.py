@@ -169,3 +169,34 @@ def test_retry_raises_last_error_when_all_attempts_fail(monkeypatch):
             llm_call.call_llm(feature="parse", contents="p", config=None, client=client)
         )
     assert client.models_called == chain  # 체인 전체를 순서대로 시도했다
+
+
+def test_bare_referent_goal_call_becomes_clarification(monkeypatch):
+    """'그거 다음 주로 미뤄줘' — 가리키는 목표가 없는 reschedule_goal 은 되묻기로 바뀐다."""
+    svc = LLMService(api_key="test-key")
+
+    async def fake_generate(prompt, mode, offline, today):
+        return _fake_response(
+            parts=[_fn_part("reschedule_goal", {"goal_hint": "그거", "mode": "extend"})]
+        )
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    out = asyncio.run(svc.call_function(text="그거 다음 주로 미뤄줘"))
+    assert out["needs_clarification"] is True
+    assert out["functions_called"][0]["name"] == "request_clarification"
+    assert out["functions_called"][0]["arguments"]["intent"] == "reschedule_goal"
+    assert "목표" in out["message"]
+
+
+def test_named_goal_call_passes_referent_guard(monkeypatch):
+    svc = LLMService(api_key="test-key")
+
+    async def fake_generate(prompt, mode, offline, today):
+        return _fake_response(
+            parts=[_fn_part("reschedule_goal", {"goal_hint": "토익 목표", "mode": "extend"})]
+        )
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    out = asyncio.run(svc.call_function(text="토익 목표 다음 주로 미뤄줘"))
+    assert out["needs_clarification"] is False
+    assert out["functions_called"][0]["name"] == "reschedule_goal"

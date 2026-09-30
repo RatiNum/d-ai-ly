@@ -25,11 +25,21 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('v10-mig');
     final path = '${dir.path}/daily.db';
     // v9 스키마의 부분집합으로 옛 DB 를 만든다 — v10 마이그레이션은 이 세 테이블만 만진다.
-    final old = await openDatabase(path, version: 9, onCreate: (db, _) async {
-      await db.execute('CREATE TABLE expenses (id INTEGER PRIMARY KEY, amount REAL, category TEXT)');
-      await db.execute('CREATE TABLE incomes (id INTEGER PRIMARY KEY, amount REAL, category TEXT)');
-      await db.execute('CREATE TABLE budgets (id INTEGER PRIMARY KEY, amount REAL, category TEXT)');
-    });
+    final old = await openDatabase(
+      path,
+      version: 9,
+      onCreate: (db, _) async {
+        await db.execute(
+          'CREATE TABLE expenses (id INTEGER PRIMARY KEY, amount REAL, category TEXT)',
+        );
+        await db.execute(
+          'CREATE TABLE incomes (id INTEGER PRIMARY KEY, amount REAL, category TEXT)',
+        );
+        await db.execute(
+          'CREATE TABLE budgets (id INTEGER PRIMARY KEY, amount REAL, category TEXT)',
+        );
+      },
+    );
     await old.insert('expenses', {'amount': 1000, 'category': '기타'});
     await old.insert('expenses', {'amount': 2000, 'category': '커피'});
     await old.insert('incomes', {'amount': 3000, 'category': 'Other'});

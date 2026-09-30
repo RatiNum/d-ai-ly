@@ -6,11 +6,17 @@ import '../../../core/services/rewards_service.dart';
 class RewardsRepository {
   Future<RewardStats> getStats() async {
     final db = await DatabaseHelper.database;
-    final done = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM tasks WHERE is_done = 1')) ??
+    final done =
+        Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM tasks WHERE is_done = 1'),
+        ) ??
         0;
-    final goals = Sqflite.firstIntValue(await db
-            .rawQuery("SELECT COUNT(*) FROM goals WHERE status = 'completed'")) ??
+    final goals =
+        Sqflite.firstIntValue(
+          await db.rawQuery(
+            "SELECT COUNT(*) FROM goals WHERE status = 'completed'",
+          ),
+        ) ??
         0;
     return RewardStats(doneTasks: done, completedGoals: goals);
   }
@@ -22,10 +28,13 @@ class RewardsRepository {
     final newly = <RewardBadge>[];
     for (final b in RewardsService.badgesFor(stats)) {
       if (!b.unlocked) continue;
-      final exists = Sqflite.firstIntValue(await db.rawQuery(
-            "SELECT COUNT(*) FROM user_rewards WHERE reward_type = 'badge' AND reward_key = ?",
-            [b.key],
-          )) ??
+      final exists =
+          Sqflite.firstIntValue(
+            await db.rawQuery(
+              "SELECT COUNT(*) FROM user_rewards WHERE reward_type = 'badge' AND reward_key = ?",
+              [b.key],
+            ),
+          ) ??
           0;
       if (exists == 0) {
         await db.insert('user_rewards', {

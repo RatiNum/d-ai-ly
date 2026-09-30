@@ -9,17 +9,43 @@ import '../utils/date_keys.dart';
 const _weekdayIndex = {'월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6, '일': 7};
 
 /// '이번 주·다음 주·다다음 주·지난 주 + 요일'. 긴 접두어(다다음)를 먼저 둔다.
+/// '금욜' 같은 줄임말도 요일이다(비교 실험 E 유형에서 온디바이스가 놓친 표현).
 final _weekRelativeExpr = RegExp(
-  r'(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)요일',
+  r'(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)(요일|욜)',
 );
 
 /// 접두어 없는 요일('목요일에 회의'). '매주 월요일' 같은 반복 규칙은 날짜가 아니다.
-final _bareWeekdayExpr = RegExp(r'(월|화|수|목|금|토|일)요일');
-final _weeklyRepeatExpr = RegExp(r'매주|격주|매\s*(월|화|수|목|금|토|일)요일');
+final _bareWeekdayExpr = RegExp(r'(월|화|수|목|금|토|일)(요일|욜)');
+final _weeklyRepeatExpr = RegExp(r'매주|격주|매\s*(월|화|수|목|금|토|일)(요일|욜)');
 
 const _weekOffset = {
-  '이번': 0, '다음': 1, '담': 1, '다다음': 2, '다담': 2, '지난': -1, '저번': -1,
+  '이번': 0,
+  '다음': 1,
+  '담': 1,
+  '다다음': 2,
+  '다담': 2,
+  '지난': -1,
+  '저번': -1,
 };
+
+/// 'N일 뒤·후', '일주일 뒤', 'N주 뒤'.
+final _daysAheadExpr = RegExp(r'(\d+)\s*일\s*(뒤|후)');
+final _weeksAheadExpr = RegExp(r'(일주일|(\d+)\s*주)\s*(뒤|후)');
+
+/// '(이번 달|다음 달) 말일·월말'. 접두어가 없으면 이번 달.
+final _monthEndExpr = RegExp(r'(다음\s*달|담\s*달|내달|이번\s*달|이달)?\s*(말일|월말)');
+
+/// '다음 달 N일', '이번 달 N일'.
+final _monthDayExpr = RegExp(r'(다음\s*달|담\s*달|내달|이번\s*달|이달)\s*(\d{1,2})\s*일');
+
+/// 'N월 N일'.
+final _monthDateExpr = RegExp(
+  r'(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일',
+);
+
+/// 구어 '낼'(=내일). 앞이 문장 처음이나 공백이고 뒤에 한글이 붙지 않을 때만
+/// ('보낼'·'만들어낼' 같은 어미 안의 '낼'을 걸러낸다). '낼모레'는 모레로 먼저 잡힌다.
+final _naelExpr = RegExp(r'(^|\s)낼(?![가-힣])');
 
 /// 한국식 주 계산 — 한 주는 월요일에 시작해 일요일에 끝난다.
 ///
@@ -33,7 +59,9 @@ String? _weekRelativeDate(String text, DateTime base) {
   if (m != null) {
     final monday = today.subtract(Duration(days: today.weekday - 1));
     final d = monday.add(
-      Duration(days: _weekOffset[m.group(1)]! * 7 + _weekdayIndex[m.group(2)]! - 1),
+      Duration(
+        days: _weekOffset[m.group(1)]! * 7 + _weekdayIndex[m.group(2)]! - 1,
+      ),
     );
     return ymd(d);
   }
@@ -52,26 +80,65 @@ int _countWeekdayExprs(String text) {
   return _bareWeekdayExpr.allMatches(text).length;
 }
 
-/// '오늘/내일/모레/어제/그저께/다음 주 목요일/목요일/N월 N일' → YYYY-MM-DD.
-/// 표현이 없으면 null.
+/// '주말' — 돌아오는 토요일. 일요일에 말하면 오늘(아직 주말이다).
+String? _weekendDate(String text, DateTime today) {
+  if (!text.contains('주말')) return null;
+  if (today.weekday == DateTime.sunday) return ymd(today);
+  return ymd(today.add(Duration(days: (6 - today.weekday) % 7)));
+}
+
+DateTime _lastDayOf(int year, int month) => DateTime(year, month + 1, 0);
+
+/// '오늘/내일/낼/모레/어제/그저께/다음 주 목요일/목요일/금욜/주말/N일 뒤/일주일 뒤/
+/// 이번 달 말일/다음 달 N일/N월 N일' → YYYY-MM-DD. 표현이 없으면 null.
 String? extractKoreanDate(String text, {DateTime? now}) {
   final base = now ?? DateTime.now();
-  if (text.contains('오늘')) return ymd(base);
-  if (text.contains('내일')) return ymd(base.add(const Duration(days: 1)));
-  if (text.contains('모레')) return ymd(base.add(const Duration(days: 2)));
+  final today = DateTime(base.year, base.month, base.day);
+  if (text.contains('오늘')) return ymd(today);
+  if (text.contains('내일')) return ymd(today.add(const Duration(days: 1)));
+  if (text.contains('모레')) return ymd(today.add(const Duration(days: 2)));
   if (text.contains('그저께') || text.contains('그제')) {
-    return ymd(base.subtract(const Duration(days: 2)));
+    return ymd(today.subtract(const Duration(days: 2)));
   }
-  if (text.contains('어제')) return ymd(base.subtract(const Duration(days: 1)));
-  final weekly = _weekRelativeDate(text, base);
+  if (text.contains('어제')) return ymd(today.subtract(const Duration(days: 1)));
+  if (_naelExpr.hasMatch(text)) return ymd(today.add(const Duration(days: 1)));
+  final weekly = _weekRelativeDate(text, today);
   if (weekly != null) return weekly;
-  final md = RegExp(r'(\d{1,2})\s*월\s*(\d{1,2})\s*일').firstMatch(text);
+  final weekend = _weekendDate(text, today);
+  if (weekend != null) return weekend;
+  final days = _daysAheadExpr.firstMatch(text);
+  if (days != null) {
+    return ymd(today.add(Duration(days: int.parse(days.group(1)!))));
+  }
+  final weeks = _weeksAheadExpr.firstMatch(text);
+  if (weeks != null) {
+    final n = weeks.group(2) == null ? 1 : int.parse(weeks.group(2)!);
+    return ymd(today.add(Duration(days: 7 * n)));
+  }
+  final monthDay = _monthDayExpr.firstMatch(text);
+  if (monthDay != null) {
+    final next = !monthDay.group(1)!.startsWith('이');
+    final month = today.month + (next ? 1 : 0);
+    final day = int.parse(monthDay.group(2)!);
+    final last = _lastDayOf(today.year, month).day;
+    return ymd(DateTime(today.year, month, day > last ? last : day));
+  }
+  final monthEnd = _monthEndExpr.firstMatch(text);
+  if (monthEnd != null) {
+    final prefix = monthEnd.group(1);
+    final next = prefix != null && !prefix.startsWith('이');
+    return ymd(_lastDayOf(today.year, today.month + (next ? 1 : 0)));
+  }
+  final md = _monthDateExpr.firstMatch(text);
   if (md != null) {
-    final month = int.parse(md.group(1)!);
-    final day = int.parse(md.group(2)!);
-    var d = DateTime(base.year, month, day);
-    if (d.isBefore(DateTime(base.year, base.month, base.day))) {
-      d = DateTime(base.year + 1, month, day); // 지난 날짜면 내년으로
+    final month = int.parse(md.group(2)!);
+    final day = int.parse(md.group(3)!);
+    if (md.group(1) != null) {
+      return ymd(DateTime(int.parse(md.group(1)!), month, day)); // 연도를 말했다
+    }
+    var d = DateTime(today.year, month, day);
+    if (d.isBefore(today)) {
+      d = DateTime(today.year + 1, month, day); // 지난 날짜면 내년으로
     }
     return ymd(d);
   }
@@ -192,29 +259,74 @@ bool clauseHasContent(String text) =>
     countKoreanTimeExprs(text) > 0 ||
     countKoreanDateExprs(text) > 0;
 
-/// 텍스트 안의 날짜 표현 개수(상대어 + 주·요일 + N월 N일). 보정 적용 판단용.
+/// 텍스트 안의 날짜 표현 개수(상대어 + 주·요일 + 주말 + N일 뒤 + 말일 + 다음 달 N일
+/// + N월 N일). 보정 적용 판단용.
 int countKoreanDateExprs(String text) {
   var n = 0;
-  for (final k in ['오늘', '내일', '모레', '그저께', '그제', '어제']) {
+  for (final k in ['오늘', '내일', '모레', '그저께', '그제', '어제', '주말']) {
     n += k.allMatches(text).length;
   }
+  n += _naelExpr.allMatches(text).length;
   n += _countWeekdayExprs(text);
-  n += RegExp(r'\d{1,2}\s*월\s*\d{1,2}\s*일').allMatches(text).length;
+  n += _daysAheadExpr.allMatches(text).length;
+  n += _weeksAheadExpr.allMatches(text).length;
+  n += _monthDayExpr.allMatches(text).length;
+  n += _monthEndExpr.allMatches(text).length;
+  n += _monthDateExpr.allMatches(text).length;
   return n;
 }
 
+/// 한글 수사 시각('세시'·'열한시')과 '정오·자정'을 숫자 표기로 바꾼다.
+/// '두 시간' 같은 기간은 건드리지 않는다(뒤에 '간'이 붙으면 제외).
+final _numeralHourExpr = RegExp(r'(열두|열한|열|아홉|여덟|일곱|여섯|다섯|네|세|두|한)\s*시(?!간)');
+const _numeralHours = {
+  '한': 1,
+  '두': 2,
+  '세': 3,
+  '네': 4,
+  '다섯': 5,
+  '여섯': 6,
+  '일곱': 7,
+  '여덟': 8,
+  '아홉': 9,
+  '열': 10,
+  '열한': 11,
+  '열두': 12,
+};
+
+String normalizeKoreanHours(String text) => text
+    .replaceAllMapped(_numeralHourExpr, (m) => '${_numeralHours[m.group(1)]}시')
+    .replaceAll('정오', '12시')
+    .replaceAll('자정', '0시');
+
 /// 텍스트 안의 시각 표현 개수. 보정 적용 판단용.
 int countKoreanTimeExprs(String text) =>
-    RegExp(r'\d{1,2}\s*시').allMatches(text).length;
+    RegExp(r'\d{1,2}\s*시').allMatches(normalizeKoreanHours(text)).length;
+
+/// 문장에 HH:MM 의 '시'가 (오전/오후 무관하게) 등장하는가.
+///
+/// 서버가 '저녁 7시'를 19:00 으로 읽은 것과 '저녁'만 듣고 19:00 을 채운 것을
+/// 가른다. 후자는 문장에 없던 정보다. 'HH:MM' 숫자 표기도 인정한다.
+bool textMentionsHour(String text, String hhmm) {
+  final h = int.tryParse(hhmm.split(':').first);
+  if (h == null) return false;
+  final t = normalizeKoreanHours(text);
+  for (final m in RegExp(r'(\d{1,2})\s*시').allMatches(t)) {
+    if (int.parse(m.group(1)!) % 12 == h % 12) return true;
+  }
+  for (final m in RegExp(r'(\d{1,2}):\d{2}').allMatches(t)) {
+    if (int.parse(m.group(1)!) % 12 == h % 12) return true;
+  }
+  return false;
+}
 
 /// 시각 표현이 어떤 함수를 향하는가 — 오전/오후 기본값이 갈린다.
 enum TimeIntent { calendar, alarm }
 
 /// 문장에서 시각의 용도를 추정한다. 알람 어휘가 있으면 [TimeIntent.alarm].
-TimeIntent timeIntentOf(String text) =>
-    RegExp(r'알람|알림|깨워|기상').hasMatch(text)
-        ? TimeIntent.alarm
-        : TimeIntent.calendar;
+TimeIntent timeIntentOf(String text) => RegExp(r'알람|알림|깨워|기상').hasMatch(text)
+    ? TimeIntent.alarm
+    : TimeIntent.calendar;
 
 /// 시각 추출 결과. [inferred] 가 참이면 오전/오후를 사용자가 말하지 않아
 /// 규칙이 기본값을 골랐다는 뜻이다 — 결과 카드의 원탭 정정 대상.
@@ -224,7 +336,7 @@ typedef KoreanTimeInfo = ({String time, bool inferred});
 final _pmCue = RegExp(r'약속|회식|저녁|영화|퇴근|술|야근|데이트|야식|공연|모임|디너');
 final _amCue = RegExp(r'출근|수업|기상|운동|아침|등교|조식|브런치|모닝');
 
-/// '오후 3시' '7시 반' '아침 8시 30분' → HH:MM. 표현이 없으면 null.
+/// '오후 3시' '7시 반' '아침 8시 30분' '세시' → HH:MM. 표현이 없으면 null.
 ///
 /// 오전/오후 단서가 없는 시각의 3계층 대응 중 1층(결정적 규칙):
 ///   · 명시 단서(오전·오후·아침·저녁·밤·낮·새벽)나 24시간 표기(13시·0시)는 그대로
@@ -235,9 +347,10 @@ final _amCue = RegExp(r'출근|수업|기상|운동|아침|등교|조식|브런�
 /// 온디바이스 후보정·규칙 파서가 공유하고, 채점기 미러(challenge_eval.py)와
 /// 골든으로 대조된다.
 KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
+  final normalized = normalizeKoreanHours(text);
   final m = RegExp(
     r'(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?',
-  ).firstMatch(text);
+  ).firstMatch(normalized);
   if (m == null) return null;
   var hour = int.parse(m.group(2)!);
   final meridiem = m.group(1);
@@ -263,7 +376,8 @@ KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
   } else if (m.group(4) != null) {
     minute = int.parse(m.group(4)!);
   }
-  final hhmm = '${hour.toString().padLeft(2, '0')}:'
+  final hhmm =
+      '${hour.toString().padLeft(2, '0')}:'
       '${minute.toString().padLeft(2, '0')}';
   return (time: hhmm, inferred: inferred);
 }
@@ -286,4 +400,77 @@ String flipAmPm(String hhmm) {
   if (m == null) return hhmm;
   final h = (int.parse(m.group(1)!) + 12) % 24;
   return '${h.toString().padLeft(2, '0')}:${m.group(2)}';
+}
+
+/// 모델이 돌려준 날짜의 연도를 오늘 기준으로 바로잡는다.
+///
+/// 비교 실험에서 '월요일 아침 9시 회의'의 날짜가 2025-10-06(작년의 같은 요일)으로
+/// 돌아왔다. 사용자가 연도를 말하지 않았으면 한 해 넘게 떨어진 날짜는 오독이다.
+/// 오늘에 가장 가까운 해(작년·올해·내년)로 옮긴다. 연도·작년·내년을 말한 문장은
+/// 그대로 둔다. 형식이 아니면 그대로.
+String sanitizeYear(String date, String text, {DateTime? now}) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(date);
+  if (m == null) return date;
+  if (RegExp(r'\d{4}\s*년|작년|내년|재작년|후년').hasMatch(text)) return date;
+  final base = now ?? DateTime.now();
+  final today = DateTime(base.year, base.month, base.day);
+  final month = int.parse(m.group(2)!);
+  final day = int.parse(m.group(3)!);
+  DateTime? best;
+  for (final y in [today.year - 1, today.year, today.year + 1]) {
+    final d = DateTime(y, month, day);
+    if (d.month != month) continue; // 2/29 가 없는 해
+    if (best == null ||
+        (d.difference(today).inDays.abs() <
+            best.difference(today).inDays.abs())) {
+      best = d;
+    }
+  }
+  return best == null ? date : ymd(best);
+}
+
+/// 요청이 아니라 잡담·질문으로 보이는 문장인가 — 일정을 만들면 할루시네이션이다.
+/// ('오늘 점심 뭐 먹지', '내일 뭐 하지', '3시라는 숫자가 좋아', '오늘 날씨 진짜 좋다').
+/// 서술형 어미 '~다'로 끝나는 감상도 요청이 아니다.
+bool looksLikeChatter(String text) => RegExp(
+  r'뭐|무엇|어때|어떻|할까|하지\b|하지$|좋아|싫어|\?|인가|일까|같아|생각|라는|이라는|하네|'
+  r'날씨|진짜|너무|재밌|맛있|피곤|졸리|힘들|귀찮|다\s*$',
+).hasMatch(text.trim());
+
+final _titleDateWords = RegExp(
+  r'오늘|내일|낼모레|모레|그저께|그제|어제|주말|'
+  r'(다다음|다담|이번|다음|담|지난|저번)\s*(주|달)|이달|내달|말일|월말',
+);
+final _titleTimeWords = RegExp(
+  r'(오전|오후|아침|저녁|밤|낮|새벽|점심)?\s*\d{1,2}\s*시\s*(반|\d{1,2}\s*분)?|'
+  r'\d{1,2}:\d{2}|오전|오후|아침|저녁|밤|새벽',
+);
+final _titleParticles = RegExp(r'(^|\s)(에|에는|엔|에서|부터|까지|쯤|께|이랑|랑)(?=\s|$)');
+final _titleTailVerbs = RegExp(
+  r'\s*(일정|스케줄|캘린더에)?\s*(잡아|넣어|등록해|등록|추가해|추가|기록해|기록|만들어|맞춰|해)\s*'
+  r'(줘|주세요|달라|주라|놔|라)?\s*$',
+);
+final _titleTailChat = RegExp(r'\s*(있음|있어|있다|임|ㄱㄱ|ㅇㅇ|ㅇㅋ|ㅇ|~|\.|!)+\s*$');
+
+/// 날짜·시각 표현과 요청 어미를 벗겨 남는 명사구 — 규칙 파서와 온디바이스 재배정의
+/// 제목 대안. ('10월 31일 저녁 6시 핼러윈 파티' → '핼러윈 파티'). 남는 게 없으면 null.
+String? koreanTitleFallback(String text) {
+  var t = normalizeKoreanHours(text);
+  t = t.replaceAll(_weekRelativeExpr, ' ');
+  t = t.replaceAll(_bareWeekdayExpr, ' ');
+  t = t.replaceAll(_monthDayExpr, ' ');
+  t = t.replaceAll(_monthEndExpr, ' ');
+  t = t.replaceAll(_monthDateExpr, ' ');
+  t = t.replaceAll(_daysAheadExpr, ' ');
+  t = t.replaceAll(_weeksAheadExpr, ' ');
+  t = t.replaceAll(_naelExpr, ' ');
+  t = t.replaceAll(_titleTimeWords, ' ');
+  t = t.replaceAll(_titleDateWords, ' ');
+  t = t.replaceAll(_titleParticles, ' ');
+  t = t.replaceAll(_titleTailChat, '');
+  t = t.replaceAll(_titleTailVerbs, '');
+  t = t.replaceAll(_titleTailChat, '');
+  t = t.replaceAll(RegExp(r'[,.!~]'), ' ');
+  t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return t.isEmpty ? null : t;
 }

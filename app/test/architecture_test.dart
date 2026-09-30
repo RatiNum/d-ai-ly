@@ -36,8 +36,9 @@ void main() {
       'lib/features/goals/widgets/goal_form.dart',
       'lib/features/home/widgets/hero_card.dart', // 무드 기록은 히어로 카드의 직접 입력
     };
-    final writeCall =
-        RegExp(r'\.(insertExpense|insertIncome|insertEvent|insertGoal|insertMood)\(');
+    final writeCall = RegExp(
+      r'\.(insertExpense|insertIncome|insertEvent|insertGoal|insertMood)\(',
+    );
 
     final offenders = <String>[];
     var allowedMatches = 0;
@@ -54,10 +55,16 @@ void main() {
     }
     // 전제: 허용 목록 전부가 실제로 매칭돼야 정규식·목록이 살아 있는 것이다
     // (매칭 안 되는 허용 항목은 조용히 죽은 규칙이다).
-    expect(allowedMatches, allowed.length,
-        reason: '허용 목록과 실제 매칭이 다르다 — API 가 바뀌었거나 목록이 낡았다');
-    expect(offenders, isEmpty,
-        reason: '화면 계층의 직접 삽입 — FunctionDispatcher(또는 repository 계층)를 지날 것');
+    expect(
+      allowedMatches,
+      allowed.length,
+      reason: '허용 목록과 실제 매칭이 다르다 — API 가 바뀌었거나 목록이 낡았다',
+    );
+    expect(
+      offenders,
+      isEmpty,
+      reason: '화면 계층의 직접 삽입 — FunctionDispatcher(또는 repository 계층)를 지날 것',
+    );
   });
 
   test('LLM 호출 결과(name/arguments)를 화면 계층이 직접 해석하지 않는다', () {
@@ -80,10 +87,16 @@ void main() {
         offenders.add(path);
       }
     }
-    expect(allowedMatches, allowed.length,
-        reason: '초안 라벨의 arguments 접근을 못 찾음 — 표시 코드가 바뀌었는지 확인');
-    expect(offenders, isEmpty,
-        reason: '화면 계층이 함수 호출 인자를 직접 해석 — 디스패처에 옵션으로 위임할 것');
+    expect(
+      allowedMatches,
+      allowed.length,
+      reason: '초안 라벨의 arguments 접근을 못 찾음 — 표시 코드가 바뀌었는지 확인',
+    );
+    expect(
+      offenders,
+      isEmpty,
+      reason: '화면 계층이 함수 호출 인자를 직접 해석 — 디스패처에 옵션으로 위임할 것',
+    );
   });
 
   test('Dio 생성은 dio_factory 단일 경로 — 인증 헤더(x-install-id·Bearer)가 붙는 곳', () {
@@ -109,10 +122,16 @@ void main() {
         offenders.add(path);
       }
     }
-    expect(allowedMatches, allowed.length,
-        reason: '허용 목록과 실제 매칭이 다르다 — 정리됐다면 허용 목록에서 지울 것');
-    expect(offenders, isEmpty,
-        reason: '생 Dio() 생성 — core/network/dio_factory.buildDio() 를 쓸 것');
+    expect(
+      allowedMatches,
+      allowed.length,
+      reason: '허용 목록과 실제 매칭이 다르다 — 정리됐다면 허용 목록에서 지울 것',
+    );
+    expect(
+      offenders,
+      isEmpty,
+      reason: '생 Dio() 생성 — core/network/dio_factory.buildDio() 를 쓸 것',
+    );
   });
 
   test('날짜 키 조립은 date_keys 단일 경로 — substring 재조립 금지', () {
@@ -123,8 +142,11 @@ void main() {
       for (final (path, src) in sources)
         if (pattern.hasMatch(src)) path,
     ];
-    expect(offenders, isEmpty,
-        reason: '날짜 키는 core/utils/date_keys.dart 의 ymd()/ym() 을 쓸 것');
+    expect(
+      offenders,
+      isEmpty,
+      reason: '날짜 키는 core/utils/date_keys.dart 의 ymd()/ym() 을 쓸 것',
+    );
   });
 
   test('게이트 거부(402) 판정은 core/network/gate_denied 단일 정의', () {
@@ -139,7 +161,9 @@ void main() {
     final rawCheck = RegExp(r'statusCode\s*==\s*402');
     final bypass = [
       for (final (path, src) in sources)
-        if (rawCheck.hasMatch(src) && path != 'lib/core/network/gate_denied.dart') path,
+        if (rawCheck.hasMatch(src) &&
+            path != 'lib/core/network/gate_denied.dart')
+          path,
     ];
     expect(bypass, isEmpty, reason: '402 는 GateDenied.tryParse 로만 판정할 것');
   });
@@ -161,11 +185,20 @@ void main() {
             !allowed.contains(path) &&
             literal.hasMatch(src) &&
             // 주석 속 언급은 허용 — 코드 토큰으로 쓰인 경우만 잡는다.
-            src.split('\n').any((line) => literal.hasMatch(line) && !line.trimLeft().startsWith('//')))
+            src
+                .split('\n')
+                .any(
+                  (line) =>
+                      literal.hasMatch(line) &&
+                      !line.trimLeft().startsWith('//'),
+                ))
           path,
     ];
-    expect(offenders, isEmpty,
-        reason: "미분류는 NULL 로 저장할 것(normalizeCategory) — '기타' 리터럴 금지");
+    expect(
+      offenders,
+      isEmpty,
+      reason: "미분류는 NULL 로 저장할 것(normalizeCategory) — '기타' 리터럴 금지",
+    );
   });
 
   test('플랫폼 판정(Platform.isX)은 core/platform/platform_caps 단일 정의', () {
@@ -188,10 +221,17 @@ void main() {
         offenders.add(path);
       }
     }
-    expect(allowedMatches, allowed.length,
-        reason: '허용 목록과 실제 매칭이 다르다 — 정리됐다면 허용 목록에서 지울 것');
-    expect(offenders, isEmpty,
-        reason: 'Platform.isX 직접 판정 — core/platform/platform_caps.dart 의 PlatformCaps 를 쓸 것');
+    expect(
+      allowedMatches,
+      allowed.length,
+      reason: '허용 목록과 실제 매칭이 다르다 — 정리됐다면 허용 목록에서 지울 것',
+    );
+    expect(
+      offenders,
+      isEmpty,
+      reason:
+          'Platform.isX 직접 판정 — core/platform/platform_caps.dart 의 PlatformCaps 를 쓸 것',
+    );
   });
 
   test('강등 판정은 core/network/backend_failure 단일 정의', () {

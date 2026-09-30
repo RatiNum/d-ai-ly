@@ -18,9 +18,11 @@ import '../goals/data/saving_service.dart';
 /// 템플릿 행 자체가 등록 달의 실제 항목을 겸하므로(예: 오늘 등록한 '매월 25일 월급'),
 /// 템플릿과 같은 달(일정은 같은 날짜)의 인스턴스는 만들지 않아 이중 계상을 막는다.
 class RecurrenceService {
-  RecurrenceService({CalendarRepository? calendar, ExpensesRepository? expenses})
-      : _calendar = calendar ?? CalendarRepository(),
-        _expenses = expenses ?? ExpensesRepository();
+  RecurrenceService({
+    CalendarRepository? calendar,
+    ExpensesRepository? expenses,
+  }) : _calendar = calendar ?? CalendarRepository(),
+       _expenses = expenses ?? ExpensesRepository();
 
   final CalendarRepository _calendar;
   final ExpensesRepository _expenses;
@@ -62,8 +64,11 @@ class RecurrenceService {
         if (await _logged(db, 'income', tplId, occ)) continue;
         final category = inc['category'] as String?;
         final amount = (inc['amount'] as num?)?.toDouble() ?? 0;
-        if (!await _expenses.incomeExistsByDateCategory(occ, category,
-            amount: amount)) {
+        if (!await _expenses.incomeExistsByDateCategory(
+          occ,
+          category,
+          amount: amount,
+        )) {
           await _expenses.insertIncome(
             amount: amount,
             category: category,
@@ -82,8 +87,11 @@ class RecurrenceService {
         if (await _logged(db, 'expense', tplId, occ)) continue;
         final category = exp['category'] as String?;
         final amount = (exp['amount'] as num?)?.toDouble() ?? 0;
-        if (!await _expenses.expenseExistsByDateCategory(occ, category,
-            amount: amount)) {
+        if (!await _expenses.expenseExistsByDateCategory(
+          occ,
+          category,
+          amount: amount,
+        )) {
           await _expenses.insertExpense(
             amount: amount,
             category: category,
@@ -114,21 +122,32 @@ class RecurrenceService {
     return ymd(DateTime(today.year, today.month, day));
   }
 
-  Future<bool> _logged(Database db, String kind, int templateId, String date) async {
-    final rows = await db.query('recurrence_log',
-        where: 'kind = ? AND template_id = ? AND occ_date = ?',
-        whereArgs: [kind, templateId, date],
-        limit: 1);
+  Future<bool> _logged(
+    Database db,
+    String kind,
+    int templateId,
+    String date,
+  ) async {
+    final rows = await db.query(
+      'recurrence_log',
+      where: 'kind = ? AND template_id = ? AND occ_date = ?',
+      whereArgs: [kind, templateId, date],
+      limit: 1,
+    );
     return rows.isNotEmpty;
   }
 
   Future<void> _markLogged(
-      Database db, String kind, int templateId, String date) async {
-    await db.insert(
-      'recurrence_log',
-      {'kind': kind, 'template_id': templateId, 'occ_date': date},
-      conflictAlgorithm: ConflictAlgorithm.ignore,
-    );
+    Database db,
+    String kind,
+    int templateId,
+    String date,
+  ) async {
+    await db.insert('recurrence_log', {
+      'kind': kind,
+      'template_id': templateId,
+      'occ_date': date,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 }
 
@@ -136,7 +155,11 @@ DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// [from]~[to] 사이의 반복 발생일(경계 포함). 순수 함수(테스트 가능).
 List<DateTime> occurrencesBetween(
-    DateTime start, String repeat, DateTime from, DateTime to) {
+  DateTime start,
+  String repeat,
+  DateTime from,
+  DateTime to,
+) {
   final out = <DateTime>[];
   if (repeat == 'none' || repeat.isEmpty) return out;
 

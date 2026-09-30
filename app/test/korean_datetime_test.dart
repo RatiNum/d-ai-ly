@@ -40,7 +40,10 @@ void main() {
 
     test('일요일에 말한 다음주 목요일은 다다음 주가 아니라 돌아오는 목요일', () {
       expect(extractKoreanDate('다음주 목요일 3시 회의 잡아줘', now: sunday), '2026-10-01');
-      expect(extractKoreanDate('다음 주 금요일 저녁 7시 동창회', now: sunday), '2026-10-02');
+      expect(
+        extractKoreanDate('다음 주 금요일 저녁 7시 동창회', now: sunday),
+        '2026-10-02',
+      );
       expect(extractKoreanDate('담주 수요일 14시 면담', now: sunday), '2026-09-30');
     });
 
@@ -77,6 +80,160 @@ void main() {
       expect(countKoreanDateExprs('다음주 목요일 회의'), 1);
       expect(countKoreanDateExprs('목요일이나 금요일 회의'), 2);
       expect(countKoreanDateExprs('다음주 목요일하고 내일 회의'), 2);
+    });
+  });
+
+  group('extractKoreanDate — 말일·N일 뒤·다음 달 N일·주말·줄임말(compare_50)', () {
+    final wed = DateTime(2026, 9, 30); // 수요일이자 말일
+
+    test('이번 달 말일은 기준일이 말일이면 오늘, 다음 달 말일은 10/31', () {
+      expect(extractKoreanDate('이번 달 말일 오후 5시 월세 송금', now: wed), '2026-09-30');
+      expect(
+        extractKoreanDate('말일에 월세', now: DateTime(2026, 9, 10)),
+        '2026-09-30',
+      );
+      expect(extractKoreanDate('다음 달 월말 결산', now: wed), '2026-10-31');
+      expect(
+        extractKoreanDate('이달 말일', now: DateTime(2026, 2, 3)),
+        '2026-02-28',
+      );
+    });
+
+    test('다음 달 N일 · 이번 달 N일', () {
+      expect(extractKoreanDate('다음 달 1일 아침 9시 출근', now: wed), '2026-10-01');
+      expect(extractKoreanDate('담달 15일 회의', now: wed), '2026-10-15');
+      expect(
+        extractKoreanDate('이번 달 5일 회비', now: DateTime(2026, 9, 3)),
+        '2026-09-05',
+      );
+      expect(
+        extractKoreanDate('다음 달 31일', now: DateTime(2026, 1, 20)),
+        '2026-02-28',
+        reason: '없는 날은 말일로',
+      );
+      expect(
+        extractKoreanDate('다음 달 3일', now: DateTime(2026, 12, 20)),
+        '2027-01-03',
+      );
+    });
+
+    test('N일 뒤 · 일주일 뒤 · N주 뒤', () {
+      expect(extractKoreanDate('3일 뒤 오후 2시 병원', now: wed), '2026-10-03');
+      expect(extractKoreanDate('5일 후 검진', now: wed), '2026-10-05');
+      expect(extractKoreanDate('일주일 뒤 저녁 8시 동창회', now: wed), '2026-10-07');
+      expect(extractKoreanDate('2주 뒤 회의', now: wed), '2026-10-14');
+    });
+
+    test('주말은 돌아오는 토요일, 일요일에 말하면 오늘', () {
+      expect(extractKoreanDate('주말에 등산', now: wed), '2026-10-03');
+      expect(
+        extractKoreanDate('주말에 등산', now: DateTime(2026, 10, 3)),
+        '2026-10-03',
+      );
+      expect(
+        extractKoreanDate('주말에 등산', now: DateTime(2026, 10, 4)),
+        '2026-10-04',
+      );
+    });
+
+    test('금욜·담주·낼·낼모레', () {
+      expect(extractKoreanDate('이번주 금욜 저녁 회식 있음', now: wed), '2026-10-02');
+      expect(extractKoreanDate('담주 화욜 세시에 미팅ㅇㅇ', now: wed), '2026-10-06');
+      expect(extractKoreanDate('낼 저녁 7시 반 친구랑 밥', now: wed), '2026-10-01');
+      expect(extractKoreanDate('낼모레 점심 12시 약속 ㅇㅋ', now: wed), '2026-10-02');
+      expect(
+        extractKoreanDate('2025년 10월 6일 동창회 기록', now: wed),
+        '2025-10-06',
+        reason: '연도를 말했으면 그대로',
+      );
+      expect(
+        extractKoreanDate('보낼 자료 정리', now: wed),
+        isNull,
+        reason: "어미 안의 '낼'",
+      );
+    });
+
+    test('개수도 같이 센다', () {
+      expect(countKoreanDateExprs('이번 달 말일 월세'), 1);
+      expect(countKoreanDateExprs('3일 뒤 병원'), 1);
+      expect(countKoreanDateExprs('다음 달 1일 출근'), 1);
+      expect(countKoreanDateExprs('주말에 등산'), 1);
+      expect(countKoreanDateExprs('낼 회의, 금욜 회식'), 2);
+      expect(countKoreanDateExprs('보낼 자료'), 0);
+    });
+  });
+
+  group('한글 수사 시각·정오·자정', () {
+    test('세시·열시·열한시 반', () {
+      expect(extractKoreanTime('담주 화욜 세시에 미팅'), '15:00');
+      expect(extractKoreanTime('오전 열시 발표'), '10:00');
+      expect(extractKoreanTime('밤 열한시 반 야근 끝'), '23:30');
+      expect(extractKoreanTime('정오에 점심 약속'), '12:00');
+      expect(extractKoreanTime('자정에 알람'), '00:00');
+    });
+
+    test("'두 시간'은 시각이 아니다", () {
+      expect(extractKoreanTime('두 시간 뒤에 회의'), isNull);
+      expect(countKoreanTimeExprs('두 시간 뒤에 회의'), 0);
+      expect(countKoreanTimeExprs('세시에 미팅'), 1);
+    });
+
+    test('textMentionsHour — 문장에 그 시가 있는가(오전/오후 무관)', () {
+      expect(textMentionsHour('저녁 7시 회식', '19:00'), isTrue);
+      expect(textMentionsHour('7시 회식', '07:00'), isTrue);
+      expect(textMentionsHour('저녁엔 영화 예매', '19:00'), isFalse);
+      expect(textMentionsHour('오전 열시 발표', '10:00'), isTrue);
+      expect(textMentionsHour('15:00 회의', '15:00'), isTrue);
+      expect(textMentionsHour('회의', '깨짐'), isFalse);
+    });
+  });
+
+  group('sanitizeYear — 모델이 돌려준 연도 바로잡기', () {
+    final wed = DateTime(2026, 9, 30);
+    test('한 해 떨어진 같은 월일은 오늘에 가까운 해로', () {
+      expect(
+        sanitizeYear('2025-10-06', '월요일 아침 9시 회의', now: wed),
+        '2026-10-06',
+      );
+      expect(
+        sanitizeYear('2024-01-03', '1월 3일 회의', now: DateTime(2026, 12, 20)),
+        '2027-01-03',
+      );
+    });
+    test('연도·작년을 말했거나 형식이 아니면 그대로', () {
+      expect(
+        sanitizeYear('2025-10-06', '2025년 10월 6일', now: wed),
+        '2025-10-06',
+      );
+      expect(sanitizeYear('2025-12-25', '작년 크리스마스 지출', now: wed), '2025-12-25');
+      expect(sanitizeYear('내일', '내일', now: wed), '내일');
+    });
+  });
+
+  group('koreanTitleFallback · looksLikeChatter', () {
+    test('날짜·시각·어미를 벗긴 명사구', () {
+      expect(koreanTitleFallback('10월 31일 저녁 6시 핼러윈 파티'), '핼러윈 파티');
+      expect(koreanTitleFallback('이번 주 일요일 오후 4시 축구'), '축구');
+      expect(koreanTitleFallback('이번주 금욜 저녁 회식 있음'), '회식');
+      expect(koreanTitleFallback('담주 화욜 세시에 미팅ㅇㅇ'), '미팅');
+      expect(koreanTitleFallback('낼 저녁 7시 반 친구랑 밥'), '친구랑 밥');
+      expect(koreanTitleFallback('낼모레 점심 12시 약속 ㅇㅋ'), '약속');
+      expect(koreanTitleFallback('다다음 주 월요일 오전 10시 발표'), '발표');
+      expect(koreanTitleFallback('내일 3시 치과ㄱㄱ'), '치과');
+      expect(koreanTitleFallback('이번 달 말일 오후 5시 월세 송금'), '월세 송금');
+      expect(koreanTitleFallback('지난주 화요일 저녁 7시 회식 기록해줘'), '회식');
+      expect(koreanTitleFallback('다음 주 화요일 오후 2시 교수님 면담 일정 잡아주세요'), '교수님 면담');
+      expect(koreanTitleFallback('주말에 등산'), '등산');
+      expect(koreanTitleFallback('내일 오후 3시'), isNull);
+    });
+
+    test('잡담·질문 판별', () {
+      expect(looksLikeChatter('오늘 점심 뭐 먹지'), isTrue);
+      expect(looksLikeChatter('내일 뭐 하지'), isTrue);
+      expect(looksLikeChatter('3시라는 숫자가 좋아'), isTrue);
+      expect(looksLikeChatter('오늘 날씨 진짜 좋다'), isTrue);
+      expect(looksLikeChatter('내일 오후 3시 치과'), isFalse);
+      expect(looksLikeChatter('금요일 7시 회식'), isFalse);
     });
   });
 
@@ -125,43 +282,76 @@ void main() {
 
   group('extractKoreanTimeInfo — 오전/오후 단서 없는 시각(3계층 중 1층)', () {
     test('명시 단서·24시간 표기는 추정이 아니다', () {
-      expect(extractKoreanTimeInfo('오후 3시 회의'), (time: '15:00', inferred: false));
-      expect(extractKoreanTimeInfo('새벽 5시 알람'), (time: '05:00', inferred: false));
-      expect(extractKoreanTimeInfo('낮 2시 미팅'), (time: '14:00', inferred: false));
+      expect(extractKoreanTimeInfo('오후 3시 회의'), (
+        time: '15:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('새벽 5시 알람'), (
+        time: '05:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('낮 2시 미팅'), (
+        time: '14:00',
+        inferred: false,
+      ));
       expect(extractKoreanTimeInfo('15시 회의'), (time: '15:00', inferred: false));
     });
 
     test('12시는 낮, 1~6시는 오후 — 모호로 보지 않는다', () {
-      expect(extractKoreanTimeInfo('12시 점심 약속'), (time: '12:00', inferred: false));
-      expect(extractKoreanTimeInfo('3시 미팅 등록'), (time: '15:00', inferred: false));
+      expect(extractKoreanTimeInfo('12시 점심 약속'), (
+        time: '12:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('3시 미팅 등록'), (
+        time: '15:00',
+        inferred: false,
+      ));
       expect(extractKoreanTimeInfo('6시 알람'), (time: '18:00', inferred: false));
     });
 
     test('7~11시는 단어 단서로 가른다', () {
-      expect(extractKoreanTimeInfo('8시 약속 잡아줘'), (time: '20:00', inferred: false));
-      expect(extractKoreanTimeInfo('7시 회식 잡아줘'), (time: '19:00', inferred: false));
-      expect(extractKoreanTimeInfo('10시 수업 일정 등록해줘'), (time: '10:00', inferred: false));
-      expect(extractKoreanTimeInfo('7시 반 기상'), (time: '07:30', inferred: false));
+      expect(extractKoreanTimeInfo('8시 약속 잡아줘'), (
+        time: '20:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('7시 회식 잡아줘'), (
+        time: '19:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('10시 수업 일정 등록해줘'), (
+        time: '10:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('7시 반 기상'), (
+        time: '07:30',
+        inferred: false,
+      ));
     });
 
     test('단서가 없으면 일정은 오후, 알람은 오전 + inferred', () {
-      expect(extractKoreanTimeInfo('내일 9시 회의 잡아줘'), (time: '21:00', inferred: true));
-      expect(extractKoreanTimeInfo('8시 알람 맞춰줘'), (time: '08:00', inferred: true));
-      expect(
-        extractKoreanTimeInfo('내일 10시 30분 병원 예약 잡아줘'),
-        (time: '22:30', inferred: true),
-      );
+      expect(extractKoreanTimeInfo('내일 9시 회의 잡아줘'), (
+        time: '21:00',
+        inferred: true,
+      ));
+      expect(extractKoreanTimeInfo('8시 알람 맞춰줘'), (
+        time: '08:00',
+        inferred: true,
+      ));
+      expect(extractKoreanTimeInfo('내일 10시 30분 병원 예약 잡아줘'), (
+        time: '22:30',
+        inferred: true,
+      ));
     });
 
     test('intent 를 주면 문장 추정보다 우선한다', () {
-      expect(
-        extractKoreanTimeInfo('9시', intent: TimeIntent.alarm),
-        (time: '09:00', inferred: true),
-      );
-      expect(
-        extractKoreanTimeInfo('9시', intent: TimeIntent.calendar),
-        (time: '21:00', inferred: true),
-      );
+      expect(extractKoreanTimeInfo('9시', intent: TimeIntent.alarm), (
+        time: '09:00',
+        inferred: true,
+      ));
+      expect(extractKoreanTimeInfo('9시', intent: TimeIntent.calendar), (
+        time: '21:00',
+        inferred: true,
+      ));
     });
 
     test('timeIntentOf — 알람 어휘만 alarm', () {
@@ -171,11 +361,17 @@ void main() {
     });
 
     test('ampmInferredFor — 시각 함수·단일 호출·시각 표현 1개일 때만', () {
-      expect(ampmInferredFor('add_calendar', '내일 9시 회의', totalCalls: 1), isTrue);
+      expect(
+        ampmInferredFor('add_calendar', '내일 9시 회의', totalCalls: 1),
+        isTrue,
+      );
       expect(ampmInferredFor('set_alarm', '8시 알람', totalCalls: 1), isTrue);
       expect(ampmInferredFor('add_calendar', '8시 약속', totalCalls: 1), isFalse);
       expect(ampmInferredFor('add_expense', '9시에 5천원', totalCalls: 1), isFalse);
-      expect(ampmInferredFor('add_calendar', '내일 9시 회의', totalCalls: 2), isFalse);
+      expect(
+        ampmInferredFor('add_calendar', '내일 9시 회의', totalCalls: 2),
+        isFalse,
+      );
       expect(
         ampmInferredFor('add_calendar', '9시 회의하고 11시 미팅', totalCalls: 1),
         isFalse,
@@ -238,7 +434,9 @@ void main() {
 
   group('splitKoreanClauses', () {
     test('멀티 의도 문장을 절로 분할', () {
-      final clauses = splitKoreanClauses('내일 오후 2시에 병원 예약 잡고 어제 약값 12000원도 기록해줘');
+      final clauses = splitKoreanClauses(
+        '내일 오후 2시에 병원 예약 잡고 어제 약값 12000원도 기록해줘',
+      );
       expect(clauses, hasLength(2));
       expect(clauses[0], contains('병원 예약'));
       expect(clauses[1], contains('약값'));

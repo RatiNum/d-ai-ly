@@ -92,7 +92,11 @@ class DatabaseHelper {
     ''');
   }
 
-  static Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+  static Future<void> _onUpgrade(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
     if (oldVersion < 2) {
       // 정기 일정: calendar 에 반복 규칙 컬럼 추가
       await db.execute(
@@ -111,7 +115,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 5) {
       // 정기 지출(월세·구독 등)
-      await db.execute('ALTER TABLE expenses ADD COLUMN is_recurring INTEGER DEFAULT 0');
+      await db.execute(
+        'ALTER TABLE expenses ADD COLUMN is_recurring INTEGER DEFAULT 0',
+      );
       await db.execute('ALTER TABLE expenses ADD COLUMN recur_day INTEGER');
     }
     if (oldVersion < 6) {
@@ -309,10 +315,16 @@ class DatabaseHelper {
       )
     ''');
 
-    await db.execute('CREATE INDEX idx_tasks_goal_id ON tasks(goal_id, is_done)');
-    await db.execute('CREATE INDEX idx_tasks_scheduled_date ON tasks(scheduled_date)');
+    await db.execute(
+      'CREATE INDEX idx_tasks_goal_id ON tasks(goal_id, is_done)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_tasks_scheduled_date ON tasks(scheduled_date)',
+    );
     await db.execute('CREATE INDEX idx_expenses_date ON expenses(date)');
-    await db.execute('CREATE INDEX idx_nudge_log_goal_id ON nudge_log(goal_id, sent_at)');
+    await db.execute(
+      'CREATE INDEX idx_nudge_log_goal_id ON nudge_log(goal_id, sent_at)',
+    );
 
     await _createSearchFts(db);
     await _createRecurrenceLog(db);

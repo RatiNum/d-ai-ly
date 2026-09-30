@@ -8,41 +8,67 @@ import '../../../core/services/korean_datetime.dart';
 /// 표식 없이 저장돼 원탭 정정이 뜨지 않았다. 설계 원칙("LLM 은 고르고 코드는
 /// 계산한다")대로 두 경로가 같은 규칙을 지나게 한다.
 ///
-/// 손대는 것은 두 가지뿐이고, 온디바이스 보정과 같은 가드(단일 호출 · 표현 1개)를 쓴다:
-///   · 날짜 — 문장에 날짜 표현이 정확히 하나면 코드 계산값으로 덮어쓴다.
-///   · 시각 — 문장에 시각 표현이 정확히 하나면 규칙의 시각으로 맞추고, 규칙이
+/// 손대는 것:
+///   · 날짜 — 문장에 날짜 표현이 정확히 하나면 일정 호출의 날짜를 코드 계산값으로
+///     덮어쓴다(호출이 여럿이어도 날짜가 하나면 전부 그 날이다 — '내일 10시 치과,
+///     3시 은행', 지출도 같은 날). 연도는 오늘에 가장 가까운 해로.
+///   · 시각 — 단일 호출이고 시각 표현이 정확히 하나면 규칙의 시각으로 맞추고, 규칙이
 ///     오전/오후를 추정한 경우 `ampm_inferred=1` 을 붙인다(정정 스낵바의 조건).
 ///     서버가 이미 표식을 붙였으면 서버 값을 존중한다.
+///   · 만든 시각 제거 — 일정 호출의 시각이 문장 어디에도 없는 '시'라면('저녁엔 영화
+///     예매' → 19:00) 문장에 없던 정보다. 시각을 지워 종일 일정으로 둔다. 비교 실험
+///     에서 이 유형이 온라인 할루시네이션의 전부였다.
 /// 금액은 건드리지 않는다 — '커피 4500원 두 잔' 처럼 모델이 곱셈을 맡는 문장이 있다.
 List<Map<String, dynamic>> harmonizeBackendCalls(
   List<Map<String, dynamic>> calls,
   String text, {
   DateTime? now,
 }) {
-  if (calls.length != 1) return calls;
-  final call = calls.first;
-  final name = call['name'] as String?;
-  if (name == null) return calls;
-  final args = Map<String, dynamic>.from(call['arguments'] as Map? ?? const {});
+  final base = now ?? DateTime.now();
+  final single = calls.length == 1;
+  final dateCount = countKoreanDateExprs(text);
+  final timeCount = countKoreanTimeExprs(text);
+  final out = <Map<String, dynamic>>[];
 
-  if ((name == 'add_calendar' || name == 'add_expense') &&
-      countKoreanDateExprs(text) == 1) {
-    final d = extractKoreanDate(text, now: now);
-    if (d != null) args['date'] = d;
-  }
-
-  if ((name == 'add_calendar' || name == 'set_alarm') &&
-      countKoreanTimeExprs(text) == 1 &&
-      args['ampm_inferred'] == null) {
-    final intent = name == 'set_alarm' ? TimeIntent.alarm : TimeIntent.calendar;
-    final info = extractKoreanTimeInfo(text, intent: intent);
-    if (info != null) {
-      args['time'] = info.time;
-      if (info.inferred) args['ampm_inferred'] = 1;
+  for (final call in calls) {
+    final name = call['name'] as String?;
+    if (name == null) {
+      out.add(call);
+      continue;
     }
-  }
+    final args = Map<String, dynamic>.from(
+      call['arguments'] as Map? ?? const {},
+    );
 
-  return [
-    {...call, 'arguments': args},
-  ];
+    if ((name == 'add_calendar' || name == 'add_expense') && dateCount == 1) {
+      final d = extractKoreanDate(text, now: base);
+      if (d != null) args['date'] = d;
+    }
+    if ((name == 'add_calendar' || name == 'add_expense') &&
+        args['date'] is String) {
+      args['date'] = sanitizeYear(args['date'] as String, text, now: base);
+    }
+
+    if (name == 'add_calendar' || name == 'set_alarm') {
+      if (single && timeCount == 1 && args['ampm_inferred'] == null) {
+        final intent = name == 'set_alarm'
+            ? TimeIntent.alarm
+            : TimeIntent.calendar;
+        final info = extractKoreanTimeInfo(text, intent: intent);
+        if (info != null) {
+          args['time'] = info.time;
+          if (info.inferred) args['ampm_inferred'] = 1;
+        }
+      } else if (name == 'add_calendar' &&
+          args['time'] is String &&
+          !textMentionsHour(text, args['time'] as String)) {
+        // 알람은 시각이 본질이라 지우지 않는다(지우면 호출 자체가 무효).
+        args.remove('time');
+        args.remove('ampm_inferred');
+      }
+    }
+
+    out.add({...call, 'arguments': args});
+  }
+  return out;
 }

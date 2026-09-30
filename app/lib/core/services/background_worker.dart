@@ -122,7 +122,11 @@ class DesktopScheduler {
     if (_running) return;
     _running = true;
     try {
-      for (final task in const [dailyMetaTask, dailyNudgeTask, dailyBackupTask]) {
+      for (final task in const [
+        dailyMetaTask,
+        dailyNudgeTask,
+        dailyBackupTask,
+      ]) {
         try {
           await runBackgroundTask(task);
         } catch (e) {

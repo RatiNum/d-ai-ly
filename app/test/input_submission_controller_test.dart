@@ -92,13 +92,13 @@ const _call = {
 };
 
 DioException _dioStatus(int code) => DioException(
-      requestOptions: RequestOptions(path: '/parse'),
-      type: DioExceptionType.badResponse,
-      response: Response(
-        requestOptions: RequestOptions(path: '/parse'),
-        statusCode: code,
-      ),
-    );
+  requestOptions: RequestOptions(path: '/parse'),
+  type: DioExceptionType.badResponse,
+  response: Response(
+    requestOptions: RequestOptions(path: '/parse'),
+    statusCode: code,
+  ),
+);
 
 void main() {
   InputSubmissionController make({
@@ -108,32 +108,35 @@ void main() {
     RuleBasedOfflineLlm rule = const _Rule([]),
     _Log? log,
   }) => InputSubmissionController(
-        api: api ?? _Api(result: const {'success': true}),
-        connectivity: _Link(connected),
-        onDevice: onDevice ?? _OnDevice(const []),
-        ruleBased: rule,
-        interactions: log ?? _Log(),
-      );
+    api: api ?? _Api(result: const {'success': true}),
+    connectivity: _Link(connected),
+    onDevice: onDevice ?? _OnDevice(const []),
+    ruleBased: rule,
+    interactions: log ?? _Log(),
+  );
 
   test('백엔드 성공 → 반영·입력 소비·backend 로깅·메시지 전달', () async {
     final applied = <List<Map<String, dynamic>>>[];
     final log = _Log();
     var consumed = false;
 
-    final outcome = await make(
-      api: _Api(result: const {
-        'success': true,
-        'message': '기록했어요',
-        'functions_called': [_call],
-      }),
-      log: log,
-    ).submit(
-      text: '커피 4500원',
-      contextTab: 'expenses',
-      draftEnabled: false,
-      apply: (calls) async => applied.add(calls),
-      onInputConsumed: () => consumed = true,
-    );
+    final outcome =
+        await make(
+          api: _Api(
+            result: const {
+              'success': true,
+              'message': '기록했어요',
+              'functions_called': [_call],
+            },
+          ),
+          log: log,
+        ).submit(
+          text: '커피 4500원',
+          contextTab: 'expenses',
+          draftEnabled: false,
+          apply: (calls) async => applied.add(calls),
+          onInputConsumed: () => consumed = true,
+        );
 
     expect(outcome.kind, SubmitKind.backendDone);
     expect(outcome.message, '기록했어요');
@@ -147,17 +150,18 @@ void main() {
     final log = _Log();
     final applied = <List<Map<String, dynamic>>>[];
 
-    final outcome = await make(
-      api: _Api(error: _dioStatus(503)),
-      onDevice: onDevice,
-      log: log,
-    ).submit(
-      text: '커피 4500원',
-      contextTab: 'home',
-      draftEnabled: true, // 초안이 먼저 돌기 시작한다
-      apply: (calls) async => applied.add(calls),
-      onInputConsumed: () {},
-    );
+    final outcome =
+        await make(
+          api: _Api(error: _dioStatus(503)),
+          onDevice: onDevice,
+          log: log,
+        ).submit(
+          text: '커피 4500원',
+          contextTab: 'home',
+          draftEnabled: true, // 초안이 먼저 돌기 시작한다
+          apply: (calls) async => applied.add(calls),
+          onInputConsumed: () {},
+        );
 
     expect(outcome.kind, SubmitKind.offlineFallback);
     expect(applied.single.single['name'], 'add_expense');
@@ -181,16 +185,14 @@ void main() {
 
   test('링크 없음 + 모델 빈손 → 규칙 파서가 이어받는다', () async {
     final applied = <List<Map<String, dynamic>>>[];
-    final outcome = await make(
-      connected: false,
-      rule: const _Rule([_call]),
-    ).submit(
-      text: '커피 4500원',
-      contextTab: 'home',
-      draftEnabled: false,
-      apply: (calls) async => applied.add(calls),
-      onInputConsumed: () {},
-    );
+    final outcome = await make(connected: false, rule: const _Rule([_call]))
+        .submit(
+          text: '커피 4500원',
+          contextTab: 'home',
+          draftEnabled: false,
+          apply: (calls) async => applied.add(calls),
+          onInputConsumed: () {},
+        );
     expect(outcome.kind, SubmitKind.offlineDone);
     expect(applied.single.single['name'], 'add_expense');
   });
@@ -198,7 +200,10 @@ void main() {
   test('401 은 강등하지 않고 그대로 던진다 — 설정 오류가 묻히면 안 된다', () async {
     final onDevice = _OnDevice(const [_call]);
     await expectLater(
-      make(api: _Api(error: _dioStatus(401)), onDevice: onDevice).submit(
+      make(
+        api: _Api(error: _dioStatus(401)),
+        onDevice: onDevice,
+      ).submit(
         text: '커피 4500원',
         contextTab: 'home',
         draftEnabled: false,
@@ -228,22 +233,22 @@ class _ThrowingOnDevice implements OnDeviceLlm {
 }
 
 void _offlineChainIsolation() {
-  test('온디바이스 모델이 던져도 규칙 파서는 돈다 — 최후 보루가 1차 실패에 가려지지 않는다',
-      () async {
+  test('온디바이스 모델이 던져도 규칙 파서는 돈다 — 최후 보루가 1차 실패에 가려지지 않는다', () async {
     final applied = <List<Map<String, dynamic>>>[];
-    final outcome = await InputSubmissionController(
-      api: _Api(result: const {'success': true}),
-      connectivity: _Link(false),
-      onDevice: _ThrowingOnDevice(),
-      ruleBased: const _Rule([_call]),
-      interactions: _Log(),
-    ).submit(
-      text: '커피 4500원',
-      contextTab: 'home',
-      draftEnabled: false,
-      apply: (calls) async => applied.add(calls),
-      onInputConsumed: () {},
-    );
+    final outcome =
+        await InputSubmissionController(
+          api: _Api(result: const {'success': true}),
+          connectivity: _Link(false),
+          onDevice: _ThrowingOnDevice(),
+          ruleBased: const _Rule([_call]),
+          interactions: _Log(),
+        ).submit(
+          text: '커피 4500원',
+          contextTab: 'home',
+          draftEnabled: false,
+          apply: (calls) async => applied.add(calls),
+          onInputConsumed: () {},
+        );
     expect(outcome.kind, SubmitKind.offlineDone);
     expect(applied.single.single['name'], 'add_expense');
   });
@@ -272,19 +277,20 @@ DioException _gate402({String reason = 'limit_daily'}) {
 void _gateHandling() {
   test('402 게이트 거부 + 모델 있음 → 기기에서 처리(gateFallback)', () async {
     final applied = <List<Map<String, dynamic>>>[];
-    final outcome = await InputSubmissionController(
-      api: _Api(error: _gate402()),
-      connectivity: _Link(true),
-      onDevice: _OnDevice(const [_call]),
-      ruleBased: const _Rule([]),
-      interactions: _Log(),
-    ).submit(
-      text: '커피 4500원',
-      contextTab: 'home',
-      draftEnabled: false,
-      apply: (calls) async => applied.add(calls),
-      onInputConsumed: () {},
-    );
+    final outcome =
+        await InputSubmissionController(
+          api: _Api(error: _gate402()),
+          connectivity: _Link(true),
+          onDevice: _OnDevice(const [_call]),
+          ruleBased: const _Rule([]),
+          interactions: _Log(),
+        ).submit(
+          text: '커피 4500원',
+          contextTab: 'home',
+          draftEnabled: false,
+          apply: (calls) async => applied.add(calls),
+          onInputConsumed: () {},
+        );
     expect(outcome.kind, SubmitKind.gateFallback);
     expect(outcome.gate?.reason, GateReason.limitDaily);
     expect(applied.single.single['name'], 'add_expense');
@@ -292,19 +298,20 @@ void _gateHandling() {
 
   test('402 게이트 거부 + 체인 빈손 → 안내(gateDenied) + 입력 보존', () async {
     var consumed = false;
-    final outcome = await InputSubmissionController(
-      api: _Api(error: _gate402(reason: 'feature_locked')),
-      connectivity: _Link(true),
-      onDevice: _OnDevice(const []),
-      ruleBased: const _Rule([]),
-      interactions: _Log(),
-    ).submit(
-      text: '뭔가 애매한 말',
-      contextTab: 'home',
-      draftEnabled: false,
-      apply: (_) async => fail('빈손인데 반영이 불렸다'),
-      onInputConsumed: () => consumed = true,
-    );
+    final outcome =
+        await InputSubmissionController(
+          api: _Api(error: _gate402(reason: 'feature_locked')),
+          connectivity: _Link(true),
+          onDevice: _OnDevice(const []),
+          ruleBased: const _Rule([]),
+          interactions: _Log(),
+        ).submit(
+          text: '뭔가 애매한 말',
+          contextTab: 'home',
+          draftEnabled: false,
+          apply: (_) async => fail('빈손인데 반영이 불렸다'),
+          onInputConsumed: () => consumed = true,
+        );
     expect(outcome.kind, SubmitKind.gateDenied);
     expect(outcome.gate?.reason, GateReason.featureLocked);
     expect(consumed, isFalse, reason: '상한은 내일 풀린다 — 문장을 지우면 다시 타이핑해야 한다');

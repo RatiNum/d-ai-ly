@@ -62,7 +62,9 @@ class InteractionRepository {
       limit: 1,
     );
     if (rows.isNotEmpty) {
-      final last = DateTime.tryParse(rows.first['occurred_at'] as String? ?? '');
+      final last = DateTime.tryParse(
+        rows.first['occurred_at'] as String? ?? '',
+      );
       if (last != null && now.difference(last) < sessionGap) {
         return rows.first['session_id'] as String;
       }
@@ -95,20 +97,16 @@ class InteractionRepository {
     String? extractor,
   }) async {
     final db = await DatabaseHelper.database;
-    await db.insert(
-      'interaction_meta',
-      {
-        'interaction_id': interactionId,
-        'emotion': emotion,
-        'sentiment_score': sentimentScore,
-        'topics_json': topics == null ? null : jsonEncode(topics),
-        'goals_json': goalsMentioned == null ? null : jsonEncode(goalsMentioned),
-        'session_summary': sessionSummary,
-        'extracted_at': DateTime.now().toUtc().toIso8601String(),
-        'extractor': extractor,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('interaction_meta', {
+      'interaction_id': interactionId,
+      'emotion': emotion,
+      'sentiment_score': sentimentScore,
+      'topics_json': topics == null ? null : jsonEncode(topics),
+      'goals_json': goalsMentioned == null ? null : jsonEncode(goalsMentioned),
+      'session_summary': sessionSummary,
+      'extracted_at': DateTime.now().toUtc().toIso8601String(),
+      'extractor': extractor,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// 원문 + 메타데이터 조인. 메타데이터가 없으면 그 필드만 null 이다
@@ -126,7 +124,10 @@ class InteractionRepository {
   }
 
   /// 특정 출처의 기록만(예: 'ampm_correction' — 오전/오후 원탭 정정 이력).
-  Future<List<Map<String, Object?>>> bySource(String source, {int limit = 200}) async {
+  Future<List<Map<String, Object?>>> bySource(
+    String source, {
+    int limit = 200,
+  }) async {
     final db = await DatabaseHelper.database;
     return db.query(
       'interaction_log',

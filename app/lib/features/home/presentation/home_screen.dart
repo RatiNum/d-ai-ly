@@ -60,7 +60,12 @@ class HomeScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, listBottomPadding(context)),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              listBottomPadding(context),
+            ),
             children: [
               const HomeHeroCard(),
               const SizedBox(height: 12),

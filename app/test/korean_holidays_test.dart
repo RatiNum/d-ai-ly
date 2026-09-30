@@ -28,11 +28,12 @@ void main() {
   });
 
   test('수록 연도가 연속이다(중간 연도 누락 없음)', () {
-    final years = koreanHolidays.keys
-        .map((k) => int.parse(k.substring(0, 4)))
-        .toSet()
-        .toList()
-      ..sort();
+    final years =
+        koreanHolidays.keys
+            .map((k) => int.parse(k.substring(0, 4)))
+            .toSet()
+            .toList()
+          ..sort();
     for (var i = 1; i < years.length; i++) {
       expect(years[i] - years[i - 1], 1, reason: '${years[i - 1]} 다음 연도 누락');
     }
@@ -43,12 +44,23 @@ void main() {
         .map((k) => int.parse(k.substring(0, 4)))
         .toSet();
     // 날짜가 고정이라 누락되면 명백한 실수인 것들.
-    const fixed = ['01-01', '03-01', '05-05', '06-06', '08-15', '10-03',
-        '10-09', '12-25'];
+    const fixed = [
+      '01-01',
+      '03-01',
+      '05-05',
+      '06-06',
+      '08-15',
+      '10-03',
+      '10-09',
+      '12-25',
+    ];
     for (final y in years) {
       for (final md in fixed) {
-        expect(koreanHolidays.containsKey('$y-$md'), isTrue,
-            reason: '$y-$md 누락');
+        expect(
+          koreanHolidays.containsKey('$y-$md'),
+          isTrue,
+          reason: '$y-$md 누락',
+        );
       }
     }
   });
@@ -68,7 +80,8 @@ void main() {
     expect(
       holidayDataLastYear,
       greaterThan(now),
-      reason: '공휴일 표가 $holidayDataLastYear 년까지만 있습니다. '
+      reason:
+          '공휴일 표가 $holidayDataLastYear 년까지만 있습니다. '
           '${holidayDataLastYear + 1} 년 이후를 관보/네이버·구글 캘린더로 '
           '교차검증해 korean_holidays.dart 에 추가하세요. '
           '(갱신하지 않으면 그 해는 화면에 "공휴일 없음"으로 조용히 표시됩니다)',

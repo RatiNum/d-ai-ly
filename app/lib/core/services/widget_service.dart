@@ -53,8 +53,9 @@ class WidgetService {
         [today],
       );
       final remaining = rows.length;
-      final nextTitle =
-          remaining > 0 ? (rows.first['title'] as String? ?? '') : '';
+      final nextTitle = remaining > 0
+          ? (rows.first['title'] as String? ?? '')
+          : '';
 
       final month = ym(now); // date_keys 단일 경로 — substring 재조립 금지
       final spent =

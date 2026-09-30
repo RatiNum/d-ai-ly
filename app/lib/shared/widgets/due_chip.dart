@@ -23,10 +23,22 @@ class DueChip extends StatelessWidget {
     final days = daysUntil(date);
 
     final (Color bg, Color fg, String label) = switch (days) {
-      < 0 => (scheme.errorContainer, scheme.onErrorContainer, l.ddayAfter(-days)),
+      < 0 => (
+        scheme.errorContainer,
+        scheme.onErrorContainer,
+        l.ddayAfter(-days),
+      ),
       0 => (scheme.primaryContainer, scheme.onPrimaryContainer, l.ddayToday),
-      1 => (scheme.surfaceContainerHighest, scheme.onSurfaceVariant, l.dueTomorrow),
-      _ => (scheme.surfaceContainerHighest, scheme.onSurfaceVariant, l.ddayBefore(days)),
+      1 => (
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+        l.dueTomorrow,
+      ),
+      _ => (
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
+        l.ddayBefore(days),
+      ),
     };
 
     return Container(
@@ -37,11 +49,7 @@ class DueChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg),
       ),
     );
   }

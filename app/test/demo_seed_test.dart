@@ -20,10 +20,12 @@ void main() {
 
   Future<int> count(String table, [String? where, List<Object?>? args]) async {
     final db = await DatabaseHelper.database;
-    return Sqflite.firstIntValue(await db.rawQuery(
-      'SELECT COUNT(*) FROM $table${where == null ? '' : ' WHERE $where'}',
-      args,
-    ))!;
+    return Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT COUNT(*) FROM $table${where == null ? '' : ' WHERE $where'}',
+        args,
+      ),
+    )!;
   }
 
   test('한 달치가 들어가고 요약 수와 DB 행 수가 같다', () async {
@@ -41,15 +43,18 @@ void main() {
   test('데모 화면이 필요로 하는 모양 — 오늘 일정 2건, 밀린 태스크 1건, 진척 3/8', () async {
     await service.seed(now: now);
     expect(await count('calendar', 'date = ?', [ymd(now)]), 2);
-    final overdue = await count(
-      'tasks', 'scheduled_date < ? AND is_done = 0', [ymd(now)],
-    );
+    final overdue = await count('tasks', 'scheduled_date < ? AND is_done = 0', [
+      ymd(now),
+    ]);
     expect(overdue, 1);
     final goal = await GoalsRepository().findGoalByHint('자격증');
     final p = await GoalsRepository().getProgress(goal!['id'] as int);
     expect((p.total, p.done), (8, 3));
     // 지난 급여일: 9/29 기준 9/25.
-    expect(await count('incomes', 'date = ? AND is_recurring = 1', ['2026-09-25']), 1);
+    expect(
+      await count('incomes', 'date = ? AND is_recurring = 1', ['2026-09-25']),
+      1,
+    );
     // 이번 달 지출이 있어야 가계부 차트가 0 이 아니다.
     expect(await count('expenses', "date LIKE '2026-09-%'"), greaterThan(10));
   });
@@ -57,12 +62,19 @@ void main() {
   test('두 번 넣어도 한 벌, 지우면 시드만 사라지고 사용자 행은 남는다', () async {
     final db = await DatabaseHelper.database;
     await db.insert('calendar', {
-      'title': '내 일정', 'date': ymd(now), 'created_at': now.toIso8601String(),
+      'title': '내 일정',
+      'date': ymd(now),
+      'created_at': now.toIso8601String(),
     });
     await db.insert('expenses', {
-      'amount': 1000.0, 'date': ymd(now), 'created_at': now.toIso8601String(),
+      'amount': 1000.0,
+      'date': ymd(now),
+      'created_at': now.toIso8601String(),
     });
-    final myGoal = await GoalsRepository().insertGoal(title: '내 목표', type: 'habit');
+    final myGoal = await GoalsRepository().insertGoal(
+      title: '내 목표',
+      type: 'habit',
+    );
 
     final a = await service.seed(now: now);
     final b = await service.seed(now: now);
@@ -83,6 +95,9 @@ void main() {
 
   test('급여일 계산 — 25일 이전이면 지난달 25일', () async {
     await service.seed(now: DateTime(2026, 10, 3));
-    expect(await count('incomes', 'date = ? AND is_recurring = 1', ['2026-09-25']), 1);
+    expect(
+      await count('incomes', 'date = ? AND is_recurring = 1', ['2026-09-25']),
+      1,
+    );
   });
 }

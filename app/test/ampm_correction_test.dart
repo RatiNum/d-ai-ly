@@ -66,16 +66,27 @@ void main() {
     service = AmpmCorrectionService(
       calendar: calendar,
       interactions: interactions,
-      scheduleAlarm: ({required id, required label, required time, repeat}) async {
-        scheduled.add({'id': id, 'label': label, 'time': time, 'repeat': repeat});
-        return true;
-      },
+      scheduleAlarm:
+          ({required id, required label, required time, repeat}) async {
+            scheduled.add({
+              'id': id,
+              'label': label,
+              'time': time,
+              'repeat': repeat,
+            });
+            return true;
+          },
     );
   });
 
   group('AmbiguousTime', () {
     test('12시간제 시·오전오후·뒤집기', () {
-      const a = AmbiguousTime(kind: 'calendar', id: 1, time: '21:00', label: '회의');
+      const a = AmbiguousTime(
+        kind: 'calendar',
+        id: 1,
+        time: '21:00',
+        label: '회의',
+      );
       expect(a.hour, 21);
       expect(a.hour12, 9);
       expect(a.isPm, isTrue);
@@ -89,7 +100,12 @@ void main() {
 
   group('flip', () {
     test('일정은 같은 행의 time 만 고치고 정정 로그를 남긴다', () async {
-      const target = AmbiguousTime(kind: 'calendar', id: 7, time: '21:00', label: '회의');
+      const target = AmbiguousTime(
+        kind: 'calendar',
+        id: 7,
+        time: '21:00',
+        label: '회의',
+      );
       final next = await service.flip(target, inputText: '내일 9시 회의');
       expect(next.time, '09:00');
       expect(next.id, 7);
@@ -105,15 +121,23 @@ void main() {
 
     test('알람은 같은 id·라벨·반복으로 다시 예약한다(이전 예약을 덮어쓴다)', () async {
       const target = AmbiguousTime(
-        kind: 'alarm', id: 4242, time: '08:00', label: '기상', repeat: 'daily',
+        kind: 'alarm',
+        id: 4242,
+        time: '08:00',
+        label: '기상',
+        repeat: 'daily',
       );
       final next = await service.flip(target, inputText: '8시 알람');
       expect(next.time, '20:00');
       expect(calendar.updates, isEmpty);
       expect(scheduled.single, {
-        'id': 4242, 'label': '기상', 'time': '20:00', 'repeat': 'daily',
+        'id': 4242,
+        'label': '기상',
+        'time': '20:00',
+        'repeat': 'daily',
       });
-      final fn = (interactions.logged.single['functions'] as List).single as Map;
+      final fn =
+          (interactions.logged.single['functions'] as List).single as Map;
       expect(fn['arguments'], {'kind': 'alarm', 'hour': 8, 'to': 'pm'});
     });
   });
@@ -145,7 +169,12 @@ void main() {
     });
 
     test('정정을 실제로 거치면 그 결과가 학습에 그대로 들어간다', () async {
-      const target = AmbiguousTime(kind: 'calendar', id: 1, time: '21:00', label: '회의');
+      const target = AmbiguousTime(
+        kind: 'calendar',
+        id: 1,
+        time: '21:00',
+        label: '회의',
+      );
       await service.flip(target, inputText: '9시 회의');
       // 로그 형식과 집계 형식이 같은 스키마인지 — 저장·읽기 왕복.
       final json = jsonEncode(interactions.logged.single['functions']);

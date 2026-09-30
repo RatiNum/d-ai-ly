@@ -23,16 +23,19 @@ class XpCard extends ConsumerWidget {
         final scheme = Theme.of(context).colorScheme;
         final level = RewardsService.levelForXp(s.xp);
         final progress = RewardsService.levelProgress(s.xp);
-        final remain = RewardsService.xpPerLevel - RewardsService.xpIntoLevel(s.xp);
-        final badges = RewardsService.badgesFor(s).where((b) => b.unlocked).toList();
+        final remain =
+            RewardsService.xpPerLevel - RewardsService.xpIntoLevel(s.xp);
+        final badges = RewardsService.badgesFor(
+          s,
+        ).where((b) => b.unlocked).toList();
         final xpText = NumberFormat.decimalPattern(
           Localizations.localeOf(context).toString(),
         ).format(s.xp);
         return Card(
           child: InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const RewardsScreen()),
-            ),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const RewardsScreen())),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(

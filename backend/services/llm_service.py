@@ -6,6 +6,7 @@ llm_service.py — Gemini Function Calling 호출 래퍼.
 - temperature 0, thinking off(세대별 표현은 llm_call.normalize_thinking 이 정규화)
 - 함수 스키마의 단일 진실은 functions.py (이 파일은 호출만 담당)
 """
+import re
 from datetime import date
 from typing import Any, Dict, List
 
@@ -27,9 +28,18 @@ Rules:
   after that, "지난 주" the previous one. "다음 주 목요일" is the Thursday of next
   week even when today is Sunday (Sunday still belongs to this week). A bare
   weekday ("목요일에") means the nearest upcoming one (today if it is that day).
+- "말일"/"월말" is the last day of the month that contains today (if today IS the
+  last day, it is today). "다음 달 N일" is day N of next month. "N일 뒤" is today + N.
+  Dates without an explicit year always use the current year (or the next year
+  when the month/day has already passed) — never a past year.
 - Extract only hints from natural language; the app resolves real DB records.
 - If a required value is missing or ambiguous, do NOT guess — call
-  request_clarification instead.
+  request_clarification instead. In particular, when the user refers to
+  something only with a pronoun ("그거", "그것", "이거") and names no goal or
+  event in the same message, call request_clarification asking which one.
+- Do NOT invent clock times. If the sentence gives only a part of the day
+  ("저녁", "아침", "점심", "밤") with NO hour, leave `time` unset so the event
+  is all-day. Only set `time` when the user said an hour ("저녁 7시", "세시").
 - AM/PM for Korean clock times (오전/오후 모호성). When the hour is 1–11 and the
   user gave NO explicit cue (오전·오후·아침·저녁·밤·낮·새벽), apply these rules:
   · 1–6시 → PM (13:00–18:00). 12시 → 12:00.
@@ -42,6 +52,39 @@ Rules:
   Explicit cues or 24-hour notation (13시, 0시) → ampm_inferred=0 or omitted.
 - Any natural-language reply to the user MUST be written in Korean.
 """
+
+
+# 가리키는 대상 없는 대명사만 있는 goal_hint — '그거 다음 주로 미뤄줘'.
+_BARE_REFERENT = re.compile(
+    r"^\s*(그거|그것|그건|이거|이것|이건|저거|저것|그|이|저)?\s*(목표|일정|거|것|계획)?\s*$"
+)
+_NEEDS_REFERENT = ("reschedule_goal", "check_progress")
+
+
+def guard_referent(functions_called: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """대상 없는 목표 호출을 되묻기로 바꾼다.
+
+    비교 실험에서 '그거 다음 주로 미뤄줘'에 모델이 reschedule_goal 을 불렀다. 앱은
+    대화 맥락을 넘기지 않으므로 '그거'가 무엇인지 서버도 앱도 모른다. 이때 목표를
+    골라 미루면 문장에 없던 정보로 행동하는 것이다. 프롬프트 규칙과 별개로 코드가
+    한 번 더 본다(LLM 은 고르고 코드는 검증한다).
+    """
+    for f in functions_called:
+        if f.get("name") not in _NEEDS_REFERENT:
+            continue
+        hint = str((f.get("arguments") or {}).get("goal_hint") or "")
+        if _BARE_REFERENT.match(hint):
+            return [
+                {
+                    "name": "request_clarification",
+                    "arguments": {
+                        "intent": f["name"],
+                        "missing_fields": ["goal_hint"],
+                        "question_ko": "어느 목표를 말씀하시는지 알려주세요.",
+                    },
+                }
+            ]
+    return functions_called
 
 
 class LLMService:
@@ -91,6 +134,7 @@ class LLMService:
         response = await self._generate(prompt, mode, offline, self.resolve_today(today))
 
         functions_called: List[Dict[str, Any]] = extract_function_calls(response)
+        functions_called = guard_referent(functions_called)
 
         # 되묻기 분기: request_clarification 이 호출되면 질문을 그대로 노출.
         clarification = next(

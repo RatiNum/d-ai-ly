@@ -6,11 +6,17 @@ final expensesRepositoryProvider = Provider((ref) => ExpensesRepository());
 
 /// month: 'YYYY-MM'
 final expensesProvider =
-    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, month) async {
-  return ref.watch(expensesRepositoryProvider).getExpensesByMonth(month);
-});
+    FutureProvider.family<List<Map<String, dynamic>>, String>((
+      ref,
+      month,
+    ) async {
+      return ref.watch(expensesRepositoryProvider).getExpensesByMonth(month);
+    });
 
 final incomesProvider =
-    FutureProvider.family<List<Map<String, dynamic>>, String>((ref, month) async {
-  return ref.watch(expensesRepositoryProvider).getIncomesByMonth(month);
-});
+    FutureProvider.family<List<Map<String, dynamic>>, String>((
+      ref,
+      month,
+    ) async {
+      return ref.watch(expensesRepositoryProvider).getIncomesByMonth(month);
+    });

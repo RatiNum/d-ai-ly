@@ -49,9 +49,9 @@ void main() {
       calls.clear();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-        calls.add(call);
-        return null;
-      });
+            calls.add(call);
+            return null;
+          });
     });
 
     tearDown(() {
@@ -68,8 +68,8 @@ void main() {
     test('네이티브가 실패해도 예외를 밖으로 내보내지 않는다', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-        throw PlatformException(code: 'EXCLUDE_FAILED');
-      });
+            throw PlatformException(code: 'EXCLUDE_FAILED');
+          });
       // 백업 속성은 부가 사항이다 — 이것 때문에 다운로드 성공이 실패로
       // 뒤집히면 안 된다.
       await expectLater(
