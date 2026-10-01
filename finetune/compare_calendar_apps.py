@@ -114,8 +114,14 @@ def event_to_call(ev):
 
 
 def reload_calendars():
+    """AppleScript 의 reload 만으로는 Google(CalDAV) 계정이 바로 갱신되지 않는다. 캘린더 앱의
+    보기 > 캘린더 새로 고침 메뉴를 접근성으로 눌러 강제 동기화한다(앱이 최전면이 아니어도 됨)."""
     try:
         osa('tell application "Calendar" to reload calendars')
+    except RuntimeError:
+        pass
+    try:
+        osa('tell application "System Events" to tell process "Calendar" to click menu item "캘린더 새로 고침" of menu "보기" of menu bar 1')
     except RuntimeError:
         pass
 
@@ -191,12 +197,16 @@ def close_siri():
 def send_gemini(text):
     """문장마다 새 채팅(앞 문장 맥락이 섞이지 않게). 평소 쓰는 크롬 프로필에 키 입력한다."""
     pbcopy(text)
-    browser = os.environ.get("COMPARE_BROWSER", "Google Chrome")  # Chrome 이 없는 맥은 COMPARE_BROWSER=Safari
+    browser = os.environ.get("COMPARE_BROWSER", "Google Chrome")
     subprocess.run(["open", "-a", browser, "https://gemini.google.com/app"], check=True)
     time.sleep(6)
-    osa(f'tell application "{browser}" to activate')
-    time.sleep(1)
-    osa(PASTE_RETURN)
+    # 새 채팅 페이지는 열리면 입력창에 커서가 있다. 키 입력(Cmd+V)은 Chrome 이 받지 않는 경우가
+    # 있어 수정 > 붙여넣기 메뉴를 접근성으로 누른다(터미널 자동화 권한: System Events·Chrome).
+    osa(f'tell application "System Events" to set frontmost of process "{browser}" to true')
+    time.sleep(1.5)
+    osa(f'tell application "System Events" to tell process "{browser}" to click menu item "붙여넣기" of menu "수정" of menu bar 1')
+    time.sleep(0.8)
+    osa('tell application "System Events" to key code 36')
 
 
 def send_manual(text, idx, total):
