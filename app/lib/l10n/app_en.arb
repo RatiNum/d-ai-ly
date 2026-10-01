@@ -99,7 +99,13 @@
   "setDemoSeedInsert": "Insert",
   "setDemoSeedClear": "Clear",
   "setDemoSeedDone": "Inserted {n} demo records",
-  "@setDemoSeedDone": {"placeholders": {"n": {"type": "int"}}},
+  "@setDemoSeedDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "setDemoSeedCleared": "Demo data cleared",
   "setVersion": "Version",
   "greetDawn": "Quiet early hours",
@@ -239,7 +245,13 @@
   },
   "confirmCount": "Confirm {n}",
   "weekN": "Week {n}",
-  "@weekN": {"placeholders": {"n": {"type": "String"}}},
+  "@weekN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "@confirmCount": {
     "placeholders": {
       "n": {
@@ -311,7 +323,13 @@
   "calEventMenu": "Event menu",
   "calDeleteConfirmTitle": "Delete event",
   "calDeleteConfirmBody": "Delete '{title}'?",
-  "@calDeleteConfirmBody": {"placeholders": {"title": {"type": "String"}}},
+  "@calDeleteConfirmBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "calDeleted": "Event deleted.",
   "commonUndo": "Undo",
   "expensesTitleOf": "Money · {month}",
@@ -344,14 +362,22 @@
   "addIncomeTitle": "Add income",
   "categoryHintIncome": "Category (e.g. Salary)",
   "editIncome": "Edit income",
-  "wonSuffix": "KRW",
+  "wonSuffix": " KRW",
   "moneyDeleteConfirmTitle": "Delete entry",
   "moneyDeleteConfirmBody": "Delete '{label}' ({amount})?",
-  "@moneyDeleteConfirmBody": {"placeholders": {"label": {"type": "String"}, "amount": {"type": "String"}}},
+  "@moneyDeleteConfirmBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "expenseDeleted": "Expense deleted.",
   "incomeDeleted": "Income deleted.",
   "recurringMonthlyIncome": "Monthly recurring",
-  "wonSuffix": " KRW",
   "todayLabel": "Today",
   "yesterdayLabel": "Yesterday",
   "dateHeaderMd": "{m}/{d}",
@@ -486,21 +512,54 @@
   "failMsg": "Failed. Please try again.",
   "errorMsg": "Something went wrong. Please try again.",
   "ampmRegisteredAm": "Saved {hour} o'clock as AM",
-  "@ampmRegisteredAm": {"placeholders": {"hour": {"type": "int"}}},
+  "@ampmRegisteredAm": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
   "ampmRegisteredPm": "Saved {hour} o'clock as PM",
-  "@ampmRegisteredPm": {"placeholders": {"hour": {"type": "int"}}},
+  "@ampmRegisteredPm": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
   "ampmToAm": "Make it AM",
   "ampmToPm": "Make it PM",
   "ampmChanged": "Changed to {time}{particle}",
-  "@ampmChanged": {"placeholders": {"time": {"type": "String"}, "particle": {"type": "String"}}},
+  "@ampmChanged": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "particle": {
+        "type": "String"
+      }
+    }
+  },
   "offlineDone": "Saved offline.",
   "offlineFail": "Offline - couldn't parse. Include an amount or time, or use the + buttons in each tab.",
   "offlineFallbackDone": "Couldn't reach the server — handled on your device.",
   "gateFallbackDone": "Server limit reached — handled on your device.",
   "gateLimitDaily": "Daily limit reached. Resets at {time}.",
-  "@gateLimitDaily": {"placeholders": {"time": {"type": "String"}}},
+  "@gateLimitDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "gateLimitMonthly": "Monthly limit reached. Resets on {date}.",
-  "@gateLimitMonthly": {"placeholders": {"date": {"type": "String"}}},
+  "@gateLimitMonthly": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "gateFeatureLocked": "Not available on your current plan. See Settings > Account.",
   "decomposeFailedGeneric": "Couldn't plan the goal. Please try again in a moment.",
   "setLanguage": "Language",
@@ -592,5 +651,13 @@
   "appLockReason": "Verify it's you to unlock D-AI-LY",
   "appLockLockedMsg": "The app is locked",
   "appLockUnlockBtn": "Unlock",
-  "inputAlarmDefaultLabel": "Alarm"
+  "inputAlarmDefaultLabel": "Alarm",
+  "photoScheduleTooltip": "Add events from a photo",
+  "photoScheduleTitle": "Classes found in the timetable",
+  "photoScheduleHint": "Pick the classes to save. They repeat every week on the same day and time.",
+  "photoScheduleSave": "Save {count}",
+  "photoScheduleSaved": "Saved {count} classes as weekly events.",
+  "photoScheduleNotGrid": "No timetable found. Make sure the weekday headers and the time column on the left are visible.",
+  "photoScheduleFailed": "Couldn't read the photo.",
+  "weekdayShort": "{weekday, select, 1{Mon} 2{Tue} 3{Wed} 4{Thu} 5{Fri} 6{Sat} other{Sun}}"
 }

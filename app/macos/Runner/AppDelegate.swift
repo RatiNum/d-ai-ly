@@ -7,7 +7,8 @@ import Vision
 /// Dart 쪽 계약은 iOS AppDelegate 와 같은 채널 이름을 쓴다 — 서비스 코드가
 /// 플랫폼별로 갈라지지 않게 하기 위해서다(core/platform/platform_caps.dart).
 ///   · `daily/secure`     — 앱 잠금 켜짐 ↔ 창 캡처 방지(NSWindow.sharingType)
-///   · `daily/vision_ocr` — 영수증 이미지 경로 → 인식 텍스트(Apple Vision).
+///   · `daily/vision_ocr` — 이미지 경로 → 인식 텍스트(recognize, 영수증) 또는
+///     글자 상자 목록(recognizeBoxes, 시간표 격자)(Apple Vision).
 ///                          ML Kit 이 macOS 를 지원하지 않아 여기서 대체한다.
 ///   · `daily/window`     — 창 크기 조정. 시연 레이아웃(DEMO_STAGE)이 칸 4개 폭으로
 ///                          창을 맞출 때 쓴다.
@@ -87,10 +88,13 @@ enum DailyChannels {
   private static func registerVisionChannel(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "daily/vision_ocr", binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
-      guard call.method == "recognize", let path = call.arguments as? String else {
+      guard call.method == "recognize" || call.method == "recognizeBoxes",
+            let path = call.arguments as? String
+      else {
         result(FlutterMethodNotImplemented)
         return
       }
+      let wantsBoxes = call.method == "recognizeBoxes"
       guard let image = NSImage(contentsOfFile: path),
             let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
       else {
@@ -111,6 +115,17 @@ enum DailyChannels {
           let dy = a.boundingBox.midY - b.boundingBox.midY
           if abs(dy) > 0.01 { return dy > 0 }
           return a.boundingBox.minX < b.boundingBox.minX
+        }
+        if wantsBoxes {
+          // 시간표 격자 해석용: 0~1 정규화 좌표를 왼쪽 위 원점으로 바꿔 돌려준다
+          // (Vision 은 좌하단 원점). Dart 쪽 OcrBox.fromMap 과 키를 맞춘다.
+          let boxes: [[String: Any]] = sorted.compactMap { obs in
+            guard let text = obs.topCandidates(1).first?.string else { return nil }
+            let r = obs.boundingBox
+            return ["text": text, "x": r.minX, "y": 1 - r.maxY, "w": r.width, "h": r.height]
+          }
+          DispatchQueue.main.async { result(boxes) }
+          return
         }
         let lines = sorted.compactMap { $0.topCandidates(1).first?.string }
         DispatchQueue.main.async { result(lines.joined(separator: "\n")) }

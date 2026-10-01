@@ -6,6 +6,11 @@ import '../../../core/constants/korean_holidays.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
+import '../../../core/platform/platform_caps.dart';
+import '../../../core/services/ocr_capture_service.dart';
+import '../../input/data/function_dispatcher.dart';
+import '../data/timetable_grid.dart';
+import '../widgets/timetable_preview_sheet.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
@@ -65,6 +70,35 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     });
   }
 
+  /// 시간표 사진 → 격자 해석 → 미리보기에서 고른 수업을 매주 반복 일정으로 저장.
+  /// 이미지는 기기 밖으로 나가지 않는다(OCR·해석 모두 기기에서).
+  Future<void> _scanTimetable() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l = AppLocalizations.of(context)!;
+    try {
+      final boxes = await OcrCaptureService().captureBoxes();
+      if (boxes == null || !mounted) return;
+      final parsed = parseTimetable(boxes);
+      if (!parsed.isGrid || parsed.entries.isEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(l.photoScheduleNotGrid)));
+        return;
+      }
+      final picked = await TimetablePreviewSheet.show(context, parsed.entries);
+      if (picked == null || picked.isEmpty || !mounted) return;
+      await FunctionDispatcher(
+        ref,
+        alarmDefaultLabel: l.inputAlarmDefaultLabel,
+        allowedFunctions: const {'add_calendar'},
+      ).applyAll(timetableToCalls(picked));
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.photoScheduleSaved(picked.length))),
+      );
+    } catch (e) {
+      debugPrint('timetable scan failed: $e');
+      messenger.showSnackBar(SnackBar(content: Text(l.photoScheduleFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final events = ref.watch(calendarEventsProvider);
@@ -78,6 +112,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             tooltip: l.calJumpToday,
             onPressed: _jumpToToday,
           ),
+          if (PlatformCaps.receiptOcr)
+            IconButton(
+              icon: const Icon(Icons.document_scanner_outlined),
+              tooltip: l.photoScheduleTooltip,
+              onPressed: _scanTimetable,
+            ),
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: l.tooltipAddEvent,

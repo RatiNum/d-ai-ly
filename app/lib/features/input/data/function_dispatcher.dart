@@ -105,6 +105,11 @@ class FunctionDispatcher {
               date: (args['date'] as String?) ?? todayYmd(),
               time: calTime,
               alarmYn: asInt(args['alarm_yn']),
+              memo: args['memo'] as String?,
+              // 시간표 사진은 매주 반복으로 들어온다. 모르는 값은 반복 없음.
+              repeat: _calendarRepeats.contains(args['repeat'])
+                  ? args['repeat'] as String
+                  : 'none',
             );
         if (calTime != null && _isInferred(args)) {
           ambiguousTimes.add(
@@ -241,6 +246,8 @@ class FunctionDispatcher {
       // 상단 메시지/목표 탭에서 처리한다(여기서는 무시).
     }
   }
+
+  static const _calendarRepeats = {'none', 'daily', 'weekly', 'monthly'};
 
   static bool _isInferred(Map<String, dynamic> args) =>
       asInt(args['ampm_inferred']) == 1;

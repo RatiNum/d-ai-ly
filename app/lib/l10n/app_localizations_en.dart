@@ -1156,4 +1156,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inputAlarmDefaultLabel => 'Alarm';
+
+  @override
+  String get photoScheduleTooltip => 'Add events from a photo';
+
+  @override
+  String get photoScheduleTitle => 'Classes found in the timetable';
+
+  @override
+  String get photoScheduleHint =>
+      'Pick the classes to save. They repeat every week on the same day and time.';
+
+  @override
+  String photoScheduleSave(int count) {
+    return 'Save $count';
+  }
+
+  @override
+  String photoScheduleSaved(int count) {
+    return 'Saved $count classes as weekly events.';
+  }
+
+  @override
+  String get photoScheduleNotGrid =>
+      'No timetable found. Make sure the weekday headers and the time column on the left are visible.';
+
+  @override
+  String get photoScheduleFailed => 'Couldn\'t read the photo.';
+
+  @override
+  String weekdayShort(String weekday) {
+    String _temp0 = intl.Intl.selectLogic(weekday, {
+      '1': 'Mon',
+      '2': 'Tue',
+      '3': 'Wed',
+      '4': 'Thu',
+      '5': 'Fri',
+      '6': 'Sat',
+      'other': 'Sun',
+    });
+    return '$_temp0';
+  }
 }

@@ -29,7 +29,14 @@ class _FakeCalendar extends CalendarRepository {
     String? memo,
     String repeat = 'none',
   }) async {
-    events.add({'title': title, 'date': date, 'time': time, 'alarm': alarmYn});
+    events.add({
+      'title': title,
+      'date': date,
+      'time': time,
+      'alarm': alarmYn,
+      'memo': memo,
+      'repeat': repeat,
+    });
     return events.length;
   }
 }
@@ -208,6 +215,22 @@ void main() {
       expect(e['title'], '');
       expect(e['date'], isNotNull);
       expect((e['date']! as String).length, 10); // YYYY-MM-DD
+      expect(e['repeat'], 'none');
+    });
+
+    testWidgets('시간표 경로: repeat·memo 를 저장하고 모르는 반복값은 none', (tester) async {
+      await boot(tester);
+      await make().apply('add_calendar', {
+        'title': '자료구조',
+        'date': '2026-10-05',
+        'time': '09:00',
+        'repeat': 'weekly',
+        'memo': '공학관 301',
+      });
+      await make().apply('add_calendar', {'title': 'x', 'repeat': 'yearly'});
+      expect(calendar.events[0]['repeat'], 'weekly');
+      expect(calendar.events[0]['memo'], '공학관 301');
+      expect(calendar.events[1]['repeat'], 'none');
     });
 
     testWidgets('label 누락 시 주입된 l10n 기본 라벨, time 누락 시 08:00', (tester) async {

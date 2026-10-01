@@ -1134,4 +1134,44 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get inputAlarmDefaultLabel => '알람';
+
+  @override
+  String get photoScheduleTooltip => '사진으로 일정 추가';
+
+  @override
+  String get photoScheduleTitle => '시간표에서 찾은 수업';
+
+  @override
+  String get photoScheduleHint => '저장할 수업을 고르세요. 매주 같은 요일·시각에 반복됩니다.';
+
+  @override
+  String photoScheduleSave(int count) {
+    return '$count개 저장';
+  }
+
+  @override
+  String photoScheduleSaved(int count) {
+    return '수업 $count개를 매주 반복 일정으로 저장했어요.';
+  }
+
+  @override
+  String get photoScheduleNotGrid =>
+      '시간표를 찾지 못했어요. 요일 머리글과 왼쪽 시간 눈금이 보이게 찍어 주세요.';
+
+  @override
+  String get photoScheduleFailed => '사진을 읽지 못했어요.';
+
+  @override
+  String weekdayShort(String weekday) {
+    String _temp0 = intl.Intl.selectLogic(weekday, {
+      '1': '월',
+      '2': '화',
+      '3': '수',
+      '4': '목',
+      '5': '금',
+      '6': '토',
+      'other': '일',
+    });
+    return '$_temp0';
+  }
 }

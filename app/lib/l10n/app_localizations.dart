@@ -2125,6 +2125,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'알람'**
   String get inputAlarmDefaultLabel;
+
+  /// No description provided for @photoScheduleTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진으로 일정 추가'**
+  String get photoScheduleTooltip;
+
+  /// No description provided for @photoScheduleTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간표에서 찾은 수업'**
+  String get photoScheduleTitle;
+
+  /// No description provided for @photoScheduleHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장할 수업을 고르세요. 매주 같은 요일·시각에 반복됩니다.'**
+  String get photoScheduleHint;
+
+  /// No description provided for @photoScheduleSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 저장'**
+  String photoScheduleSave(int count);
+
+  /// No description provided for @photoScheduleSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'수업 {count}개를 매주 반복 일정으로 저장했어요.'**
+  String photoScheduleSaved(int count);
+
+  /// No description provided for @photoScheduleNotGrid.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간표를 찾지 못했어요. 요일 머리글과 왼쪽 시간 눈금이 보이게 찍어 주세요.'**
+  String get photoScheduleNotGrid;
+
+  /// No description provided for @photoScheduleFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진을 읽지 못했어요.'**
+  String get photoScheduleFailed;
+
+  /// No description provided for @weekdayShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'{weekday, select, 1{월} 2{화} 3{수} 4{목} 5{금} 6{토} other{일}}'**
+  String weekdayShort(String weekday);
 }
 
 class _AppLocalizationsDelegate

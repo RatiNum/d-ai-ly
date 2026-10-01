@@ -5,6 +5,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image_picker/image_picker.dart';
 
 import '../platform/platform_caps.dart';
+import 'ocr_box.dart';
 
 /// 영수증 이미지 → 온디바이스 텍스트 추출. 이미지는 처리 직후 삭제(프라이버시).
 ///
@@ -19,10 +20,56 @@ class OcrCaptureService {
 
   static const _visionChannel = MethodChannel('daily/vision_ocr');
 
+  /// 시간표 사진용 — 글자 상자와 좌표(왼쪽 위 원점). 텍스트만으로는 요일·시각이
+  /// 사라지므로 격자 해석기(timetable_grid.dart)가 좌표를 쓴다. 사진을 고르지 않으면 null.
+  Future<List<OcrBox>?> captureBoxes({ImageSource? source}) async {
+    final effective =
+        source ??
+        (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
+    final picked = await _picker.pickImage(source: effective);
+    if (picked == null) return null;
+    try {
+      if (PlatformCaps.isMacOS) {
+        final raw = await _visionChannel
+            .invokeListMethod<Map<dynamic, dynamic>>(
+              'recognizeBoxes',
+              picked.path,
+            );
+        return [for (final m in raw ?? const []) OcrBox.fromMap(m)];
+      }
+      final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
+      try {
+        final result = await recognizer.processImage(
+          InputImage.fromFilePath(picked.path),
+        );
+        return [
+          for (final block in result.blocks)
+            for (final line in block.lines)
+              OcrBox(
+                line.text,
+                line.boundingBox.left,
+                line.boundingBox.top,
+                line.boundingBox.width,
+                line.boundingBox.height,
+              ),
+        ];
+      } finally {
+        await recognizer.close();
+      }
+    } finally {
+      if (effective == ImageSource.camera) {
+        try {
+          await File(picked.path).delete();
+        } catch (_) {}
+      }
+    }
+  }
+
   Future<String?> captureAndRecognize({ImageSource? source}) async {
     // 데스크톱은 카메라 소스를 지원하지 않는다(image_picker_macos 가 StateError).
     final effective =
-        source ?? (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
+        source ??
+        (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
     final picked = await _picker.pickImage(source: effective);
     if (picked == null) return null;
 

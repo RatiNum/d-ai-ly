@@ -99,7 +99,13 @@
   "setDemoSeedInsert": "넣기",
   "setDemoSeedClear": "지우기",
   "setDemoSeedDone": "시연용 데이터 {n}건을 넣었어요",
-  "@setDemoSeedDone": {"placeholders": {"n": {"type": "int"}}},
+  "@setDemoSeedDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "setDemoSeedCleared": "시연용 데이터를 지웠어요",
   "setVersion": "버전",
   "greetDawn": "고요한 새벽이에요",
@@ -239,7 +245,13 @@
   },
   "confirmCount": "{n}개 확정",
   "weekN": "{n}주차",
-  "@weekN": {"placeholders": {"n": {"type": "String"}}},
+  "@weekN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "@confirmCount": {
     "placeholders": {
       "n": {
@@ -311,7 +323,13 @@
   "calEventMenu": "일정 메뉴",
   "calDeleteConfirmTitle": "일정 삭제",
   "calDeleteConfirmBody": "'{title}' 일정을 지울까요?",
-  "@calDeleteConfirmBody": {"placeholders": {"title": {"type": "String"}}},
+  "@calDeleteConfirmBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "calDeleted": "일정을 지웠어요.",
   "commonUndo": "되돌리기",
   "expensesTitleOf": "가계부 · {month}",
@@ -347,11 +365,19 @@
   "wonSuffix": "원",
   "moneyDeleteConfirmTitle": "내역 삭제",
   "moneyDeleteConfirmBody": "'{label}' {amount} 내역을 지울까요?",
-  "@moneyDeleteConfirmBody": {"placeholders": {"label": {"type": "String"}, "amount": {"type": "String"}}},
+  "@moneyDeleteConfirmBody": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "expenseDeleted": "지출을 지웠어요.",
   "incomeDeleted": "수입을 지웠어요.",
   "recurringMonthlyIncome": "매월 정기 수입",
-  "wonSuffix": "원",
   "todayLabel": "오늘",
   "yesterdayLabel": "어제",
   "dateHeaderMd": "{m}월 {d}일",
@@ -486,21 +512,54 @@
   "failMsg": "처리에 실패했어요.",
   "errorMsg": "오류가 발생했어요. 다시 시도해 주세요.",
   "ampmRegisteredAm": "{hour}시를 오전으로 등록했어요",
-  "@ampmRegisteredAm": {"placeholders": {"hour": {"type": "int"}}},
+  "@ampmRegisteredAm": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
   "ampmRegisteredPm": "{hour}시를 오후로 등록했어요",
-  "@ampmRegisteredPm": {"placeholders": {"hour": {"type": "int"}}},
+  "@ampmRegisteredPm": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
   "ampmToAm": "오전으로",
   "ampmToPm": "오후로",
   "ampmChanged": "{time}{particle} 바꿨어요",
-  "@ampmChanged": {"placeholders": {"time": {"type": "String"}, "particle": {"type": "String"}}},
+  "@ampmChanged": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "particle": {
+        "type": "String"
+      }
+    }
+  },
   "offlineDone": "오프라인으로 처리했어요.",
   "offlineFail": "오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.",
   "offlineFallbackDone": "서버에 닿지 못해 기기에서 처리했어요.",
   "gateFallbackDone": "서버 사용 한도를 넘어 기기에서 처리했어요.",
   "gateLimitDaily": "오늘 사용 한도를 넘었어요. {time}에 다시 열려요.",
-  "@gateLimitDaily": {"placeholders": {"time": {"type": "String"}}},
+  "@gateLimitDaily": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "gateLimitMonthly": "이번 달 사용 한도를 넘었어요. {date}에 다시 열려요.",
-  "@gateLimitMonthly": {"placeholders": {"date": {"type": "String"}}},
+  "@gateLimitMonthly": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "gateFeatureLocked": "현재 요금제에서는 쓸 수 없는 기능이에요. 설정 > 계정에서 확인해 주세요.",
   "decomposeFailedGeneric": "목표 분해에 실패했어요. 잠시 후 다시 시도해 주세요.",
   "setLanguage": "언어",
@@ -592,5 +651,34 @@
   "appLockReason": "D-AI-LY 잠금을 해제하려면 본인 확인이 필요해요",
   "appLockLockedMsg": "앱이 잠겨 있어요",
   "appLockUnlockBtn": "잠금 해제",
-  "inputAlarmDefaultLabel": "알람"
+  "inputAlarmDefaultLabel": "알람",
+  "photoScheduleTooltip": "사진으로 일정 추가",
+  "photoScheduleTitle": "시간표에서 찾은 수업",
+  "photoScheduleHint": "저장할 수업을 고르세요. 매주 같은 요일·시각에 반복됩니다.",
+  "photoScheduleSave": "{count}개 저장",
+  "@photoScheduleSave": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoScheduleSaved": "수업 {count}개를 매주 반복 일정으로 저장했어요.",
+  "@photoScheduleSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "photoScheduleNotGrid": "시간표를 찾지 못했어요. 요일 머리글과 왼쪽 시간 눈금이 보이게 찍어 주세요.",
+  "photoScheduleFailed": "사진을 읽지 못했어요.",
+  "weekdayShort": "{weekday, select, 1{월} 2{화} 3{수} 4{목} 5{금} 6{토} other{일}}",
+  "@weekdayShort": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  }
 }
