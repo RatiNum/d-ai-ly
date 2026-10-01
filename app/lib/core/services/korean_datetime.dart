@@ -74,10 +74,12 @@ String? _weekRelativeDate(String text, DateTime base) {
 
 /// 텍스트 안의 주 단위 날짜 표현 개수(접두어+요일, 없으면 반복 규칙 아닌 요일).
 int _countWeekdayExprs(String text) {
+  // '이번 주 금요일 … 토요일' 은 둘이다 — 접두어 요일을 지운 나머지에서 맨 요일을 센다
+  // (접두어가 하나라도 있으면 1 로 치던 옛 계산이 복합 문장의 둘째 날짜를 덮어썼다).
   final rel = _weekRelativeExpr.allMatches(text).length;
-  if (rel > 0) return rel;
-  if (_weeklyRepeatExpr.hasMatch(text)) return 0;
-  return _bareWeekdayExpr.allMatches(text).length;
+  final rest = text.replaceAll(_weekRelativeExpr, ' ');
+  if (_weeklyRepeatExpr.hasMatch(rest)) return rel;
+  return rel + _bareWeekdayExpr.allMatches(rest).length;
 }
 
 /// '주말' — 돌아오는 토요일. 일요일에 말하면 오늘(아직 주말이다).

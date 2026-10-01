@@ -127,6 +127,57 @@ void main() {
     });
   });
 
+  group('harmonizeBackendCalls — 호출 수 = 의도 조각 수이면 조각 날짜', () {
+    final wed = DateTime(2026, 9, 30);
+
+    test('33번: 서버가 헬스를 금요일에 둬도 조각의 토요일로', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': '회식', 'date': '2026-10-02'}),
+          call('add_calendar', {
+            'title': '헬스',
+            'date': '2026-10-02',
+            'time': '10:00',
+          }),
+        ],
+        '이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스',
+        now: wed,
+      );
+      expect(out[0]['arguments']['date'], '2026-10-02');
+      expect(out[1]['arguments']['date'], '2026-10-03');
+      expect(out[1]['arguments']['time'], '10:00');
+    });
+
+    test('35번: 하루 전 알림 조각 — 알람에는 날짜를 넣지 않는다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '면접',
+            'date': '2026-10-20',
+            'time': '14:00',
+          }),
+          call('set_alarm', {'label': '알림', 'time': '20:00'}),
+        ],
+        '10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림',
+        now: wed,
+      );
+      expect(out[0]['arguments']['date'], '2026-10-20');
+      expect(out[1]['arguments'].containsKey('date'), isFalse);
+      expect(out[1]['arguments']['time'], '20:00');
+    });
+
+    test('조각 수와 호출 수가 다르면 날짜 표현이 여럿일 때 서버 값을 둔다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': '회식', 'date': '2026-10-02'}),
+        ],
+        '이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스',
+        now: wed,
+      );
+      expect(out.single['arguments']['date'], '2026-10-02');
+    });
+  });
+
   group('harmonizeBackendCalls — 문장에 없던 시각 제거', () {
     final wed = DateTime(2026, 9, 30);
 

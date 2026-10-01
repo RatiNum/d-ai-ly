@@ -195,6 +195,24 @@ void main() {
       );
     });
 
+    test('G4·G5: 수입 어휘만 있는 지출은 수입으로', () {
+      final a = FunctionGemmaLlm.retargetMisclassified([
+        c('add_expense', {'amount': 3000000, 'category': '급여'}),
+      ], '월급 300만원 들어왔어');
+      expect(a.single['name'], 'add_income');
+      expect(a.single['arguments']['amount'], 3000000);
+      expect(a.single['arguments']['category'], '급여');
+      final b = FunctionGemmaLlm.retargetMisclassified([
+        c('add_expense', {'amount': 2600000}),
+      ], '매월 25일 월급 260만원');
+      expect(b.single['name'], 'add_income');
+      expect(b.single['arguments']['is_recurring'], 1);
+      final spend = FunctionGemmaLlm.retargetMisclassified([
+        c('add_expense', {'amount': 50000}),
+      ], '월급 받은 날 회식비 5만원 냈어');
+      expect(spend.single['name'], 'add_expense', reason: '지출 어휘가 있으면 지출');
+    });
+
     test('날짜 없는 일정도 일정 동사가 있으면 유지', () {
       final out = FunctionGemmaLlm.retargetMisclassified([
         c('add_calendar', {'title': '치과 예약'}),
@@ -254,6 +272,17 @@ void main() {
         now: DateTime(2026, 10, 1),
       );
       expect(two[1]['arguments']['date'], '2026-10-02');
+    });
+
+    test('fixTitlesToSegment — 조각에 없는 제목은 명사구로', () {
+      final out = FunctionGemmaLlm.fixTitlesToSegment([
+        c('add_calendar', {'title': '식비', 'date': '2026-10-02'}),
+      ], '이번 주 금요일 저녁 회식');
+      expect(out.single['arguments']['title'], '회식');
+      final keep = FunctionGemmaLlm.fixTitlesToSegment([
+        c('add_calendar', {'title': '영화 예매'}),
+      ], '저녁엔 영화 예매');
+      expect(keep.single['arguments']['title'], '영화 예매');
     });
 
     test('dropInventedTimes — 문장에 없는 시는 지운다', () {

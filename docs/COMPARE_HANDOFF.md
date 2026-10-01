@@ -106,6 +106,11 @@
 - 온라인 열 전부 `error dio 401` — 로컬 `.env` 에 `BACKEND_API_KEY` 가 들어 있다. 지우고
   백엔드 재시작. Railway 로 돌리는 경우에만 `--dart-define=API_KEY=<BACKEND_API_KEY>` 를 준다.
 - 온라인 열 전부 `error dio connectionError` — 백엔드가 안 떠 있다. `/tmp/backend.log` 확인.
+- 온라인 열이 어느 번호부터 전부 `error dio 402` — 백엔드 기능 게이트의 parse 일일 상한
+  (`backend/config/feature_gates.json` 의 `per_day` 100)에 걸린 것이다. 같은 날 두 번째 실행
+  부터 난다. 로컬 백엔드는 `backend/.env` 에 `FEATURE_GATES_DISABLED=1` 을 넣고 재시작한 뒤
+  `COMPARE_MODES=online` 으로 다시 돌린다(실험용 로컬에서만. Railway 에는 넣지 않는다).
+  402 로 끝난 번호만 새 결과로 바꿔 넣는다.
 - 온라인 열이 몇 건만 `error dio 503` 이나 `rejected` — Gemini 과부하다. 그 번호만 기록 표에
   '재시도'로 적고 `COMPARE_MODES=online` 으로 한 번 더 돌려 그 번호 결과만 바꿔 넣는다.
   두 번째도 실패면 × 로 두고 이유를 적는다.

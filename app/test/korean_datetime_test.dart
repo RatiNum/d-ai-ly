@@ -159,6 +159,9 @@ void main() {
       expect(countKoreanDateExprs('다음 달 1일 출근'), 1);
       expect(countKoreanDateExprs('주말에 등산'), 1);
       expect(countKoreanDateExprs('낼 회의, 금욜 회식'), 2);
+      expect(countKoreanDateExprs('이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스'), 2);
+      expect(countKoreanDateExprs('매주 월요일 회의'), 0);
+      expect(countKoreanDateExprs('다음 주 화요일 동창회'), 1);
       expect(countKoreanDateExprs('보낼 자료'), 0);
     });
   });

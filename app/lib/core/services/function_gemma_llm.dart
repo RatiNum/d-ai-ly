@@ -328,7 +328,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
           inheritedDate: segDate,
         );
       }
-      combined.addAll(inheritDate(calls, seg, segDate));
+      combined.addAll(
+        inheritDate(fixTitlesToSegment(calls, seg), seg, segDate),
+      );
       prevDate = segDate ?? prevDate;
     }
     final cleaned = dropGhostAmountCalls(combined, text);
@@ -385,18 +387,42 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         seg,
         totalCalls: 1,
       );
-      final args = fixed['arguments'] as Map<String, dynamic>;
-      final title = args['title'];
-      if (fixed['name'] == 'add_calendar' && title is String) {
-        final norm = seg.replaceAll(RegExp(r'\s+'), '');
-        if (!norm.contains(title.replaceAll(RegExp(r'\s+'), ''))) {
-          args['title'] = koreanTitleFallback(seg) ?? title;
-        }
-      }
-      out.addAll(inheritDate([fixed], seg, segDate));
+      out.addAll(inheritDate(fixTitlesToSegment([fixed], seg), seg, segDate));
       prevDate = segDate ?? prevDate;
     }
     return out;
+  }
+
+  /// 일정 제목이 조각 어디에도 없는 말이면('회식' 조각에 '식비') 조각의 명사구로 바꾼다.
+  /// 270M 은 제목을 지어내거나 비슷한 말로 바꾸는 일이 잦다.
+  @visibleForTesting
+  static List<Map<String, dynamic>> fixTitlesToSegment(
+    List<Map<String, dynamic>> calls,
+    String segment,
+  ) {
+    final norm = segment.replaceAll(RegExp(r'\s+'), '');
+    return [
+      for (final c in calls)
+        if (c['name'] == 'add_calendar' &&
+            (c['arguments'] as Map)['title'] is String &&
+            !norm.contains(
+              ((c['arguments'] as Map)['title'] as String).replaceAll(
+                RegExp(r'\s+'),
+                '',
+              ),
+            ))
+          {
+            'name': c['name'],
+            'arguments': {
+              ...Map<String, dynamic>.from(c['arguments'] as Map),
+              'title':
+                  koreanTitleFallback(segment) ??
+                  (c['arguments'] as Map)['title'],
+            },
+          }
+        else
+          c,
+    ];
   }
 
   /// 조각에 날짜 표현이 없고 물려받을 날짜가 있으면 일정·지출 호출에 넣는다.
@@ -486,6 +512,8 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     r'벌었|들어왔|환불|환급|값|비용|택시비|식비|교통비|회비|병원비|관리비|통신비|월세',
   );
   static final _alarmCue = RegExp(r'알람|알림|깨워|기상|울려|타이머|리마인');
+  static final _incomeCue = RegExp(r'월급|급여|수입|입금|들어왔|용돈|받았|보너스|상여|환급');
+  static final _spendCue = RegExp(r'썼|결제|샀|냈|지출|값|비용|나갔|긁었');
   static final _scheduleVerb = RegExp(r'잡아|넣어|등록|추가|캘린더|일정|예약|스케줄');
 
   /// 어휘 근거가 없는 종류의 호출을 바로잡는다.
@@ -524,7 +552,22 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         case 'add_expense':
         case 'add_income':
           if (hasMoney) {
-            out.add(c);
+            // 수입 어휘만 있고 지출 어휘가 없는 지출은 수입이다('월급 300만원
+            // 들어왔어'를 지출(카테고리 급여)로 낸 비교 실험 G4·G5).
+            final incomeOnly =
+                _incomeCue.hasMatch(text) && !_spendCue.hasMatch(text);
+            if (name == 'add_expense' && incomeOnly) {
+              out.add({
+                'name': 'add_income',
+                'arguments': {
+                  'amount': args['amount'],
+                  if (args['category'] != null) 'category': args['category'],
+                  if (RegExp(r'매월|매달|다달이').hasMatch(text)) 'is_recurring': 1,
+                },
+              });
+            } else {
+              out.add(c);
+            }
           } else if (hasWhen && !chatter) {
             out.add(
               asCalendar(

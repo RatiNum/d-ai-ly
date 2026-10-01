@@ -11,7 +11,9 @@ import '../../../core/services/korean_datetime.dart';
 /// 손대는 것:
 ///   · 날짜 — 문장에 날짜 표현이 정확히 하나면 일정 호출의 날짜를 코드 계산값으로
 ///     덮어쓴다(호출이 여럿이어도 날짜가 하나면 전부 그 날이다 — '내일 10시 치과,
-///     3시 은행', 지출도 같은 날). 연도는 오늘에 가장 가까운 해로.
+///     3시 은행', 지출도 같은 날). 날짜 표현이 여럿이고 호출 수가 의도 조각 수와 같으면
+///     조각마다 자기 날짜를 쓰고, 날짜 없는 조각은 앞 조각을 따른다. 연도는 오늘에 가장
+///     가까운 해로.
 ///   · 시각 — 단일 호출이고 시각 표현이 정확히 하나면 규칙의 시각으로 맞추고, 규칙이
 ///     오전/오후를 추정한 경우 `ampm_inferred=1` 을 붙인다(정정 스낵바의 조건).
 ///     서버가 이미 표식을 붙였으면 서버 값을 존중한다.
@@ -28,9 +30,16 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
   final single = calls.length == 1;
   final dateCount = countKoreanDateExprs(text);
   final timeCount = countKoreanTimeExprs(text);
+  // 호출 수와 의도 조각 수가 같으면 순서로 짝지어 조각의 날짜를 쓴다 — '금요일 저녁
+  // 회식하고 토요일 아침 10시 헬스'에서 서버가 헬스를 금요일에 둔 비교 실험 33.
+  // 날짜 없는 조각은 앞 조각 날짜를 물려받는다('내일 10시 치과, 오후 3시 은행').
+  final segments = intentSegments(text);
+  final aligned = !single && segments.length == calls.length;
   final out = <Map<String, dynamic>>[];
+  String? prevDate;
 
-  for (final call in calls) {
+  for (var i = 0; i < calls.length; i++) {
+    final call = calls[i];
     final name = call['name'] as String?;
     if (name == null) {
       out.add(call);
@@ -43,6 +52,18 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
     if ((name == 'add_calendar' || name == 'add_expense') && dateCount == 1) {
       final d = extractKoreanDate(text, now: base);
       if (d != null) args['date'] = d;
+    } else if (aligned && (name == 'add_calendar' || name == 'add_expense')) {
+      final seg = segments[i];
+      final segDate =
+          (countKoreanDateExprs(seg) == 1
+              ? extractKoreanDate(seg, now: base)
+              : null) ??
+          relativeToPrevDate(seg, prevDate) ??
+          (countKoreanDateExprs(seg) == 0 ? prevDate : null);
+      if (segDate != null) args['date'] = segDate;
+    }
+    if (aligned && (name == 'add_calendar' || name == 'add_expense')) {
+      prevDate = (args['date'] as String?) ?? prevDate;
     }
     if ((name == 'add_calendar' || name == 'add_expense') &&
         args['date'] is String) {

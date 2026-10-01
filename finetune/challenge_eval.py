@@ -118,11 +118,10 @@ def _week_relative_date(text):
 
 def _count_weekday_exprs(text):
     rel = len(_WEEK_RELATIVE.findall(text))
-    if rel:
+    rest = _WEEK_RELATIVE.sub(" ", text)
+    if _WEEKLY_REPEAT.search(rest):
         return rel
-    if _WEEKLY_REPEAT.search(text):
-        return 0
-    return len(_BARE_WEEKDAY.findall(text))
+    return rel + len(_BARE_WEEKDAY.findall(rest))
 
 
 def extract_korean_date(text):
