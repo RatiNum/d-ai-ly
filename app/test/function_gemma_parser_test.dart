@@ -1,4 +1,5 @@
 import 'package:daily_app/core/services/function_gemma_llm.dart';
+import 'package:daily_app/core/services/korean_datetime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -199,6 +200,94 @@ void main() {
         c('add_calendar', {'title': '치과 예약'}),
       ], '치과 예약 잡아줘');
       expect(out.single['name'], 'add_calendar');
+    });
+  });
+
+  group('복합 의도·중복 정리(compare_50 오프라인 D 유형과 1·20·43)', () {
+    Map<String, dynamic> c(String name, Map<String, dynamic> args) => {
+      'name': name,
+      'arguments': args,
+    };
+    setUp(() => FunctionGemmaLlm.debugNow = DateTime(2026, 10, 1));
+    tearDown(() => FunctionGemmaLlm.debugNow = null);
+
+    test('dedupeSingleIntent — 같은 일정 둘이면 채워진 하나만, 단일 보정 재적용', () {
+      final out = FunctionGemmaLlm.dedupeSingleIntent([
+        c('add_calendar', {'title': '치과', 'time': '3:00'}),
+        c('add_calendar', {'title': '치과'}),
+      ], '내일 오후 3시 치과');
+      expect(out.length, 1);
+      expect(out.single['arguments']['time'], '15:00');
+      expect(out.single['arguments']['date'], '2026-10-02');
+    });
+
+    test('dedupeSingleIntent — 함수가 다르면 손대지 않는다', () {
+      final calls = [
+        c('add_calendar', {'title': 'a'}),
+        c('add_expense', {'amount': 1}),
+      ];
+      expect(FunctionGemmaLlm.dedupeSingleIntent(calls, '아무 문장'), same(calls));
+    });
+
+    test('alignToSegments — 조각 문맥 보정 + 조각에 없는 제목 교정 + 날짜 물려받기', () {
+      final out = FunctionGemmaLlm.alignToSegments(
+        [
+          c('add_calendar', {
+            'title': '회고',
+            'time': '09:00',
+            'date': '2025-10-06',
+          }),
+          c('add_expense', {'amount': 10000, 'category': '식비'}),
+        ],
+        intentSegments('월요일 아침 9시 회의 잡고 점심값 만 원 기록'),
+        now: DateTime(2026, 10, 1),
+      );
+      expect(out[0]['arguments']['title'], '회의');
+      expect(out[0]['arguments']['date'], '2026-10-05');
+      expect(out[1]['arguments']['date'], '2026-10-05', reason: '앞 조각 날짜를 따른다');
+      final two = FunctionGemmaLlm.alignToSegments(
+        [
+          c('add_calendar', {'title': '치과', 'time': '10:00'}),
+          c('add_calendar', {'title': '은행', 'time': '15:00'}),
+        ],
+        intentSegments('내일 오전 10시 치과, 오후 3시 은행'),
+        now: DateTime(2026, 10, 1),
+      );
+      expect(two[1]['arguments']['date'], '2026-10-02');
+    });
+
+    test('dropInventedTimes — 문장에 없는 시는 지운다', () {
+      final out = FunctionGemmaLlm.dropInventedTimes([
+        c('add_calendar', {
+          'title': '영화 예매',
+          'time': '19:00',
+          'date': '2026-10-02',
+        }),
+      ], '저녁엔 영화 예매');
+      expect(out.single['arguments'].containsKey('time'), isFalse);
+      final keep = FunctionGemmaLlm.dropInventedTimes([
+        c('add_calendar', {'title': '헬스', 'time': '10:00'}),
+      ], '토요일 아침 10시 헬스');
+      expect(keep.single['arguments']['time'], '10:00');
+    });
+
+    test('inheritDate — 조각에 날짜가 있으면 물려받지 않는다', () {
+      final own = FunctionGemmaLlm.inheritDate(
+        [
+          c('add_calendar', {'title': '헬스', 'date': '2026-10-03'}),
+        ],
+        '토요일 아침 10시 헬스',
+        '2026-10-02',
+      );
+      expect(own.single['arguments']['date'], '2026-10-03');
+      final alarm = FunctionGemmaLlm.inheritDate(
+        [
+          c('set_alarm', {'label': '알람', 'time': '18:30'}),
+        ],
+        '6시 반 알람',
+        '2026-10-06',
+      );
+      expect(alarm.single['arguments'].containsKey('date'), isFalse);
     });
   });
 

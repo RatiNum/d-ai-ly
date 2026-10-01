@@ -6,6 +6,10 @@ import 'on_device_llm.dart';
 /// 오프라인 폴백을 '실제로 동작'하게 하는 1차 구현. FunctionGemma(LiteRT) 온디바이스
 /// 모델이 준비되면 같은 [OnDeviceLlm] 인터페이스로 교체/체이닝한다.
 /// LLM 이 아니므로 보수적으로: 확신할 수 있는 패턴만 처리하고, 아니면 빈 결과.
+///
+/// 복합 의도('내일 2시 병원 가고 저녁엔 영화 예매')는 [intentSegments] 로 조각내어
+/// 조각마다 한 호출을 만든다. 날짜가 없는 조각은 앞 조각의 날짜를 물려받고('오후 3시
+/// 은행'은 '내일'), '하루 전'은 앞 조각 날짜 기준으로 계산한다.
 class RuleBasedOfflineLlm implements OnDeviceLlm {
   const RuleBasedOfflineLlm();
 
@@ -42,7 +46,11 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     '강의',
     '병원',
     '치과',
+    '요가',
+    '은행',
   ];
+
+  static const _alarmCues = ['알람', '알림', '깨워', '기상'];
 
   @override
   Future<List<Map<String, dynamic>>> parse(
@@ -51,9 +59,34 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
   }) async {
     final t = text.trim();
     if (t.isEmpty) return const [];
+    final segments = intentSegments(t);
+    if (segments.length >= 2) {
+      final out = <Map<String, dynamic>>[];
+      String? prevDate;
+      for (final seg in segments) {
+        final date =
+            extractKoreanDate(seg) ??
+            relativeToPrevDate(seg, prevDate) ??
+            prevDate;
+        out.addAll(parseSegment(seg, inheritedDate: date));
+        prevDate = date ?? prevDate;
+      }
+      if (out.length >= 2) return out;
+    }
+    return parseSegment(t);
+  }
+
+  /// 한 의도 조각을 호출 하나로. [inheritedDate] 는 조각에 날짜가 없을 때 쓰는 날짜
+  /// (앞 조각에서 물려받은 것). 조각에 날짜 표현이 있으면 그것이 우선한다.
+  List<Map<String, dynamic>> parseSegment(
+    String text, {
+    String? inheritedDate,
+  }) {
+    final t = text.trim();
+    if (t.isEmpty) return const [];
 
     final amount = _extractAmount(t);
-    final date = _extractDate(t);
+    final date = extractKoreanDate(t) ?? inheritedDate;
 
     // 우선순위: 수입 > 지출 > 알람 > 일정 (키워드 확신도 순)
     if (amount != null && _hasAny(t, ['월급', '수입', '입금', '받았', '용돈'])) {
@@ -77,14 +110,14 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
         },
       ];
     }
-    if (_hasAny(t, ['알람', '깨워', '기상'])) {
+    if (_hasAny(t, _alarmCues)) {
       final alarm = extractKoreanTimeInfo(t, intent: TimeIntent.alarm);
       if (alarm != null) {
         return [
           {
             'name': 'set_alarm',
             'arguments': {
-              'label': _hasAny(t, ['기상', '깨워']) ? '기상' : '알람',
+              'label': _alarmLabel(t),
               'time': alarm.time,
               if (_hasAny(t, ['매일', '평일']))
                 'repeat': _hasAny(t, ['평일']) ? 'weekdays' : 'daily',
@@ -121,11 +154,17 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
 
   bool _hasAny(String t, List<String> keys) => keys.any(t.contains);
 
+  /// 알람 라벨 — '출근 알람'의 '출근' 처럼 알람 어휘를 뺀 명사구. 없으면 기상/알람.
+  String _alarmLabel(String t) {
+    final stripped = koreanTitleFallback(
+      t.replaceAll(RegExp(r'알람|알림|맞춰|깨워\s*줘|깨워'), ' '),
+    );
+    if (stripped != null && stripped.isNotEmpty) return stripped;
+    return _hasAny(t, ['기상', '깨워']) ? '기상' : '알람';
+  }
+
   /// '4500원' '3만원' '만 2천원' '3만 5천원' → 원 단위 double. (공용 헬퍼 위임)
   double? _extractAmount(String t) => extractKoreanAmount(t)?.toDouble();
-
-  /// '오늘/내일/모레/N월 N일/…' → YYYY-MM-DD. (공용 헬퍼 위임)
-  String? _extractDate(String t) => extractKoreanDate(t);
 
   /// 'OO에서 ... 썼어' 의 사용처.
   String? _extractMerchant(String t) {

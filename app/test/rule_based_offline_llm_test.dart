@@ -41,6 +41,68 @@ void main() {
     });
   });
 
+  group('RuleBasedOfflineLlm — 복합 의도 8문장(compare_50 D 유형)', () {
+    test('29: 병원 14:00 + 영화 예매(시각 없음, 같은 날)', () async {
+      final r = await rules.parse('내일 2시 병원 가고 저녁엔 영화 예매');
+      expect(r.length, 2);
+      expect(r[0]['arguments']['title'], '병원');
+      expect(r[0]['arguments']['time'], '14:00');
+      expect(r[1]['arguments']['title'], contains('영화'));
+      expect(r[1]['arguments'].containsKey('time'), isFalse);
+      expect(r[1]['arguments']['date'], r[0]['arguments']['date']);
+    });
+
+    test('30·36: 일정 + 지출', () async {
+      final a = await rules.parse('월요일 아침 9시 회의 잡고 점심값 만 원 기록');
+      expect(a.map((c) => c['name']), ['add_calendar', 'add_expense']);
+      expect(a[0]['arguments']['title'], '회의');
+      expect(a[0]['arguments']['time'], '09:00');
+      expect(a[1]['arguments']['amount'], 10000);
+      final b = await rules.parse('내일 오후 3시 치과 예약하고 점심값 9천원 썼어');
+      expect(b.map((c) => c['name']), ['add_calendar', 'add_expense']);
+      expect(b[0]['arguments']['title'], '치과 예약');
+      expect(b[1]['arguments']['amount'], 9000);
+    });
+
+    test('31·34·35: 일정 + 알람', () async {
+      final a = await rules.parse('다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도');
+      expect(a.map((c) => c['name']), ['add_calendar', 'set_alarm']);
+      expect(a[0]['arguments']['title'], '동창회');
+      expect(a[0]['arguments']['time'], '19:00');
+      expect(a[1]['arguments']['time'], '18:30');
+      expect(a[1]['arguments']['ampm_inferred'], 1);
+      final b = await rules.parse('모레 아침 8시 출근 알람이랑 저녁 7시 요가');
+      expect(b.map((c) => c['name']), ['set_alarm', 'add_calendar']);
+      expect(b[0]['arguments']['label'], '출근');
+      expect(b[0]['arguments']['time'], '08:00');
+      expect(b[1]['arguments']['title'], '요가');
+      expect(b[1]['arguments']['time'], '19:00');
+      expect(b[1]['arguments']['date'], isNotNull, reason: "'모레'를 물려받는다");
+      final c = await rules.parse('10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림');
+      expect(c.map((x) => x['name']), ['add_calendar', 'set_alarm']);
+      expect(c[0]['arguments']['title'], '면접');
+      expect(c[0]['arguments']['time'], '14:00');
+      expect(c[1]['arguments']['time'], '20:00');
+    });
+
+    test('32·33: 일정 둘, 둘째는 날짜를 물려받거나 자기 날짜를 쓴다', () async {
+      final a = await rules.parse('내일 오전 10시 치과, 오후 3시 은행');
+      expect(a.length, 2);
+      expect(a[0]['arguments']['title'], '치과');
+      expect(a[0]['arguments']['time'], '10:00');
+      expect(a[1]['arguments']['title'], '은행');
+      expect(a[1]['arguments']['time'], '15:00');
+      expect(a[1]['arguments']['date'], a[0]['arguments']['date']);
+      final b = await rules.parse('이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스');
+      expect(b.length, 2);
+      expect(b[0]['arguments']['title'], '회식');
+      expect(b[0]['arguments'].containsKey('time'), isFalse);
+      expect(b[1]['arguments']['title'], '헬스');
+      expect(b[1]['arguments']['time'], '10:00');
+      expect(b[1]['arguments']['date'], isNot(b[0]['arguments']['date']));
+    });
+  });
+
   group('RuleBasedOfflineLlm — 만들지 말아야 하는 문장', () {
     test('잡담·질문은 날짜가 있어도 빈손', () async {
       expect(await rules.parse('오늘 점심 뭐 먹지'), isEmpty);

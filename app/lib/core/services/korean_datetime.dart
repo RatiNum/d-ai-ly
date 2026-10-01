@@ -361,6 +361,8 @@ KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
     if (meridiem == '낮' && hour >= 1 && hour <= 6) hour += 12;
   } else if (hour >= 1 && hour <= 6) {
     hour += 12;
+    // 알람의 1~6시는 새벽 기상도 흔하다 — 기본값(오후)은 두되 원탭 정정을 띄운다.
+    if ((intent ?? timeIntentOf(text)) == TimeIntent.alarm) inferred = true;
   } else if (hour >= 7 && hour <= 11) {
     if (_pmCue.hasMatch(text)) {
       hour += 12;
@@ -438,7 +440,7 @@ bool looksLikeChatter(String text) => RegExp(
 ).hasMatch(text.trim());
 
 final _titleDateWords = RegExp(
-  r'오늘|내일|낼모레|모레|그저께|그제|어제|주말|'
+  r'오늘|내일|낼모레|모레|그저께|그제|어제|주말|(하루|이틀|사흘|\d+\s*일)\s*전|같은\s*날|그날|'
   r'(다다음|다담|이번|다음|담|지난|저번)\s*(주|달)|이달|내달|말일|월말',
 );
 final _titleTimeWords = RegExp(
@@ -473,4 +475,65 @@ String? koreanTitleFallback(String text) {
   t = t.replaceAll(RegExp(r'[,.!~]'), ' ');
   t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
   return t.isEmpty ? null : t;
+}
+
+/// 멀티 의도 문장을 의도 단위로 자른다 — 오프라인 체인용.
+///
+/// [actionClauses] 는 행동 동사가 있는 절만 인정해 미끼 절을 걸렀지만, 비교 실험의
+/// 복합 의도 8문장은 '병원 가고 저녁엔 영화 예매' 처럼 동사 없는 명사구가 둘 이어진
+/// 형태라 전부 한 덩이로 남았다. 여기서는 연결 표지('~고', 쉼표, 그리고, '이랑')로
+/// 자르고, 날짜·시각·금액·때(아침·저녁)가 없는 조각은 이웃에 붙인다. 각 조각 끝의
+/// 연결 어미(잡고·하고·이랑·도)는 떼어 낸다. 조각이 하나면 원문 그대로 1개.
+List<String> intentSegments(String text) {
+  final parts = text
+      .split(RegExp(r'\s*그리고\s+|(?<=고),?\s+|\.\s+|,\s+|(?<=이랑|랑)\s+'))
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.length < 2) return [text];
+  final merged = <String>[];
+  for (final p in parts) {
+    if (merged.isNotEmpty && !segmentHasContent(p)) {
+      merged[merged.length - 1] = '${merged.last} $p';
+    } else if (merged.isNotEmpty && !segmentHasContent(merged.last)) {
+      merged[merged.length - 1] = '${merged.last} $p';
+    } else {
+      merged.add(p);
+    }
+  }
+  if (merged.length < 2) return [text];
+  return merged
+      .map(
+        (m) => m
+            .replaceAll(RegExp(r'\s*(가고|하고|먹고|잡고|넣고|이랑|랑)\s*$'), '')
+            .replaceAll(RegExp(r'(?<=[가-힣])도\s*$'), '')
+            .replaceAll(RegExp(r'[,.]\s*$'), '')
+            .trim(),
+      )
+      .where((m) => m.isNotEmpty)
+      .toList();
+}
+
+/// 조각이 독립 의도일 근거 — 날짜·시각·금액, 또는 때를 가리키는 말(아침·저녁·점심).
+bool segmentHasContent(String text) =>
+    clauseHasContent(text) ||
+    RegExp(r'아침|점심|저녁|밤|새벽|오전|오후|정오|자정').hasMatch(text);
+
+/// 앞 조각의 날짜를 기준으로 한 상대 날짜 — '하루 전 저녁 8시에 알림'의 하루 전.
+/// 그런 표현이 없으면 null.
+String? relativeToPrevDate(String segment, String? prevYmd) {
+  if (prevYmd == null) return null;
+  final parts = prevYmd.split('-').map(int.tryParse).toList();
+  if (parts.length != 3 || parts.any((v) => v == null)) return null;
+  final prev = DateTime(parts[0]!, parts[1]!, parts[2]!);
+  if (RegExp(r'같은\s*날|그날').hasMatch(segment)) return ymd(prev);
+  final m = RegExp(r'(하루|이틀|사흘|(\d+)\s*일)\s*전').firstMatch(segment);
+  if (m == null) return null;
+  final n = switch (m.group(1)) {
+    '하루' => 1,
+    '이틀' => 2,
+    '사흘' => 3,
+    _ => int.parse(m.group(2)!),
+  };
+  return ymd(prev.subtract(Duration(days: n)));
 }

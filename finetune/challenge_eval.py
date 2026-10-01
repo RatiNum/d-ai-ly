@@ -213,6 +213,8 @@ def extract_korean_time_info(text, intent=None):
             hour += 12
     elif 1 <= hour <= 6:
         hour += 12
+        if (intent or time_intent_of(text)) == "alarm":
+            inferred = True
     elif 7 <= hour <= 11:
         if _PM_CUE.search(text):
             hour += 12

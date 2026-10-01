@@ -210,6 +210,61 @@ void main() {
     });
   });
 
+  group('intentSegments — 복합 의도 조각(compare_50 D 유형)', () {
+    test('동사 없는 명사구 둘도 연결 표지로 자른다', () {
+      expect(intentSegments('내일 2시 병원 가고 저녁엔 영화 예매'), [
+        '내일 2시 병원',
+        '저녁엔 영화 예매',
+      ]);
+      expect(intentSegments('내일 오전 10시 치과, 오후 3시 은행'), [
+        '내일 오전 10시 치과',
+        '오후 3시 은행',
+      ]);
+      expect(intentSegments('이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스'), [
+        '이번 주 금요일 저녁 회식',
+        '토요일 아침 10시 헬스',
+      ]);
+      expect(intentSegments('모레 아침 8시 출근 알람이랑 저녁 7시 요가'), [
+        '모레 아침 8시 출근 알람',
+        '저녁 7시 요가',
+      ]);
+      expect(intentSegments('다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도'), [
+        '다음 주 화요일 저녁 7시 동창회',
+        '6시 반 알람',
+      ]);
+      expect(intentSegments('10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림'), [
+        '10월 20일 오후 2시 면접',
+        '하루 전 저녁 8시에 알림',
+      ]);
+      expect(intentSegments('월요일 아침 9시 회의 잡고 점심값 만 원 기록'), [
+        '월요일 아침 9시 회의',
+        '점심값 만 원 기록',
+      ]);
+      expect(intentSegments('내일 오후 3시 치과 예약하고 점심값 9천원 썼어'), [
+        '내일 오후 3시 치과 예약',
+        '점심값 9천원 썼어',
+      ]);
+    });
+
+    test('내용 없는 꼬리 조각은 앞에 붙고, 단일 의도는 원문 1개', () {
+      expect(
+        intentSegments('오늘 오후 3시에 중고로 판 자전거값 8만원 입금됐더라. 수입으로 넣어줘').length,
+        1,
+      );
+      expect(intentSegments('내일 오후 3시 치과'), ['내일 오후 3시 치과']);
+      expect(intentSegments('월요일 아침 9시 주간회의'), ['월요일 아침 9시 주간회의']);
+    });
+
+    test('relativeToPrevDate — 하루 전·같은 날', () {
+      expect(relativeToPrevDate('하루 전 저녁 8시에 알림', '2026-10-20'), '2026-10-19');
+      expect(relativeToPrevDate('이틀 전 알림', '2026-10-20'), '2026-10-18');
+      expect(relativeToPrevDate('3일 전에 알림', '2026-10-20'), '2026-10-17');
+      expect(relativeToPrevDate('같은 날 저녁 식사', '2026-10-20'), '2026-10-20');
+      expect(relativeToPrevDate('저녁 7시 요가', '2026-10-20'), isNull);
+      expect(relativeToPrevDate('하루 전 알림', null), isNull);
+    });
+  });
+
   group('koreanTitleFallback · looksLikeChatter', () {
     test('날짜·시각·어미를 벗긴 명사구', () {
       expect(koreanTitleFallback('10월 31일 저녁 6시 핼러윈 파티'), '핼러윈 파티');
@@ -306,7 +361,10 @@ void main() {
         time: '15:00',
         inferred: false,
       ));
-      expect(extractKoreanTimeInfo('6시 알람'), (time: '18:00', inferred: false));
+      expect(extractKoreanTimeInfo('6시 알람'), (
+        time: '18:00',
+        inferred: true,
+      ), reason: '알람의 1~6시는 기본값(오후)을 두되 정정을 띄운다');
     });
 
     test('7~11시는 단어 단서로 가른다', () {

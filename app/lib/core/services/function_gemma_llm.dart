@@ -13,6 +13,7 @@ import 'fg_eval_cases.dart';
 import 'korean_datetime.dart';
 import 'ios_storage.dart';
 import 'on_device_llm.dart';
+import 'rule_based_offline_llm.dart';
 
 /// FunctionGemma 270M(LiteRT-LM, q8 ~289MB) 온디바이스 구현 — BASIC 4함수.
 ///
@@ -298,48 +299,150 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
     // 1차: 전체 문장 파싱.
     final whole = await _parseOnce(model, text);
-    if (whole.length >= 2) {
-      // 멀티 호출은 전체 문장 기준으로 날짜·시각·금액 표현이 2개 이상이라 보정
-      // 가드에 전부 막힌다. 절 수와 호출 수가 같을 때만 절 문맥으로 좁혀 호출별
-      // 보정을 되살린다(모델은 문장 순서대로 호출을 내므로 순서로 짝짓는다).
-      final byClause = actionClauses(text);
-      if (byClause.length == whole.length) {
-        return [
-          for (var i = 0; i < whole.length; i++)
-            fixAndMark(
-              whole[i]['name'] as String,
-              Map<String, dynamic>.from(whole[i]['arguments'] as Map),
-              byClause[i],
-              totalCalls: 1,
-            ),
-        ];
-      }
-      return whole;
-    }
+    final segments = intentSegments(text);
 
-    // 멀티 의도 신호가 있으면 절 분할 후 절별 파싱(단일 의도로 환원).
-    // 과잉 분할 방지: '행동 동사'를 가진 절이 2개 이상일 때만 발동한다
-    // (미끼 절이 가짜 호출을 만들지 않게).
-    final clauses = actionClauses(text);
-    if (clauses.length >= 2) {
-      // 이미 호출을 얻었다면 내용 없는 꼬리 절('수입으로 넣어줘')은 다시 묻지
-      // 않는다 — 근거 없는 금액의 유령 호출이 나와 정답 단일 호출을 밀어낸다.
-      // 전체 문장이 아무것도 못 냈을 때만 전 절을 질의해 무호출을 구제한다.
-      final targets = whole.isEmpty
-          ? clauses
-          : clauses.where(clauseHasContent).toList();
-      if (targets.length >= 2) {
-        var combined = <Map<String, dynamic>>[];
-        for (final c in targets) {
-          combined.addAll(await _parseOnce(model, c));
-        }
-        combined = dropGhostAmountCalls(combined, text);
-        if (combined.length >= 2) return combined;
-        if (whole.isEmpty && combined.isNotEmpty) return combined;
-      }
+    // 단일 의도인데 호출이 여럿이면 모델이 같은 일정을 두 번 낸 것이다(비교 실험
+    // 1·20·43 — 날짜 없는 중복 건). 가장 채워진 호출 하나만 남기고 단일 보정을 다시 건다.
+    if (segments.length == 1) return dedupeSingleIntent(whole, text);
+
+    // 조각 수와 호출 수가 같으면 순서로 짝지어 조각 문맥으로 보정한다(모델은 문장
+    // 순서대로 호출을 낸다). 제목이 조각에 없는 말이면 조각의 명사구로 바꾼다.
+    if (whole.length == segments.length) {
+      return alignToSegments(whole, segments, now: _now);
     }
-    return whole;
+    if (whole.length > segments.length) return whole;
+
+    // 호출이 조각보다 적다 — 모델이 뒤 조각을 놓쳤다. 조각마다 다시 묻고, 모델이
+    // 빈손이면 규칙 파서로 받는다. 날짜 없는 조각은 앞 조각의 날짜를 물려받는다.
+    final combined = <Map<String, dynamic>>[];
+    String? prevDate;
+    for (final seg in segments) {
+      final segDate =
+          extractKoreanDate(seg, now: _now) ??
+          relativeToPrevDate(seg, prevDate) ??
+          prevDate;
+      var calls = dedupeSingleIntent(await _parseOnce(model, seg), seg);
+      if (calls.isEmpty) {
+        calls = const RuleBasedOfflineLlm().parseSegment(
+          seg,
+          inheritedDate: segDate,
+        );
+      }
+      combined.addAll(inheritDate(calls, seg, segDate));
+      prevDate = segDate ?? prevDate;
+    }
+    final cleaned = dropGhostAmountCalls(combined, text);
+    return cleaned.length >= whole.length ? cleaned : whole;
   }
+
+  /// 단일 의도 문장의 중복 호출 정리. 같은 함수가 둘 이상이면 인자가 가장 많은 것을
+  /// 남기고, 단일 호출 가드로 날짜·시각 보정을 다시 적용한다.
+  @visibleForTesting
+  static List<Map<String, dynamic>> dedupeSingleIntent(
+    List<Map<String, dynamic>> calls,
+    String text,
+  ) {
+    if (calls.length < 2) return calls;
+    final names = calls.map((c) => c['name']).toSet();
+    if (names.length != 1) return calls;
+    Map<String, dynamic> best = calls.first;
+    for (final c in calls.skip(1)) {
+      final a = (c['arguments'] as Map).values.where((v) => v != null).length;
+      final b = (best['arguments'] as Map).values
+          .where((v) => v != null)
+          .length;
+      if (a > b) best = c;
+    }
+    return [
+      instance.fixAndMark(
+        best['name'] as String,
+        Map<String, dynamic>.from(best['arguments'] as Map),
+        text,
+        totalCalls: 1,
+      ),
+    ];
+  }
+
+  /// 호출과 조각을 순서로 짝지어 조각 문맥으로 보정한다. 제목이 조각 어디에도 없는
+  /// 말이면('회의' → '회고') 조각의 명사구로 바꾼다. 날짜 없는 조각은 앞 조각을 따른다.
+  @visibleForTesting
+  static List<Map<String, dynamic>> alignToSegments(
+    List<Map<String, dynamic>> calls,
+    List<String> segments, {
+    required DateTime now,
+  }) {
+    final out = <Map<String, dynamic>>[];
+    String? prevDate;
+    for (var i = 0; i < calls.length; i++) {
+      final seg = segments[i];
+      final segDate =
+          extractKoreanDate(seg, now: now) ??
+          relativeToPrevDate(seg, prevDate) ??
+          prevDate;
+      final fixed = instance.fixAndMark(
+        calls[i]['name'] as String,
+        Map<String, dynamic>.from(calls[i]['arguments'] as Map),
+        seg,
+        totalCalls: 1,
+      );
+      final args = fixed['arguments'] as Map<String, dynamic>;
+      final title = args['title'];
+      if (fixed['name'] == 'add_calendar' && title is String) {
+        final norm = seg.replaceAll(RegExp(r'\s+'), '');
+        if (!norm.contains(title.replaceAll(RegExp(r'\s+'), ''))) {
+          args['title'] = koreanTitleFallback(seg) ?? title;
+        }
+      }
+      out.addAll(inheritDate([fixed], seg, segDate));
+      prevDate = segDate ?? prevDate;
+    }
+    return out;
+  }
+
+  /// 조각에 날짜 표현이 없고 물려받을 날짜가 있으면 일정·지출 호출에 넣는다.
+  @visibleForTesting
+  static List<Map<String, dynamic>> inheritDate(
+    List<Map<String, dynamic>> calls,
+    String segment,
+    String? date,
+  ) {
+    if (date == null || countKoreanDateExprs(segment) > 0) return calls;
+    return [
+      for (final c in calls)
+        if (c['name'] == 'add_calendar' || c['name'] == 'add_expense')
+          {
+            'name': c['name'],
+            'arguments': {
+              ...Map<String, dynamic>.from(c['arguments'] as Map),
+              'date': date,
+            },
+          }
+        else
+          c,
+    ];
+  }
+
+  /// 일정 호출의 시각이 문장 어디에도 없는 시면 지운다 — 모델이 '저녁'만 듣고 19:00 을
+  /// 채운 것. 백엔드 응답의 harmonizer 와 같은 규칙.
+  @visibleForTesting
+  static List<Map<String, dynamic>> dropInventedTimes(
+    List<Map<String, dynamic>> calls,
+    String text,
+  ) => [
+    for (final c in calls)
+      if (c['name'] == 'add_calendar' &&
+          (c['arguments'] as Map)['time'] is String &&
+          !textMentionsHour(text, (c['arguments'] as Map)['time'] as String))
+        {
+          'name': c['name'],
+          'arguments': {
+            for (final e in (c['arguments'] as Map).entries)
+              if (e.key != 'time' && e.key != 'ampm_inferred') e.key: e.value,
+          },
+        }
+      else
+        c,
+  ];
 
   /// 본문에 근거가 없는 금액 호출을 제거.
   ///
@@ -531,16 +634,19 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         ),
         text,
       );
-      return filtered
-          .map(
-            (c) => fixAndMark(
-              c['name'] as String,
-              c['arguments'] as Map<String, dynamic>,
-              text,
-              totalCalls: filtered.length,
-            ),
-          )
-          .toList();
+      return dropInventedTimes(
+        filtered
+            .map(
+              (c) => fixAndMark(
+                c['name'] as String,
+                c['arguments'] as Map<String, dynamic>,
+                text,
+                totalCalls: filtered.length,
+              ),
+            )
+            .toList(),
+        text,
+      );
     } catch (e) {
       debugPrint('FunctionGemma parse failed: $e');
       return const [];
