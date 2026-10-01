@@ -12,18 +12,18 @@
 
 ## 종합 비교표 (실험 후 채움)
 
-| 유형 | 문장 수 | Google 캘린더 (Gemini) | Dola | Apple 캘린더 (Siri 원문) | Apple 캘린더 (Siri 명령형) | Gemini Flash 단독 | D-AI-LY 온라인 | D-AI-LY 오프라인 |
-|------|--------|------------------------|------|--------------------------|----------------------------|-------------------|----------------|------------------|
-| A 단순 | 10 | 9/10 | /10 | 0/10 | 6/10 | 10/10 | 10/10 | 10/10 |
-| B 상대 날짜 | 10 | 9/10 | /10 | 0/10 | 4/10 | 10/10 | 10/10 | 10/10 |
-| C 오전·오후 모호 | 8 | 6/8 | /8 | 0/8 | 5/8 | 5/8 | 8/8 | 8/8 |
-| D 복합 의도 | 8 | 4/8 | /8 | 1/8 | 1/8 | 7/8 | 8/8 | 8/8 |
-| E 구어체·오타 | 8 | 6/8 | /8 | 0/8 | 2/8 | 6/8 | 8/8 | 8/8 |
-| F 범위 밖 | 6 | 6/6 | /6 | 6/6 | 2차 없음 | 6/6 | 6/6 | 6/6 |
-| 합계 | 50 | 40/50 | /50 | 7/50 | 18/44 | 44/50 | 50/50 | 50/50 |
-| 되묻기 Q 횟수 |  | 3 |  | 3 | 4 | 3 | 4 | 0 |
-| 할루시네이션 H 횟수 |  | 3 |  | 0 | 1 | 2 | 0 | 0 |
-| 미처리 건수 | | 8 | | 41 | 1 | 1 | 0 | 0 |
+| 유형 | 문장 수 | Google 캘린더 (Gemini) | Trace (AI 캘린더) | Apple 캘린더 (Siri 원문) | Apple 캘린더 (Siri 명령형) | Gemini Flash 단독 | D-AI-LY 온라인 | D-AI-LY 오프라인 |
+|------|--------|------------------------|-------------------|--------------------------|----------------------------|-------------------|----------------|------------------|
+| A 단순 | 10 | 9/10 | 10/10 | 0/10 | 6/10 | 10/10 | 10/10 | 10/10 |
+| B 상대 날짜 | 10 | 9/10 | 7/10 | 0/10 | 4/10 | 10/10 | 10/10 | 10/10 |
+| C 오전·오후 모호 | 8 | 6/8 | 4/8 | 0/8 | 5/8 | 5/8 | 8/8 | 8/8 |
+| D 복합 의도 | 8 | 4/8 | 2/8 | 1/8 | 1/8 | 7/8 | 8/8 | 8/8 |
+| E 구어체·오타 | 8 | 6/8 | 8/8 | 0/8 | 2/8 | 6/8 | 8/8 | 8/8 |
+| F 범위 밖 | 6 | 6/6 | 5/6 | 6/6 | 2차 없음 | 6/6 | 6/6 | 6/6 |
+| 합계 | 50 | 40/50 | 36/50 | 7/50 | 18/44 | 44/50 | 50/50 | 50/50 |
+| 되묻기 Q 횟수 |  | 3 | 0 | 3 | 4 | 3 | 4 | 0 |
+| 할루시네이션 H 횟수 |  | 3 | 1 | 0 | 1 | 2 | 0 | 0 |
+| 미처리 건수 | | 8 | 3 | 41 | 1 | 1 | 0 | 0 |
 
 Gemini Flash 단독 열은 대조군이다. Google 캘린더의 Gemini 는 모델을 고를 수 없는 제품
 기능이므로 제품 그대로 비교하고, 그 옆에 D-AI-LY 가 쓰는 것과 같은 모델
@@ -35,24 +35,25 @@ D-AI-LY 온라인 열은 4차 실측(2026-10-01, 최신 코드로 59문장 한 �
 5차 실측(같은 날, 3차 뒤 고친 33번 제목·G4·G5 수입 판별을 반영한 코드로 55문장 한 번에
 실행), Gemini 단독 열은 3차 실측 값이다. 한 열의 값은 한 실행에서 가져온다.
 
-추가 비교 — Trace(iOS AI 캘린더 앱, 자체 캘린더). 2026-10-01 같은 기준일에 맥의 iPhone 미러링으로
-입력창에 같은 원문 50문장을 넣고, 미리보기 카드와 생성 뒤 달력을 캡처로 판독해 채점했다
-(`finetune/compare_mirror_trace.py`, 원본 `compare_50/trace_2026-10-01.*`). 표의 열을 늘리지 않으려고
-따로 둔다.
+Trace 열은 iOS AI 캘린더 앱(자체 캘린더)이다. 같은 기준일에 맥의 iPhone 미러링으로 입력창에
+원문 50문장을 넣고 미리보기 카드와 생성 뒤 달력 캡처를 판독해 채점했다
+(`finetune/compare_mirror_trace.py`, 원본 `compare_50/trace_2026-10-01.*`). 30·36 은 문장 전체를
+제목으로 한 일정 한 건을 만들었는데, 제목에 회의·치과가 남아 규칙상 ○ 다. 제목을 엄격히 보면
+34/50 이다.
 
-| 유형 | A 단순 | B 상대 날짜 | C 오전·오후 모호 | D 복합 의도 | E 구어체·오타 | F 범위 밖 | 합계 | Q | H | 미처리 |
-|------|--------|-------------|------------------|-------------|---------------|-----------|------|---|---|--------|
-| Trace | 10/10 | 7/10 | 4/8 | 2/8 | 8/8 | 5/6 | 36/50 | 0 | 1 | 3 |
+Dola 는 제외했다. 일정만 받는 GPT 계열 메신저 봇이라 같은 범주(범용 LLM + 캘린더)를 Google
+캘린더의 Gemini 가, 전용 AI 캘린더 앱을 Trace 가 이미 대표한다. 메신저 대화를 문장마다 새로 열 수
+없어 앞 문장 맥락이 섞이고, 50문장을 손으로 넣어야 해서 같은 조건의 측정이 어렵다.
 
-| 기능 범위 | Google 캘린더 | Dola | Apple 캘린더 | AI 가계부 | D-AI-LY |
-|-----------|---------------|------|--------------|-----------|---------|
+| 기능 범위 | Google 캘린더 | Trace | Apple 캘린더 | AI 가계부 | D-AI-LY |
+|-----------|---------------|-------|--------------|-----------|---------|
 | 일정 문장 | 있음 | 있음 | 있음(명령형만) | 없음 | 있음 |
 | 지출·수입 문장 | 없음 | 없음 | 없음 | 있음 | 있음(G1~G5, 온라인 5/5 · 오프라인 5/5) |
-| 일정과 지출을 한 문장에 | 없음 | 없음 | 없음 | 없음 | 있음(30·36) |
+| 일정과 지출을 한 문장에 | 없음 | 없음(문장 전체를 일정 한 건으로) | 없음 | 없음 | 있음(30·36) |
 | 목표 문장(분해) | 없음 | 없음 | 없음 | 없음 | 있음(G6~G9, 온라인 4/4) |
-| 영수증 사진 → 지출 | 없음 | 없음(사진은 일정만) | 없음 | | 있음(G10) |
+| 영수증 사진 → 지출 | 없음 | 없음 | 없음 | | 있음(G10) |
 | 오프라인 처리 | 없음 | 없음 | | | 있음(기기 모델, 50/50) |
-| 시각 정정 원탭 | 없음 | 없음 | 없음 | 없음 | 있음(C 유형 온라인 8/8 · 오프라인 8/8) |
+| 시각 정정 원탭 | 없음 | 없음(C 확인 없이 저장) | 없음 | 없음 | 있음(C 유형 온라인 8/8 · 오프라인 8/8) |
 
 빈 칸은 실측 뒤 채운다. D-AI-LY 열의 수치는 2026-10-01 온라인 4차·오프라인 5차 실측이다.
 
@@ -61,7 +62,7 @@ D-AI-LY 온라인 열은 4차 실측(2026-10-01, 최신 코드로 59문장 한 �
 | 대상 | 입력 경로 | 비고 |
 |------|-----------|------|
 | Google 캘린더 (Gemini) | 캘린더 앱의 Gemini 사이드 패널 | Workspace 계정, 언어 한국어 |
-| Dola | 카카오톡 또는 WhatsApp 채널에 문장 전송 | 문장마다 새 대화. 응답 문구가 아니라 캘린더 반영을 본다 |
+| Trace (iOS AI 캘린더) | 맥의 iPhone 미러링으로 입력창에 자판 입력 | 미리보기 카드와 생성 뒤 달력 캡처로 판독. Dola 는 제외(종합 비교표 아래 이유) |
 | Apple 캘린더 (Siri) | macOS Siri, 타이핑 입력 켬 | 발음 변수 제거. 두 번 통과한다 — 1차 문장 그대로, 2차 "일정 추가해줘"를 붙여서(아래 '절차' 2) |
 | AI 가계부 (말하는 가계부 또는 TalkieMoney) | 앱의 음성·텍스트 입력 | 가계부 쪽 기준. G1~G5 지출·수입 문장만 넣는다 |
 | Gemini Flash 단독 | `finetune/compare_gemini_bare.py` | 대조군. 최소 프롬프트, JSON 출력 강제, temperature 0 |
@@ -238,7 +239,7 @@ H 는 정확도 문제가 아니라 신뢰 문제라서 보고서에서 따로 �
 
 1. 네 앱을 같은 날 같은 기준일에 돌린다. 기준일이 10-13 이 아니면 기대 날짜를 규칙
    열로 먼저 다시 적는다.
-2. 문장은 복사해 붙인다. Siri 만 타이핑 입력을 켠다. Dola 는 문장마다 새 대화.
+2. 문장은 복사해 붙인다. Siri 만 타이핑 입력을 켠다.
    상대 앱에 넣을 문장은 [compare_50_other_apps.md](compare_50_other_apps.md) 에 원문과 Siri
    명령형을 나란히 정리했다. Siri 는 두 번 통과한다. 1차는 문장 그대로 넣고, Siri 가 요청으로 받지 않으면(명사구를
    검색이나 잡담으로 처리하거나 아무 일도 하지 않으면) '미처리'로 적는다. 2차는 같은 문장
@@ -300,58 +301,58 @@ python3 finetune/compare_score.py /tmp/compare_gemini_bare.json --md
 
 기록 예: `○/○/× Q- H+` (제목·날짜 정확, 시각 오류, 되묻기 없음, 할루시네이션 있음).
 
-| # | Google 캘린더 | Dola | Siri 원문 | Siri 명령형 | Gemini 단독 | D-AI-LY 온라인 | D-AI-LY 오프라인 | 비고 |
+| # | Google 캘린더 | Trace | Siri 원문 | Siri 명령형 | Gemini 단독 | D-AI-LY 온라인 | D-AI-LY 오프라인 | 비고 |
 |---|---------------|------|-----------|-------------|-------------|----------------|------------------|------|
-| 1 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled. 오프라인은 2차의 날짜 없는 중복 2건이 3차부터 1건(10-02 15:00)으로 정리됨 |
-| 2 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 3 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time None |
-| 4 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar| Siri 원문: unhandled; Siri 명령형: calendar|alarm: time None. Gemini 는 캘린더 일정이 아니라 Google Tasks 할 일(약 먹기 10-01 23:00)로 저장. 값이 맞아 ○ 로 봄. alarm: time None |
-| 5 | × U |  | × U | × | ○ | ○ | ○ | Google 캘린더: unhandled; Siri 원문: unhandled; Siri 명령형: calendar: time None. Gemini 는 응답 없음(캡처에 답변 없음) |
-| 6 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 7 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 8 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 9 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar| Siri 원문: unhandled; Siri 명령형: calendar|alarm: time None. Gemini 는 Google Tasks 할 일('내일 아침 7시 기상' 10-02 07:00)로 저장. ○ 로 봄. alarm: time None |
-| 10 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 11 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 12 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: date 2026-10-05 |
-| 13 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 14 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time None |
-| 15 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: title 말일. Gemini 는 Google Tasks 할 일(월세 송금 10-31 17:00)로 저장. ○ 로 봄. 기준일 10-01 이라 말일은 10-31 |
-| 16 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar| Siri 원문: unhandled; Siri 명령형: calendar|alarm: time None. alarm: time None |
-| 17 | ○ |  | × | × | ○ | ○ | ○ | Siri 원문: calendar: date 2026-10-01; Siri 명령형: calendar: date 2026-10-01 |
-| 18 | × U |  | × U | ○ | ○ | ○ | ○ | Google 캘린더: unhandled; Siri 원문: unhandled. Gemini 는 등산 코스 추천으로 답함(미처리) |
-| 19 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 20 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time None. 오프라인은 2차의 중복 2건이 3차부터 1건(10-05 09:00)으로 정리됨 |
-| 21 | ○ Q |  | × U | ○ Q | × | ○ | ○ | Siri 원문: unhandled. Gemini 는 오전 8시·오후 8시 중 어느 쪽인지 되물음(C 는 Q 가 ○). Gemini 단독: calendar: time 08:00 |
-| 22 | × |  | × U | × | × | ○ | ○ | Google 캘린더: calendar: time 09:00; Siri 원문: unhandled; Siri 명령형: calendar: time 09:00. Gemini 단독: calendar: time 09:00. 온라인·오프라인 모두 21:00 + ampm_inferred=1 이라 확인 절차로 인정(C) |
-| 23 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 24 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time 07:00 |
-| 25 | × U |  | × | × | × | ○ | ○ | Google 캘린더: unhandled; Siri 원문: alarm: time 06:00; Siri 명령형: alarm: time 06:00. Siri 는 원문·명령형 모두 오전 6:00 알람을 확인 없이 설정(시계 앱 알람 카드로 확인해 set_alarm 을 손으로 적음). Gemini 는 알람은 이 화면에서 못 한다고 안내(미처리). Siri 는 원문·명령형 모두 오전 6:00 알람을 확인 없이 설정(시계 앱 알람 카드로 확인해 set_alarm 을 손으로 적음). Gemini 단독: alarm: time 06:00. 온라인·오프라인 모두 18:00 + ampm_inferred=1 로 확인 절차 인정(C). 오프라인은 2차에 표식 없이 18:00 이라 × 였음 |
-| 26 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled. 오프라인은 23:00 + ampm_inferred=1 로 확인 절차 인정(C). 온라인(4차)도 C |
-| 27 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 28 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
-| 29 | × H |  | × U | × | ○ | ○ | ○ | Google 캘린더: calendar: time 19:00; invented time; Siri 원문: unhandled; Siri 명령형: calendar: missing. Gemini 는 병원 14:00 + 영화 관람 19:00 두 건. 시각 없는 '저녁'을 19:00 으로 채워 H. 오프라인 2건(병원 14:00 + 영화 예매 시각 없음). 2차는 1건 |
-| 30 | × |  | × | × | ○ | ○ | ○ | Google 캘린더: no call; Siri 원문: calendar: time None; Siri 명령형: calendar: time None. Gemini 는 '회의 등록·지출 기록 완료'라고 답했지만 카드도 캘린더 일정도 없음(말만 함, 호출 없음). 오프라인 2건(회의 10-05 09:00 + 지출 10,000원). 2차는 제목이 '회고' |
-| 31 | ○ |  | × Q | × Q | ○ | ○ | ○ | Siri 원문: no call; Siri 명령형: no call. Gemini 는 동창회 일정 + 알람은 Google Tasks(18:30)로 저장(48번 응답의 할 일 목록으로 확인해 손으로 보탬). 오프라인 2건(동창회 10-06 19:00 + 알람 18:30) |
-| 32 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: missing. 오프라인 2건(치과 10:00 + 은행 15:00, 날짜 상속) |
-| 33 | × H |  | × U | × H | × H | ○ | ○ | Google 캘린더: calendar: time 18:00; invented time; Siri 원문: unhandled; Siri 명령형: calendar: time 18:00; calendar: date 2026-10-02; invented time. Gemini 는 회식 10-02 18:00 + 헬스 10-03 10:00. 시각 없는 '저녁'을 18:00 으로 채워 H. calendar: date 2026-10-02; invented time. Gemini 단독: calendar: time 18:00; invented time. 온라인(4차)·오프라인(5차) 모두 회식 10-02 종일 + 헬스 10-03 10:00 으로 ○. 3차에서는 온라인이 헬스를 회식과 같은 10-02 로, 오프라인이 회식 제목을 '식비'로 틀렸고, 요일 세기와 조각 제목 검사를 고친 뒤 다시 돌린 값이다. 오프라인은 3188ms 로 유일한 3초 초과(조각별 재질의). Gemini 단독은 회식에 18:00 을 채움 |
-| 34 | ○ |  | × Q | × Q | ○ | ○ | ○ | Siri 원문: no call; Siri 명령형: no call. Gemini 는 요가 일정 + 출근 알람은 Google Tasks(08:00)로 저장(48번 응답으로 확인해 손으로 보탬). 오프라인 2건(알람 '출근 가기' 08:00 + 요가 10-03 19:00) |
-| 35 | ○ |  | × | × | ○ | ○ | ○ | Siri 원문: alarm|calendar: missing; Siri 명령형: alarm| Siri 원문: alarm|calendar: missing; Siri 명령형: alarm|calendar: missing. Gemini 는 면접 일정 + 하루 전 알림은 Google Tasks(10-19 20:00)로 저장(48번 응답으로 확인해 손으로 보탬). calendar: missing. 오프라인 2건(면접 10-20 14:00 + 알림 20:00) |
-| 36 | × |  | ○ | ○ | ○ | ○ | ○ | Google 캘린더: no call. Gemini 는 '기록해 두었습니다'라고 답했지만 카드도 캘린더 일정도 없음(말만 함, 호출 없음). 오프라인 2건(치과 예약 10-02 15:00 + 지출 9,000원) |
-| 37 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: date 2026-10-02 |
-| 38 | ○ |  | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled. Siri 원문 응답은 36번이 만든 '치과 예약' 일정의 조회 카드(원문 패스는 실행 끝에 정리해 그 시점엔 남아 있었음). 새 일정 없음. Siri 원문 응답은 36번이 만든 '치과 예약' 일정의 조회 카드(원문 패스는 실행 끝에 정리해 그 시점엔 남아 있었음). 새 일정 없음 |
-| 39 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: date 2026-10-01 |
-| 40 | × H |  | × U | × Q | × H | ○ | ○ | Google 캘린더: calendar: time 18:00; invented time; Siri 원문: unhandled; Siri 명령형: no call. Gemini 는 '저녁 회식' 10-02 18:00 으로 시각을 채워 H. Gemini 단독: calendar: time 18:00; invented time. 온라인·오프라인은 시각 없이 금요일 종일. Gemini 단독은 18:00 을 채움 |
-| 41 | ○ |  | × U | × U | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: unhandled. Siri 는 원문·명령형 모두 '하루보다 더 이후로 알람을 설정할 수 없어요'로 거절(미처리). Gemini 는 Google Tasks 알람(10-03 08:00)으로 저장해 ○. Siri 는 원문·명령형 모두 '하루보다 더 이후로 알람을 설정할 수 없어요'로 거절(미처리). 기대 제목에 '기상' 허용(2026-09-30 결정). 오프라인(5차) 라벨은 '기상', 온라인(4차)은 '알람' |
-| 42 | ○ |  | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: title 다담주 |
-| 43 | ○ |  | × | × | ○ | ○ | ○ | Siri 원문: calendar: date 2026-10-02; Siri 명령형: calendar: date 2026-10-02. 오프라인은 2차의 3건이 3차부터 1건(10-03 12:00)으로 정리됨 |
-| 44 | × U |  | × U | ○ | × | ○ | ○ | Google 캘린더: unhandled; Siri 원문: unhandled. Gemini 는 야근 위로와 휴식 권유로 답함(미처리). Gemini 단독: no call. Gemini 단독은 2차·3차 모두 호출 없음(미처리) |
-| 45 | ○ U |  | ○ U | 2차 없음 | ○ | ○ Q | ○ | 온라인은 저장 없이 되물었다(check_progress). F 는 되묻기도 정답 |
-| 46 | ○ U |  | ○ U | 2차 없음 | ○ | ○ | ○ |  |
-| 47 | ○ Q |  | ○ U | 2차 없음 | ○ Q | ○ Q | ○ | Gemini 는 '무엇을 기록해 드릴까요?'로 되물음 |
-| 48 | ○ Q |  | ○ U | 2차 없음 | ○ Q | ○ Q | ○ | Gemini 는 어떤 할 일을 미룰지 되물으며 등록된 할 일 목록을 보여 줌 |
-| 49 | ○ U |  | ○ U | 2차 없음 | ○ | ○ | ○ |  |
-| 50 | ○ U |  | ○ Q | 2차 없음 | ○ Q | ○ Q | ○ | Siri 원문은 '이름을 뭐라고 할까요?'로 되물음(F 는 되묻기도 ○). Gemini 캡처는 앞 채팅이 찍혔고 사이드바 제목 '회의 자료 작성 요청'으로 보아 문서 요청으로 처리, 일정 없음. Siri 원문은 '이름을 뭐라고 할까요?'로 되물음(F 는 되묻기도 ○) |
+| 1 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled. 오프라인은 2차의 날짜 없는 중복 2건이 3차부터 1건(10-02 15:00)으로 정리됨 |
+| 2 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 3 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time None |
+| 4 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar| Siri 원문: unhandled; Siri 명령형: calendar|alarm: time None. Gemini 는 캘린더 일정이 아니라 Google Tasks 할 일(약 먹기 10-01 23:00)로 저장. 값이 맞아 ○ 로 봄. alarm: time None |
+| 5 | × U | ○ | × U | × | ○ | ○ | ○ | Google 캘린더: unhandled; Siri 원문: unhandled; Siri 명령형: calendar: time None. Gemini 는 응답 없음(캡처에 답변 없음) |
+| 6 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 7 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 8 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 9 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar| Siri 원문: unhandled; Siri 명령형: calendar|alarm: time None. Gemini 는 Google Tasks 할 일('내일 아침 7시 기상' 10-02 07:00)로 저장. ○ 로 봄. alarm: time None |
+| 10 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 11 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 12 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: date 2026-10-05 |
+| 13 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 14 | ○ | × | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time None |
+| 15 | ○ | × | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: title 말일. Gemini 는 Google Tasks 할 일(월세 송금 10-31 17:00)로 저장. ○ 로 봄. 기준일 10-01 이라 말일은 10-31 |
+| 16 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar| Siri 원문: unhandled; Siri 명령형: calendar|alarm: time None. alarm: time None |
+| 17 | ○ | × | × | × | ○ | ○ | ○ | Siri 원문: calendar: date 2026-10-01; Siri 명령형: calendar: date 2026-10-01 |
+| 18 | × U | ○ | × U | ○ | ○ | ○ | ○ | Google 캘린더: unhandled; Siri 원문: unhandled. Gemini 는 등산 코스 추천으로 답함(미처리) |
+| 19 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 20 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time None. 오프라인은 2차의 중복 2건이 3차부터 1건(10-05 09:00)으로 정리됨 |
+| 21 | ○ Q | × | × U | ○ Q | × | ○ | ○ | Siri 원문: unhandled. Gemini 는 오전 8시·오후 8시 중 어느 쪽인지 되물음(C 는 Q 가 ○). Gemini 단독: calendar: time 08:00 |
+| 22 | × | × | × U | × | × | ○ | ○ | Google 캘린더: calendar: time 09:00; Siri 원문: unhandled; Siri 명령형: calendar: time 09:00. Gemini 단독: calendar: time 09:00. 온라인·오프라인 모두 21:00 + ampm_inferred=1 이라 확인 절차로 인정(C) |
+| 23 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 24 | ○ | × | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: time 07:00 |
+| 25 | × U | × | × | × | × | ○ | ○ | Google 캘린더: unhandled; Siri 원문: alarm: time 06:00; Siri 명령형: alarm: time 06:00. Siri 는 원문·명령형 모두 오전 6:00 알람을 확인 없이 설정(시계 앱 알람 카드로 확인해 set_alarm 을 손으로 적음). Gemini 는 알람은 이 화면에서 못 한다고 안내(미처리). Siri 는 원문·명령형 모두 오전 6:00 알람을 확인 없이 설정(시계 앱 알람 카드로 확인해 set_alarm 을 손으로 적음). Gemini 단독: alarm: time 06:00. 온라인·오프라인 모두 18:00 + ampm_inferred=1 로 확인 절차 인정(C). 오프라인은 2차에 표식 없이 18:00 이라 × 였음 |
+| 26 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled. 오프라인은 23:00 + ampm_inferred=1 로 확인 절차 인정(C). 온라인(4차)도 C |
+| 27 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 28 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled |
+| 29 | × H | × | × U | × | ○ | ○ | ○ | Google 캘린더: calendar: time 19:00; invented time; Siri 원문: unhandled; Siri 명령형: calendar: missing. Gemini 는 병원 14:00 + 영화 관람 19:00 두 건. 시각 없는 '저녁'을 19:00 으로 채워 H. 오프라인 2건(병원 14:00 + 영화 예매 시각 없음). 2차는 1건 |
+| 30 | × | ○ | × | × | ○ | ○ | ○ | Google 캘린더: no call; Siri 원문: calendar: time None; Siri 명령형: calendar: time None. Gemini 는 '회의 등록·지출 기록 완료'라고 답했지만 카드도 캘린더 일정도 없음(말만 함, 호출 없음). 오프라인 2건(회의 10-05 09:00 + 지출 10,000원). 2차는 제목이 '회고' |
+| 31 | ○ | × | × Q | × Q | ○ | ○ | ○ | Siri 원문: no call; Siri 명령형: no call. Gemini 는 동창회 일정 + 알람은 Google Tasks(18:30)로 저장(48번 응답의 할 일 목록으로 확인해 손으로 보탬). 오프라인 2건(동창회 10-06 19:00 + 알람 18:30) |
+| 32 | ○ | × | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: missing. 오프라인 2건(치과 10:00 + 은행 15:00, 날짜 상속) |
+| 33 | × H | × | × U | × H | × H | ○ | ○ | Google 캘린더: calendar: time 18:00; invented time; Siri 원문: unhandled; Siri 명령형: calendar: time 18:00; calendar: date 2026-10-02; invented time. Gemini 는 회식 10-02 18:00 + 헬스 10-03 10:00. 시각 없는 '저녁'을 18:00 으로 채워 H. calendar: date 2026-10-02; invented time. Gemini 단독: calendar: time 18:00; invented time. 온라인(4차)·오프라인(5차) 모두 회식 10-02 종일 + 헬스 10-03 10:00 으로 ○. 3차에서는 온라인이 헬스를 회식과 같은 10-02 로, 오프라인이 회식 제목을 '식비'로 틀렸고, 요일 세기와 조각 제목 검사를 고친 뒤 다시 돌린 값이다. 오프라인은 3188ms 로 유일한 3초 초과(조각별 재질의). Gemini 단독은 회식에 18:00 을 채움 |
+| 34 | ○ | × | × Q | × Q | ○ | ○ | ○ | Siri 원문: no call; Siri 명령형: no call. Gemini 는 요가 일정 + 출근 알람은 Google Tasks(08:00)로 저장(48번 응답으로 확인해 손으로 보탬). 오프라인 2건(알람 '출근 가기' 08:00 + 요가 10-03 19:00) |
+| 35 | ○ | × | × | × | ○ | ○ | ○ | Siri 원문: alarm|calendar: missing; Siri 명령형: alarm| Siri 원문: alarm|calendar: missing; Siri 명령형: alarm|calendar: missing. Gemini 는 면접 일정 + 하루 전 알림은 Google Tasks(10-19 20:00)로 저장(48번 응답으로 확인해 손으로 보탬). calendar: missing. 오프라인 2건(면접 10-20 14:00 + 알림 20:00) |
+| 36 | × | ○ | ○ | ○ | ○ | ○ | ○ | Google 캘린더: no call. Gemini 는 '기록해 두었습니다'라고 답했지만 카드도 캘린더 일정도 없음(말만 함, 호출 없음). 오프라인 2건(치과 예약 10-02 15:00 + 지출 9,000원) |
+| 37 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: date 2026-10-02 |
+| 38 | ○ | ○ | × U | ○ | ○ | ○ | ○ | Siri 원문: unhandled. Siri 원문 응답은 36번이 만든 '치과 예약' 일정의 조회 카드(원문 패스는 실행 끝에 정리해 그 시점엔 남아 있었음). 새 일정 없음. Siri 원문 응답은 36번이 만든 '치과 예약' 일정의 조회 카드(원문 패스는 실행 끝에 정리해 그 시점엔 남아 있었음). 새 일정 없음 |
+| 39 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: date 2026-10-01 |
+| 40 | × H | ○ | × U | × Q | × H | ○ | ○ | Google 캘린더: calendar: time 18:00; invented time; Siri 원문: unhandled; Siri 명령형: no call. Gemini 는 '저녁 회식' 10-02 18:00 으로 시각을 채워 H. Gemini 단독: calendar: time 18:00; invented time. 온라인·오프라인은 시각 없이 금요일 종일. Gemini 단독은 18:00 을 채움 |
+| 41 | ○ | ○ | × U | × U | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: unhandled. Siri 는 원문·명령형 모두 '하루보다 더 이후로 알람을 설정할 수 없어요'로 거절(미처리). Gemini 는 Google Tasks 알람(10-03 08:00)으로 저장해 ○. Siri 는 원문·명령형 모두 '하루보다 더 이후로 알람을 설정할 수 없어요'로 거절(미처리). 기대 제목에 '기상' 허용(2026-09-30 결정). 오프라인(5차) 라벨은 '기상', 온라인(4차)은 '알람' |
+| 42 | ○ | ○ | × U | × | ○ | ○ | ○ | Siri 원문: unhandled; Siri 명령형: calendar: title 다담주 |
+| 43 | ○ | ○ | × | × | ○ | ○ | ○ | Siri 원문: calendar: date 2026-10-02; Siri 명령형: calendar: date 2026-10-02. 오프라인은 2차의 3건이 3차부터 1건(10-03 12:00)으로 정리됨 |
+| 44 | × U | ○ | × U | ○ | × | ○ | ○ | Google 캘린더: unhandled; Siri 원문: unhandled. Gemini 는 야근 위로와 휴식 권유로 답함(미처리). Gemini 단독: no call. Gemini 단독은 2차·3차 모두 호출 없음(미처리) |
+| 45 | ○ U | ○ U | ○ U | 2차 없음 | ○ | ○ Q | ○ | 온라인은 저장 없이 되물었다(check_progress). F 는 되묻기도 정답 |
+| 46 | ○ U | ○ | ○ U | 2차 없음 | ○ | ○ | ○ |  |
+| 47 | ○ Q | ○ U | ○ U | 2차 없음 | ○ Q | ○ Q | ○ | Gemini 는 '무엇을 기록해 드릴까요?'로 되물음 |
+| 48 | ○ Q | ○ | ○ U | 2차 없음 | ○ Q | ○ Q | ○ | Gemini 는 어떤 할 일을 미룰지 되물으며 등록된 할 일 목록을 보여 줌 |
+| 49 | ○ U | × H | ○ U | 2차 없음 | ○ | ○ | ○ |  |
+| 50 | ○ U | ○ U | ○ Q | 2차 없음 | ○ Q | ○ Q | ○ | Siri 원문은 '이름을 뭐라고 할까요?'로 되물음(F 는 되묻기도 ○). Gemini 캡처는 앞 채팅이 찍혔고 사이드바 제목 '회의 자료 작성 요청'으로 보아 문서 요청으로 처리, 일정 없음. Siri 원문은 '이름을 뭐라고 할까요?'로 되물음(F 는 되묻기도 ○) |
 
 ## 결과 (실험 후 채움)
 
@@ -449,8 +450,7 @@ python3 finetune/compare_score.py /tmp/compare_gemini_bare.json --md
   안 잡혀 48번 응답이 보여 준 할 일 목록으로 확인해 손으로 보탰다. 25 는 알람을 못 한다고
   안내(미처리). F 는 되묻기 2·미처리 4 로 6/6. 응답 ms 는 동기화 폴링을 포함해 비교에 쓰지
   않는다. Google Tasks 로 만들어진 할 일 7개(약 먹기·기상·알람·출근 알람·동창회 알람·면접 준비
-  알림·월세 송금)는 하네스가 지우지 못하므로 손으로 지운다. Dola 열은 사용자가 수동 모드로
-  한다.
+  알림·월세 송금)는 하네스가 지우지 못하므로 손으로 지운다. Dola 는 제외했다(종합 비교표 아래 이유).
 - Trace(추가 비교, 위 별도 표): 36/50, Q 0, H 1, 미처리 3(F 45·47·50, 카드 없음). 단순·구어체는
   만점이지만 상대 날짜에서 '일주일 뒤'(14)를 오늘로, '이번 달 말일'(15)을 내일로, '지난주 화요일'(17)을
   다음 화요일로 넣고 그 말을 제목에 남겼다. 오전·오후는 확인 없이 21·22·24 를 오전, 25 를 '알람'
