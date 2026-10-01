@@ -152,19 +152,50 @@ end tell
 '''
 
 
+SIRI_FIELD = ('text field 1 of list 1 of group 1 of scroll area 1 of group 1 of group 1 '
+              'of window "Notification Center" of application process "NotificationCenter"')
+
+
 def send_siri(text):
-    """'타이핑으로 Siri 사용'이 켜져 있어야 한다. Siri 를 열고 붙여 넣은 뒤 Return."""
-    pbcopy(text)
-    subprocess.run(["open", "-a", "Siri"], check=True)
-    time.sleep(1.5)
-    osa(PASTE_RETURN)
+    """'타이핑으로 Siri 사용'이 켜져 있어야 한다.
+
+    Siri 입력창은 보통 창이 아니라 NotificationCenter 의 패널이고 `open -a Siri` 로는 최전면이
+    되지 않는다. 그래서 Cmd+V 는 그때 최전면인 앱(터미널)으로 간다. 대신 손쉬운 사용 API 로
+    그 텍스트 필드의 값을 직접 넣고 AXConfirm 으로 제출한다(키 입력 없음).
+    """
+    # quit 직후의 open 은 무시되기도 한다 — 입력창이 보일 때까지 몇 번 더 연다.
+    for attempt in range(4):
+        subprocess.run(["open", "-a", "Siri"], check=True)
+        time.sleep(2 + attempt)
+        try:
+            osa(f'tell application "System Events" to get value of {SIRI_FIELD}')
+            break
+        except RuntimeError:
+            continue
+    else:
+        raise RuntimeError("Siri 입력창이 뜨지 않는다 — '타이핑으로 Siri 사용' 설정 확인")
+    esc = text.replace("\\", "\\\\").replace('"', '\\"')
+    osa(f'tell application "System Events" to set value of {SIRI_FIELD} to "{esc}"')
+    osa(f'tell application "System Events" to perform action "AXConfirm" of {SIRI_FIELD}')
+
+
+def close_siri():
+    """패널을 닫는다. Esc 키는 최전면 앱(터미널)으로 가므로 쓰지 않는다."""
+    try:
+        osa('tell application "Siri" to quit')
+    except RuntimeError:
+        pass
+    time.sleep(2)
 
 
 def send_gemini(text):
     """문장마다 새 채팅(앞 문장 맥락이 섞이지 않게). 평소 쓰는 크롬 프로필에 키 입력한다."""
     pbcopy(text)
-    subprocess.run(["open", "-a", "Google Chrome", "https://gemini.google.com/app"], check=True)
-    time.sleep(5)
+    browser = os.environ.get("COMPARE_BROWSER", "Google Chrome")  # Chrome 이 없는 맥은 COMPARE_BROWSER=Safari
+    subprocess.run(["open", "-a", browser, "https://gemini.google.com/app"], check=True)
+    time.sleep(6)
+    osa(f'tell application "{browser}" to activate')
+    time.sleep(1)
     osa(PASTE_RETURN)
 
 
@@ -249,19 +280,25 @@ def main():
         if cid in ALARM_IDS and not new and a.app != "manual":
             rec["note"] = "알람은 캘린더에 안 남는다 — 시계 앱을 보고 맞으면 calls 에 set_alarm 을 적는다"
         created.extend(new.keys())
+        if a.cleanup and new:
+            # 바로 지운다. 끝에서 한꺼번에 지우면 뒤 문장이 같은 시각의 앞 일정과 겹쳐
+            # "이미 있습니다. 그래도 설정할까요?" 같은 되묻기가 생겨 측정이 오염된다.
+            delete_events(list(new.keys()))
+            reload_calendars()
+            after = snapshot(30, 120, cals)
         before = after
         results.append(rec)
         print(f"{cid:>3} {ctype} {len(rec['calls'])}건 {rec['ms']}ms {'REVIEW' if rec.get('review') else ''} {text}")
         if a.app == "siri":
-            subprocess.run(["osascript", "-e", 'tell application "System Events" to key code 53'])  # Esc 로 Siri 닫기
+            close_siri()
 
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump({"today": date.today().isoformat(), "mode": mode, "results": results}, f, ensure_ascii=False, indent=1)
     print(f"wrote {a.out} ({len(results)}문장, 새 일정 {len(created)}건, 검토 필요 "
           f"{sum(1 for r in results if r.get('review'))}건)")
     if a.cleanup:
-        delete_events(created)
-        print(f"지움: {len(created)}건")
+        delete_events(created)  # 문장마다 지웠지만 남은 것이 있으면 마저 지운다
+        print(f"지움: {len(created)}건(문장마다 즉시 삭제 포함)")
     return 0
 
 
