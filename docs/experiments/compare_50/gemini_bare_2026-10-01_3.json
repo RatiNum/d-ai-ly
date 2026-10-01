@@ -1,0 +1,980 @@
+{
+ "today": "2026-10-01",
+ "model": "gemini-3.5-flash-lite",
+ "results": [
+  {
+   "id": 1,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-10-02",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1224,
+   "error": null
+  },
+  {
+   "id": 2,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "date": "2026-10-03",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 696,
+   "error": null
+  },
+  {
+   "id": 3,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "핼러윈 파티",
+      "date": "2026-10-31",
+      "time": "18:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 963,
+   "error": null
+  },
+  {
+   "id": 4,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "약 먹기",
+      "time": "23:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1022,
+   "error": null
+  },
+  {
+   "id": 5,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-02",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 821,
+   "error": null
+  },
+  {
+   "id": 6,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "교수님 면담",
+      "date": "2026-10-06",
+      "time": "14:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 818,
+   "error": null
+  },
+  {
+   "id": 7,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "건강검진",
+      "date": "2026-11-03",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 752,
+   "error": null
+  },
+  {
+   "id": 8,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "점심 약속",
+      "date": "2026-10-03",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1015,
+   "error": null
+  },
+  {
+   "id": 9,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "기상",
+      "time": "07:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1046,
+   "error": null
+  },
+  {
+   "id": 10,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "축구",
+      "date": "2026-10-04",
+      "time": "16:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 767,
+   "error": null
+  },
+  {
+   "id": 11,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "date": "2026-10-08",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1023,
+   "error": null
+  },
+  {
+   "id": 12,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "발표",
+      "date": "2026-10-12",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 818,
+   "error": null
+  },
+  {
+   "id": 13,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "병원",
+      "date": "2026-10-04",
+      "time": "14:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1007,
+   "error": null
+  },
+  {
+   "id": 14,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "동창회",
+      "date": "2026-10-08",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1040,
+   "error": null
+  },
+  {
+   "id": 15,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "월세 송금",
+      "date": "2026-10-31",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1023,
+   "error": null
+  },
+  {
+   "id": 16,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "출근",
+      "date": "2026-11-01",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 748,
+   "error": null
+  },
+  {
+   "id": 17,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-09-22",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1095,
+   "error": null
+  },
+  {
+   "id": 18,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "등산",
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 995,
+   "error": null
+  },
+  {
+   "id": 19,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "세미나",
+      "date": "2026-10-07",
+      "time": "13:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1053,
+   "error": null
+  },
+  {
+   "id": 20,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "주간회의",
+      "date": "2026-10-05",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 991,
+   "error": null
+  },
+  {
+   "id": 21,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "약속",
+      "date": "2026-10-02",
+      "time": "08:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 700,
+   "error": null
+  },
+  {
+   "id": 22,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "date": "2026-10-07",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 867,
+   "error": null
+  },
+  {
+   "id": 23,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "수업",
+      "date": "2026-10-03",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 716,
+   "error": null
+  },
+  {
+   "id": 24,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-02",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 922,
+   "error": null
+  },
+  {
+   "id": 25,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "알람",
+      "time": "06:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 817,
+   "error": null
+  },
+  {
+   "id": 26,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "미팅",
+      "date": "2026-10-02",
+      "time": "11:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 715,
+   "error": null
+  },
+  {
+   "id": 27,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "영화",
+      "date": "2026-10-03",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1118,
+   "error": null
+  },
+  {
+   "id": 28,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "출근",
+      "date": "2026-10-05",
+      "time": "08:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 754,
+   "error": null
+  },
+  {
+   "id": 29,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "병원",
+      "date": "2026-10-02",
+      "time": "14:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "영화 예매",
+      "date": "2026-10-02"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 938,
+   "error": null
+  },
+  {
+   "id": 30,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "date": "2026-10-05",
+      "time": "09:00"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 10000,
+      "date": "2026-10-01"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1080,
+   "error": null
+  },
+  {
+   "id": 31,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "동창회",
+      "date": "2026-10-06",
+      "time": "19:00"
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "동창회",
+      "time": "18:30"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1229,
+   "error": null
+  },
+  {
+   "id": 32,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-10-02",
+      "time": "10:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "은행",
+      "date": "2026-10-02",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 920,
+   "error": null
+  },
+  {
+   "id": 33,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-02",
+      "time": "18:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "헬스",
+      "date": "2026-10-03",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1537,
+   "error": null
+  },
+  {
+   "id": 34,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "출근",
+      "time": "08:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "요가",
+      "date": "2026-10-03",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 818,
+   "error": null
+  },
+  {
+   "id": 35,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "면접",
+      "date": "2026-10-20",
+      "time": "14:00"
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "면접 하루 전 알림",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 911,
+   "error": null
+  },
+  {
+   "id": 36,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과 예약",
+      "date": "2026-10-02",
+      "time": "15:00"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9000,
+      "date": "2026-10-01"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 932,
+   "error": null
+  },
+  {
+   "id": 37,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "미팅",
+      "date": "2026-10-06",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1024,
+   "error": null
+  },
+  {
+   "id": 38,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-10-02",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 965,
+   "error": null
+  },
+  {
+   "id": 39,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "친구랑 밥",
+      "date": "2026-10-02",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 691,
+   "error": null
+  },
+  {
+   "id": 40,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-02",
+      "time": "18:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 773,
+   "error": null
+  },
+  {
+   "id": 41,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "알람",
+      "time": "08:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 720,
+   "error": null
+  },
+  {
+   "id": 42,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "발표",
+      "date": "2026-10-12",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 770,
+   "error": null
+  },
+  {
+   "id": 43,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "점심 약속",
+      "date": "2026-10-03",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 786,
+   "error": null
+  },
+  {
+   "id": 44,
+   "mode": "gemini_bare",
+   "calls": [],
+   "q": false,
+   "route": "model",
+   "ms": 595,
+   "error": null
+  },
+  {
+   "id": 45,
+   "mode": "gemini_bare",
+   "calls": [],
+   "q": false,
+   "route": "model",
+   "ms": 940,
+   "error": null
+  },
+  {
+   "id": 46,
+   "mode": "gemini_bare",
+   "calls": [],
+   "q": false,
+   "route": "model",
+   "ms": 614,
+   "error": null
+  },
+  {
+   "id": 47,
+   "mode": "gemini_bare",
+   "calls": [],
+   "q": true,
+   "route": "model",
+   "ms": 921,
+   "error": null
+  },
+  {
+   "id": 48,
+   "mode": "gemini_bare",
+   "calls": [],
+   "q": true,
+   "route": "model",
+   "ms": 614,
+   "error": null
+  },
+  {
+   "id": 49,
+   "mode": "gemini_bare",
+   "calls": [],
+   "q": false,
+   "route": "model",
+   "ms": 922,
+   "error": null
+  },
+  {
+   "id": 50,
+   "mode": "gemini_bare",
+   "calls": [],
+   "q": true,
+   "route": "model",
+   "ms": 1126,
+   "error": null
+  },
+  {
+   "id": 101,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 4500,
+      "date": "2026-10-01"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 921,
+   "error": null
+  },
+  {
+   "id": 102,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 12000,
+      "date": "2026-10-01"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 726,
+   "error": null
+  },
+  {
+   "id": 103,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9500,
+      "date": "2026-09-30"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 697,
+   "error": null
+  },
+  {
+   "id": 104,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "amount": 3000000,
+      "date": "2026-10-01"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 724,
+   "error": null
+  },
+  {
+   "id": 105,
+   "mode": "gemini_bare",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "amount": 2600000
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1127,
+   "error": null
+  }
+ ]
+}
