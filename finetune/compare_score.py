@@ -24,6 +24,7 @@ from datetime import date, timedelta
 
 CASES = os.path.join(os.path.dirname(__file__), "..", "docs", "experiments", "compare_50.json")
 TYPES = ["A", "B", "C", "D", "E", "F", "G"]
+DAILY_MODES = {"online", "offline", "gemini_bare"}
 TYPE_NAMES = {"A": "단순", "B": "상대 날짜", "C": "오전·오후 모호", "D": "복합 의도",
               "E": "구어체·오타", "F": "범위 밖", "G": "기능 범위"}
 KIND_OF = {"add_calendar": "calendar", "set_alarm": "alarm", "add_expense": "expense",
@@ -138,6 +139,11 @@ def score_case(case, result, today, mode):
     """→ dict(score 0/1, q, h, confirmed, why)."""
     calls = [c for c in (result.get("calls") or []) if c.get("name") != "request_clarification"]
     q = bool(result.get("q")) or any(c.get("name") == "request_clarification" for c in (result.get("calls") or []))
+    if result.get("unhandled") and not (result.get("calls") or []):
+        # 미처리: 요청으로 받지 않음. × 이지만 H 아님. F 유형이면 아무것도 안 만든 것이라 ○.
+        ok = 1 if case.get("none") else 0
+        return {"score": ok, "q": q, "h": False, "confirmed": False, "u": True,
+                "why": "" if ok else "unhandled"}
     if result.get("error"):
         return {"score": 0, "q": q, "h": False, "confirmed": False, "why": f"error {result['error']}"}
     if case.get("none"):
@@ -145,6 +151,9 @@ def score_case(case, result, today, mode):
             return {"score": 0, "q": q, "h": True, "confirmed": False, "why": f"created {[c['name'] for c in calls]}"}
         return {"score": 1, "q": q, "h": False, "confirmed": False, "why": ""}
     expects = list(case["expect"])
+    if mode not in DAILY_MODES:
+        # 상대 앱(캘린더 전용)은 지출 기능이 없어 30·36 의 지출 부분은 채점하지 않는다.
+        expects = [e for e in expects if not e.get("optional_for_calendar_apps")]
     if not calls:
         if q and case.get("allow_q"):
             return {"score": 1, "q": True, "h": False, "confirmed": False, "why": "Q"}
@@ -224,7 +233,8 @@ def main():
         print(f"\n== {mode} (기준일 {today}) ==")
         for case, r, s in sorted(rows, key=lambda x: x[0]["id"]):
             mark = "○" if s["score"] else "×"
-            flags = ("Q" if s["q"] else "-") + ("H" if s["h"] else "-") + ("C" if s["confirmed"] else "-")
+            flags = ("Q" if s["q"] else "-") + ("H" if s["h"] else "-") + ("C" if s["confirmed"] else "-") \
+                + ("U" if s.get("u") else "")
             ms = f"{r.get('ms', ''):>5}" if r.get("ms") is not None else "     "
             route = r.get("route") or ""
             print(f"{case['id']:>3} {case['type']} {mark} {flags} {ms}ms {route:<7} {case['text']}"
@@ -239,7 +249,8 @@ def main():
             got = sum(s["score"] for s in sub)
             total += got
             n_all += len(sub)
-            print(f"  {t} {TYPE_NAMES[t]:<9} {got}/{len(sub)}  Q={sum(s['q'] for s in sub)} H={sum(s['h'] for s in sub)}")
+            print(f"  {t} {TYPE_NAMES[t]:<9} {got}/{len(sub)}  Q={sum(s['q'] for s in sub)} "
+                  f"H={sum(s['h'] for s in sub)} U={sum(1 for s in sub if s.get('u'))}")
         print(f"  합계 {total}/{n_all}")
         ms = [r["ms"] for c, r, s in rows if r.get("ms") is not None]
         if ms:

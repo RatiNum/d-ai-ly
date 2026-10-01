@@ -98,6 +98,68 @@
    ```
    커밋 본문에 유형별 합계 세 열과 틀린 문장 번호를 적는다.
 
+## 상대 앱 열 (Siri · Google 캘린더 · Dola)
+
+D-AI-LY 열과 따로 돈다. 스크립트는 `finetune/compare_calendar_apps.py` 이고, 문장은
+[experiments/compare_50_other_apps.md](experiments/compare_50_other_apps.md) 의 원문·Siri 명령형
+열을 읽는다. 가계부 문장(G1~G5)은 넣지 않는다. 채점 근거는 응답 문구가 아니라 맥 캘린더
+앱에 실제로 생긴 일정이다.
+
+사전 조건(사용자가 한 번 해 둔다):
+
+- 맥 캘린더 앱에 iCloud 와 Google 계정을 둘 다 추가한다. Siri 일정은 iCloud(기본 캘린더),
+  Gemini·Dola 일정은 Google 캘린더로 들어오고, 스크립트는 둘 다 읽는다.
+- 시스템 설정 > Apple Intelligence 및 Siri 에서 Siri 를 켜고 언어를 한국어로, 손쉬운 사용 >
+  Siri 에서 '타이핑으로 Siri 사용'을 켠다.
+- 크롬에서 gemini.google.com 에 같은 Google 계정으로 로그인하고, 설정 > 연결된 앱에서
+  Google Workspace(캘린더)를 켠다. 문장 하나("내일 오후 3시 치과 일정 추가해줘")를 손으로
+  넣어 Google 캘린더에 들어오는지 먼저 확인한다.
+- Claude Code 를 실행하는 터미널 앱에 손쉬운 사용·화면 기록·자동화(Calendar, System Events)
+  권한을 준다(데모 리허설 때와 같다).
+- 실험 전에 다른 기기에서 일정이 새로 생기지 않게 한다. 스크립트는 '이 문장 뒤에 새로 생긴
+  일정'을 그 문장의 결과로 본다.
+
+실행(세션이 순서대로):
+
+```bash
+cd ~/d-ai-ly && git pull origin main-7mgmo9
+D=$(date +%F); O=docs/experiments/compare_50
+# 1) Siri 1차(원문) — 대부분 미처리가 정상이다
+python3 finetune/compare_calendar_apps.py --app siri --pass raw -o $O/siri_raw_$D.json --cleanup
+# 2) Siri 2차(명령형, F 제외 44문장)
+python3 finetune/compare_calendar_apps.py --app siri --pass cmd -o $O/siri_cmd_$D.json --cleanup
+# 3) Google 캘린더(Gemini 앱). 동기화가 늦어 문장당 최대 60초
+python3 finetune/compare_calendar_apps.py --app gemini -o $O/gcal_$D.json --cleanup
+# 4) Dola — 사람이 카카오톡에 붙여 넣고 Enter(q=되묻기, u=미처리). 사용자에게 맡긴다
+python3 finetune/compare_calendar_apps.py --app manual --mode-name dola -o $O/dola_$D.json --cleanup
+```
+
+검토와 채점:
+
+- 자동 모드(Siri·Gemini)는 새 일정이 없던 문장에 `review: true` 와 캡처 경로(`shot`)를 남긴다.
+  캡처를 열어 되물었으면 `"q": true`, 문장을 요청으로 받지 않았으면(검색·잡담·무반응)
+  `"unhandled": true` 로 고친다. F 유형은 미처리여도 ○ 다.
+- 25번(알람만)은 캘린더에 남지 않는다. 시계 앱에 알람이 생겼으면 `calls` 에
+  `{"name": "set_alarm", "arguments": {"label": "알람", "time": "HH:MM"}}` 을 손으로 적는다.
+- 채점은 같다. 상대 앱 모드에서는 30·36 의 지출 기대를 자동으로 뺀다.
+  ```bash
+  for f in siri_raw siri_cmd gcal dola; do python3 finetune/compare_score.py $O/${f}_$D.json --md | tee $O/${f}_$D.txt; done
+  ```
+- 출력의 U 는 미처리 건수다. compare_50.md 종합 비교표의 해당 열과 '미처리 건수' 줄, 문장별
+  기록 표를 채운다. 캡처는 커밋하지 않는다(`/tmp/compare_shots`).
+
+이 절의 실패 대응:
+
+- 스크립트가 `Not authorized to send Apple events` 로 멈춤 — 자동화 권한. 같은 터미널에서
+  `osascript -e 'tell application "Calendar" to get name of calendars'` 를 손으로 한 번 돌려
+  허용한다.
+- Siri 창이 안 뜨거나 붙여 넣기가 다른 창으로 감 — '타이핑으로 Siri 사용'이 꺼져 있다.
+  켜고 `--ids 1` 로 한 문장만 시험한다.
+- Gemini 가 일정을 만들지 않고 "캘린더에 연결할까요?"라고 물음 — 연결된 앱 설정이 꺼져 있다.
+  사전 조건을 다시 한다. 문장마다 물으면 그 열은 중단하고 사용자에게 알린다.
+- Google 일정이 맥 캘린더에 늦게 들어와 다음 문장 결과로 섞임 — `--wait 120` 으로 늘린다.
+  결과의 `events` 에 제목이 남으므로 섞였는지 확인할 수 있다.
+
 ## 실패 대응
 
 - 하네스가 `COMPARE_CASES` 없다고 멈춤 — 3단계의 `cp` 를 빠뜨렸거나 경로가 다르다. 3단계를 다시.
