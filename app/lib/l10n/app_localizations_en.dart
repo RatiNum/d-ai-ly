@@ -1273,4 +1273,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get planContextSmall =>
       'Split into smaller tasks since recent completion was low';
+
+  @override
+  String get viewMonth => 'Month';
+
+  @override
+  String get viewWeek => 'Week';
+
+  @override
+  String get viewThreeDay => '3 days';
+
+  @override
+  String get viewList => 'List';
+
+  @override
+  String get moneyViewList => 'History';
+
+  @override
+  String get moneyViewCalendar => 'Calendar';
+
+  @override
+  String get moneyViewCategory => 'Categories';
+
+  @override
+  String get moneyViewWeekly => 'Weekly';
+
+  @override
+  String get a11yPrevRange => 'Previous';
+
+  @override
+  String get a11yNextRange => 'Next';
+
+  @override
+  String get agendaEmpty => 'No events in the next 30 days.';
+
+  @override
+  String get moneyDayEmpty => 'No spending this day.';
+
+  @override
+  String weekNth(int n) {
+    return 'Week $n';
+  }
+
+  @override
+  String weekCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String weekTopCategory(String category) {
+    return 'Top: $category';
+  }
 }

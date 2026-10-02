@@ -74,4 +74,16 @@ class AppPrefs {
     final p = await SharedPreferences.getInstance();
     await p.setString(_kLanguage, value);
   }
+
+  /// 탭별 화면 뷰('calendar' → month·week·threeDay·list, 'expenses' → list·calendar·
+  /// category·weekly). 저장 안 했으면 null(각 탭 기본값).
+  Future<String?> viewChoice(String tab) async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString('view_$tab');
+  }
+
+  Future<void> setViewChoice(String tab, String value) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('view_$tab', value);
+  }
 }

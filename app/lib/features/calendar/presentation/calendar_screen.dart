@@ -21,6 +21,10 @@ import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/view_toggle.dart';
+import '../../../providers/view_mode_provider.dart';
+import '../data/calendar_views.dart';
+import '../widgets/time_grid.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -45,6 +49,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void _goNextMonth() => setState(() {
     _navDir = 1;
     _month = DateTime(_month.year, _month.month + 1);
+  });
+
+  /// 주·3일 뷰의 앞뒤 이동 — 선택일을 기간만큼 옮기고 월도 따라간다.
+  void _shiftDays(int days) => setState(() {
+    _navDir = days < 0 ? -1 : 1;
+    _selected = _selected.add(Duration(days: days));
+    _month = _selected;
   });
 
   /// 오늘로 점프(구글 캘린더 Today 버튼).
@@ -130,6 +141,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     final events = ref.watch(calendarEventsProvider);
+    final view = ref.watch(calendarViewProvider);
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
@@ -153,155 +165,263 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
         ],
       ),
-      body: events.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
-        data: (list) {
-          final eventDates = {
-            for (final e in list) (e['date'] as String? ?? ''),
-          };
-          final selYmd = ymd(_selected);
-          final dayEvents = list.where((e) => e['date'] == selYmd).toList();
-          return ListView(
-            padding: EdgeInsets.only(bottom: listBottomPadding(context)),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                // 좌우 스와이프로 월 전환(시스템 캘린더 공통 제스처).
-                child: GestureDetector(
-                  onHorizontalDragEnd: (details) {
-                    final v = details.primaryVelocity ?? 0;
-                    if (v < -200) {
-                      _goNextMonth();
-                    } else if (v > 200) {
-                      _goPrevMonth();
-                    }
-                  },
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
-                      child: MonthCalendar(
-                        month: _month,
-                        weekdayLabels: l.weekdaysNarrow.split(','),
-                        eventDates: eventDates,
-                        selected: _selected,
-                        onSelect: (d) => setState(() => _selected = d),
-                        onPrev: _goPrevMonth,
-                        onNext: _goNextMonth,
-                        onTitleTap: _pickMonth,
-                        slideDirection: _navDir,
-                      ),
-                    ),
-                  ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: ViewToggle<CalendarView>(
+              value: view,
+              options: [
+                (CalendarView.month, Icons.calendar_view_month, l.viewMonth),
+                (CalendarView.week, Icons.view_week_outlined, l.viewWeek),
+                (
+                  CalendarView.threeDay,
+                  Icons.view_column_outlined,
+                  l.viewThreeDay,
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                child: Row(
+                (CalendarView.list, Icons.view_agenda_outlined, l.viewList),
+              ],
+              onChanged: (v) => ref.read(calendarViewProvider.notifier).set(v),
+            ),
+          ),
+          Expanded(
+            child: events.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+              data: (list) {
+                if (view == CalendarView.week ||
+                    view == CalendarView.threeDay) {
+                  final week = view == CalendarView.week;
+                  return TimeGrid(
+                    days: visibleDays(week: week, selected: _selected),
+                    events: list,
+                    selected: _selected,
+                    onTapEvent: (e) => editEventWithDelete(context, ref, e),
+                    onSelectDay: (d) => setState(() => _selected = d),
+                    onPrev: () => _shiftDays(week ? -7 : -3),
+                    onNext: () => _shiftDays(week ? 7 : 3),
+                  );
+                }
+                if (view == CalendarView.list) {
+                  return _Agenda(events: list);
+                }
+                final eventDates = {
+                  for (final e in list) (e['date'] as String? ?? ''),
+                };
+                final selYmd = ymd(_selected);
+                final dayEvents = list
+                    .where((e) => e['date'] == selYmd)
+                    .toList();
+                return ListView(
+                  padding: EdgeInsets.only(bottom: listBottomPadding(context)),
                   children: [
-                    // 오늘이면 '오늘' 칩으로 시점을 즉시 인지시킴.
-                    if (_sameDay(_selected, DateTime.now())) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                      // 좌우 스와이프로 월 전환(시스템 캘린더 공통 제스처).
+                      child: GestureDetector(
+                        onHorizontalDragEnd: (details) {
+                          final v = details.primaryVelocity ?? 0;
+                          if (v < -200) {
+                            _goNextMonth();
+                          } else if (v > 200) {
+                            _goPrevMonth();
+                          }
+                        },
+                        child: Card(
+                          margin: EdgeInsets.zero,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+                            child: MonthCalendar(
+                              month: _month,
+                              weekdayLabels: l.weekdaysNarrow.split(','),
+                              eventDates: eventDates,
+                              selected: _selected,
+                              onSelect: (d) => setState(() => _selected = d),
+                              onPrev: _goPrevMonth,
+                              onNext: _goNextMonth,
+                              onTitleTap: _pickMonth,
+                              slideDirection: _navDir,
+                            ),
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          l.calTodayLabel,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    // 선택일이 공휴일이면 이름 칩으로 즉시 인지시킴(빨간 날 이유 노출).
-                    if (holidayName(selYmd) != null) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.errorContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          holidayName(selYmd)!,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onErrorContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    // ISO 'YYYY-MM-DD' 대신 사람 친화 표기('8월 11일 (화)').
-                    Flexible(
-                      child: Text(
-                        DateFormat.MMMEd(
-                          Localizations.localeOf(context).toString(),
-                        ).format(_selected),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                      child: Row(
+                        children: [
+                          // 오늘이면 '오늘' 칩으로 시점을 즉시 인지시킴.
+                          if (_sameDay(_selected, DateTime.now())) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                l.calTodayLabel,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          // 선택일이 공휴일이면 이름 칩으로 즉시 인지시킴(빨간 날 이유 노출).
+                          if (holidayName(selYmd) != null) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.errorContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                holidayName(selYmd)!,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onErrorContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          // ISO 'YYYY-MM-DD' 대신 사람 친화 표기('8월 11일 (화)').
+                          Flexible(
+                            child: Text(
+                              DateFormat.MMMEd(
+                                Localizations.localeOf(context).toString(),
+                              ).format(_selected),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (dayEvents.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 28),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.event_available,
+                              size: 36,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant
+                                  .withValues(alpha: 0.55),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l.calDayEmpty,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                            const SizedBox(height: 12),
+                            // 빈 날에서 바로 등록 유도 — 선택일이 폼에 미리 채워짐.
+                            TextButton.icon(
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(l.calAddForDay),
+                              onPressed: () => EventFormSheet.show(
+                                context,
+                                initialDate: _selected,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      for (final e in dayEvents) _EventTile(event: e),
                   ],
-                ),
-              ),
-              if (dayEvents.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 28),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.event_available,
-                        size: 36,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        l.calDayEmpty,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // 빈 날에서 바로 등록 유도 — 선택일이 폼에 미리 채워짐.
-                      TextButton.icon(
-                        icon: const Icon(Icons.add, size: 18),
-                        label: Text(l.calAddForDay),
-                        onPressed: () => EventFormSheet.show(
-                          context,
-                          initialDate: _selected,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                for (final e in dayEvents) _EventTile(event: e),
-            ],
-          );
-        },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// 목록 뷰 — 오늘부터 30일 안의 일정을 날짜별로.
+class _Agenda extends StatelessWidget {
+  const _Agenda({required this.events});
+
+  final List<Map<String, dynamic>> events;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
+    final days = agenda(events, from: DateTime.now());
+    if (days.isEmpty) {
+      return Center(
+        child: Text(
+          l.agendaEmpty,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+    final today = ymd(DateTime.now());
+    return ListView(
+      padding: EdgeInsets.only(bottom: listBottomPadding(context)),
+      children: [
+        for (final d in days) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+            child: Text(
+              d.date == today
+                  ? '${l.calTodayLabel} · ${DateFormat.MMMEd(locale).format(DateTime.parse(d.date))}'
+                  : DateFormat.MMMEd(locale).format(DateTime.parse(d.date)),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: holidayName(d.date) != null
+                    ? Theme.of(context).colorScheme.error
+                    : null,
+              ),
+            ),
+          ),
+          for (final e in d.events) _EventTile(event: e),
+        ],
+      ],
+    );
+  }
+}
+
+/// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
+Future<void> editEventWithDelete(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, dynamic> event,
+) async {
+  final result = await EventFormSheet.show(context, event: event);
+  if (result == EventFormResult.delete && context.mounted) {
+    await deleteEventWithUndo(context, ref, event);
   }
 }
 
@@ -442,13 +562,8 @@ class _EventTile extends ConsumerWidget {
     );
   }
 
-  /// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
-  Future<void> _edit(BuildContext context, WidgetRef ref) async {
-    final result = await EventFormSheet.show(context, event: event);
-    if (result == EventFormResult.delete && context.mounted) {
-      await deleteEventWithUndo(context, ref, event);
-    }
-  }
+  Future<void> _edit(BuildContext context, WidgetRef ref) =>
+      editEventWithDelete(context, ref, event);
 }
 
 /// 팝업 메뉴 한 줄 — 아이콘·문구를 같은 색으로, 여백 없이.

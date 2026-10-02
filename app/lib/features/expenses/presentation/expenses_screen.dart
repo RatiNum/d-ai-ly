@@ -17,7 +17,10 @@ import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
 import '../widgets/income_form.dart';
 import '../widgets/money_actions.dart';
+import '../widgets/money_view_widgets.dart';
 import '../widgets/monthly_trend.dart';
+import '../../../providers/view_mode_provider.dart';
+import '../../../shared/view_toggle.dart';
 import '../../../shared/layout.dart';
 
 /// 수입 틴트(bg, fg) — 밝기별.
@@ -43,6 +46,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   /// 조회 기준 월 앵커 — 과거 월 조회 지원(provider 가 month family 라 상태만 바꾸면 됨).
   DateTime _anchor = DateTime.now();
+
+  /// 지출 달력 뷰에서 고른 날짜, 카테고리 뷰에서 고른 카테고리(다시 탭하면 해제).
+  String? _pickedDay;
+  String? _pickedCategory;
 
   Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -153,6 +160,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final prevExpenses = ref.watch(expensesProvider(prevMonth));
     final prevIncomes = ref.watch(incomesProvider(prevMonth));
     final l = AppLocalizations.of(context)!;
+    final view = ref.watch(moneyViewProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -164,9 +172,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               tooltip: l.a11yPrevMonth,
               icon: const Icon(Icons.chevron_left),
               iconSize: 22,
-              onPressed: () => setState(
-                () => _anchor = DateTime(_anchor.year, _anchor.month - 1, 1),
-              ),
+              onPressed: () => setState(() {
+                _anchor = DateTime(_anchor.year, _anchor.month - 1, 1);
+                _pickedDay = null;
+              }),
             ),
             Text(l.expensesTitleOf(month)),
             IconButton(
@@ -176,13 +185,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               // 현재 월이면 null → 자동 disabled 톤.
               onPressed: isCurrentMonth
                   ? null
-                  : () => setState(
-                      () => _anchor = DateTime(
-                        _anchor.year,
-                        _anchor.month + 1,
-                        1,
-                      ),
-                    ),
+                  : () => setState(() {
+                      _anchor = DateTime(_anchor.year, _anchor.month + 1, 1);
+                      _pickedDay = null;
+                    }),
             ),
           ],
         ),
@@ -418,31 +424,120 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 ),
                 const SizedBox(height: 8),
               ],
-              if (_filter != 'income') ...[
-                CategoryPie(expenses: expList),
-                const SizedBox(height: 8),
-                // 지출 전용 차트라 카테고리 카드와 노출 조건을 공유한다.
-                MonthlyTrend(anchorMonth: month),
-              ],
-              const SizedBox(height: 8),
-              Text(
-                sectionTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ViewToggle<MoneyView>(
+                value: view,
+                options: [
+                  (
+                    MoneyView.list,
+                    Icons.receipt_long_outlined,
+                    l.moneyViewList,
+                  ),
+                  (
+                    MoneyView.calendar,
+                    Icons.calendar_month_outlined,
+                    l.moneyViewCalendar,
+                  ),
+                  (
+                    MoneyView.category,
+                    Icons.donut_small_outlined,
+                    l.moneyViewCategory,
+                  ),
+                  (
+                    MoneyView.weekly,
+                    Icons.bar_chart_outlined,
+                    l.moneyViewWeekly,
+                  ),
+                ],
+                onChanged: (v) => ref.read(moneyViewProvider.notifier).set(v),
               ),
-              if (displayItems.isEmpty)
-                _EmptyHistory(
-                  filter: _filter,
+              const SizedBox(height: 10),
+              if (view == MoneyView.list) ...[
+                if (_filter != 'income') ...[
+                  CategoryPie(expenses: expList),
+                  const SizedBox(height: 8),
+                  // 지출 전용 차트라 카테고리 카드와 노출 조건을 공유한다.
+                  MonthlyTrend(anchorMonth: month),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  sectionTitle,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (displayItems.isEmpty)
+                  _EmptyHistory(
+                    filter: _filter,
+                    month: month,
+                    showCta: isCurrentMonth,
+                  )
+                else
+                  ..._historyWithHeaders(
+                    l: l,
+                    items: displayItems,
+                    month: month,
+                    tintMap: tintMap,
+                  ),
+              ] else if (view == MoneyView.calendar) ...[
+                SpendingCalendar(
                   month: month,
-                  showCta: isCurrentMonth,
-                )
-              else
-                ..._historyWithHeaders(
-                  l: l,
-                  items: displayItems,
+                  expenses: expList,
+                  selected: _pickedDay,
+                  onSelect: (d) => setState(() => _pickedDay = d),
+                ),
+                if (_pickedDay != null) ...[
+                  const SizedBox(height: 8),
+                  if (!merged.any((e) => e['date'] == _pickedDay))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Center(child: Text(l.moneyDayEmpty)),
+                    )
+                  else
+                    ..._historyWithHeaders(
+                      l: l,
+                      items: merged
+                          .where((e) => e['date'] == _pickedDay)
+                          .toList(),
+                      month: month,
+                      tintMap: tintMap,
+                    ),
+                ],
+              ] else if (view == MoneyView.category) ...[
+                CategoryBreakdown(
+                  expenses: expList,
+                  colors: tintMap,
+                  selected: _pickedCategory,
+                  onSelect: (c) => setState(() => _pickedCategory = c),
+                ),
+                if (expList.isEmpty)
+                  _EmptyHistory(
+                    filter: 'expense',
+                    month: month,
+                    showCta: isCurrentMonth,
+                  ),
+                if (_pickedCategory != null) ...[
+                  const SizedBox(height: 8),
+                  ..._historyWithHeaders(
+                    l: l,
+                    items: [
+                      for (final e in merged)
+                        if (e['kind'] == 'expense' &&
+                            (((e['category'] as String?)?.trim().isNotEmpty ??
+                                        false)
+                                    ? e['category']
+                                    : l.otherCategory) ==
+                                _pickedCategory)
+                          e,
+                    ],
+                    month: month,
+                    tintMap: tintMap,
+                  ),
+                ],
+              ] else
+                WeeklySummaryList(
                   month: month,
-                  tintMap: tintMap,
+                  expenses: expList,
+                  incomes: incList,
                 ),
             ],
           );

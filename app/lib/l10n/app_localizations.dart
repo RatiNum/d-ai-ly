@@ -2299,6 +2299,96 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'최근 완료율이 낮아 작게 나눴어요'**
   String get planContextSmall;
+
+  /// No description provided for @viewMonth.
+  ///
+  /// In ko, this message translates to:
+  /// **'월'**
+  String get viewMonth;
+
+  /// No description provided for @viewWeek.
+  ///
+  /// In ko, this message translates to:
+  /// **'주'**
+  String get viewWeek;
+
+  /// No description provided for @viewThreeDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'3일'**
+  String get viewThreeDay;
+
+  /// No description provided for @viewList.
+  ///
+  /// In ko, this message translates to:
+  /// **'목록'**
+  String get viewList;
+
+  /// No description provided for @moneyViewList.
+  ///
+  /// In ko, this message translates to:
+  /// **'내역'**
+  String get moneyViewList;
+
+  /// No description provided for @moneyViewCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'달력'**
+  String get moneyViewCalendar;
+
+  /// No description provided for @moneyViewCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리'**
+  String get moneyViewCategory;
+
+  /// No description provided for @moneyViewWeekly.
+  ///
+  /// In ko, this message translates to:
+  /// **'주간'**
+  String get moneyViewWeekly;
+
+  /// No description provided for @a11yPrevRange.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전'**
+  String get a11yPrevRange;
+
+  /// No description provided for @a11yNextRange.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음'**
+  String get a11yNextRange;
+
+  /// No description provided for @agendaEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'앞으로 30일 동안 일정이 없어요.'**
+  String get agendaEmpty;
+
+  /// No description provided for @moneyDayEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 날 지출이 없어요.'**
+  String get moneyDayEmpty;
+
+  /// No description provided for @weekNth.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}주차'**
+  String weekNth(int n);
+
+  /// No description provided for @weekCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}건'**
+  String weekCount(int count);
+
+  /// No description provided for @weekTopCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'최다 {category}'**
+  String weekTopCategory(String category);
 }
 
 class _AppLocalizationsDelegate

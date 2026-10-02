@@ -736,5 +736,23 @@
       }
     }
   },
-  "planContextSmall": "최근 완료율이 낮아 작게 나눴어요"
+  "planContextSmall": "최근 완료율이 낮아 작게 나눴어요",
+  "viewMonth": "월",
+  "viewWeek": "주",
+  "viewThreeDay": "3일",
+  "viewList": "목록",
+  "moneyViewList": "내역",
+  "moneyViewCalendar": "달력",
+  "moneyViewCategory": "카테고리",
+  "moneyViewWeekly": "주간",
+  "a11yPrevRange": "이전",
+  "a11yNextRange": "다음",
+  "agendaEmpty": "앞으로 30일 동안 일정이 없어요.",
+  "moneyDayEmpty": "이 날 지출이 없어요.",
+  "weekNth": "{n}주차",
+  "@weekNth": {"placeholders": {"n": {"type": "int"}}},
+  "weekCount": "{count}건",
+  "@weekCount": {"placeholders": {"count": {"type": "int"}}},
+  "weekTopCategory": "최다 {category}",
+  "@weekTopCategory": {"placeholders": {"category": {"type": "String"}}}
 }

@@ -1246,4 +1246,55 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get planContextSmall => '최근 완료율이 낮아 작게 나눴어요';
+
+  @override
+  String get viewMonth => '월';
+
+  @override
+  String get viewWeek => '주';
+
+  @override
+  String get viewThreeDay => '3일';
+
+  @override
+  String get viewList => '목록';
+
+  @override
+  String get moneyViewList => '내역';
+
+  @override
+  String get moneyViewCalendar => '달력';
+
+  @override
+  String get moneyViewCategory => '카테고리';
+
+  @override
+  String get moneyViewWeekly => '주간';
+
+  @override
+  String get a11yPrevRange => '이전';
+
+  @override
+  String get a11yNextRange => '다음';
+
+  @override
+  String get agendaEmpty => '앞으로 30일 동안 일정이 없어요.';
+
+  @override
+  String get moneyDayEmpty => '이 날 지출이 없어요.';
+
+  @override
+  String weekNth(int n) {
+    return '$n주차';
+  }
+
+  @override
+  String weekCount(int count) {
+    return '$count건';
+  }
+
+  @override
+  String weekTopCategory(String category) {
+    return '최다 $category';
+  }
 }

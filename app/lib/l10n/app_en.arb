@@ -680,5 +680,20 @@
   "diaryKindMood": "Today's mood",
   "planContextBusy": "Avoided your busy days ({days})",
   "planContextPreferred": "Placed on days you usually finish tasks ({days})",
-  "planContextSmall": "Split into smaller tasks since recent completion was low"
+  "planContextSmall": "Split into smaller tasks since recent completion was low",
+  "viewMonth": "Month",
+  "viewWeek": "Week",
+  "viewThreeDay": "3 days",
+  "viewList": "List",
+  "moneyViewList": "History",
+  "moneyViewCalendar": "Calendar",
+  "moneyViewCategory": "Categories",
+  "moneyViewWeekly": "Weekly",
+  "a11yPrevRange": "Previous",
+  "a11yNextRange": "Next",
+  "agendaEmpty": "No events in the next 30 days.",
+  "moneyDayEmpty": "No spending this day.",
+  "weekNth": "Week {n}",
+  "weekCount": "{count} items",
+  "weekTopCategory": "Top: {category}"
 }
