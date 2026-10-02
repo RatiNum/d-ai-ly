@@ -250,7 +250,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setInsightsSyncSub =>
-      'Records consent only · syncing isn\'t built yet, so nothing leaves your device for now';
+      'Only records made after you turn this on, as mood, topic and function names. Your sentences, amounts and titles are never sent; turning it off deletes the server copy';
 
   @override
   String get acctDelete => 'Delete account';

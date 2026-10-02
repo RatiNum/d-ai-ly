@@ -9,9 +9,12 @@ Firebase 몫). 서버가 하는 일은 두 가지뿐이다:
 POST /account/link 같은 별도 연결 엔드포인트는 없다 — optional_user 의존성이
 Authorization + x-install-id 를 함께 받으면 자동으로 연결·이전한다.
 """
+import asyncio
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
+from core import insights_store
 from core.auth import AuthedUser, connect, require_user
 
 router = APIRouter(prefix="/account")
@@ -37,17 +40,23 @@ class DeleteResponse(BaseModel):
     message: str
 
 
+def _delete_user_rows(uid: str) -> None:
+    with connect() as conn:
+        conn.execute("DELETE FROM user_installs WHERE uid = ?", (uid,))
+        conn.execute("DELETE FROM users WHERE uid = ?", (uid,))
+    # 동의 기반 인사이트 사본도 계정과 함께 지운다.
+    insights_store.delete_subject("user", uid)
+
+
 @router.delete("", response_model=DeleteResponse)
 async def delete_account(user: AuthedUser = Depends(require_user)) -> DeleteResponse:
     """서버 측 계정 데이터 삭제.
 
-    지우는 것: users 행 · 설치 연결. 기기 로컬 데이터(일정·가계부)는 서버에 없으므로
+    지우는 것: users 행 · 설치 연결 · 동의 기반 인사이트 사본. 기기 로컬 데이터(일정·가계부)는 서버에 없으므로
     여기서 다룰 것이 없다 — 그건 앱의 데이터 관리 화면 몫이다.
     사용량 원장(llm_usage)은 **남긴다**: 비용 회계 기록이라 삭제 대상이 아니고,
     uid 외의 개인 정보(이메일·이름)는 애초에 그 테이블에 없다.
     Firebase 계정 자체의 삭제는 앱이 SDK 의 currentUser.delete() 로 수행한다.
     """
-    with connect() as conn:
-        conn.execute("DELETE FROM user_installs WHERE uid = ?", (user.uid,))
-        conn.execute("DELETE FROM users WHERE uid = ?", (user.uid,))
+    await asyncio.to_thread(_delete_user_rows, user.uid)
     return DeleteResponse(success=True, message="서버 계정 데이터를 삭제했어요.")

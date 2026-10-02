@@ -83,7 +83,7 @@
   "acctSignOut": "Sign out",
   "acctLinkedNote": "This device stays linked to your account after sign-out (for server usage accounting). Deleting the account removes the link.",
   "setInsightsSync": "Sync interaction history to server",
-  "setInsightsSyncSub": "Records consent only · syncing isn't built yet, so nothing leaves your device for now",
+  "setInsightsSyncSub": "Only records made after you turn this on, as mood, topic and function names. Your sentences, amounts and titles are never sent; turning it off deletes the server copy",
   "acctDelete": "Delete account",
   "acctDeleteConfirm": "Deletes your server-side account info (plan · links) and signs you out. Calendar and money data on this device are not affected. Continue?",
   "acctDeleteDone": "Account deleted.",

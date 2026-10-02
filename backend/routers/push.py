@@ -16,6 +16,7 @@ routers/push.py — FCM 푸시 (토큰 SQLite 영속화).
 참고: D-AI-LY 는 개인 데이터가 로컬 전용이라 서버 주도 넛지에 한계가 있어
 로컬 알림+workmanager 가 기본 경로다. FCM 은 공지 등 서버 발신용 확장 슬롯.
 """
+import asyncio
 from typing import Optional
 
 from fastapi import APIRouter
@@ -94,7 +95,7 @@ def _init_fcm():
 async def register_token(req: RegisterRequest) -> PushResponse:
     # 다른 엔드포인트와 같은 계약: 실패해도 500 이 아니라 success=False 봉투.
     try:
-        count = _add_token(req.token)
+        count = await asyncio.to_thread(_add_token, req.token)
     except Exception as e:  # noqa: BLE001
         logger.warning("push token 등록 실패: %s", e)
         return PushResponse(
@@ -113,7 +114,14 @@ async def send_push(req: SendRequest) -> PushResponse:
         )
     from firebase_admin import messaging  # noqa: PLC0415
 
-    targets = [req.token] if req.token else _all_tokens()
+    targets = [req.token] if req.token else await asyncio.to_thread(_all_tokens)
+    # FCM 발송은 토큰마다 동기 HTTP 호출이다 — 루프를 막지 않게 통째로 스레드풀에서.
+    return await asyncio.to_thread(_send_all, req, targets)
+
+
+def _send_all(req: SendRequest, targets: list[str]) -> PushResponse:
+    from firebase_admin import messaging  # noqa: PLC0415
+
     sent = 0
     for t in targets:
         try:

@@ -32,6 +32,7 @@ dependencies** 로 걸려 있다. 라우터 수준(main.py `_secured_with_auth`)
 사라진다. 기능 게이트(enabled=false)는 BYOK 여도 적용된다: 그것은 원가가 아니라
 상품 구분이다.
 """
+import asyncio
 import json
 import os
 from dataclasses import dataclass
@@ -181,6 +182,29 @@ def check_access(
     return Allow(remaining_today=remaining_today, remaining_month=remaining_month)
 
 
+def _decide(feature: str, caller, skip_usage_limits: bool) -> Allow | Deny:
+    """플랜 조회 + 판정(동기 DB 두 번). enforce_gate 가 스레드풀에서 부른다."""
+    plan = "free"
+    if caller.subject_type == "user":
+        # 지연 임포트 유지 이유: auth 는 firebase_admin 을 끌고 온다 —
+        # 게이트만 쓰는 테스트·도구가 그 무게를 지지 않게 한다.
+        from core.auth import connect  # noqa: PLC0415
+
+        with connect() as conn:
+            row = conn.execute(
+                "SELECT plan FROM users WHERE uid = ?", (caller.subject_id,)
+            ).fetchone()
+        if row:
+            plan = row["plan"]
+    return check_access(
+        plan=plan,
+        feature=feature,
+        subject_type=caller.subject_type,
+        subject_id=caller.subject_id,
+        skip_usage_limits=skip_usage_limits,
+    )
+
+
 def enforce_gate(feature: str):
     """FastAPI 의존성 팩토리 — 라우터에 거는 방법:
 
@@ -195,26 +219,11 @@ def enforce_gate(feature: str):
 
     async def _dependency() -> Allow:
         # 판정 주체는 요청 컨텍스트에서 온다(로그인했으면 user 로 승격돼 있다).
+        # 컨텍스트 변수는 여기(이벤트 루프)서 읽고, SQLite 조회는 스레드풀에서 한다 —
+        # 요청마다 동기 DB 를 루프 위에서 열면 동시 요청이 그만큼 줄을 선다.
         caller = current_caller()
-        plan = "free"
-        if caller.subject_type == "user":
-            # 지연 임포트 유지 이유: auth 는 firebase_admin 을 끌고 온다 —
-            # 게이트만 쓰는 테스트·도구가 그 무게를 지지 않게 한다.
-            from core.auth import connect  # noqa: PLC0415
-
-            with connect() as conn:
-                row = conn.execute(
-                    "SELECT plan FROM users WHERE uid = ?", (caller.subject_id,)
-                ).fetchone()
-            if row:
-                plan = row["plan"]
-        verdict = check_access(
-            plan=plan,
-            feature=feature,
-            subject_type=caller.subject_type,
-            subject_id=caller.subject_id,
-            skip_usage_limits=bool(current_byok_key()) and byok_bypasses_usage_limits(),
-        )
+        skip = bool(current_byok_key()) and byok_bypasses_usage_limits()
+        verdict = await asyncio.to_thread(_decide, feature, caller, skip)
         if isinstance(verdict, Deny):
             raise HTTPException(status_code=402, detail=verdict.to_response())
         return verdict

@@ -26,6 +26,7 @@ auth.py — 소셜 로그인(Google·Apple) 계정 계층.
 개인 데이터(일정·가계부)는 여전히 기기에만 있다. 서버 users 는 **요금제와 신원
 매핑**만 갖는다 — 과금은 클라이언트가 위조할 수 없는 곳에 있어야 하기 때문이다.
 """
+import asyncio
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -236,6 +237,23 @@ def uid_for_install(install_id: str) -> Optional[str]:
 # ── FastAPI 의존성 ──────────────────────────────────────────────────────
 
 
+def _resolve_user(token: str, x_install_id: Optional[str]) -> Optional[AuthedUser]:
+    decoded = _verify_id_token(token)
+    if decoded is None:
+        return None
+    now = time.time()
+    cached = _USER_CACHE.get(token)
+    if cached and now - cached[0] < _TOKEN_TTL_SECONDS:
+        return cached[1]
+    user = upsert_user(decoded)
+    if x_install_id:
+        link_install(user.uid, x_install_id[:64])
+    if len(_USER_CACHE) >= _TOKEN_CACHE_MAX:
+        _USER_CACHE.pop(next(iter(_USER_CACHE)))
+    _USER_CACHE[token] = (now, user)
+    return user
+
+
 async def optional_user(
     authorization: Optional[str] = Header(default=None),
     x_install_id: Optional[str] = Header(default=None),
@@ -248,20 +266,11 @@ async def optional_user(
     if not authorization or not authorization.startswith("Bearer "):
         return None
     token = authorization[len("Bearer "):]
-    decoded = _verify_id_token(token)
-    if decoded is None:
+    # 토큰 검증(공개키 조회는 네트워크)과 사용자 upsert(SQLite)는 동기 I/O 라
+    # 스레드풀에서 한다. 계량 주체 승격(set_caller)은 컨텍스트 변수라 루프에서.
+    user = await asyncio.to_thread(_resolve_user, token, x_install_id)
+    if user is None:
         return None
-    now = time.time()
-    cached = _USER_CACHE.get(token)
-    if cached and now - cached[0] < _TOKEN_TTL_SECONDS:
-        user = cached[1]
-    else:
-        user = upsert_user(decoded)
-        if x_install_id:
-            link_install(user.uid, x_install_id[:64])
-        if len(_USER_CACHE) >= _TOKEN_CACHE_MAX:
-            _USER_CACHE.pop(next(iter(_USER_CACHE)))
-        _USER_CACHE[token] = (now, user)
     # 계량 주체 승격 — request_context 가 이미 install 로 심어 둔 것을 덮는다.
     set_caller(Caller(subject_id=user.uid, subject_type="user"))
     return user

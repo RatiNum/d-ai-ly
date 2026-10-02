@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:workmanager/workmanager.dart';
 
 import '../../features/backup/backup_service.dart';
+import '../../features/insights/data/insights_uploader.dart';
 import '../../features/insights/data/meta_extraction_pipeline.dart';
 import '../../features/insights/data/weekly_report.dart';
 import '../../features/nudge/data/nudge_runner.dart';
@@ -41,6 +42,8 @@ Future<void> runBackgroundTask(String task) async {
     await MetaExtractionPipeline(
       extractor: const RuleBasedMetaExtractor(),
     ).runOnce();
+    // 추출이 끝난 기록만 올린다(동의했을 때만 — 업로더가 스스로 확인한다).
+    await InsightsUploader().runOnce();
   }
 }
 

@@ -7,6 +7,7 @@ class AppPrefs {
   static const _kLanguage = 'language_choice';
   static const _kDraftPreview = 'draft_preview';
   static const _kInsightsSync = 'insights_server_sync';
+  static const _kInsightsSince = 'insights_server_sync_since';
 
   Future<String> themeChoice() async {
     final p = await SharedPreferences.getInstance();
@@ -50,11 +51,9 @@ class AppPrefs {
   /// 로 두는 것은 타협이 아니라 이 앱의 전제다 — 개인 데이터는 기기 안에만 두고,
   /// 서버로 나가는 것은 사용자가 명시적으로 켰을 때뿐이다.
   ///
-  /// (설정 > 동기화 토글이 이 값을 기록한다. 전송 경로는 아직 없어
-  /// interaction_repository 는 항상 'local_only' 를 쓴다 — 'pending' 을 미리 쌓으면
-  /// 업로더가 생기는 순간 동의 **이전** 데이터까지 한꺼번에 올라간다. 업로더를
-  /// 붙일 때 "동의 시각 이후 기록만" 을 이 값과 함께 배선할 것. 그전까지 기기
-  /// 밖으로 나가는 것은 없다.)
+  /// (설정 > 동기화 토글이 이 값을 기록한다. 업로더(insights_uploader.dart)는
+  /// 동의 시각 이후 기록의 추출 메타데이터만 보내고 원문은 보내지 않는다.
+  /// 끄면 서버 사본 삭제를 요청한다.)
   Future<bool> insightsServerSync() async {
     final p = await SharedPreferences.getInstance();
     return p.getBool(_kInsightsSync) ?? false;
@@ -63,6 +62,22 @@ class AppPrefs {
   Future<void> setInsightsServerSync(bool value) async {
     final p = await SharedPreferences.getInstance();
     await p.setBool(_kInsightsSync, value);
+    // 동의 시각 — 업로더는 이 시각 이후의 기록만 보낸다(켜는 순간 과거 기록이
+    // 한꺼번에 올라가지 않게). 끄면 지운다. 다시 켜면 그 시각부터 새로 센다.
+    if (value) {
+      await p.setString(
+        _kInsightsSince,
+        DateTime.now().toUtc().toIso8601String(),
+      );
+    } else {
+      await p.remove(_kInsightsSince);
+    }
+  }
+
+  /// 동의한 시각(UTC ISO). 동의하지 않았으면 null.
+  Future<String?> insightsSyncSince() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString(_kInsightsSince);
   }
 
   Future<String> languageChoice() async {

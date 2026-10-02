@@ -1,7 +1,7 @@
 """insights_schema.py — 주간 회고 리포트(/insights/report) 요청·응답 모델."""
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class CategoryTotal(BaseModel):
@@ -39,3 +39,50 @@ class InsightsReportResponse(BaseModel):
     # llm: 모델 문장 통과 / guarded: 집계에 없는 숫자가 있어 버림(앱이 기본 문장 사용)
     source: str = "llm"
     error_code: Optional[str] = None
+
+
+_ALLOWED_TOPICS = {"일정", "알림", "지출", "수입", "목표", "실행", "점검", "재조정"}
+
+
+class InsightEvent(BaseModel):
+    """기기에서 추출한 메타데이터 1건. 원문·함수 인자는 받지 않는다."""
+
+    client_id: int
+    occurred_hour: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}$")
+    context_tab: Optional[str] = Field(default=None, max_length=16)
+    source: Optional[str] = Field(default=None, max_length=24)
+    functions: list[str] = Field(default_factory=list, max_length=12)
+    emotion: Optional[str] = Field(default=None, pattern=r"^(positive|neutral|negative)$")
+    sentiment: Optional[float] = Field(default=None, ge=-1, le=1)
+    topics: list[str] = Field(default_factory=list, max_length=8)
+    extractor: Optional[str] = Field(default=None, max_length=32)
+
+    @field_validator("functions")
+    @classmethod
+    def _function_names_only(cls, v: list[str]) -> list[str]:
+        # 함수 이름 자리에 문장이 실려 오는 것을 막는다(소문자·밑줄만).
+        import re
+
+        for name in v:
+            if not re.fullmatch(r"[a-z_]{2,40}", name):
+                raise ValueError("function names only")
+        return v
+
+    @field_validator("topics")
+    @classmethod
+    def _known_topics(cls, v: list[str]) -> list[str]:
+        # 주제는 앱의 고정 어휘에서만 온다 — 자유 텍스트가 섞이면 원문이 새는 통로가 된다.
+        for t in v:
+            if t not in _ALLOWED_TOPICS:
+                raise ValueError("unknown topic")
+        return v
+
+
+class InsightSyncRequest(BaseModel):
+    events: list[InsightEvent] = Field(default_factory=list, max_length=200)
+
+
+class InsightSyncResponse(BaseModel):
+    success: bool
+    stored: int = 0
+    deleted: int = 0

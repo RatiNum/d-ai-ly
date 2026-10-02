@@ -16,6 +16,7 @@ import '../../../providers/home_refresh.dart';
 import '../../../providers/settings_provider.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
+import '../../insights/data/insights_uploader.dart';
 import '../data/demo_seed_service.dart';
 import 'share_origin.dart';
 import 'account_section.dart';
@@ -659,6 +660,8 @@ class _InsightsSyncTileState extends State<_InsightsSyncTile> {
           : (v) async {
               setState(() => _enabled = v);
               await AppPrefs().setInsightsServerSync(v);
+              // 끄면 서버에 올라간 사본도 지운다(철회). 켜면 다음 일일 작업부터 올린다.
+              if (!v) await InsightsUploader().withdraw();
             },
     );
   }

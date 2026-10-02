@@ -126,7 +126,8 @@ async def call_llm(
             )
         except Exception as e:  # noqa: BLE001
             last_err = e
-            usage_metering.record(
+            await asyncio.to_thread(
+                usage_metering.record,
                 feature=feature,
                 model=model,
                 latency_ms=int((time.perf_counter() - started) * 1000),
@@ -138,7 +139,8 @@ async def call_llm(
             continue
 
         input_tokens, output_tokens = _token_counts(response)
-        usage_metering.record(
+        await asyncio.to_thread(
+            usage_metering.record,
             feature=feature,
             model=model,
             input_tokens=input_tokens,

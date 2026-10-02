@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @setInsightsSyncSub.
   ///
   /// In ko, this message translates to:
-  /// **'동의만 기록합니다 · 전송 기능은 준비 중이라 지금은 어떤 기록도 기기 밖으로 나가지 않아요'**
+  /// **'켠 뒤의 기록만 감정·주제·기능 이름으로 보내요. 입력 문장·금액·제목은 보내지 않고, 끄면 서버 사본을 지워요'**
   String get setInsightsSyncSub;
 
   /// No description provided for @acctDelete.

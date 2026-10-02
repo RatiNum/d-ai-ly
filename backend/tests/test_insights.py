@@ -122,3 +122,64 @@ def test_router_free_plan_is_gated(monkeypatch):
     monkeypatch.delenv("FEATURE_GATES_DISABLED", raising=False)
     r = TestClient(main.app).post("/insights/report", json=STATS)
     assert r.status_code == 402  # 게이트 거부 규약(feature_gate)
+
+
+# ── 동의 기반 인사이트 동기화 ─────────────────────────────────────────
+
+EVENT = {
+    "client_id": 7,
+    "occurred_hour": "2026-10-02T21",
+    "context_tab": "home",
+    "source": "backend",
+    "functions": ["add_expense", "record_mood"],
+    "emotion": "negative",
+    "sentiment": -1.0,
+    "topics": ["지출"],
+    "extractor": "rules-v1",
+}
+
+
+def _client(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+
+    monkeypatch.setenv("FEATURE_GATES_DISABLED", "1")
+    return TestClient(main.app)
+
+
+def test_sync_stores_and_dedupes_then_withdraw_deletes(monkeypatch):
+    from core import insights_store
+
+    c = _client(monkeypatch)
+    h = {"x-install-id": "inst-sync"}
+    r = c.post("/insights/sync", json={"events": [EVENT, {**EVENT, "client_id": 8}]}, headers=h)
+    assert r.json() == {"success": True, "stored": 2, "deleted": 0}
+    c.post("/insights/sync", json={"events": [EVENT]}, headers=h)  # 재전송
+    assert insights_store.count_subject("install", "inst-sync") == 2
+
+    r = c.delete("/insights/sync", headers=h)
+    assert r.json()["deleted"] == 2
+    assert insights_store.count_subject("install", "inst-sync") == 0
+
+
+def test_sync_rejects_free_text(monkeypatch):
+    c = _client(monkeypatch)
+    for bad in (
+        {**EVENT, "topics": ["내일 3시 치과"]},
+        {**EVENT, "functions": ["add_calendar(title=치과)"]},
+        {**EVENT, "occurred_hour": "2026-10-02T21:13:55"},
+        {**EVENT, "input_text": "원문"},
+    ):
+        r = c.post("/insights/sync", json={"events": [bad]})
+        if "input_text" in bad:
+            # 모르는 필드는 버려진다(저장 컬럼이 없다).
+            assert r.status_code == 200
+        else:
+            assert r.status_code == 422, bad
+
+
+def test_sync_batch_cap(monkeypatch):
+    c = _client(monkeypatch)
+    r = c.post("/insights/sync", json={"events": [{**EVENT, "client_id": i} for i in range(201)]})
+    assert r.status_code == 422
