@@ -296,7 +296,7 @@ Future<DiaryPlan> analyzeDiary(
           for (final f in (r['functions_called'] as List?) ?? const [])
             Map<String, dynamic>.from(f as Map),
         ];
-        return planFromCalls(
+        return await planFromCalls(
           harmonizeDiaryCalls(funcs, text, now: now),
           source: DiarySource.online,
           matchTask: matchTask,
