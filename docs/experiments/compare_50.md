@@ -61,9 +61,9 @@ AI 가계부 열은 측정하지 않았다. 테스트하기 쉬운 서비스가 
 
 | 대상 | 입력 경로 | 비고 |
 |------|-----------|------|
-| Google 캘린더 (Gemini) | 캘린더 앱의 Gemini 사이드 패널 | Workspace 계정, 언어 한국어 |
-| Trace (iOS AI 캘린더) | 맥의 iPhone 미러링으로 입력창에 자판 입력 | 미리보기 카드와 생성 뒤 달력 캡처로 판독. Dola 는 제외(종합 비교표 아래 이유) |
-| Apple 캘린더 (Siri) | macOS Siri, 타이핑 입력 켬 | 발음 변수 제거. 두 번 통과한다 — 1차 문장 그대로, 2차 "일정 추가해줘"를 붙여서(아래 '절차' 2) |
+| Google 캘린더 (Gemini) | gemini.google.com 에 Google Workspace(캘린더) 연결, 문장마다 새 채팅 | Google 범용 AI 비서가 캘린더 도구를 부른다. 모델 선택 불가 |
+| Trace (AI 캘린더 앱) | 맥의 iPhone 미러링으로 입력창에 자판 입력 | 코르카(Corca, 국내 첫 OpenAI 공식 서비스 파트너)의 AI 캘린더. 글·음성·스크린샷을 LLM 이 일정·할 일로 정리해 자체 캘린더에 저장, Google·iCloud 동기화. iOS·Mac·Android, 기본 무료. 미리보기 카드와 생성 뒤 달력 캡처로 판독. Dola 는 제외(종합 비교표 아래 이유) |
+| Apple 캘린더 (Siri) | macOS Siri, 타이핑 입력 켬 | Apple 내장 음성 비서. 명령을 받아 기본 캘린더에 넣는 명령형 인터페이스로, 자유 문장을 해석하는 LLM 방식이 아니다. 발음 변수 제거. 두 번 통과한다 — 1차 문장 그대로, 2차 "일정 추가해줘"를 붙여서(아래 '절차' 2) |
 | AI 가계부 (말하는 가계부 또는 TalkieMoney) | 앱의 음성·텍스트 입력 | 가계부 쪽 기준. G1~G5 지출·수입 문장만 넣는다 |
 | Gemini Flash 단독 | `finetune/compare_gemini_bare.py` | 대조군. 최소 프롬프트, JSON 출력 강제, temperature 0 |
 | D-AI-LY | `app/integration_test/compare_50_test.dart` | 온라인·오프라인 두 열. 앱과 같은 코드 경로를 기기에서 자동으로 돈다(아래 '자동 실행') |
