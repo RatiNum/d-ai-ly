@@ -2191,6 +2191,96 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'사진에서 일정을 찾지 못했어요.'**
   String get photoScheduleNotFound;
+
+  /// No description provided for @diaryTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 한 줄 일기'**
+  String get diaryTooltip;
+
+  /// No description provided for @diaryTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 한 줄 일기'**
+  String get diaryTitle;
+
+  /// No description provided for @diaryHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 점심에 김밥 4천원, 저녁엔 헬스 다녀왔고 내일 9시 회의 준비 좀 힘들다'**
+  String get diaryHint;
+
+  /// No description provided for @diaryAnalyze.
+  ///
+  /// In ko, this message translates to:
+  /// **'정리하기'**
+  String get diaryAnalyze;
+
+  /// No description provided for @diarySave.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 기록'**
+  String diarySave(int count);
+
+  /// No description provided for @diarySaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'일기에서 {count}개를 기록했어요.'**
+  String diarySaved(int count);
+
+  /// No description provided for @diaryFoundOnline.
+  ///
+  /// In ko, this message translates to:
+  /// **'일기에서 찾은 것 — 기록할 것만 남기세요.'**
+  String get diaryFoundOnline;
+
+  /// No description provided for @diaryFoundOffline.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인이라 기기에서 찾았어요 — 기록할 것만 남기세요.'**
+  String get diaryFoundOffline;
+
+  /// No description provided for @diaryNothingFound.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록할 만한 지출·할 일·일정·기분을 찾지 못했어요.'**
+  String get diaryNothingFound;
+
+  /// No description provided for @diaryFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'일기를 정리하지 못했어요.'**
+  String get diaryFailed;
+
+  /// No description provided for @diaryKindExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출'**
+  String get diaryKindExpense;
+
+  /// No description provided for @diaryKindIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입'**
+  String get diaryKindIncome;
+
+  /// No description provided for @diaryKindTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝낸 할 일'**
+  String get diaryKindTask;
+
+  /// No description provided for @diaryKindEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정'**
+  String get diaryKindEvent;
+
+  /// No description provided for @diaryKindMood.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘의 기분'**
+  String get diaryKindMood;
 }
 
 class _AppLocalizationsDelegate

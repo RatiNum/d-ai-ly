@@ -87,6 +87,23 @@ def guard_referent(functions_called: List[Dict[str, Any]]) -> List[Dict[str, Any
     return functions_called
 
 
+DIARY_RULES = """
+DIARY MODE — the input is a one-line diary entry about the user's day, not a command.
+Extract EVERY distinct fact it contains, each as its own call, in the order written:
+- Money already spent or received today (or on the day mentioned) → add_expense / add_income.
+  "점심에 김밥 4천원" → add_expense(amount=4000, merchant/category from the words).
+- Something the user finished or did that could be a planned task ("헬스 다녀왔다",
+  "영어 단어 외웠다", "보고서 끝냈다") → complete_task(task_hint=<the activity noun>).
+  The app ignores the call if no matching task exists, so call it for clear completions.
+- A future plan with a date or time ("내일 9시 회의", "금요일에 치과") → add_calendar,
+  following the date/time rules above. Never turn past events into calendar entries.
+- The mood of the day if a feeling is expressed ("힘들다", "뿌듯했다", "최고였다")
+  → record_mood(level 1~5, note = the reason phrase from the diary). At most ONE record_mood.
+Never invent amounts, times or dates. Skip anything you are unsure of — do NOT ask questions.
+Do not store the diary text itself anywhere.
+"""
+
+
 class LLMService:
     def __init__(self, api_key: str | None = None):
         self.client = make_client(api_key)
@@ -102,12 +119,13 @@ class LLMService:
         return date.today()
 
     @staticmethod
-    def system_prompt(today: date) -> str:
-        return SYSTEM_PROMPT.format(today=today.isoformat(), weekday=today.strftime("%A"))
+    def system_prompt(today: date, mode: str = "coach") -> str:
+        base = SYSTEM_PROMPT.format(today=today.isoformat(), weekday=today.strftime("%A"))
+        return base + DIARY_RULES if mode == functions.DIARY else base
 
     def _config(self, mode: str, offline: bool, today: date) -> types.GenerateContentConfig:
         return function_calling_config(
-            system_instruction=self.system_prompt(today),
+            system_instruction=self.system_prompt(today, mode),
             tools=[functions.get_tool(mode, offline=offline)],
             temperature=0,
         )

@@ -200,3 +200,42 @@ def test_named_goal_call_passes_referent_guard(monkeypatch):
     out = asyncio.run(svc.call_function(text="토익 목표 다음 주로 미뤄줘"))
     assert out["needs_clarification"] is False
     assert out["functions_called"][0]["name"] == "reschedule_goal"
+
+
+def test_diary_mode_uses_diary_tool_and_rules():
+    """일기 모드: 지출·완료·일정·기분 5개 함수, 일기 규칙이 프롬프트에, 되묻기 없음."""
+    from datetime import date
+
+    svc = LLMService(api_key="test-key")
+    cfg = svc._config("diary", False, date(2026, 10, 2))
+    names = {d.name for t in cfg.tools for d in t.function_declarations}
+    assert names == {"add_expense", "add_income", "complete_task", "add_calendar", "record_mood"}
+    assert "DIARY MODE" in cfg.system_instruction
+    coach = svc._config("coach", False, date(2026, 10, 2))
+    assert "DIARY MODE" not in coach.system_instruction
+
+
+def test_diary_mode_returns_multiple_calls(monkeypatch):
+    svc = LLMService(api_key="test-key")
+    seen = {}
+
+    async def fake_generate(prompt, mode, offline, today):
+        seen["mode"] = mode
+        return _fake_response(
+            parts=[
+                _fn_part("add_expense", {"amount": 4000, "merchant": "김밥"}),
+                _fn_part("complete_task", {"task_hint": "헬스"}),
+                _fn_part("add_calendar", {"title": "회의 준비", "date": "2026-10-03", "time": "09:00"}),
+                _fn_part("record_mood", {"level": 2, "note": "회의 준비 힘들다"}),
+            ]
+        )
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    out = asyncio.run(
+        svc.call_function(text="점심에 김밥 4천원, 저녁엔 헬스 다녀왔고 내일 9시 회의 준비 좀 힘들다", mode="diary")
+    )
+    assert seen["mode"] == "diary"
+    assert [f["name"] for f in out["functions_called"]] == [
+        "add_expense", "complete_task", "add_calendar", "record_mood",
+    ]
+    assert out["needs_clarification"] is False

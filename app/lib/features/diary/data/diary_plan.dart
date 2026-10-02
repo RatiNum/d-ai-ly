@@ -1,0 +1,314 @@
+/// 하루 한 줄 일기 → 기록 후보(지출·수입·끝낸 할 일·일정·기분). 제안서 FR-21, 설계보고서
+/// 2학기 기능 B.
+///
+/// 온라인은 서버 /parse 의 diary 모드(함수 5개, 되묻기 없음)를 부르고, 응답은 입력바와
+/// 같은 날짜·시각 규칙(harmonizeBackendCalls)을 지난다. 서버에 닿지 못하면 기기에서
+/// 조각마다 규칙 파서 + 기분 어휘 사전 + 완료 표현으로 같은 모양의 호출을 만든다.
+/// 화면은 [DiaryPlan] 의 표시 문구만 보고 고른 번호를 돌려준다(인자는 여기서만 연다).
+/// 일기 원문은 서버에 저장되지 않고, 기기의 상호작용 기록에만 남는다.
+library;
+
+import 'package:dio/dio.dart';
+
+import '../../../core/network/backend_failure.dart';
+import '../../../core/services/korean_datetime.dart';
+import '../../../core/services/rule_based_offline_llm.dart';
+import '../../input/data/backend_harmonizer.dart';
+
+enum DiaryKind { expense, income, task, event, mood }
+
+enum DiarySource { online, offline }
+
+class DiaryItem {
+  const DiaryItem(this.kind, this.label, {this.detail});
+
+  final DiaryKind kind;
+
+  /// '4,000원 김밥' · '헬스장 가기' · '10/3 09:00 회의 준비' · '2'(기분 단계).
+  final String label;
+  final String? detail;
+}
+
+class DiaryPlan {
+  const DiaryPlan({
+    required this.source,
+    this.items = const [],
+    this.calls = const [],
+  });
+
+  final DiarySource source;
+
+  /// [items] 와 [calls] 는 같은 순서·같은 길이.
+  final List<DiaryItem> items;
+  final List<Map<String, dynamic>> calls;
+
+  List<Map<String, dynamic>> pick(Iterable<int> indexes) => [
+    for (final i in indexes) calls[i],
+  ];
+}
+
+/// 제목에 단서가 들어간 열린 태스크의 제목. 없으면 null.
+typedef TaskMatcher = Future<String?> Function(String hint);
+
+String _won(num amount) {
+  final s = amount.round().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return '$b원';
+}
+
+/// 함수 호출 → 표시 후보. 끝낸 할 일은 실제 태스크가 있을 때만 남기고(없으면 저장해도
+/// 아무 일이 없으므로 보여 주지 않는다), 기분은 한 건만, 금액 0 이하는 버린다.
+Future<DiaryPlan> planFromCalls(
+  List<Map<String, dynamic>> calls, {
+  required DiarySource source,
+  required TaskMatcher matchTask,
+}) async {
+  final items = <DiaryItem>[];
+  final kept = <Map<String, dynamic>>[];
+  var moodSeen = false;
+  for (final c in calls) {
+    final args = Map<String, dynamic>.from(c['arguments'] as Map? ?? const {});
+    switch (c['name']) {
+      case 'add_expense' || 'add_income':
+        final amount = num.tryParse('${args['amount']}') ?? 0;
+        if (amount <= 0) continue;
+        final what = (args['merchant'] ?? args['category'])?.toString();
+        items.add(
+          DiaryItem(
+            c['name'] == 'add_expense' ? DiaryKind.expense : DiaryKind.income,
+            [_won(amount), if (what != null && what.isNotEmpty) what].join(' '),
+          ),
+        );
+      case 'complete_task':
+        final hint = (args['task_hint'] as String?)?.trim() ?? '';
+        final title = hint.isEmpty ? null : await matchTask(hint);
+        if (title == null) continue;
+        items.add(DiaryItem(DiaryKind.task, title));
+      case 'add_calendar':
+        final title = (args['title'] as String?)?.trim() ?? '';
+        if (title.isEmpty) continue;
+        final date = (args['date'] as String?)
+            ?.replaceFirst(RegExp(r'^\d{4}-'), '')
+            .replaceAll('-', '/');
+        items.add(
+          DiaryItem(
+            DiaryKind.event,
+            title,
+            detail: [
+              ?date,
+              if (args['time'] is String) args['time'] as String,
+            ].join(' '),
+          ),
+        );
+      case 'record_mood':
+        final level = int.tryParse('${args['level']}') ?? 0;
+        if (moodSeen || level < 1 || level > 5) continue;
+        moodSeen = true;
+        items.add(
+          DiaryItem(DiaryKind.mood, '$level', detail: args['note'] as String?),
+        );
+      default:
+        continue;
+    }
+    kept.add({'name': c['name'], 'arguments': args});
+  }
+  return DiaryPlan(source: source, items: items, calls: kept);
+}
+
+/// 조각에서 기분 단어부터 끝까지를 떼고, 끝에 남은 '좀·너무' 같은 부사도 뗀다.
+String _stripMood(String segment) {
+  for (final (_, pattern) in _moodLexicon) {
+    final m = RegExp(pattern).firstMatch(segment);
+    if (m != null) {
+      return segment
+          .substring(0, m.start)
+          .replaceAll(RegExp(r'\s*(좀|너무|진짜|정말|조금|많이)\s*$'), '')
+          .trim();
+    }
+  }
+  return segment;
+}
+
+/// 기분 어휘 사전 — 오프라인 경로의 record_mood. 센 표현부터 본다.
+const _moodLexicon = <(int, String)>[
+  (1, r'최악|우울|비참|슬펐|슬프|절망'),
+  (5, r'최고|신났|신난|행복|너무 좋|완벽'),
+  (2, r'힘들|지쳤|지친|피곤|짜증|속상|스트레스|별로'),
+  (4, r'좋았|좋다|뿌듯|괜찮았|즐거|기뻤|기쁘|만족|상쾌'),
+  (3, r'그저 그|무난|평범|그냥 그'),
+];
+
+/// 일기 문장의 기분(1~5)과 그 이유 조각. 기분 표현이 없으면 null.
+({int level, String note})? moodFromText(String text) {
+  for (final (level, pattern) in _moodLexicon) {
+    final m = RegExp(pattern).firstMatch(text);
+    if (m == null) continue;
+    // 이유: 기분 단어가 든 조각(쉼표·'~고' 경계)에서 기분 단어 앞까지.
+    final seg = intentSegments(
+      text,
+    ).firstWhere((s) => s.contains(m.group(0)!), orElse: () => text);
+    final cut = seg.indexOf(m.group(0)!);
+    final note = seg
+        .substring(0, cut < 0 ? seg.length : cut)
+        .replaceAll(RegExp(r'\s*(좀|너무|진짜|정말|조금|많이)\s*$'), '')
+        .trim();
+    return (level: level, note: note.isEmpty ? m.group(0)! : note);
+  }
+  return null;
+}
+
+/// '헬스 다녀왔고' · '영어 단어 외웠다' · '보고서 끝냈다' → 활동 명사. 없으면 null.
+String? completedActivity(String segment) {
+  final m = RegExp(
+    r'([가-힣A-Za-z0-9 ]{1,20}?)\s*(다녀왔|갔다 왔|갔다왔|끝냈|마쳤|완료했|외웠|읽었|했다|했고|했어)',
+  ).firstMatch(segment);
+  if (m == null) return null;
+  final words = m
+      .group(1)!
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where(
+        (w) => !RegExp(
+          r'^(오늘|어제|아침|점심|저녁|밤|에는|엔|에|은|는|도|그리고|좀|다|겨우|드디어)$',
+        ).hasMatch(w),
+      )
+      .map((w) => w.replaceAll(RegExp(r'(엔|에는|에|을|를|은|는|도)$'), ''))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  return words.isEmpty ? null : words.last;
+}
+
+/// 기기만으로 일기 → 호출(서버에 닿지 못할 때). 조각마다 규칙 파서와 완료 표현을 보고,
+/// 문장 전체에서 기분을 한 번 본다. 과거 일이 일정이 되지 않게, 날짜·시각이 있어도
+/// 완료·지출 표현이 있는 조각은 일정으로 만들지 않는다.
+Future<List<Map<String, dynamic>>> offlineDiaryCalls(
+  String text, {
+  RuleBasedOfflineLlm rules = const RuleBasedOfflineLlm(),
+}) async {
+  final out = <Map<String, dynamic>>[];
+  for (final raw in intentSegments(text)) {
+    // 기분 표현('좀 힘들다')은 떼고 본다 — 남기면 잡담으로 보여 일정이 사라진다.
+    final seg = _stripMood(raw);
+    if (seg.isEmpty) continue;
+    final activity = completedActivity(seg);
+    final calls = await rules.parse(seg);
+    final money = calls.where(
+      (c) => c['name'] == 'add_expense' || c['name'] == 'add_income',
+    );
+    final amount = extractKoreanAmount(seg);
+    if (money.isNotEmpty) {
+      out.addAll(money);
+    } else if (amount != null) {
+      // 일기의 금액은 동사가 없어도 쓴 돈이다('점심에 김밥 4천원').
+      final words = seg
+          .replaceAll(RegExp(r'[\d,]+\s*(만|천)?\s*원|만\s*원'), ' ')
+          .trim()
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty);
+      out.add({
+        'name': 'add_expense',
+        'arguments': {
+          'amount': amount,
+          if (words.isNotEmpty) 'merchant': words.last,
+        },
+      });
+    } else if (activity != null) {
+      out.add({
+        'name': 'complete_task',
+        'arguments': {'task_hint': activity},
+      });
+    } else {
+      out.addAll(calls.where((c) => c['name'] == 'add_calendar'));
+    }
+  }
+  final mood = moodFromText(text);
+  if (mood != null) {
+    out.add({
+      'name': 'record_mood',
+      'arguments': {'level': mood.level, 'note': mood.note},
+    });
+  }
+  return out;
+}
+
+/// 서버 일기 응답에 날짜·시각 규칙을 입힌다 — 호출마다 자기 조각의 문맥으로.
+///
+/// 입력바용 harmonizeBackendCalls 는 '날짜 표현이 하나면 모든 일정·지출이 그 날'로
+/// 맞추는데, 일기에서는 틀린다('점심에 김밥 4천원 … 내일 9시 회의'의 지출은 오늘이다).
+/// 그래서 일정은 제목이 든 조각만으로 단일 호출 규칙을 지나게 하고, 지출·수입은 그
+/// 조각에 날짜 표현이 없으면 날짜를 지워 오늘로 둔다.
+List<Map<String, dynamic>> harmonizeDiaryCalls(
+  List<Map<String, dynamic>> calls,
+  String text, {
+  DateTime? now,
+}) {
+  final segments = intentSegments(text);
+  String segmentOf(String? key) {
+    if (key == null || key.isEmpty) return text;
+    final norm = key.replaceAll(' ', '');
+    return segments.firstWhere(
+      (s) => s.replaceAll(' ', '').contains(norm),
+      orElse: () => text,
+    );
+  }
+
+  return [
+    for (final c in calls)
+      switch (c['name']) {
+        'add_calendar' => harmonizeBackendCalls(
+          [c],
+          segmentOf((c['arguments'] as Map?)?['title'] as String?),
+          now: now,
+        ).single,
+        'add_expense' || 'add_income' => () {
+          final args = Map<String, dynamic>.from(
+            c['arguments'] as Map? ?? const {},
+          );
+          final seg = segmentOf(
+            (args['merchant'] ?? args['category'])?.toString(),
+          );
+          if (countKoreanDateExprs(seg) == 0) args.remove('date');
+          return {'name': c['name'], 'arguments': args};
+        }(),
+        _ => c,
+      },
+  ];
+}
+
+/// 일기 → 계획. [serverParse] 가 닿지 못함(isBackendUnreachable)으로 실패하면 기기 경로.
+Future<DiaryPlan> analyzeDiary(
+  String text, {
+  required Future<Map<String, dynamic>> Function(String text) serverParse,
+  required bool online,
+  required TaskMatcher matchTask,
+  RuleBasedOfflineLlm rules = const RuleBasedOfflineLlm(),
+  DateTime? now,
+}) async {
+  if (online) {
+    try {
+      final r = await serverParse(text);
+      if (r['success'] == true) {
+        final funcs = [
+          for (final f in (r['functions_called'] as List?) ?? const [])
+            Map<String, dynamic>.from(f as Map),
+        ];
+        return planFromCalls(
+          harmonizeDiaryCalls(funcs, text, now: now),
+          source: DiarySource.online,
+          matchTask: matchTask,
+        );
+      }
+    } on DioException catch (e) {
+      if (!isBackendUnreachable(e)) rethrow;
+    }
+  }
+  return planFromCalls(
+    await offlineDiaryCalls(text, rules: rules),
+    source: DiarySource.offline,
+    matchTask: matchTask,
+  );
+}

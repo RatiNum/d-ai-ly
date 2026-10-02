@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../../providers/goals_provider.dart';
+import '../../../providers/input_provider.dart';
+import '../../input/data/function_dispatcher.dart';
+import '../data/diary_plan.dart';
+
+/// 하루 한 줄 일기 — 한 문장을 적으면 지출·끝낸 할 일·일정·기분으로 나눠 보여 주고,
+/// 고른 것만 기록한다. 일기 원문은 기기의 상호작용 기록에만 남는다.
+class DiarySheet extends ConsumerStatefulWidget {
+  const DiarySheet({super.key});
+
+  static Future<void> show(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: false,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => const DiarySheet(),
+  );
+
+  @override
+  ConsumerState<DiarySheet> createState() => _DiarySheetState();
+}
+
+class _DiarySheetState extends ConsumerState<DiarySheet> {
+  final _controller = TextEditingController();
+  DiaryPlan? _plan;
+  List<bool> _picked = const [];
+  bool _busy = false;
+  String? _error;
+
+  static const _moodEmojis = ['😞', '🙁', '😐', '🙂', '😄'];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _analyze() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    final l = AppLocalizations.of(context)!;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final api = ref.read(apiServiceProvider);
+      final tasks = ref.read(tasksRepositoryProvider);
+      final plan = await analyzeDiary(
+        text,
+        online: await ref.read(connectivityProvider).isConnected(),
+        serverParse: (t) =>
+            api.parse(text: t, contextTab: 'home', mode: 'diary'),
+        matchTask: (hint) async =>
+            (await tasks.findOpenTaskByHint(hint))?['title'] as String?,
+        rules: ref.read(ruleBasedOfflineLlmProvider),
+      );
+      if (!mounted) return;
+      setState(() {
+        _plan = plan;
+        _picked = List.filled(plan.items.length, true);
+        if (plan.items.isEmpty) _error = l.diaryNothingFound;
+      });
+    } catch (e) {
+      debugPrint('diary analyze failed: $e');
+      if (mounted) setState(() => _error = l.diaryFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final plan = _plan!;
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final picked = [
+      for (var i = 0; i < _picked.length; i++)
+        if (_picked[i]) i,
+    ];
+    final calls = plan.pick(picked);
+    await FunctionDispatcher(
+      ref,
+      alarmDefaultLabel: l.inputAlarmDefaultLabel,
+      allowedFunctions: const {
+        'add_expense',
+        'add_income',
+        'complete_task',
+        'add_calendar',
+        'record_mood',
+      },
+    ).applyAll(calls);
+    // 일기 원문은 기기 안의 상호작용 기록에만(회고 리포트의 재료).
+    await ref
+        .read(interactionRepositoryProvider)
+        .logInteraction(
+          inputText: _controller.text.trim(),
+          functions: calls,
+          contextTab: 'home',
+          source: plan.source == DiarySource.online
+              ? 'diary'
+              : 'diary_on_device',
+        );
+    navigator.pop();
+    messenger.showSnackBar(SnackBar(content: Text(l.diarySaved(calls.length))));
+  }
+
+  (IconData, String) _kind(AppLocalizations l, DiaryKind k) => switch (k) {
+    DiaryKind.expense => (Icons.payments_outlined, l.diaryKindExpense),
+    DiaryKind.income => (Icons.savings_outlined, l.diaryKindIncome),
+    DiaryKind.task => (Icons.task_alt, l.diaryKindTask),
+    DiaryKind.event => (Icons.event, l.diaryKindEvent),
+    DiaryKind.mood => (Icons.mood, l.diaryKindMood),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final text = Theme.of(context).textTheme;
+    final plan = _plan;
+    final count = _picked.where((p) => p).length;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Text(l.diaryTitle, style: text.titleMedium),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  minLines: 2,
+                  maxLines: 4,
+                  enabled: !_busy,
+                  decoration: InputDecoration(
+                    hintText: l.diaryHint,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    _error!,
+                    style: text.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              if (plan != null && plan.items.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  child: Text(
+                    plan.source == DiarySource.online
+                        ? l.diaryFoundOnline
+                        : l.diaryFoundOffline,
+                    style: text.bodySmall,
+                  ),
+                ),
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: plan.items.length,
+                    itemBuilder: (_, i) {
+                      final it = plan.items[i];
+                      final (icon, kind) = _kind(l, it.kind);
+                      final title = it.kind == DiaryKind.mood
+                          ? _moodEmojis[int.parse(it.label) - 1]
+                          : it.label;
+                      return CheckboxListTile(
+                        value: _picked[i],
+                        onChanged: (v) =>
+                            setState(() => _picked[i] = v ?? false),
+                        secondary: Icon(icon),
+                        title: Text(title),
+                        subtitle: Text(
+                          [
+                            kind,
+                            if (it.detail != null && it.detail!.isNotEmpty)
+                              it.detail!,
+                          ].join(' · '),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: _busy
+                    ? const Center(child: CircularProgressIndicator())
+                    : plan == null || plan.items.isEmpty
+                    ? FilledButton(
+                        onPressed: _analyze,
+                        child: Text(l.diaryAnalyze),
+                      )
+                    : FilledButton(
+                        onPressed: count == 0 ? null : _save,
+                        child: Text(l.diarySave(count)),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -8,6 +8,7 @@ import '../../../providers/coach_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../providers/mood_provider.dart';
 import '../../goals/data/template_service.dart';
 import 'ampm_correction.dart';
 
@@ -217,6 +218,21 @@ class FunctionDispatcher {
         if (task != null) {
           invalidateTaskRelated(_ref, goalId: task['goal_id'] as int?);
         }
+        break;
+
+      case 'record_mood':
+        // 하루 한 줄 일기의 기분(1~5). 범위 밖이면 저장하지 않는다(무검증 신뢰 금지).
+        final level = asInt(args['level']);
+        if (level < 1 || level > 5) break;
+        final note = (args['note'] as String?)?.trim();
+        await _ref
+            .read(moodRepositoryProvider)
+            .insertMood(
+              level,
+              note: (note == null || note.isEmpty) ? null : note,
+            );
+        _ref.invalidate(latestMoodProvider);
+        _ref.invalidate(recentMoodsProvider);
         break;
 
       case 'set_alarm':

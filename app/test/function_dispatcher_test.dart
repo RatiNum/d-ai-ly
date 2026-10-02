@@ -3,6 +3,8 @@
 // 이 로직은 온라인 /parse·오프라인 온디바이스 체인이 공유하고, 그중 금액 가드는
 // "LLM 출력을 무검증 신뢰하지 않는다"는 불변식이다. 위젯 안에 있던 동안은
 // 검증할 수단이 없었다 — FunctionDispatcher 로 분리한 이유가 이것이다.
+import 'package:daily_app/features/mood/data/mood_repository.dart';
+import 'package:daily_app/providers/mood_provider.dart';
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/goals/data/coach_models.dart';
@@ -107,7 +109,18 @@ class _FakeTasks extends TasksRepository {
   }
 }
 
+class _FakeMood extends MoodRepository {
+  final List<(int, String?)> saved = [];
+
+  @override
+  Future<int> insertMood(int level, {String? note}) async {
+    saved.add((level, note));
+    return saved.length;
+  }
+}
+
 void main() {
+  late _FakeMood mood;
   late _FakeCalendar calendar;
   late _FakeExpenses expenses;
   late _FakeSaving saving;
@@ -121,6 +134,7 @@ void main() {
     expenses = _FakeExpenses();
     saving = _FakeSaving();
     tasks = _FakeTasks();
+    mood = _FakeMood();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -128,6 +142,7 @@ void main() {
           expensesRepositoryProvider.overrideWithValue(expenses),
           savingServiceProvider.overrideWithValue(saving),
           tasksRepositoryProvider.overrideWithValue(tasks),
+          moodRepositoryProvider.overrideWithValue(mood),
         ],
         child: Consumer(
           builder: (_, r, _) {
@@ -206,6 +221,17 @@ void main() {
       await boot(tester);
       await make().apply('add_expense', {'amount': '몰라'});
       expect(expenses.expenses, isEmpty);
+    });
+  });
+
+  group('일기 — record_mood', () {
+    testWidgets('1~5 만 저장하고 빈 이유는 null', (tester) async {
+      await boot(tester);
+      await make().apply('record_mood', {'level': 2, 'note': '회의 준비가 힘들다'});
+      await make().apply('record_mood', {'level': '4', 'note': '  '});
+      await make().apply('record_mood', {'level': 0});
+      await make().apply('record_mood', {'level': 6});
+      expect(mood.saved, [(2, '회의 준비가 힘들다'), (4, null)]);
     });
   });
 

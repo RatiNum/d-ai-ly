@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../diary/widgets/diary_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/nudge_provider.dart';
@@ -27,6 +28,11 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('D-AI-LY'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_note),
+            tooltip: l.diaryTooltip,
+            onPressed: () => DiarySheet.show(context),
+          ),
           IconButton(
             icon: unread > 0
                 ? Badge(
@@ -60,7 +66,12 @@ class HomeScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
         data: (list) {
           return ListView(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, listBottomPadding(context)),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              listBottomPadding(context),
+            ),
             children: [
               const HomeHeroCard(),
               const SizedBox(height: 12),

@@ -1184,4 +1184,53 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get photoScheduleNotFound => '사진에서 일정을 찾지 못했어요.';
+
+  @override
+  String get diaryTooltip => '하루 한 줄 일기';
+
+  @override
+  String get diaryTitle => '하루 한 줄 일기';
+
+  @override
+  String get diaryHint => '예: 점심에 김밥 4천원, 저녁엔 헬스 다녀왔고 내일 9시 회의 준비 좀 힘들다';
+
+  @override
+  String get diaryAnalyze => '정리하기';
+
+  @override
+  String diarySave(int count) {
+    return '$count개 기록';
+  }
+
+  @override
+  String diarySaved(int count) {
+    return '일기에서 $count개를 기록했어요.';
+  }
+
+  @override
+  String get diaryFoundOnline => '일기에서 찾은 것 — 기록할 것만 남기세요.';
+
+  @override
+  String get diaryFoundOffline => '오프라인이라 기기에서 찾았어요 — 기록할 것만 남기세요.';
+
+  @override
+  String get diaryNothingFound => '기록할 만한 지출·할 일·일정·기분을 찾지 못했어요.';
+
+  @override
+  String get diaryFailed => '일기를 정리하지 못했어요.';
+
+  @override
+  String get diaryKindExpense => '지출';
+
+  @override
+  String get diaryKindIncome => '수입';
+
+  @override
+  String get diaryKindTask => '끝낸 할 일';
+
+  @override
+  String get diaryKindEvent => '일정';
+
+  @override
+  String get diaryKindMood => '오늘의 기분';
 }

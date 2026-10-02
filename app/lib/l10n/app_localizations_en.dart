@@ -1207,4 +1207,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoScheduleNotFound => 'No events found in the photo.';
+
+  @override
+  String get diaryTooltip => 'One-line diary';
+
+  @override
+  String get diaryTitle => 'One-line diary';
+
+  @override
+  String get diaryHint =>
+      'e.g. Lunch gimbap 4,000 won, went to the gym, tomorrow 9am meeting prep is stressful';
+
+  @override
+  String get diaryAnalyze => 'Organize';
+
+  @override
+  String diarySave(int count) {
+    return 'Save $count';
+  }
+
+  @override
+  String diarySaved(int count) {
+    return 'Saved $count items from your diary.';
+  }
+
+  @override
+  String get diaryFoundOnline =>
+      'Found in your diary — keep only what to save.';
+
+  @override
+  String get diaryFoundOffline =>
+      'Offline, found on this device — keep only what to save.';
+
+  @override
+  String get diaryNothingFound => 'No spending, tasks, events or mood found.';
+
+  @override
+  String get diaryFailed => 'Couldn\'t organize the diary.';
+
+  @override
+  String get diaryKindExpense => 'Spending';
+
+  @override
+  String get diaryKindIncome => 'Income';
+
+  @override
+  String get diaryKindTask => 'Task done';
+
+  @override
+  String get diaryKindEvent => 'Event';
+
+  @override
+  String get diaryKindMood => 'Today\'s mood';
 }

@@ -1,7 +1,7 @@
 """
 functions.py — D-AI-LY Function Calling 단일 진실 공급원(SOT).
 
-도메인 8 + 입력 보조 1 = 총 9개 함수.
+도메인 9 + 입력 보조 1 = 총 10개 함수. record_mood 는 일기 모드(diary)에서만 노출한다.
 
 설계 원칙:
 - 함수는 자연어에서 *hint* 만 추출한다. 실제 DB id(goal_id 등)는 앱이 해소한다.
@@ -29,6 +29,7 @@ _Type = types.Type
 # 분류 상수 -----------------------------------------------------------------
 BASIC = "basic"
 COACH = "coach"
+DIARY = "diary"
 INPUT_ASSIST = "input_assist"
 
 
@@ -266,6 +267,33 @@ CHECK_PROGRESS = types.FunctionDeclaration(
 )
 
 
+# ── 일기 함수 (DIARY) ─────────────────────────────────────────────────────────
+RECORD_MOOD = types.FunctionDeclaration(
+    name="record_mood",
+    description=(
+        "하루 한 줄 일기에서 드러난 그날의 기분을 기록한다. 기분 단어·감탄·피로 표현이 "
+        "있을 때만 호출하고, 기분을 알 수 없으면 호출하지 않는다."
+    ),
+    parameters=types.Schema(
+        type=_Type.OBJECT,
+        properties={
+            "level": types.Schema(
+                type=_Type.INTEGER,
+                description=(
+                    "기분 1~5 정수 (필수). 1=매우 나쁨(우울·최악), 2=나쁨(힘들다·지쳤다), "
+                    "3=보통, 4=좋음(괜찮았다·뿌듯), 5=매우 좋음(최고·신났다)."
+                ),
+            ),
+            "note": types.Schema(
+                type=_Type.STRING,
+                description="기분의 이유를 일기 속 표현 그대로 짧게 (선택). 예: '회의 준비가 힘들다'.",
+            ),
+        },
+        required=["level"],
+    ),
+)
+
+
 # ── 입력 보조 함수 ──────────────────────────────────────────────────────────
 REQUEST_CLARIFICATION = types.FunctionDeclaration(
     name="request_clarification",
@@ -301,8 +329,12 @@ REQUEST_CLARIFICATION = types.FunctionDeclaration(
 BASIC_FUNCTIONS = [ADD_CALENDAR, SET_ALARM, ADD_EXPENSE, ADD_INCOME]
 COACH_FUNCTIONS = [CREATE_GOAL, COMPLETE_TASK, RESCHEDULE_GOAL, CHECK_PROGRESS]
 
-# 도메인 함수 8개 + 입력 보조 1개 = 9개
-ALL_DECLARATIONS = [*BASIC_FUNCTIONS, *COACH_FUNCTIONS, REQUEST_CLARIFICATION]
+# 하루 한 줄 일기: 지난 지출·수입, 끝낸 할 일, 앞으로의 일정, 기분. 되묻지 않는다
+# (일기는 대화가 아니라 기록이다 — 모르는 것은 건너뛴다).
+DIARY_FUNCTIONS = [ADD_EXPENSE, ADD_INCOME, COMPLETE_TASK, ADD_CALENDAR, RECORD_MOOD]
+
+# 도메인 함수 9개 + 입력 보조 1개 = 10개
+ALL_DECLARATIONS = [*BASIC_FUNCTIONS, *COACH_FUNCTIONS, RECORD_MOOD, REQUEST_CLARIFICATION]
 
 DECLARATIONS_BY_NAME = {d.name: d for d in ALL_DECLARATIONS}
 BASIC_FUNCTION_NAMES = {d.name for d in BASIC_FUNCTIONS}
@@ -313,13 +345,16 @@ def get_declarations(mode: str = COACH, *, offline: bool = False) -> list[types.
     """모드에 맞는 FunctionDeclaration 목록을 돌려준다.
 
     - offline=True (온디바이스 폴백): 기본 4개만 노출(되묻기·COACH 제외).
-    - mode='coach' (온라인): 9개 전부.
+    - mode='coach' (온라인): record_mood 를 뺀 9개.
+    - mode='diary' (온라인): 지출·수입·태스크 완료·일정·기분 5개(되묻기 없음).
     - mode='basic' (온라인): 기본 4개 + request_clarification.
     """
     if offline:
         return list(BASIC_FUNCTIONS)
+    if mode == DIARY:
+        return list(DIARY_FUNCTIONS)
     if mode == COACH:
-        return list(ALL_DECLARATIONS)
+        return [d for d in ALL_DECLARATIONS if d is not RECORD_MOOD]
     return [*BASIC_FUNCTIONS, REQUEST_CLARIFICATION]
 
 

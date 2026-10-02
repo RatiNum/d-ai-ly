@@ -19,6 +19,7 @@ SOT_SPEC = {
     "complete_task": ({"task_hint"}, {"task_hint"}),
     "reschedule_goal": ({"goal_hint"}, {"goal_hint", "mode"}),
     "check_progress": ({"goal_hint"}, {"goal_hint"}),
+    "record_mood": ({"level"}, {"level", "note"}),
     "request_clarification": (
         {"intent", "missing_fields", "question_ko"},
         {"intent", "missing_fields", "question_ko"},
@@ -26,8 +27,8 @@ SOT_SPEC = {
 }
 
 
-def test_total_count_is_nine():
-    assert len(functions.ALL_DECLARATIONS) == 9
+def test_total_count_is_ten():
+    assert len(functions.ALL_DECLARATIONS) == 10
     assert len(functions.BASIC_FUNCTIONS) == 4
     assert len(functions.COACH_FUNCTIONS) == 4
 
@@ -73,6 +74,10 @@ def test_get_tool_subsets():
     basic = functions.get_tool("basic")
     offline = functions.get_tool("basic", offline=True)
     assert len(coach.function_declarations) == 9
+    assert "record_mood" not in {d.name for d in coach.function_declarations}
+    # 일기: 지출·수입·태스크 완료·일정·기분, 되묻기 없음
+    diary = {d.name for d in functions.get_tool("diary").function_declarations}
+    assert diary == {"add_expense", "add_income", "complete_task", "add_calendar", "record_mood"}
     # basic 온라인: 기본 4 + 되묻기
     basic_names = {d.name for d in basic.function_declarations}
     assert basic_names == functions.BASIC_FUNCTION_NAMES | {"request_clarification"}

@@ -210,6 +210,24 @@ class TasksRepository {
   }
 
   /// complete_task: 자연어 hint 로 미완료 태스크 1건을 찾아 완료. 못 찾으면 null.
+  /// 완료하지 않은 태스크 중 제목에 [hint] 가 들어간 가장 이른 것. 완료 처리는 하지 않는다
+  /// (일기 미리보기가 '이 할 일을 끝낸 것으로 기록'을 보여 주기 위한 조회).
+  Future<Map<String, dynamic>?> findOpenTaskByHint(String hint) async {
+    if (hint.trim().isEmpty) return null;
+    final db = await DatabaseHelper.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT t.* FROM tasks t
+      JOIN goals g ON t.goal_id = g.id
+      WHERE t.is_done = 0 AND g.status != 'abandoned' AND t.title LIKE ?
+      ORDER BY t.scheduled_date ASC
+      LIMIT 1
+      ''',
+      ['%${hint.trim()}%'],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
   Future<Map<String, dynamic>?> completeTaskByHint(String hint) async {
     final db = await DatabaseHelper.database;
     final rows = await db.rawQuery(
