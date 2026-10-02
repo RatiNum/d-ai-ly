@@ -1,8 +1,9 @@
 # 6~10주차 인계 — 로컬 실행 항목과 담당자 결정 항목
 
 6~10주차 계획 중 클라우드 세션에서 할 수 있는 것은 모두 커밋했다(아래 1절). 이 문서는 남은
-두 종류를 모은다. 2절은 로컬 기기·키·실기가 있어야 하는 실행 항목이고, 로컬 Claude Code
-세션에 그대로 넘겨 실행할 수 있게 썼다. 3절은 담당자가 정해야 하는 항목이다.
+두 종류의 요약이다. 2절은 로컬 기기·키·실기가 있어야 하는 실행 항목이고, 로컬 Claude Code
+세션에 넘길 범위별 지시와 시작 문장은 LOCAL_HANDOFF_W6_10.md 에 있다. 3절은 담당자가 정해야
+하는 항목이고, 배경·선택지·추천은 DECISIONS_W6_10.md 에 풀어 썼다.
 
 로컬 세션 규칙은 WEEK5_HANDOFF.md 와 같다.
 
@@ -40,8 +41,9 @@ pytest 가 9.0.3 으로, flutter_local_notifications 가 19.5 로 올라갔다. 
 ### 2-1. CI 복구 확인
 
 10-02 현재 GitHub Actions 의 모든 잡(backend·parity·app·ios·macos·windows)이 시작 2~9초 만에
-로그 없이 실패한다. 코드가 아니라 계정 쪽 문제로 보인다(Actions 사용 한도 소진이나 결제 수단
-문제일 때 이렇게 실패한다). 담당자가 GitHub 설정 > Billing and plans 에서 Actions 사용량과
+로그 없이 실패한다. 잡 주석에 원인이 그대로 있다. "recent account payments have failed or your
+spending limit needs to be increased". 비공개 저장소라 푸시 한 번에 약 107분이 과금되고(맥 잡 둘이
+90분), 무료 포함량이 바닥난 뒤 결제가 막힌 것이다. 구조 변경안은 DECISIONS_W6_10.md 1번. 담당자가 GitHub 설정 > Billing and plans 에서 Actions 사용량과
 결제 상태를 확인한다. 복구되면 Actions 탭에서 CI 를 Run workflow 로 다시 돌리고 확인한다.
 
 - 6잡이 모두 통과하는지. 특히 `windows` 잡은 이번에 C++/WinRT 코드(`windows/runner/daily_channels.cpp`)가
@@ -116,8 +118,9 @@ Android 실기에서 오프라인 모드로 50문장 비교의 오프라인 열 
 
 | # | 항목 | 선택지 | 지금 상태 |
 |---|------|--------|-----------|
-| 1 | 평가 #97 "모레 오후 2시에 팀 회의 있는 거 까먹지 않게 해줘" 정답 | set_alarm(지금 정답) / add_calendar / 둘 다 허용 | 모델이 계속 add_calendar. 정답을 바꾸면 130케이스가 128/130 |
-| 2 | "매일 영어 단어 30개 외우기를 새 목표로 … 오늘 분량은 … 완료 처리도 같이" 정답 | create_goal 만(지금) / create_goal + complete_task | 새로 만든 목표의 태스크는 아직 없어 완료할 대상이 없다는 해석이 지금 정답 |
+| 0 | GitHub Actions 결제·CI 비용 구조 | 결제·한도 올리기 / 맥·Windows 잡을 main·수동 실행에서만 / 저장소 공개 | CI 멈춤. 푸시당 약 107분 과금 |
+| 1 | 평가 #97 "모레 오후 2시에 팀 회의 있는 거 까먹지 않게 해줘" 정답 | 유지 / 일정 단독 허용 / 일정 + 알람으로 바꾸고 일정 알림 구현 / 둘 다 필수 | 모델은 계속 add_calendar 만. 일정의 알람 칸(alarm_yn)은 저장·아이콘만 되고 실제 알림은 예약되지 않는다 |
+| 2 | "매일 영어 단어 30개 외우기를 새 목표로 … 오늘 분량은 … 완료 처리도 같이" 정답 | 정답 유지 + 프롬프트 규칙 / 유지 / 완화 | 지금 정답은 create_goal + complete_task 둘 다 필수. 모델은 create_goal 만 부른다. 앱은 둘 다 불리면 확정 뒤 오늘 태스크를 완료 처리할 수 있다 |
 | 3 | free 플랜에 insights_report 열기 | 열기 / 유지 | 잠김. 앱은 기기 기본 문장으로 회고를 보여 준다. 열면 비용은 주 1회 × 사용자 수 |
 | 4 | 인사이트 서버 사본 보관 기간 | 건수 상한만 / 기간 상한(예: 1년) 추가 | 주체당 12,000건 상한만 |
 | 5 | CI windows 잡을 hard-fail 로 | 올리기 / soft-fail 유지 | soft-fail(continue-on-error) |
