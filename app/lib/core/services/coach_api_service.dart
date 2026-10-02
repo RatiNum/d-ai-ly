@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../constants/api_constants.dart';
 import '../network/dio_factory.dart';
 import '../../features/goals/data/coach_models.dart';
+import '../../features/goals/data/life_context.dart';
 
 /// COACH 백엔드(/coach/*) 호출 클라이언트.
 class CoachApiService {
@@ -20,6 +21,7 @@ class CoachApiService {
     List<String> blockedDates = const [],
     String? templateKey,
     String? frequency,
+    LifeContext? context,
   }) async {
     final res = await _dio.post(
       ApiConstants.coachDecompose,
@@ -32,6 +34,7 @@ class CoachApiService {
         'blocked_dates': blockedDates,
         'template_key': templateKey,
         'frequency': frequency,
+        if (context != null && !context.isEmpty) 'context': context.toJson(),
       },
     );
     return DecomposeResult.fromJson(res.data as Map<String, dynamic>);

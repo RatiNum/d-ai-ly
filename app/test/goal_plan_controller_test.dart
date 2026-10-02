@@ -1,11 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daily_app/features/goals/data/coach_models.dart';
 import 'package:daily_app/features/goals/data/coach_repository.dart';
+import 'package:daily_app/features/goals/data/life_context.dart';
 import 'package:daily_app/providers/coach_provider.dart';
 
 /// DB·네트워크 없이 컨트롤러 로직만 검증하기 위한 가짜 저장소.
 class _FakeCoachRepository extends CoachRepository {
   List<GoalTask>? confirmed;
+  LifeContext? lastContext;
   String? confirmedTitle;
 
   @override
@@ -17,7 +19,9 @@ class _FakeCoachRepository extends CoachRepository {
     List<String> blockedDates = const [],
     String? templateKey,
     String? frequency,
+    LifeContext? context,
   }) async {
+    lastContext = context;
     return const DecomposeResult(
       success: true,
       totalWeeks: 2,
@@ -116,9 +120,12 @@ void main() {
       expect(p.tasks.every((t) => t.scheduledDate == '2026-09-27'), isTrue);
     });
 
-    test('generateFromTemplate 이 배치 결과를 상태에 싣는다', () {
-      final c = GoalPlanController(_FakeCoachRepository());
-      c.generateFromTemplate(
+    test('generateFromTemplate 이 배치 결과를 상태에 싣는다', () async {
+      final c = GoalPlanController(
+        _FakeCoachRepository(),
+        loadContext: () async => const LifeContext(),
+      );
+      await c.generateFromTemplate(
         title: '12월까지 토익 800점 받기',
         type: 'project',
         templateKey: 'toeic',
@@ -133,9 +140,43 @@ void main() {
   });
 
   test('cancel 은 상태만 비운다(생성된 목표 없음)', () async {
-    final c = GoalPlanController(_FakeCoachRepository());
+    final c = GoalPlanController(
+      _FakeCoachRepository(),
+      loadContext: () async => const LifeContext(),
+    );
     await c.generate(title: 't', type: 'project');
     c.cancel();
     expect(c.state.hasPlan, false);
+  });
+
+  group('맥락 인식 분해(기능 C)', () {
+    const ctx = LifeContext(busyWeekdays: [2, 4], preferredWeekdays: [1, 3, 5]);
+
+    test('generate 가 생활 패턴을 서버로 넘기고 상태에 남긴다', () async {
+      final repo = _FakeCoachRepository();
+      final c = GoalPlanController(repo, loadContext: () async => ctx);
+      await c.generate(title: '정보처리기사', type: 'project');
+      expect(repo.lastContext?.busyWeekdays, [2, 4]);
+      expect(c.state.context?.preferredWeekdays, [1, 3, 5]);
+    });
+
+    test('빈 맥락은 상태에 싣지 않는다(예전 분해와 같다)', () async {
+      final c = GoalPlanController(
+        _FakeCoachRepository(),
+        loadContext: () async => const LifeContext(),
+      );
+      await c.generate(title: 't', type: 'project');
+      expect(c.state.context, isNull);
+    });
+
+    test('템플릿 분해도 바쁜 요일을 같은 주의 좋은 날로 옮긴다', () {
+      // 2026-09-27(일) 시작 → 1주차 마지막 날 10/3(토). 토가 바쁘면 같은 주 금(선호).
+      final p = spreadTemplateTasks(
+        const [GoalTask(weekNumber: 1, title: 'a')],
+        now: DateTime(2026, 9, 27),
+        context: const LifeContext(busyWeekdays: [6], preferredWeekdays: [5]),
+      );
+      expect(p.tasks.single.scheduledDate, '2026-10-02');
+    });
   });
 }

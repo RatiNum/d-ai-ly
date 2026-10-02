@@ -40,6 +40,7 @@ async def decompose_goal(req: DecomposeRequest) -> DecomposeResponse:
             blocked_dates=req.blocked_dates,
             template_key=req.template_key,
             frequency=req.frequency,
+            context=req.context.model_dump() if req.context else None,
         )
         tasks = [TaskItem(**t) for t in result["tasks"]]
         return DecomposeResponse(
@@ -47,6 +48,7 @@ async def decompose_goal(req: DecomposeRequest) -> DecomposeResponse:
             total_weeks=result["total_weeks"],
             tasks=tasks,
             message=f"{len(tasks)}개 태스크를 {result['total_weeks']}주로 분해했어요.",
+            context_note=result.get("context_note", ""),
         )
     except Exception as e:  # noqa: BLE001
         log_router_error("/coach/decompose", e)

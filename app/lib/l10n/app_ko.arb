@@ -719,5 +719,22 @@
   "diaryKindIncome": "수입",
   "diaryKindTask": "끝낸 할 일",
   "diaryKindEvent": "일정",
-  "diaryKindMood": "오늘의 기분"
+  "diaryKindMood": "오늘의 기분",
+  "planContextBusy": "일정이 많은 {days}요일은 피했어요",
+  "@planContextBusy": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "planContextPreferred": "평소 잘 끝내는 {days}요일에 배치했어요",
+  "@planContextPreferred": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "planContextSmall": "최근 완료율이 낮아 작게 나눴어요"
 }

@@ -68,6 +68,27 @@ class TaskConfirmSheet extends ConsumerWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
+            if (_contextNote(context, state) case final note?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.auto_awesome,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        note,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 8),
             Flexible(
               child: ListView.builder(
@@ -124,4 +145,19 @@ class TaskConfirmSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 맥락 인식 분해가 무엇을 반영했는지 한 줄. 반영한 것이 없으면 null.
+String? _contextNote(BuildContext context, GoalPlanState state) {
+  final c = state.context;
+  if (c == null) return null;
+  final l = AppLocalizations.of(context)!;
+  String days(List<int> ds) => ds.map((d) => l.weekdayShort('$d')).join('·');
+  final parts = [
+    if (c.busyWeekdays.isNotEmpty) l.planContextBusy(days(c.busyWeekdays)),
+    if (c.preferredWeekdays.isNotEmpty)
+      l.planContextPreferred(days(c.preferredWeekdays)),
+    if (c.completionRate != null && c.completionRate! < 0.5) l.planContextSmall,
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
 }

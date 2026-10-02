@@ -677,5 +677,8 @@
   "diaryKindIncome": "Income",
   "diaryKindTask": "Task done",
   "diaryKindEvent": "Event",
-  "diaryKindMood": "Today's mood"
+  "diaryKindMood": "Today's mood",
+  "planContextBusy": "Avoided your busy days ({days})",
+  "planContextPreferred": "Placed on days you usually finish tasks ({days})",
+  "planContextSmall": "Split into smaller tasks since recent completion was low"
 }

@@ -1233,4 +1233,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get diaryKindMood => '오늘의 기분';
+
+  @override
+  String planContextBusy(String days) {
+    return '일정이 많은 $days요일은 피했어요';
+  }
+
+  @override
+  String planContextPreferred(String days) {
+    return '평소 잘 끝내는 $days요일에 배치했어요';
+  }
+
+  @override
+  String get planContextSmall => '최근 완료율이 낮아 작게 나눴어요';
 }

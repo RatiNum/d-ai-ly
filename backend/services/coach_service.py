@@ -12,6 +12,7 @@ complete_task / check_progress 는 앱 로컬 SQLite 연산이라 백엔드를 �
 모델/설정은 llm_service 와 동일: config/model_routing.json 체인, temperature 0, thinking off.
 """
 import json
+import math
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional
 
@@ -80,6 +81,125 @@ def compute_total_weeks(start: date, deadline: Optional[date]) -> int:
     return max(1, (days + 6) // 7)
 
 
+_WD = "월화수목금토일"
+
+
+def _wd_names(days: List[int]) -> str:
+    return "·".join(_WD[d - 1] for d in sorted(set(days)) if 1 <= d <= 7)
+
+
+def context_prompt_lines(ctx: Optional[Dict[str, Any]]) -> List[str]:
+    """생활 패턴 숫자 → 프롬프트 지시. 판단은 모델이, 날짜 옮기기는 코드가 한다."""
+    if not ctx:
+        return []
+    lines = ["User's life context (computed on the device from their calendar and past tasks):"]
+    busy = ctx.get("busy_weekdays") or []
+    pref = ctx.get("preferred_weekdays") or []
+    if busy:
+        lines.append(f"- Busy weekdays (avoid scheduling tasks): {_wd_names(busy)}")
+    if pref:
+        lines.append(f"- Weekdays the user usually completes tasks (prefer): {_wd_names(pref)}")
+    rate = ctx.get("completion_rate")
+    if rate is not None:
+        lines.append(f"- Recent task completion rate: {round(rate * 100)}%")
+        if rate < 0.5:
+            lines.append("  The user often misses tasks — make each task smaller and lighter.")
+    cap = ctx.get("weekly_capacity")
+    if cap:
+        lines.append(
+            f"- The user completes about {cap:.1f} tasks per week — do not plan more than "
+            f"{math.ceil(cap) + 1} tasks in any single week."
+        )
+    if ctx.get("busy_dates"):
+        lines.append(f"- Crowded dates (avoid if possible): {', '.join(ctx['busy_dates'][:20])}")
+    lines.append("Mention nothing about this context in task titles.")
+    return lines
+
+
+def place_on_good_day(
+    d: date,
+    *,
+    busy_weekdays: List[int],
+    preferred_weekdays: List[int],
+    blocked: set,
+    start: date,
+    deadline: Optional[date],
+) -> date:
+    """날짜가 바쁜 요일·막힌 날이면 같은 주(월~일) 안의 좋은 날로 옮긴다.
+
+    선호 요일 → 바쁘지 않은 요일 순으로, 원래 날짜에 가까운 날을 고른다. 시작일 이전·
+    마감 이후로는 옮기지 않고, 마땅한 날이 없으면 그대로 둔다.
+    """
+    busy = set(busy_weekdays)
+    if d.isoweekday() not in busy and d.isoformat() not in blocked:
+        return d
+    monday = d - timedelta(days=d.isoweekday() - 1)
+    week = [monday + timedelta(days=i) for i in range(7)]
+    ok = [
+        x for x in week
+        if x.isoweekday() not in busy
+        and x.isoformat() not in blocked
+        and x >= start
+        and (deadline is None or x <= deadline)
+    ]
+    if not ok:
+        return d
+    pref = [x for x in ok if x.isoweekday() in set(preferred_weekdays)]
+    pool = pref or ok
+    return min(pool, key=lambda x: (abs((x - d).days), x))
+
+
+def apply_context_placement(
+    tasks: List[Dict[str, Any]],
+    ctx: Optional[Dict[str, Any]],
+    *,
+    blocked_dates: List[str],
+    start: date,
+    deadline: Optional[date],
+) -> List[Dict[str, Any]]:
+    """모델이 바쁜 요일·막힌 날에 둔 태스크를 코드가 옮긴다(LLM 은 고르고 코드는 계산)."""
+    if not ctx and not blocked_dates:
+        return tasks
+    busy = (ctx or {}).get("busy_weekdays") or []
+    pref = (ctx or {}).get("preferred_weekdays") or []
+    blocked = set(blocked_dates) | set((ctx or {}).get("busy_dates") or [])
+    out = []
+    for t in tasks:
+        d = _parse_date(t.get("scheduled_date")) if t.get("scheduled_date") else None
+        if d is not None:
+            try:
+                nd = place_on_good_day(
+                    d, busy_weekdays=busy, preferred_weekdays=pref,
+                    blocked=blocked, start=start, deadline=deadline,
+                )
+                t = {**t, "scheduled_date": nd.isoformat()}
+            except ValueError:
+                pass
+        out.append(t)
+    out.sort(key=lambda x: (x["week_number"], x["scheduled_date"] or ""))
+    return out
+
+
+def context_note(ctx: Optional[Dict[str, Any]]) -> str:
+    """맥락을 어떻게 반영했는지 한국어 한 문장(결정적)."""
+    if not ctx:
+        return ""
+    parts = []
+    if ctx.get("busy_weekdays"):
+        parts.append(f"일정이 많은 {_wd_names(ctx['busy_weekdays'])}요일을 피하고")
+    if ctx.get("preferred_weekdays"):
+        parts.append(f"평소 잘 끝내는 {_wd_names(ctx['preferred_weekdays'])}요일에 배치했어요")
+    rate = ctx.get("completion_rate")
+    if rate is not None and rate < 0.5:
+        parts.append("최근 완료율이 낮아 태스크를 작게 나눴어요")
+    if not parts:
+        return ""
+    s = " ".join(parts)
+    if not s.endswith("요"):
+        s += " 배치했어요"
+    return s + "."
+
+
 def build_decompose_prompt(
     *,
     title: str,
@@ -91,6 +211,7 @@ def build_decompose_prompt(
     blocked_dates: List[str],
     template_key: Optional[str],
     frequency: Optional[str],
+    context: Optional[Dict[str, Any]] = None,
 ) -> str:
     lines = [
         f"Goal title: {title}",
@@ -111,6 +232,7 @@ def build_decompose_prompt(
         )
     if blocked_dates:
         lines.append(f"Blocked dates (do NOT schedule on these): {', '.join(blocked_dates)}")
+    lines.extend(context_prompt_lines(context))
     lines.append(
         f"Plan spans about {total_weeks} weeks. Assign each task a week_number in "
         f"1..{total_weeks}, but produce DISTINCT, varied tasks (about 6-12 total) — "
@@ -213,6 +335,7 @@ class CoachService:
         blocked_dates: Optional[List[str]] = None,
         template_key: Optional[str] = None,
         frequency: Optional[str] = None,
+        context: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         start = _parse_date(start_date) or date.today()
         dl = _parse_date(deadline)
@@ -227,9 +350,13 @@ class CoachService:
             blocked_dates=blocked_dates or [],
             template_key=template_key,
             frequency=frequency,
+            context=context,
         )
         tasks = await self._generate_tasks(prompt, total_weeks=total_weeks)
-        return {"total_weeks": total_weeks, "tasks": tasks}
+        tasks = apply_context_placement(
+            tasks, context, blocked_dates=blocked_dates or [], start=start, deadline=dl
+        )
+        return {"total_weeks": total_weeks, "tasks": tasks, "context_note": context_note(context)}
 
     async def reschedule(
         self,

@@ -4,6 +4,7 @@ test_coach.py — COACH 실행 라우터/서비스 회귀 테스트 (네트워�
 LLM 호출 부분은 스텁으로 대체하고, 순수 로직(주차 계산·프롬프트·스키마)과
 라우터 매핑만 검증한다.
 """
+import json
 import os
 from datetime import date
 
@@ -97,3 +98,91 @@ def test_router_maps_service_output():
         assert [t["title"] for t in body["tasks"]] == ["1주차 기초", "2주차 심화"]
     finally:
         coach_router.coach.decompose = original
+
+
+# ── 맥락 인식 분해(기능 C) ──────────────────────────────────────────────────
+def test_context_prompt_lines_and_note():
+    from services import coach_service as cs
+
+    ctx = {
+        "busy_weekdays": [2, 4],
+        "preferred_weekdays": [1, 3, 5],
+        "completion_rate": 0.4,
+        "weekly_capacity": 2.0,
+    }
+    text = "\n".join(cs.context_prompt_lines(ctx))
+    assert "Busy weekdays (avoid scheduling tasks): 화·목" in text
+    assert "prefer): 월·수·금" in text
+    assert "smaller" in text
+    assert "not plan more than 3 tasks" in text
+    assert cs.context_note(ctx) == (
+        "일정이 많은 화·목요일을 피하고 평소 잘 끝내는 월·수·금요일에 배치했어요 "
+        "최근 완료율이 낮아 태스크를 작게 나눴어요."
+    )
+    assert cs.context_prompt_lines(None) == []
+    assert cs.context_note(None) == ""
+    assert cs.context_note({"busy_weekdays": [6]}) == "일정이 많은 토요일을 피하고 배치했어요."
+
+
+def test_place_on_good_day_moves_within_week():
+    from datetime import date
+
+    from services.coach_service import place_on_good_day
+
+    tue = date(2026, 10, 13)  # 화
+    kw = dict(busy_weekdays=[2, 4], preferred_weekdays=[1, 3, 5], blocked=set(),
+              start=date(2026, 10, 12), deadline=None)
+    assert place_on_good_day(tue, **kw) == date(2026, 10, 12)  # 월(선호, 하루 차)
+    assert place_on_good_day(date(2026, 10, 14), **kw) == date(2026, 10, 14)  # 수는 그대로
+    # 시작일 이전으로는 못 가므로 수요일로
+    kw2 = {**kw, "start": date(2026, 10, 13)}
+    assert place_on_good_day(tue, **kw2) == date(2026, 10, 14)
+    # 막힌 날도 피한다
+    kw3 = {**kw, "blocked": {"2026-10-12"}}
+    assert place_on_good_day(tue, **kw3) == date(2026, 10, 14)
+    # 마감을 넘기지 않는다 — 갈 곳이 없으면 그대로
+    kw4 = {**kw, "start": date(2026, 10, 13), "deadline": date(2026, 10, 13)}
+    assert place_on_good_day(tue, **kw4) == tue
+
+
+def test_decompose_applies_context_placement(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from services import coach_service as cs
+
+    seen = {}
+
+    async def fake_call_llm(**kwargs):
+        seen["prompt"] = kwargs["contents"]
+        return SimpleNamespace(text=json.dumps({"tasks": [
+            {"week_number": 1, "title": "기출 1회", "scheduled_date": "2026-10-13"},
+            {"week_number": 1, "title": "오답 정리", "scheduled_date": "2026-10-14"},
+        ]}))
+
+    monkeypatch.setattr(cs, "call_llm", fake_call_llm)
+    svc = cs.CoachService(api_key="test-key")
+    out = asyncio.run(svc.decompose(
+        title="정보처리기사", deadline="2026-11-30", start_date="2026-10-12",
+        context={"busy_weekdays": [2, 4], "preferred_weekdays": [1, 3, 5]},
+    ))
+    assert "Busy weekdays" in seen["prompt"]
+    assert [t["scheduled_date"] for t in out["tasks"]] == ["2026-10-12", "2026-10-14"]
+    assert out["context_note"].startswith("일정이 많은 화·목요일")
+
+
+def test_decompose_without_context_is_unchanged(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from services import coach_service as cs
+
+    async def fake_call_llm(**kwargs):
+        return SimpleNamespace(text=json.dumps({"tasks": [
+            {"week_number": 1, "title": "기출 1회", "scheduled_date": "2026-10-13"},
+        ]}))
+
+    monkeypatch.setattr(cs, "call_llm", fake_call_llm)
+    out = asyncio.run(cs.CoachService(api_key="k").decompose(title="x", start_date="2026-10-12"))
+    assert out["tasks"][0]["scheduled_date"] == "2026-10-13"
+    assert out["context_note"] == ""

@@ -2,6 +2,7 @@ import '../../../core/database/database_helper.dart';
 import '../../../core/services/coach_api_service.dart';
 import '../../../core/utils/date_keys.dart';
 import 'coach_models.dart';
+import 'life_context.dart';
 
 /// COACH 실행 오케스트레이션: 백엔드(LLM 생성) + 로컬 SQLite(영속화).
 ///
@@ -23,6 +24,7 @@ class CoachRepository {
     List<String> blockedDates = const [],
     String? templateKey,
     String? frequency,
+    LifeContext? context,
   }) {
     return api.decompose(
       title: title,
@@ -32,6 +34,7 @@ class CoachRepository {
       blockedDates: blockedDates,
       templateKey: templateKey,
       frequency: frequency,
+      context: context,
     );
   }
 

@@ -189,7 +189,7 @@ class FunctionDispatcher {
           hasTemplate: template != null,
         );
         if (template != null) {
-          ctrl.generateFromTemplate(
+          await ctrl.generateFromTemplate(
             title: title,
             type: type,
             templateKey: template.key,

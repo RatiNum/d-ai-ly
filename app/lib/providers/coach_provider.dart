@@ -7,6 +7,7 @@ import '../core/network/gate_denied.dart';
 import '../core/services/coach_api_service.dart';
 import '../features/goals/data/coach_models.dart';
 import '../features/goals/data/coach_repository.dart';
+import '../features/goals/data/life_context.dart';
 
 final coachApiProvider = Provider<CoachApiService>((ref) => CoachApiService());
 
@@ -34,6 +35,9 @@ class GoalPlanState {
   final List<String> blockedDates;
   final String? templateKey;
 
+  /// 분해에 반영한 생활 패턴(맥락 인식 분해). 시트가 '바쁜 화·목을 피해…'를 보여 준다.
+  final LifeContext? context;
+
   const GoalPlanState({
     this.loading = false,
     this.totalWeeks = 0,
@@ -47,6 +51,7 @@ class GoalPlanState {
     this.targetValue,
     this.blockedDates = const [],
     this.templateKey,
+    this.context,
   });
 
   bool get hasPlan => title != null;
@@ -64,13 +69,19 @@ class GoalPlanState {
     targetValue: targetValue,
     blockedDates: blockedDates,
     templateKey: templateKey,
+    context: context,
   );
 }
 
 class GoalPlanController extends StateNotifier<GoalPlanState> {
   final CoachRepository _repo;
 
-  GoalPlanController(this._repo) : super(const GoalPlanState());
+  /// 생활 패턴 로더(기본: 기기 DB). 테스트는 고정값을 넣는다.
+  final Future<LifeContext> Function() _loadContext;
+
+  GoalPlanController(this._repo, {Future<LifeContext> Function()? loadContext})
+    : _loadContext = loadContext ?? (() => loadLifeContext()),
+      super(const GoalPlanState());
 
   /// 분해 추천만 받는다(DB 변경 없음). 실패해도 생성된 목표가 없다.
   Future<void> generate({
@@ -84,6 +95,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
   }) async {
     state = const GoalPlanState(loading: true);
     try {
+      final context = await _loadContext();
       final plan = await _repo.decomposePlan(
         title: title,
         type: type,
@@ -92,6 +104,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
         blockedDates: blockedDates,
         templateKey: templateKey,
         frequency: frequency,
+        context: context,
       );
       state = GoalPlanState(
         totalWeeks: plan.totalWeeks,
@@ -103,6 +116,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
         targetValue: targetValue,
         blockedDates: blockedDates,
         templateKey: templateKey,
+        context: context.isEmpty ? null : context,
       );
     } catch (e) {
       final gate = e is DioException ? GateDenied.tryParse(e) : null;
@@ -122,7 +136,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
   /// 템플릿의 주차는 커리큘럼 길이(토익 6주)일 뿐이고, 사용자의 기간은 마감이 정한다.
   /// 마감이 있으면 [spreadTemplateTasks] 로 그 기간에 맞춰 늘리거나 압축한다 —
   /// '12월까지'인데 6주 계획이 10월에 끝나던 리허설 사례.
-  void generateFromTemplate({
+  Future<void> generateFromTemplate({
     required String title,
     required String type,
     required String templateKey,
@@ -130,8 +144,15 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     String? deadline,
     double? targetValue,
     DateTime? now,
-  }) {
-    final spread = spreadTemplateTasks(tasks, deadline: deadline, now: now);
+    LifeContext? context,
+  }) async {
+    final ctx = context ?? await _loadContext();
+    final spread = spreadTemplateTasks(
+      tasks,
+      deadline: deadline,
+      now: now,
+      context: ctx,
+    );
     state = GoalPlanState(
       totalWeeks: spread.totalWeeks,
       tasks: spread.tasks,
@@ -142,6 +163,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
       deadline: deadline,
       targetValue: targetValue,
       templateKey: templateKey,
+      context: ctx.isEmpty ? null : ctx,
     );
   }
 
@@ -183,12 +205,14 @@ typedef SpreadPlan = ({int totalWeeks, List<GoalTask> tasks});
 ///
 /// N ≥ W 면 태스크 사이가 벌어지고(6주 커리큘럼을 13주에 걸쳐), N < W 면 한 주에
 /// 여러 태스크가 들어간다. 마감이 없으면 템플릿 주차 그대로다. 각 태스크의 날짜는
-/// 배치된 주의 마지막 날이며 마감을 넘지 않는다. 백엔드 분해와 같은 주 계산
+/// 배치된 주의 마지막 날이며 마감을 넘지 않는다. [context] 가 있으면 그 날이 바쁜
+/// 요일일 때 같은 주의 좋은 날로 옮긴다. 백엔드 분해와 같은 주 계산
 /// (남은 일수를 7로 올림, 최소 1주)을 쓴다.
 SpreadPlan spreadTemplateTasks(
   List<GoalTask> tasks, {
   String? deadline,
   DateTime? now,
+  LifeContext? context,
 }) {
   final base = now ?? DateTime.now();
   final today = DateTime(base.year, base.month, base.day);
@@ -215,6 +239,15 @@ SpreadPlan spreadTemplateTasks(
     var d = today.add(Duration(days: week * 7 - 1));
     if (due != null && d.isAfter(due)) {
       d = DateTime(due.year, due.month, due.day);
+    }
+    // 맥락 인식: 바쁜 요일·몰린 날이면 같은 주의 좋은 날로(서버 분해와 같은 규칙).
+    if (context != null && !context.isEmpty) {
+      d = placeOnGoodDay(
+        d,
+        context: context,
+        start: today,
+        deadline: due == null ? null : DateTime(due.year, due.month, due.day),
+      );
     }
     return '${d.year.toString().padLeft(4, '0')}-'
         '${d.month.toString().padLeft(2, '0')}-'

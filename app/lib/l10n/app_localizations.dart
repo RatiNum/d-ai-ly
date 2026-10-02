@@ -2281,6 +2281,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'오늘의 기분'**
   String get diaryKindMood;
+
+  /// No description provided for @planContextBusy.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정이 많은 {days}요일은 피했어요'**
+  String planContextBusy(String days);
+
+  /// No description provided for @planContextPreferred.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 잘 끝내는 {days}요일에 배치했어요'**
+  String planContextPreferred(String days);
+
+  /// No description provided for @planContextSmall.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 완료율이 낮아 작게 나눴어요'**
+  String get planContextSmall;
 }
 
 class _AppLocalizationsDelegate

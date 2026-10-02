@@ -1259,4 +1259,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diaryKindMood => 'Today\'s mood';
+
+  @override
+  String planContextBusy(String days) {
+    return 'Avoided your busy days ($days)';
+  }
+
+  @override
+  String planContextPreferred(String days) {
+    return 'Placed on days you usually finish tasks ($days)';
+  }
+
+  @override
+  String get planContextSmall =>
+      'Split into smaller tasks since recent completion was low';
 }

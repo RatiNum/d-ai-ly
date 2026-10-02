@@ -3,6 +3,7 @@ import 'package:daily_app/features/goals/data/coach_models.dart';
 import 'package:daily_app/features/goals/data/coach_repository.dart';
 import 'package:daily_app/features/goals/widgets/task_confirm_sheet.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/features/goals/data/life_context.dart';
 import 'package:daily_app/providers/coach_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,17 +34,20 @@ void main() {
       overrides: [coachRepositoryProvider.overrideWithValue(repo)],
     );
     addTearDown(container.dispose);
-    container.read(goalPlanControllerProvider.notifier).generateFromTemplate(
-      title: '토익 800점 받기',
-      type: 'project',
-      templateKey: 'toeic',
-      tasks: const [
-        GoalTask(weekNumber: 1, title: '기본 문법'),
-        GoalTask(weekNumber: 2, title: 'LC 파트1·2'),
-        GoalTask(weekNumber: 3, title: 'LC 파트3·4'),
-      ],
-      now: DateTime(2026, 9, 27),
-    );
+    await container
+        .read(goalPlanControllerProvider.notifier)
+        .generateFromTemplate(
+          title: '토익 800점 받기',
+          type: 'project',
+          templateKey: 'toeic',
+          tasks: const [
+            GoalTask(weekNumber: 1, title: '기본 문법'),
+            GoalTask(weekNumber: 2, title: 'LC 파트1·2'),
+            GoalTask(weekNumber: 3, title: 'LC 파트3·4'),
+          ],
+          now: DateTime(2026, 9, 27),
+          context: const LifeContext(),
+        );
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
