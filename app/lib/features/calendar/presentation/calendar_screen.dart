@@ -13,6 +13,8 @@ import '../../input/data/function_dispatcher.dart';
 import '../../../core/network/gate_denied.dart';
 import '../../../core/services/ocr_api_service.dart';
 import '../../../shared/gate_message.dart';
+import '../../../providers/home_refresh.dart';
+import '../../recurrence/recurrence_service.dart';
 import '../data/schedule_photo.dart';
 import '../widgets/schedule_preview_sheet.dart';
 import '../widgets/event_actions.dart';
@@ -102,6 +104,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         alarmDefaultLabel: l.inputAlarmDefaultLabel,
         allowedFunctions: const {'add_calendar'},
       ).applyAll(plan.pick(picked));
+      // 매주 반복 수업은 앱 시작 때만 펼치던 탓에 저장 직후 다음 주가 비어 보였다(5주차
+      // 실측). 저장한 자리에서 바로 펼친다.
+      if (plan.source == SchedulePhotoSource.grid) {
+        await RecurrenceService().run();
+        invalidateCalendarRelated(ref);
+      }
       messenger.showSnackBar(
         SnackBar(content: Text(l.photoScheduleSaved(picked.length))),
       );
