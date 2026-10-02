@@ -91,16 +91,50 @@ class TimetableResult {
 }
 
 /// 칸 안의 한 점(x, y)에서 아래로 같은 색이 끝나는 y. 모르면 null.
-typedef CellBottom = double? Function(double x, double y);
+/// [slack] 이 있으면 x 는 어림값이고, 좌우 [slack] 안에서 칸 색 여백을 찾아 쓴다.
+typedef CellBottom = double? Function(double x, double y, {double slack});
+
+bool _similar((int, int, int) a, (int, int, int) b) =>
+    (a.$1 - b.$1).abs() <= 20 &&
+    (a.$2 - b.$2).abs() <= 20 &&
+    (a.$3 - b.$3).abs() <= 20;
+
+/// 어림한 x 주변 ±[slack] 에서 칸 색이 이어지는 구간(3px 이상) 중 x 에 가장 가까운
+/// 것을 골라 그 시작에서 3px 안쪽을 돌려준다. 칸 왼쪽 여백은 몇 px 뿐인데 머리글
+/// 상자로 어림한 열 경계는 OCR 상자 폭에 따라 몇 px 씩 어긋나, 그대로 쓰면 글자
+/// 획이나 세로선 위에서 내려가게 된다(실제 Vision 실측). 흰 칸이면 그대로 둔다.
+int _fillX(RgbaPixels px, double x, int y, double slack) {
+  final from = math.max(0, (x - slack).round());
+  final to = math.min(px.width - 1, (x + slack).round());
+  final runs = <(int, int)>[]; // (시작, 끝)
+  (int, int, int)? ref;
+  var start = -1;
+  for (var xi = from; xi <= to + 1; xi++) {
+    final c = xi <= to ? px.at(xi, y) : null;
+    final fill =
+        c != null &&
+        math.min(c.$1, math.min(c.$2, c.$3)) < 246 &&
+        (c.$1 * 299 + c.$2 * 587 + c.$3 * 114) ~/ 1000 >= 150;
+    if (fill && ref != null && _similar(ref, c)) continue;
+    if (start >= 0 && xi - start >= 3) runs.add((start, xi - 1));
+    ref = fill ? c : null;
+    start = fill ? xi : -1;
+  }
+  if (runs.isEmpty) return x.round();
+  double dist((int, int) r) => x < r.$1 ? r.$1 - x : (x > r.$2 ? x - r.$2 : 0);
+  runs.sort((a, b) => dist(a).compareTo(dist(b)));
+  final (s, e) = runs.first;
+  return math.min(s + 3, e);
+}
 
 /// [RgbaPixels] 로 칸 바닥을 찾는다.
 ///
 /// 시작점 색이 거의 흰색이면(색칠하지 않은 시간표) 칸과 배경을 구분할 수 없어 null.
 /// 아래로 내려가며 기준색과 다른 픽셀이 3개 연속이면 거기가 칸의 끝이다. 글자
 /// 픽셀(어두운 색)은 칸 안으로 본다 — 칸 안의 과목명·강의실 글자를 건너뛰어야 한다.
-CellBottom cellBottomFrom(RgbaPixels px) => (x, y) {
-  final xi = x.round();
+CellBottom cellBottomFrom(RgbaPixels px) => (x, y, {slack = 0}) {
   var yi = y.round();
+  final xi = slack > 0 ? _fillX(px, x, yi, slack) : x.round();
   final ref = px.at(xi, yi);
   if (ref == null) return null;
   final (r0, g0, b0) = ref;
@@ -185,6 +219,15 @@ List<OcrBox> _splitLabelPrefix(OcrBox b) {
     OcrBox(m.group(1)!, b.left, b.top, labelW, b.height),
     OcrBox(m.group(2)!, restLeft, b.top, b.right - restLeft, b.height),
   ];
+}
+
+/// 바닥 아래 줄 → 수업 이름. OCR 이 '협상의기술 담당교수'처럼 이름과 교수 줄을 한
+/// 상자로 읽기도 하므로 낱말 단위로 상세(강의실·교수)가 나오기 전까지만 이름으로 본다.
+String? _untimedTitle(String raw) {
+  final words = raw.trim().split(RegExp(r'\s+'));
+  final at = words.indexWhere(isDetailLine);
+  final title = (at < 0 ? words : words.sublist(0, at)).join(' ');
+  return title.isEmpty ? null : title;
 }
 
 /// 한글로 끝나고 한글로 시작하면 칸 폭 줄바꿈 — 띄어 쓰지 않는다.
@@ -310,10 +353,7 @@ TimetableResult parseTimetable(List<OcrBox> boxes, {CellBottom? cellBottom}) {
       (a, c) =>
           a.top != c.top ? a.top.compareTo(c.top) : a.left.compareTo(c.left),
     );
-  final untimed = <String>[
-    for (final b in below)
-      if (!isDetailLine(b.text)) b.text.trim(),
-  ];
+  final untimed = <String>[for (final b in below) ?_untimedTitle(b.text)];
 
   final byColumn = <int, List<OcrBox>>{};
   for (final b in rest.where((b) => b.top < gridBottom)) {
@@ -328,8 +368,10 @@ TimetableResult parseTimetable(List<OcrBox> boxes, {CellBottom? cellBottom}) {
   final entries = <TimetableEntry>[];
   for (final MapEntry(key: col, value: list) in byColumn.entries) {
     list.sort((a, c) => a.top.compareTo(c.top));
-    // 칸 색을 읽을 x: 열의 왼쪽 경계에서 조금 안쪽(글자보다 왼쪽 여백).
+    // 칸 색을 읽을 x: 열의 왼쪽 경계에서 조금 안쪽(글자보다 왼쪽 여백). 머리글로
+    // 어림한 값이라 좌우 4% 안에서 사진의 칸 색 여백에 맞춘다([_fillX]).
     final probeX = centers[col] - spacing / 2 + spacing * 0.02;
+    final slack = spacing * 0.04;
     final groups = <({List<OcrBox> boxes, double? bottom})>[];
     for (final b in list) {
       final last = groups.isEmpty ? null : groups.last;
@@ -346,7 +388,10 @@ TimetableResult parseTimetable(List<OcrBox> boxes, {CellBottom? cellBottom}) {
       if (sameCell) {
         last!.boxes.add(b);
       } else {
-        groups.add((boxes: [b], bottom: cellBottom?.call(probeX, b.top)));
+        groups.add((
+          boxes: [b],
+          bottom: cellBottom?.call(probeX, b.top, slack: slack),
+        ));
       }
     }
     for (final g in groups) {

@@ -1,4 +1,5 @@
 import Cocoa
+import CoreImage
 import FlutterMacOS
 import Vision
 
@@ -85,6 +86,12 @@ enum DailyChannels {
   // 모드 + 언어 보정 켜짐 — 실시간이 아니라 한 장짜리 처리라 속도보다 정확도다.
   // 결과는 ML Kit 과 같은 형태(줄바꿈으로 이어진 텍스트)로 돌려 /ocr/parse 가
   // 플랫폼을 구분하지 않게 한다.
+  private static func desaturated(_ image: CGImage) -> CGImage? {
+    let ci = CIImage(cgImage: image).applyingFilter(
+      "CIColorControls", parameters: [kCIInputSaturationKey: 0])
+    return CIContext().createCGImage(ci, from: ci.extent)
+  }
+
   private static func registerVisionChannel(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "daily/vision_ocr", binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
@@ -96,11 +103,16 @@ enum DailyChannels {
       }
       let wantsBoxes = call.method == "recognizeBoxes"
       guard let image = NSImage(contentsOfFile: path),
-            let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            let original = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
       else {
         result(FlutterError(code: "IMAGE_LOAD_FAILED", message: "이미지를 열 수 없습니다", details: path))
         return
       }
+      // 시간표는 흑백으로 바꿔 읽는다. 앱 캡처형 시간표의 요일 머리글·시간 눈금은
+      // 연한 색 글자라 컬러 그대로면 Vision 이 '수·목·금'과 눈금 숫자 대부분을
+      // 놓치고, 색칠 칸 사이 글자를 한 줄로 합친다(fixture 실측). 채도만 빼면 셋 다
+      // 잡힌다. 영수증(recognize)은 그대로 둔다.
+      let cgImage = wantsBoxes ? (desaturated(original) ?? original) : original
       let request = VNRecognizeTextRequest { request, error in
         if let error = error {
           DispatchQueue.main.async {

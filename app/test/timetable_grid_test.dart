@@ -189,6 +189,48 @@ List<OcrBox> _fixtureBoxes() => const [
   OcrBox('담당교수', 230, 1721, 121, 32),
 ];
 
+/// 같은 사진을 맥의 실제 Vision 이 읽은 상자(integration_test/timetable_ocr_test.dart
+/// 실측, 긴 변 1600 디코드 픽셀 좌표). 잰 상자와 달리 '수' 머리글이 넓게 잡혀 열
+/// 중심이 몇 px 어긋나고, 시간 없는 수업과 교수 줄이 한 상자다('협상의기술 담당교수').
+List<OcrBox> _visionBoxes() => const [
+  OcrBox('월', 137.0, 14.0, 27.9, 30.2),
+  OcrBox('화', 329.7, 14.0, 27.9, 30.2),
+  OcrBox('수', 520.1, 9.3, 41.8, 37.2),
+  OcrBox('목', 715.1, 14.0, 27.9, 30.2),
+  OcrBox('금', 910.2, 14.0, 25.5, 27.9),
+  OcrBox('9', 34.8, 62.8, 20.9, 25.6),
+  OcrBox('10 소프트웨어공', 20.9, 181.2, 209.0, 37.5),
+  OcrBox('소프트웨어공', 443.5, 185.7, 171.8, 35.2),
+  OcrBox('학', 60.4, 220.9, 32.5, 37.2),
+  OcrBox('학', 443.5, 220.9, 32.5, 39.5),
+  OcrBox('T0801', 60.3, 260.4, 86.0, 30.4),
+  OcrBox('T0801', 445.8, 262.5, 83.6, 28.6),
+  OcrBox('11', 23.2, 300.0, 34.8, 30.4),
+  OcrBox('컴퓨터그래픽', 250.7, 304.2, 169.7, 38.1),
+  OcrBox('컴퓨터그래픽', 427.1, 303.7, 188.4, 36.7),
+  OcrBox('컴퓨터그래픽', 638.4, 303.9, 169.8, 36.4),
+  OcrBox('스와메타버스', 253.0, 343.9, 169.6, 35.4),
+  OcrBox('스와메타버스', 431.9, 343.7, 183.4, 35.7),
+  OcrBox('스와메타버스', 631.5, 343.8, 176.5, 33.0),
+  OcrBox('T0101', 252.8, 380.5, 79.6, 31.9),
+  OcrBox('T0101', 445.8, 381.3, 81.3, 30.4),
+  OcrBox('T0101', 638.5, 383.7, 78.9, 25.6),
+  OcrBox('12', 18.6, 416.1, 39.5, 37.5),
+  OcrBox('1', 37.1, 546.5, 18.6, 20.9),
+  OcrBox('2', 37.1, 665.1, 16.3, 23.3),
+  OcrBox('정보보안', 831.2, 667.4, 113.8, 32.6),
+  OcrBox('T0503', 831.2, 707.0, 88.2, 25.6),
+  OcrBox('3', 34.8, 786.0, 16.3, 23.3),
+  OcrBox('4', 34.8, 907.0, 16.3, 20.9),
+  OcrBox('5', 34.8, 1027.9, 18.6, 23.3),
+  OcrBox('6 AIML응용프', 33.9, 1143.7, 192.1, 42.2),
+  OcrBox('로젝트1', 62.7, 1188.4, 99.8, 32.6),
+  OcrBox('T0605', 60.3, 1225.4, 88.4, 28.3),
+  OcrBox('7', 37.1, 1267.4, 18.6, 23.3),
+  OcrBox('8', 34.8, 1388.4, 18.6, 23.3),
+  OcrBox('협상의기술 담당교수', 41.8, 1534.8, 274.0, 33.0),
+];
+
 const _fixtureExpected = [
   TimetableEntry(
     title: '소프트웨어공학',
@@ -268,6 +310,21 @@ void fixtureTests() {
         cellBottom: cellBottomFrom(decoded.pixels),
       );
       expect(r.entries, _fixtureExpected);
+      expect(r.untimed, ['협상의기술']);
+    });
+
+    testWidgets('실제 Vision 상자 + 사진 픽셀도 같은 수업 7건', (tester) async {
+      final bytes = File(
+        '../docs/experiments/fixtures/timetable_grid_sample.jpg',
+      ).readAsBytesSync();
+      final decoded = (await tester.runAsync(() => decodeRgba(bytes)))!;
+      final r = parseTimetable(
+        _visionBoxes(),
+        cellBottom: cellBottomFrom(decoded.pixels),
+      );
+      String key(TimetableEntry e) =>
+          '${e.weekday} ${e.start}~${e.end} ${e.title}';
+      expect(r.entries.map(key), _fixtureExpected.map(key));
       expect(r.untimed, ['협상의기술']);
     });
 
