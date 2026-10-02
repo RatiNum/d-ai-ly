@@ -6,22 +6,32 @@
 /// 기능 A). 이미지는 기기 밖으로 나가지 않고, 이 단계는 LLM 없이 결정적이다.
 ///
 /// 해석 순서:
+///   0. 붙은 상자 나누기 — OCR 은 왼쪽 눈금 숫자와 바로 옆 칸의 과목명을 한 줄로
+///      읽기도 한다('10 소프트웨어공'). 숫자 + 공백 + 글자인 상자는 둘로 나눈다.
 ///   1. 요일 머리글 — 같은 줄에 놓인 서로 다른 요일 표기 3개 이상(월·화… / 월요일 /
 ///      MON·Mon). 머리글 중심 x 가 열 중심이고, 이웃 중심의 중점이 열 경계다.
 ///   2. 시간 눈금 — 첫 열 왼쪽에 세로로 놓인 숫자(9 · 09:00 · 9시). 위에서 아래로
 ///      읽으며 시가 줄어들면 오후로 넘어간 것('…11 12 1 2 3')이라 12를 더한다.
-///      눈금 2개 이상으로 y → 분 직선을 최소제곱으로 맞춘다.
+///      눈금 2개 이상으로 y → 분 직선을 최소제곱으로 맞춘다. 마지막 눈금의 한 시간
+///      아래가 격자의 바닥이고, 그 아래 글자는 시간 없는 수업(사이버 강의 등)이다.
 ///   3. 칸 — 나머지 상자를 가장 가까운 열에 넣고, 같은 열에서 세로로 붙은 상자는
-///      한 칸으로 묶는다(과목명 + 강의실). 칸 맨 위 y 를 시각으로 바꿔 30분 단위로
-///      내림한다(칸 글자는 칸 위 여백만큼 아래에 찍히므로 5분 여유를 둔다).
-/// 끝 시각은 칸 테두리가 OCR 에 잡히지 않아 알 수 없으므로 비워 둔다.
+///      한 칸으로 묶는다. 칸 맨 위 y 를 시각으로 바꿔 30분 단위 반올림한다(눈금 숫자는
+///      가로선보다 조금 아래, 칸 글자는 칸 위 여백만큼 아래에 찍혀 몇 분씩 어긋난다).
+///   4. 제목과 상세 — 칸의 줄을 위에서부터 이어 제목으로 삼고, 강의실 코드(T0801 ·
+///      공학관 301 · 301호)나 교수명이 나오면 거기서부터 상세로 둔다. 한글로 끝나고
+///      한글로 시작하는 줄은 칸 폭에서 줄바꿈된 것이라 띄어 쓰지 않는다
+///      ('소프트웨어공' + '학' → '소프트웨어공학').
+///   5. 끝 시각 — 칸 테두리는 OCR 에 잡히지 않으므로 사진의 색으로 본다([CellBottom]).
+///      칸의 왼쪽 여백에서 아래로 같은 색이 이어지는 곳까지가 칸이다. 픽셀이 없거나
+///      흰 칸이면 끝 시각은 비워 둔다.
 library;
 
 import 'dart:math' as math;
-
+import '../../../core/services/image_pixels.dart';
 import '../../../core/services/ocr_box.dart';
 import '../../../core/utils/date_keys.dart';
 
+export '../../../core/services/image_pixels.dart' show RgbaPixels;
 export '../../../core/services/ocr_box.dart';
 
 /// 시간표에서 읽은 수업 한 칸.
@@ -30,6 +40,7 @@ class TimetableEntry {
     required this.title,
     required this.weekday,
     required this.start,
+    this.end,
     this.detail,
   });
 
@@ -41,7 +52,10 @@ class TimetableEntry {
   /// 'HH:MM'.
   final String start;
 
-  /// 칸의 둘째 줄 이하(강의실·교수명). 일정 메모로 저장한다.
+  /// 'HH:MM'. 칸 색으로 범위를 알 수 있을 때만.
+  final String? end;
+
+  /// 칸의 강의실·교수명 줄. 일정 메모로 저장한다.
   final String? detail;
 
   @override
@@ -50,23 +64,64 @@ class TimetableEntry {
       other.title == title &&
       other.weekday == weekday &&
       other.start == start &&
+      other.end == end &&
       other.detail == detail;
 
   @override
-  int get hashCode => Object.hash(title, weekday, start, detail);
+  int get hashCode => Object.hash(title, weekday, start, end, detail);
 
   @override
-  String toString() => 'TimetableEntry($weekday $start $title / $detail)';
+  String toString() =>
+      'TimetableEntry($weekday $start~${end ?? ''} $title / $detail)';
 }
 
 /// 해석 결과. [isGrid] 가 거짓이면 요일 머리글이나 시간 눈금을 찾지 못한 것이다
-/// (포스터·영수증 등 — 다음 단계에서 텍스트 경로로 보낸다).
+/// (포스터·영수증 등 — 호출부가 텍스트 경로로 보낸다). [untimed] 는 격자 바닥
+/// 아래에 적힌 시간 없는 수업 이름이다(저장하지 않고 미리보기에 알리기만 한다).
 class TimetableResult {
-  const TimetableResult({required this.isGrid, this.entries = const []});
+  const TimetableResult({
+    required this.isGrid,
+    this.entries = const [],
+    this.untimed = const [],
+  });
 
   final bool isGrid;
   final List<TimetableEntry> entries;
+  final List<String> untimed;
 }
+
+/// 칸 안의 한 점(x, y)에서 아래로 같은 색이 끝나는 y. 모르면 null.
+typedef CellBottom = double? Function(double x, double y);
+
+/// [RgbaPixels] 로 칸 바닥을 찾는다.
+///
+/// 시작점 색이 거의 흰색이면(색칠하지 않은 시간표) 칸과 배경을 구분할 수 없어 null.
+/// 아래로 내려가며 기준색과 다른 픽셀이 3개 연속이면 거기가 칸의 끝이다. 글자
+/// 픽셀(어두운 색)은 칸 안으로 본다 — 칸 안의 과목명·강의실 글자를 건너뛰어야 한다.
+CellBottom cellBottomFrom(RgbaPixels px) => (x, y) {
+  final xi = x.round();
+  var yi = y.round();
+  final ref = px.at(xi, yi);
+  if (ref == null) return null;
+  final (r0, g0, b0) = ref;
+  if (math.min(r0, math.min(g0, b0)) >= 246) return null;
+  var misses = 0;
+  int? firstMiss;
+  for (; yi < px.height; yi++) {
+    final (r, g, b) = px.at(xi, yi)!;
+    final luma = (r * 299 + g * 587 + b * 114) ~/ 1000;
+    final same =
+        (r - r0).abs() <= 20 && (g - g0).abs() <= 20 && (b - b0).abs() <= 20;
+    if (same || luma < 150) {
+      misses = 0;
+      firstMiss = null;
+    } else {
+      firstMiss ??= yi;
+      if (++misses >= 3) return firstMiss.toDouble();
+    }
+  }
+  return px.height.toDouble();
+};
 
 const _korDays = {'월': 1, '화': 2, '수': 3, '목': 4, '금': 5, '토': 6, '일': 7};
 const _engDays = {
@@ -91,7 +146,7 @@ int? weekdayOfHeader(String raw) {
   return null;
 }
 
-/// '9' '09' '9:00' '09:30' '9시' '13시' → 분(0~1439)과 시 표기 여부. 아니면 null.
+/// '9' '09' '9:00' '09:30' '9시' '13시' → 시·분. 아니면 null.
 ({int hour, int minute})? _timeLabel(String raw) {
   final t = raw.replaceAll(' ', '');
   final m = RegExp(r'^(\d{1,2})(?::(\d{2})|시)?$').firstMatch(t);
@@ -102,6 +157,54 @@ int? weekdayOfHeader(String raw) {
   return (hour: h, minute: mm);
 }
 
+/// 강의실·교수 줄인가 — 'T0801' · '10801'(T 를 1로 오독) · '공학관 301' · '301호' ·
+/// 'B-102' · '김교수' · '담당교수'.
+bool isDetailLine(String raw) {
+  final t = raw.trim();
+  if (RegExp(r'^[A-Za-z]{0,3}[-\s]?\d{2,5}[A-Za-z]?(호|호실)?$').hasMatch(t)) {
+    return true;
+  }
+  if (RegExp(r'\d{2,4}\s*(호|호실)$').hasMatch(t)) return true;
+  if (RegExp(r'(관|동)\s*[A-Za-z]?\d{2,4}').hasMatch(t)) return true;
+  if (RegExp(r'교수$').hasMatch(t)) return true;
+  return false;
+}
+
+/// '10 소프트웨어공' 처럼 눈금 숫자가 앞에 붙은 상자를 숫자와 나머지로 나눈다.
+/// 나머지의 x 는 글자 수 비율로 어림한다(열 배정에만 쓰므로 그 정도면 된다).
+List<OcrBox> _splitLabelPrefix(OcrBox b) {
+  final m = RegExp(
+    r'^(\d{1,2}(?::\d{2})?)\s+(\S.*)$',
+  ).firstMatch(b.text.trim());
+  if (m == null) return [b];
+  final total = b.text.trim().length;
+  final cut = m.group(1)!.length;
+  final labelW = b.width * cut / total;
+  final restLeft = b.left + b.width * (cut + 1) / total;
+  return [
+    OcrBox(m.group(1)!, b.left, b.top, labelW, b.height),
+    OcrBox(m.group(2)!, restLeft, b.top, b.right - restLeft, b.height),
+  ];
+}
+
+/// 한글로 끝나고 한글로 시작하면 칸 폭 줄바꿈 — 띄어 쓰지 않는다.
+String _joinTitle(Iterable<String> lines) {
+  final out = StringBuffer();
+  String? prev;
+  for (final raw in lines) {
+    final l = raw.trim();
+    if (l.isEmpty) continue;
+    if (prev != null) {
+      final wrap =
+          RegExp(r'[가-힣]$').hasMatch(prev) && RegExp(r'^[가-힣]').hasMatch(l);
+      if (!wrap) out.write(' ');
+    }
+    out.write(l);
+    prev = l;
+  }
+  return out.toString();
+}
+
 double _median(List<double> xs) {
   if (xs.isEmpty) return 0;
   final s = [...xs]..sort();
@@ -109,14 +212,20 @@ double _median(List<double> xs) {
 }
 
 String _hhmm(int minutes) {
-  final h = (minutes ~/ 60).clamp(0, 23);
-  final m = minutes % 60;
-  return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  final m = minutes.clamp(0, 24 * 60 - 1);
+  return '${(m ~/ 60).toString().padLeft(2, '0')}:'
+      '${(m % 60).toString().padLeft(2, '0')}';
 }
 
-/// OCR 상자들 → 시간표 칸 목록.
-TimetableResult parseTimetable(List<OcrBox> boxes) {
-  final usable = boxes.where((b) => b.text.trim().isNotEmpty).toList();
+int _round30(int minutes) => ((minutes + 15) ~/ 30) * 30;
+
+/// OCR 상자들 → 시간표 칸 목록. [cellBottom] 이 있으면 칸 색으로 끝 시각을 찾고,
+/// 같은 열에서 이어지는 상자가 같은 칸인지도 칸 범위로 판단한다.
+TimetableResult parseTimetable(List<OcrBox> boxes, {CellBottom? cellBottom}) {
+  final usable = [
+    for (final b in boxes)
+      if (b.text.trim().isNotEmpty) ..._splitLabelPrefix(b),
+  ];
   if (usable.length < 5) return const TimetableResult(isGrid: false);
   final lineH = _median([for (final b in usable) b.height]);
 
@@ -127,16 +236,14 @@ TimetableResult parseTimetable(List<OcrBox> boxes) {
   ];
   List<OcrBox> header = const [];
   for (final seed in headerCands) {
-    final row = headerCands
-        .where((b) => (b.cy - seed.cy).abs() <= lineH * 0.8)
-        .toList();
-    final distinct = {for (final b in row) weekdayOfHeader(b.text)};
-    if (distinct.length > header.length) {
-      // 같은 요일이 두 번 잡히면(머리글 + 칸 글자) 왼쪽 것 하나만 둔다.
-      final byDay = <int, OcrBox>{};
-      for (final b in row..sort((a, c) => a.cx.compareTo(c.cx))) {
-        byDay.putIfAbsent(weekdayOfHeader(b.text)!, () => b);
-      }
+    final row =
+        headerCands.where((b) => (b.cy - seed.cy).abs() <= lineH * 0.8).toList()
+          ..sort((a, c) => a.cx.compareTo(c.cx));
+    final byDay = <int, OcrBox>{};
+    for (final b in row) {
+      byDay.putIfAbsent(weekdayOfHeader(b.text)!, () => b);
+    }
+    if (byDay.length > header.length) {
       header = byDay.values.toList()..sort((a, c) => a.cx.compareTo(c.cx));
     }
   }
@@ -174,7 +281,6 @@ TimetableResult parseTimetable(List<OcrBox> boxes) {
     points.add((b.cy, h * 60 + t.minute));
   }
   if (points.length < 2) return const TimetableResult(isGrid: false);
-  // y → 분 직선(최소제곱). 눈금 중심 y 는 그 시각의 가로선 근처에 찍힌다.
   final n = points.length;
   final my = points.map((p) => p.$1).reduce((a, c) => a + c) / n;
   final mt = points.map((p) => p.$2.toDouble()).reduce((a, c) => a + c) / n;
@@ -184,13 +290,13 @@ TimetableResult parseTimetable(List<OcrBox> boxes) {
     sxx += (y - my) * (y - my);
   }
   if (sxx == 0 || sxy <= 0) return const TimetableResult(isGrid: false);
-  final slope = sxy / sxx;
+  final slope = sxy / sxx; // 분 / 단위
   int minutesAt(double y) => (mt + slope * (y - my)).round();
-  // 눈금 하나 높이의 절반 — 칸 글자가 칸 위에서 이만큼 내려와 찍혀도 같은 칸으로 본다.
-  final rowPx = 60 / slope;
+  final hourPx = 60 / slope;
+  final gridBottom = points.last.$1 + hourPx;
 
-  // 3. 칸: 격자 안의 나머지 상자를 열에 배정하고 세로로 붙은 것끼리 묶는다.
-  final cellBoxes = usable
+  // 3. 칸: 격자 안의 나머지 상자를 열에 배정. 바닥 아래는 시간 없는 수업.
+  final rest = usable
       .where(
         (b) =>
             b.cy > headerBottom &&
@@ -199,8 +305,18 @@ TimetableResult parseTimetable(List<OcrBox> boxes) {
             !labelBoxes.contains(b),
       )
       .toList();
+  final below = rest.where((b) => b.top >= gridBottom).toList()
+    ..sort(
+      (a, c) =>
+          a.top != c.top ? a.top.compareTo(c.top) : a.left.compareTo(c.left),
+    );
+  final untimed = <String>[
+    for (final b in below)
+      if (!isDetailLine(b.text)) b.text.trim(),
+  ];
+
   final byColumn = <int, List<OcrBox>>{};
-  for (final b in cellBoxes) {
+  for (final b in rest.where((b) => b.top < gridBottom)) {
     var best = 0;
     for (var i = 1; i < centers.length; i++) {
       if ((b.cx - centers[i]).abs() < (b.cx - centers[best]).abs()) best = i;
@@ -212,34 +328,48 @@ TimetableResult parseTimetable(List<OcrBox> boxes) {
   final entries = <TimetableEntry>[];
   for (final MapEntry(key: col, value: list) in byColumn.entries) {
     list.sort((a, c) => a.top.compareTo(c.top));
-    final groups = <List<OcrBox>>[];
+    // 칸 색을 읽을 x: 열의 왼쪽 경계에서 조금 안쪽(글자보다 왼쪽 여백).
+    final probeX = centers[col] - spacing / 2 + spacing * 0.02;
+    final groups = <({List<OcrBox> boxes, double? bottom})>[];
     for (final b in list) {
       final last = groups.isEmpty ? null : groups.last;
-      final gap = last == null ? double.infinity : b.top - last.last.bottom;
-      // 줄 간격이 글자 높이보다 좁고 한 칸(30분) 안이면 같은 칸의 다음 줄이다.
-      if (last != null &&
-          gap < lineH * 0.9 &&
-          b.top - last.first.top < rowPx * 0.9) {
-        last.add(b);
+      bool sameCell;
+      if (last == null) {
+        sameCell = false;
+      } else if (last.bottom != null) {
+        sameCell = b.top < last.bottom! - 2;
       } else {
-        groups.add([b]);
+        final gap = b.top - last.boxes.last.bottom;
+        sameCell =
+            gap < lineH * 0.9 && b.top - last.boxes.first.top < hourPx * 0.9;
+      }
+      if (sameCell) {
+        last!.boxes.add(b);
+      } else {
+        groups.add((boxes: [b], bottom: cellBottom?.call(probeX, b.top)));
       }
     }
     for (final g in groups) {
-      final title = g.first.text.trim();
-      if (_timeLabel(title) != null) continue; // 칸 안의 시각 표기는 제목이 아니다
-      final raw = minutesAt(g.first.top) + 5;
-      final start = (raw ~/ 30) * 30;
-      final rest = g
-          .skip(1)
-          .map((b) => b.text.trim())
-          .where((t) => t.isNotEmpty);
+      final lines = [for (final b in g.boxes) b.text.trim()];
+      if (_timeLabel(lines.first) != null) continue; // 칸 안의 시각 표기
+      final detailAt = lines.indexWhere(isDetailLine, 1);
+      final titleLines = detailAt < 0 ? lines : lines.sublist(0, detailAt);
+      final detailLines = detailAt < 0
+          ? const <String>[]
+          : lines.sublist(detailAt);
+      final start = _round30(minutesAt(g.boxes.first.top));
+      String? end;
+      if (g.bottom != null) {
+        final e = _round30(minutesAt(g.bottom!));
+        if (e > start) end = _hhmm(e);
+      }
       entries.add(
         TimetableEntry(
-          title: title,
+          title: _joinTitle(titleLines),
           weekday: weekdayOfHeader(header[col].text)!,
           start: _hhmm(start),
-          detail: rest.isEmpty ? null : rest.join(' '),
+          end: end,
+          detail: detailLines.isEmpty ? null : detailLines.join(' '),
         ),
       );
     }
@@ -248,7 +378,7 @@ TimetableResult parseTimetable(List<OcrBox> boxes) {
     final d = a.weekday.compareTo(b.weekday);
     return d != 0 ? d : a.start.compareTo(b.start);
   });
-  return TimetableResult(isGrid: true, entries: entries);
+  return TimetableResult(isGrid: true, entries: entries, untimed: untimed);
 }
 
 /// 오늘 이후(오늘 포함) 가장 가까운 그 요일.
@@ -271,6 +401,7 @@ List<Map<String, dynamic>> timetableToCalls(
           'title': e.title,
           'date': nextWeekdayYmd(e.weekday, base),
           'time': e.start,
+          if (e.end != null) 'end_time': e.end,
           'repeat': 'weekly',
           if (e.detail != null) 'memo': e.detail,
         },

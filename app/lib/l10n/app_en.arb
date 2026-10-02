@@ -656,8 +656,11 @@
   "photoScheduleTitle": "Classes found in the timetable",
   "photoScheduleHint": "Pick the classes to save. They repeat every week on the same day and time.",
   "photoScheduleSave": "Save {count}",
-  "photoScheduleSaved": "Saved {count} classes as weekly events.",
-  "photoScheduleNotGrid": "No timetable found. Make sure the weekday headers and the time column on the left are visible.",
+  "photoScheduleSaved": "Saved {count} events.",
   "photoScheduleFailed": "Couldn't read the photo.",
-  "weekdayShort": "{weekday, select, 1{Mon} 2{Tue} 3{Wed} 4{Thu} 5{Fri} 6{Sat} other{Sun}}"
+  "weekdayShort": "{weekday, select, 1{Mon} 2{Tue} 3{Wed} 4{Thu} 5{Fri} 6{Sat} other{Sun}}",
+  "photoScheduleTitleEvents": "Events found in the photo",
+  "photoScheduleHintEvents": "Pick the events to save.",
+  "photoScheduleUntimed": "Classes without a time are not saved: {names}",
+  "photoScheduleNotFound": "No events found in the photo."
 }

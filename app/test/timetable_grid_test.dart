@@ -1,4 +1,8 @@
 // 시간표 사진 → 매주 반복 일정: OCR 상자 좌표로 격자를 해석한다(기능 A 1단계).
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:daily_app/core/services/image_pixels.dart';
 import 'package:daily_app/features/calendar/data/timetable_grid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +29,7 @@ List<OcrBox> _everytime({List<String> days = const ['월', '화', '수', '목', 
 }
 
 void main() {
+  fixtureTests();
   group('weekdayOfHeader', () {
     test('한글·영문·괄호 표기', () {
       expect(weekdayOfHeader('월'), 1);
@@ -137,6 +142,161 @@ void main() {
       });
       expect((calls[1]['arguments'] as Map)['date'], '2026-10-07');
       expect((calls[1]['arguments'] as Map).containsKey('memo'), isFalse);
+    });
+  });
+}
+
+/// docs/experiments/fixtures/timetable_grid_sample.jpg (1131×1791) 를 OCR 이 줄 단위로
+/// 읽었을 때의 상자 — 이미지에서 잰 좌표. 실제 OCR 처럼 눈금 숫자와 옆 칸 과목명이
+/// 한 줄로 붙은 상자('10 소프트웨어공', '6 AIML응용프')와 T 를 1로 오독한 강의실을 넣었다.
+List<OcrBox> _fixtureBoxes() => const [
+  OcrBox('월', 158, 17, 23, 26),
+  OcrBox('화', 374, 17, 24, 26),
+  OcrBox('수', 589, 17, 24, 26),
+  OcrBox('목', 806, 17, 24, 26),
+  OcrBox('금', 1022, 17, 24, 26),
+  OcrBox('9', 42, 70, 16, 22),
+  OcrBox('10 소프트웨어공', 28, 205, 226, 35),
+  OcrBox('학', 70, 251, 30, 33),
+  OcrBox('T0801', 70, 296, 85, 23),
+  OcrBox('소프트웨어공', 502, 206, 186, 35),
+  OcrBox('학', 502, 251, 30, 33),
+  OcrBox('T0801', 502, 296, 85, 23),
+  OcrBox('11', 33, 341, 23, 21),
+  OcrBox('컴퓨터그래픽', 286, 343, 182, 33),
+  OcrBox('컴퓨터그래픽', 502, 343, 182, 33),
+  OcrBox('컴퓨터그래픽', 718, 343, 182, 33),
+  OcrBox('스와메타버스', 286, 384, 184, 39),
+  OcrBox('스와메타버스', 502, 384, 184, 39),
+  OcrBox('스와메타버스', 718, 384, 184, 39),
+  OcrBox('T0101', 286, 431, 80, 23),
+  OcrBox('T0101', 502, 431, 80, 23),
+  OcrBox('T0101', 718, 431, 80, 23),
+  OcrBox('12', 29, 475, 28, 22),
+  OcrBox('1', 46, 612, 12, 22),
+  OcrBox('2', 44, 746, 14, 22),
+  OcrBox('정보보안', 934, 745, 124, 36),
+  OcrBox('10503', 934, 794, 92, 23),
+  OcrBox('3', 44, 881, 14, 22),
+  OcrBox('4', 43, 1016, 15, 22),
+  OcrBox('5', 44, 1151, 14, 22),
+  OcrBox('6 AIML응용프', 42, 1286, 208, 35),
+  OcrBox('로젝트1', 70, 1330, 107, 35),
+  OcrBox('T0605', 70, 1376, 92, 23),
+  OcrBox('7', 44, 1421, 14, 21),
+  OcrBox('8', 44, 1556, 14, 22),
+  OcrBox('협상의기술', 49, 1721, 152, 32),
+  OcrBox('담당교수', 230, 1721, 121, 32),
+];
+
+const _fixtureExpected = [
+  TimetableEntry(
+    title: '소프트웨어공학',
+    weekday: 1,
+    start: '10:00',
+    end: '12:00',
+    detail: 'T0801',
+  ),
+  TimetableEntry(
+    title: 'AIML응용프로젝트1',
+    weekday: 1,
+    start: '18:00',
+    end: '21:00',
+    detail: 'T0605',
+  ),
+  TimetableEntry(
+    title: '컴퓨터그래픽스와메타버스',
+    weekday: 2,
+    start: '11:00',
+    end: '12:00',
+    detail: 'T0101',
+  ),
+  TimetableEntry(
+    title: '소프트웨어공학',
+    weekday: 3,
+    start: '10:00',
+    end: '11:00',
+    detail: 'T0801',
+  ),
+  TimetableEntry(
+    title: '컴퓨터그래픽스와메타버스',
+    weekday: 3,
+    start: '11:00',
+    end: '12:00',
+    detail: 'T0101',
+  ),
+  TimetableEntry(
+    title: '컴퓨터그래픽스와메타버스',
+    weekday: 4,
+    start: '11:00',
+    end: '12:00',
+    detail: 'T0101',
+  ),
+  TimetableEntry(
+    title: '정보보안',
+    weekday: 5,
+    start: '14:00',
+    end: '17:00',
+    detail: '10503',
+  ),
+];
+
+void fixtureTests() {
+  group('실제 시간표 캡처(fixture)', () {
+    test('픽셀 없이: 제목 잇기·붙은 눈금 분리·강의실 분리·시간 없는 수업, 끝 시각은 비움', () {
+      final r = parseTimetable(_fixtureBoxes());
+      expect(r.isGrid, isTrue);
+      expect(
+        r.entries.map((e) => '${e.weekday} ${e.start} ${e.title} ${e.detail}'),
+        [
+          for (final e in _fixtureExpected)
+            '${e.weekday} ${e.start} ${e.title} ${e.detail}',
+        ],
+      );
+      expect(r.entries.every((e) => e.end == null), isTrue);
+      expect(r.untimed, ['협상의기술']);
+    });
+
+    testWidgets('사진 픽셀로 칸 색 범위를 읽어 끝 시각까지', (tester) async {
+      final bytes = File(
+        '../docs/experiments/fixtures/timetable_grid_sample.jpg',
+      ).readAsBytesSync();
+      final decoded = (await tester.runAsync(() => decodeRgba(bytes)))!;
+      expect(decoded.pixels.height, 1600, reason: '긴 변 1600 으로 줄여 디코드');
+      final r = parseTimetable(
+        scaleBoxes(_fixtureBoxes(), decoded.scale),
+        cellBottom: cellBottomFrom(decoded.pixels),
+      );
+      expect(r.entries, _fixtureExpected);
+      expect(r.untimed, ['협상의기술']);
+    });
+
+    test('흰 칸(색칠 안 한 시간표)이면 끝 시각을 모른다', () {
+      final white = RgbaPixels(
+        10,
+        10,
+        Uint8List.fromList(List.filled(400, 255)),
+      );
+      expect(cellBottomFrom(white)(2, 2), isNull);
+    });
+  });
+
+  group('isDetailLine', () {
+    test('강의실·교수 줄', () {
+      for (final t in [
+        'T0801',
+        '10503',
+        '공학관 301',
+        '301호',
+        'B-102',
+        '김교수',
+        '담당교수',
+      ]) {
+        expect(isDetailLine(t), isTrue, reason: t);
+      }
+      for (final t in ['학', '로젝트1', '스와메타버스', 'Data Structures']) {
+        expect(isDetailLine(t), isFalse, reason: t);
+      }
     });
   });
 }

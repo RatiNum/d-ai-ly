@@ -8,6 +8,7 @@ class CalendarRepository {
     int alarmYn = 0,
     String? memo,
     String repeat = 'none', // none / daily / weekly / monthly
+    String? endTime,
   }) async {
     final db = await DatabaseHelper.database;
     return db.insert('calendar', {
@@ -17,6 +18,7 @@ class CalendarRepository {
       'alarm_yn': alarmYn,
       'memo': memo,
       'repeat': repeat,
+      'end_time': ?endTime,
       'created_at': DateTime.now().toIso8601String(),
     });
   }
@@ -29,6 +31,7 @@ class CalendarRepository {
     alarmYn: row['alarm_yn'] == 1 ? 1 : 0,
     memo: row['memo'] as String?,
     repeat: row['repeat'] as String? ?? 'none',
+    endTime: row['end_time'] as String?,
   );
 
   /// 반복 규칙이 있는 일정(정기 일정 템플릿).

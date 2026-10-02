@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -9,8 +10,11 @@ import '../../../providers/calendar_provider.dart';
 import '../../../core/platform/platform_caps.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../input/data/function_dispatcher.dart';
-import '../data/timetable_grid.dart';
-import '../widgets/timetable_preview_sheet.dart';
+import '../../../core/network/gate_denied.dart';
+import '../../../core/services/ocr_api_service.dart';
+import '../../../shared/gate_message.dart';
+import '../data/schedule_photo.dart';
+import '../widgets/schedule_preview_sheet.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
@@ -70,32 +74,48 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     });
   }
 
-  /// 시간표 사진 → 격자 해석 → 미리보기에서 고른 수업을 매주 반복 일정으로 저장.
-  /// 이미지는 기기 밖으로 나가지 않는다(OCR·해석 모두 기기에서).
-  Future<void> _scanTimetable() async {
+  /// 일정 사진 → 저장 후보 → 미리보기에서 고른 것만 저장. 시간표 격자는 기기에서
+  /// 해석하고(매주 반복), 포스터·공지는 텍스트만 서버로 보낸다. 이미지는 보내지 않는다.
+  Future<void> _scanSchedulePhoto() async {
     final messenger = ScaffoldMessenger.of(context);
     final l = AppLocalizations.of(context)!;
     try {
-      final boxes = await OcrCaptureService().captureBoxes();
-      if (boxes == null || !mounted) return;
-      final parsed = parseTimetable(boxes);
-      if (!parsed.isGrid || parsed.entries.isEmpty) {
-        messenger.showSnackBar(SnackBar(content: Text(l.photoScheduleNotGrid)));
+      final capture = await OcrCaptureService().captureSchedulePhoto();
+      if (capture == null || !mounted) return;
+      final plan = await planSchedulePhoto(
+        boxes: capture.boxes,
+        text: capture.text,
+        pixels: capture.pixels,
+        serverParse: (text) => OcrApiService().parseSchedule(text),
+      );
+      if (!mounted) return;
+      if (plan.items.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(plan.message ?? l.photoScheduleNotFound)),
+        );
         return;
       }
-      final picked = await TimetablePreviewSheet.show(context, parsed.entries);
+      final picked = await SchedulePreviewSheet.show(context, plan);
       if (picked == null || picked.isEmpty || !mounted) return;
       await FunctionDispatcher(
         ref,
         alarmDefaultLabel: l.inputAlarmDefaultLabel,
         allowedFunctions: const {'add_calendar'},
-      ).applyAll(timetableToCalls(picked));
+      ).applyAll(plan.pick(picked));
       messenger.showSnackBar(
         SnackBar(content: Text(l.photoScheduleSaved(picked.length))),
       );
     } catch (e) {
-      debugPrint('timetable scan failed: $e');
-      messenger.showSnackBar(SnackBar(content: Text(l.photoScheduleFailed)));
+      debugPrint('schedule photo failed: $e');
+      final gate = e is DioException ? GateDenied.tryParse(e) : null;
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            gate != null ? gateMessage(context, gate) : l.photoScheduleFailed,
+          ),
+        ),
+      );
     }
   }
 
@@ -116,7 +136,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             IconButton(
               icon: const Icon(Icons.document_scanner_outlined),
               tooltip: l.photoScheduleTooltip,
-              onPressed: _scanTimetable,
+              onPressed: _scanSchedulePhoto,
             ),
           IconButton(
             icon: const Icon(Icons.add),
@@ -287,6 +307,7 @@ class _EventTile extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final time = event['time'] as String?;
+    final endTime = event['end_time'] as String?;
     final repeat = event['repeat'] as String?;
     final hasRepeat = repeat != null && repeat != 'none';
     final hasAlarm = event['alarm_yn'] == 1;
@@ -304,7 +325,12 @@ class _EventTile extends ConsumerWidget {
               SizedBox(
                 width: 48,
                 child: Text(
-                  time ?? l.calAllDay,
+                  // 끝 시각이 있으면 두 줄('10:00' / '~12:00').
+                  time == null
+                      ? l.calAllDay
+                      : endTime == null
+                      ? time
+                      : '$time\n~$endTime',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w600,

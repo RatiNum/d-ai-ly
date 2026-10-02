@@ -1151,12 +1151,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String photoScheduleSaved(int count) {
-    return '수업 $count개를 매주 반복 일정으로 저장했어요.';
+    return '일정 $count개를 저장했어요.';
   }
-
-  @override
-  String get photoScheduleNotGrid =>
-      '시간표를 찾지 못했어요. 요일 머리글과 왼쪽 시간 눈금이 보이게 찍어 주세요.';
 
   @override
   String get photoScheduleFailed => '사진을 읽지 못했어요.';
@@ -1174,4 +1170,18 @@ class AppLocalizationsKo extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get photoScheduleTitleEvents => '사진에서 찾은 일정';
+
+  @override
+  String get photoScheduleHintEvents => '저장할 일정을 고르세요.';
+
+  @override
+  String photoScheduleUntimed(String names) {
+    return '시간이 없는 수업은 저장하지 않아요: $names';
+  }
+
+  @override
+  String get photoScheduleNotFound => '사진에서 일정을 찾지 못했어요.';
 }

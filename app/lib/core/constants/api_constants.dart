@@ -7,7 +7,8 @@
 class ApiConstants {
   ApiConstants._();
 
-  static const String _prodBase = 'https://d-ai-ly-production-826a.up.railway.app';
+  static const String _prodBase =
+      'https://d-ai-ly-production-826a.up.railway.app';
   static const String _override = String.fromEnvironment('API_BASE');
 
   static String get baseUrl => _override.isNotEmpty ? _override : _prodBase;
@@ -23,5 +24,6 @@ class ApiConstants {
   static const String nudgeCheck = '/nudge/check';
   static const String nudgeGenerate = '/nudge/generate';
   static const String ocrParse = '/ocr/parse';
+  static const String ocrParseSchedule = '/ocr/parse_schedule';
   static const String pushRegister = '/push/register';
 }

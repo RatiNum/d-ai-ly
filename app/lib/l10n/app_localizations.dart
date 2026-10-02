@@ -2153,14 +2153,8 @@ abstract class AppLocalizations {
   /// No description provided for @photoScheduleSaved.
   ///
   /// In ko, this message translates to:
-  /// **'수업 {count}개를 매주 반복 일정으로 저장했어요.'**
+  /// **'일정 {count}개를 저장했어요.'**
   String photoScheduleSaved(int count);
-
-  /// No description provided for @photoScheduleNotGrid.
-  ///
-  /// In ko, this message translates to:
-  /// **'시간표를 찾지 못했어요. 요일 머리글과 왼쪽 시간 눈금이 보이게 찍어 주세요.'**
-  String get photoScheduleNotGrid;
 
   /// No description provided for @photoScheduleFailed.
   ///
@@ -2173,6 +2167,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{weekday, select, 1{월} 2{화} 3{수} 4{목} 5{금} 6{토} other{일}}'**
   String weekdayShort(String weekday);
+
+  /// No description provided for @photoScheduleTitleEvents.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진에서 찾은 일정'**
+  String get photoScheduleTitleEvents;
+
+  /// No description provided for @photoScheduleHintEvents.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장할 일정을 고르세요.'**
+  String get photoScheduleHintEvents;
+
+  /// No description provided for @photoScheduleUntimed.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간이 없는 수업은 저장하지 않아요: {names}'**
+  String photoScheduleUntimed(String names);
+
+  /// No description provided for @photoScheduleNotFound.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진에서 일정을 찾지 못했어요.'**
+  String get photoScheduleNotFound;
 }
 
 class _AppLocalizationsDelegate

@@ -106,6 +106,7 @@ class FunctionDispatcher {
               time: calTime,
               alarmYn: asInt(args['alarm_yn']),
               memo: args['memo'] as String?,
+              endTime: _validHhmm(args['end_time']),
               // 시간표 사진은 매주 반복으로 들어온다. 모르는 값은 반복 없음.
               repeat: _calendarRepeats.contains(args['repeat'])
                   ? args['repeat'] as String
@@ -248,6 +249,12 @@ class FunctionDispatcher {
   }
 
   static const _calendarRepeats = {'none', 'daily', 'weekly', 'monthly'};
+
+  /// 'HH:MM' 만 받는다 — 모델·해석기가 이상한 값을 주면 끝 시각 없이 저장.
+  static String? _validHhmm(Object? v) =>
+      v is String && RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(v)
+      ? v
+      : null;
 
   static bool _isInferred(Map<String, dynamic> args) =>
       asInt(args['ampm_inferred']) == 1;

@@ -5,6 +5,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image_picker/image_picker.dart';
 
 import '../platform/platform_caps.dart';
+import 'image_pixels.dart';
 import 'ocr_box.dart';
 
 /// 영수증 이미지 → 온디바이스 텍스트 추출. 이미지는 처리 직후 삭제(프라이버시).
@@ -20,42 +21,56 @@ class OcrCaptureService {
 
   static const _visionChannel = MethodChannel('daily/vision_ocr');
 
-  /// 시간표 사진용 — 글자 상자와 좌표(왼쪽 위 원점). 텍스트만으로는 요일·시각이
-  /// 사라지므로 격자 해석기(timetable_grid.dart)가 좌표를 쓴다. 사진을 고르지 않으면 null.
-  Future<List<OcrBox>?> captureBoxes({ImageSource? source}) async {
+  /// 일정 사진용(시간표·포스터) — 글자 상자, 픽셀, 줄 텍스트를 함께 돌려준다.
+  ///
+  /// 시간표는 텍스트만으로는 요일·시각이 사라지므로 격자 해석기가 좌표를 쓰고, 칸의
+  /// 끝 시각은 사진 색으로 읽는다. 상자 좌표는 디코드한 픽셀([pixels]) 좌표로 맞춘다
+  /// (Vision 은 0~1 정규화, ML Kit 은 원본 픽셀). 격자가 아니면 호출부가 [text] 를
+  /// 서버로 보낸다. 사진을 고르지 않으면 null. 이미지는 기기 밖으로 나가지 않는다.
+  Future<({List<OcrBox> boxes, RgbaPixels pixels, String text})?>
+  captureSchedulePhoto({ImageSource? source}) async {
     final effective =
         source ??
         (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
     final picked = await _picker.pickImage(source: effective);
     if (picked == null) return null;
     try {
+      final decoded = await decodeRgba(await File(picked.path).readAsBytes());
+      final px = decoded.pixels;
+      List<OcrBox> boxes;
       if (PlatformCaps.isMacOS) {
         final raw = await _visionChannel
             .invokeListMethod<Map<dynamic, dynamic>>(
               'recognizeBoxes',
               picked.path,
             );
-        return [for (final m in raw ?? const []) OcrBox.fromMap(m)];
-      }
-      final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
-      try {
-        final result = await recognizer.processImage(
-          InputImage.fromFilePath(picked.path),
+        boxes = scaleBoxes(
+          [for (final m in raw ?? const []) OcrBox.fromMap(m)],
+          px.width.toDouble(),
+          px.height.toDouble(),
         );
-        return [
-          for (final block in result.blocks)
-            for (final line in block.lines)
-              OcrBox(
-                line.text,
-                line.boundingBox.left,
-                line.boundingBox.top,
-                line.boundingBox.width,
-                line.boundingBox.height,
-              ),
-        ];
-      } finally {
-        await recognizer.close();
+      } else {
+        final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
+        try {
+          final result = await recognizer.processImage(
+            InputImage.fromFilePath(picked.path),
+          );
+          boxes = scaleBoxes([
+            for (final block in result.blocks)
+              for (final line in block.lines)
+                OcrBox(
+                  line.text,
+                  line.boundingBox.left,
+                  line.boundingBox.top,
+                  line.boundingBox.width,
+                  line.boundingBox.height,
+                ),
+          ], decoded.scale);
+        } finally {
+          await recognizer.close();
+        }
       }
+      return (boxes: boxes, pixels: px, text: linesText(boxes));
     } finally {
       if (effective == ImageSource.camera) {
         try {

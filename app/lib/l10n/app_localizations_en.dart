@@ -1174,12 +1174,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String photoScheduleSaved(int count) {
-    return 'Saved $count classes as weekly events.';
+    return 'Saved $count events.';
   }
-
-  @override
-  String get photoScheduleNotGrid =>
-      'No timetable found. Make sure the weekday headers and the time column on the left are visible.';
 
   @override
   String get photoScheduleFailed => 'Couldn\'t read the photo.';
@@ -1197,4 +1193,18 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get photoScheduleTitleEvents => 'Events found in the photo';
+
+  @override
+  String get photoScheduleHintEvents => 'Pick the events to save.';
+
+  @override
+  String photoScheduleUntimed(String names) {
+    return 'Classes without a time are not saved: $names';
+  }
+
+  @override
+  String get photoScheduleNotFound => 'No events found in the photo.';
 }

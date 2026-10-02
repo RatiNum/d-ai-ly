@@ -28,8 +28,10 @@ class _FakeCalendar extends CalendarRepository {
     int alarmYn = 0,
     String? memo,
     String repeat = 'none',
+    String? endTime,
   }) async {
     events.add({
+      'end_time': endTime,
       'title': title,
       'date': date,
       'time': time,
@@ -226,11 +228,18 @@ void main() {
         'time': '09:00',
         'repeat': 'weekly',
         'memo': '공학관 301',
+        'end_time': '10:15',
       });
-      await make().apply('add_calendar', {'title': 'x', 'repeat': 'yearly'});
+      await make().apply('add_calendar', {
+        'title': 'x',
+        'repeat': 'yearly',
+        'end_time': '25:00',
+      });
       expect(calendar.events[0]['repeat'], 'weekly');
       expect(calendar.events[0]['memo'], '공학관 301');
+      expect(calendar.events[0]['end_time'], '10:15');
       expect(calendar.events[1]['repeat'], 'none');
+      expect(calendar.events[1]['end_time'], isNull, reason: '형식이 아니면 버린다');
     });
 
     testWidgets('label 누락 시 주입된 l10n 기본 라벨, time 누락 시 08:00', (tester) async {

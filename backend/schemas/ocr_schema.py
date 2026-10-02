@@ -11,6 +11,15 @@ class OcrRequest(BaseModel):
     text: str
 
 
+class ScheduleOcrRequest(BaseModel):
+    """격자가 아닌 일정 사진(포스터·공지·학사 일정표)의 OCR 줄 텍스트.
+
+    today 는 기기 날짜 — '10/15(수)'처럼 연도 없는 날짜와 요일을 맞추는 기준.
+    """
+    text: str
+    today: Optional[str] = None
+
+
 class OcrResponse(BaseModel):
     success: bool
     functions_called: list[FunctionCall] = []

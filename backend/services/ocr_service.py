@@ -7,6 +7,7 @@ Gemini Function Calling 으로 add_expense(또는 add_income)에 매핑한다.
 
 함수 선언은 functions.py(단일 진실)의 것을 재사용한다.
 """
+from datetime import date
 from typing import Any, Dict, Optional
 
 from google.genai import types
@@ -27,6 +28,23 @@ Any natural-language reply MUST be in Korean. If no amount can be found, call no
 OCR_TOOL = types.Tool(
     function_declarations=[functions.ADD_EXPENSE, functions.ADD_INCOME]
 )
+
+
+SCHEDULE_SYSTEM = """You are D-AI-LY's schedule photo parser.
+The text below was OCR'd on the user's device from a photo of an event poster, a notice,
+or an academic calendar — NOT a weekly timetable grid. Today is {today} ({weekday}).
+Call add_calendar once for EVERY distinct event in the text, in reading order.
+- title: the event name as written (short, no dates/times in it).
+- date: YYYY-MM-DD. Dates without a year use this year, or next year if already past.
+  A date range ("10/20~10/24") is ONE event on its first day; put the range in the title
+  only if it matters (e.g. "중간고사 기간").
+- time: HH:MM 24h only if a clock time is printed for that event; otherwise omit.
+  "오후 2시" → 14:00. Never invent a time.
+- Ignore phone numbers, URLs, prices, organizer names, and decorative text.
+If the text contains no datable event, call nothing.
+Any natural-language reply MUST be in Korean."""
+
+SCHEDULE_TOOL = types.Tool(function_declarations=[functions.ADD_CALENDAR])
 
 
 class OcrService:
@@ -56,3 +74,25 @@ class OcrService:
             message = (response.text or "영수증에서 금액을 찾지 못했어요.").strip()
 
         return {"functions_called": functions_called, "message": message}
+
+    async def parse_schedule(self, text: str, today: Optional[str] = None) -> Dict[str, Any]:
+        """포스터·공지 OCR 텍스트 → add_calendar 여러 건."""
+        try:
+            day = date.fromisoformat(today) if today else date.today()
+        except ValueError:
+            day = date.today()
+        response = await call_llm(
+            feature="ocr_parse",
+            contents=f"OCR text:\n{text}",
+            config=function_calling_config(
+                system_instruction=SCHEDULE_SYSTEM.format(
+                    today=day.isoformat(), weekday=day.strftime("%A")
+                ),
+                tools=[SCHEDULE_TOOL],
+                temperature=0,
+            ),
+            client=self.client,
+        )
+        calls = [c for c in extract_function_calls(response) if c["name"] == "add_calendar"]
+        message = f"일정 {len(calls)}개를 찾았어요." if calls else "사진에서 일정을 찾지 못했어요."
+        return {"functions_called": calls, "message": message}

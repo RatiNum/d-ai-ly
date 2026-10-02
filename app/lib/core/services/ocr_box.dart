@@ -29,3 +29,36 @@ class OcrBox {
   @override
   String toString() => 'OcrBox($text @ $left,$top ${width}x$height)';
 }
+
+/// 좌표를 [s] 배 한다 — OCR 좌표(원본 픽셀 또는 0~1 정규화)를 디코드한 픽셀 좌표에 맞춘다.
+List<OcrBox> scaleBoxes(Iterable<OcrBox> boxes, double sx, [double? sy]) => [
+  for (final b in boxes)
+    OcrBox(
+      b.text,
+      b.left * sx,
+      b.top * (sy ?? sx),
+      b.width * sx,
+      b.height * (sy ?? sx),
+    ),
+];
+
+/// 상자들을 읽는 순서(위→아래, 같은 줄이면 왼쪽→오른쪽)의 줄 텍스트로.
+/// 같은 줄 판정은 세로 중심 차이가 글자 높이 절반 이내.
+String linesText(Iterable<OcrBox> boxes) {
+  final sorted = [...boxes]..sort((a, b) => a.cy.compareTo(b.cy));
+  final lines = <List<OcrBox>>[];
+  for (final b in sorted) {
+    if (lines.isNotEmpty &&
+        (b.cy - lines.last.first.cy).abs() <= lines.last.first.height / 2) {
+      lines.last.add(b);
+    } else {
+      lines.add([b]);
+    }
+  }
+  return [
+    for (final l in lines)
+      ((l..sort((a, b) => a.left.compareTo(b.left)))
+          .map((b) => b.text.trim())
+          .join(' ')),
+  ].join('\n');
+}

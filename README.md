@@ -140,6 +140,7 @@ CORS 는 모바일 전용 클라이언트(브라우저 origin 없음)라 제한�
   데모 대본·실패 대비는 [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md), 발표 대사·조작 순서는 [docs/DEMO_TALK.md](docs/DEMO_TALK.md), 시드 데이터는 설정 > 시연용 데이터.
   리허설을 맥북 로컬 세션이 이어받을 때의 범위·상태·조작법은 [docs/DEMO_HANDOFF.md](docs/DEMO_HANDOFF.md),
   타 앱 비교 50문장을 로컬 세션이 자동 실행할 때의 지시·절차는 [docs/COMPARE_HANDOFF.md](docs/COMPARE_HANDOFF.md).
+  사진 → 일정(시간표 격자·포스터)을 실제 OCR·서버로 확인할 때는 [docs/PHOTO_HANDOFF.md](docs/PHOTO_HANDOFF.md).
   Windows 는 [docs/WINDOWS_TARGET.md](docs/WINDOWS_TARGET.md)(8주차, CI soft-fail 잡으로 컴파일 점검).
 - **i18n**: ko/en ARB(300+키), 설정 > 언어(한국어/English/시스템, 기본 한국어).
 - **백업/복원**: 전체 테이블 JSON 내보내기 → 공유 시트로 기기 밖 보관, 복원은 파일 선택.
