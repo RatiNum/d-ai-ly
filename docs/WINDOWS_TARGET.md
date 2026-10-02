@@ -77,3 +77,19 @@ Firebase C++ SDK 를 내려받으므로 첫 빌드가 길다.
 - 위 우선순위 1~2 구현, 3~4 는 실측 결과에 따라 판정 확정
 - `platform_caps.dart` 표와 `macos_config_test` 에 준하는 `windows_config_test` 추가
 - DEMO_MACOS.md 와 같은 형식의 DEMO_WINDOWS.md
+
+## 8주차 구현 결과 (2026-10-02)
+
+우선순위 1·2·4 를 코드로 붙였다. 실기 확인 절차는 DEMO_WINDOWS.md.
+
+| 항목 | 한 일 |
+|------|-------|
+| 1 로컬 알림 | flutter_local_notifications 17 → 19.5(windows 토스트 구현 포함), timezone 0.10. iOS 쪽 제거된 매개변수 정리, Windows 초기화 설정(앱 이름·AUMID·GUID) |
+| 2 OCR | 러너에 `daily_channels.cpp` — Windows.Media.Ocr 로 `daily/vision_ocr` 의 recognize·recognizeBoxes 를 macOS 와 같은 계약으로. 작업 스레드에서 인식하고 창 메시지로 플랫폼 스레드에 결과를 넘긴다. 한국어 언어팩이 없으면 OCR_LANGUAGE_MISSING |
+| 3 온디바이스 모델 | 판정 그대로(꺼짐). 실측 필요 |
+| 4 앱 잠금 | 판정을 Windows 로 넓힘(Windows Hello). 캡처 방지 `daily/secure` → WDA_EXCLUDEFROMCAPTURE. 창 크기 `daily/window` 도 같이 |
+| 기타 | `PlatformCaps.nativeOcrChannel`·`windowChannel` 추가, 러너 `/utf-8`(한국어 Windows 에서 C4819 방지), `windows_config_test` 로 채널 이름·CMake·플러그인 링크 교차 검증 |
+
+이 컨테이너에는 MSVC 가 없어 C++ 은 컴파일하지 못했다. CI `windows` 잡이 컴파일을 맡는데,
+10-02 현재 저장소의 Actions 가 모든 잡을 시작 2~9초 만에 로그 없이 실패시키고 있다(계정·
+결제 쪽 문제로 보임). 복구되면 첫 Windows 잡 결과를 여기에 적는다.

@@ -36,6 +36,8 @@ class AppLockService {
   /// - macOS: `NSWindow.sharingType = .none` — 화면 공유·녹화·스크린샷 API 에서
   ///   창 내용이 비워진다(macos/Runner/AppDelegate.swift). 물리적 촬영은 어디서도
   ///   못 막는다.
+  /// - Windows: `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)` — 화면 캡처·녹화·
+  ///   공유에서 창이 빠진다(Windows 10 2004 이상, windows/runner/daily_channels.cpp).
   ///
   /// 캡처 방지는 부가 방어라 채널 실패도 잠금 동작에 영향 없이 무해해야 한다.
   Future<void> setSecureFlag(bool value) async {

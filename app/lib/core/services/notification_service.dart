@@ -4,9 +4,12 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 /// 로컬 알림 래퍼: set_alarm(예약) + 넛지(즉시 표시).
-/// Android·iOS·macOS 에서 동작하고, 그 외(Windows/Linux)는 조용히 no-op 한다
+/// Android·iOS·macOS·Windows 에서 동작하고, 그 외(Linux)는 조용히 no-op 한다
 /// (예외 전파 안 함). macOS 는 iOS 와 같은 UNUserNotificationCenter 경로라
 /// Darwin 설정을 공유한다 — 알림 권한 요청은 첫 실행에 시스템 시트로 뜬다.
+/// Windows 는 토스트 알림(flutter_local_notifications 19 의 windows 구현, 8주차).
+/// 패키징하지 않은 실행 파일이라 앱 ID·GUID 를 직접 준다 — 바꾸면 이전에 예약한
+/// 토스트와 알림 센터 항목이 다른 앱으로 보인다.
 class NotificationService {
   NotificationService._();
 
@@ -23,10 +26,16 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       const darwin = DarwinInitializationSettings();
+      const windows = WindowsInitializationSettings(
+        appName: 'D-AI-LY',
+        appUserModelId: 'DAILY.DailyApp.Desktop',
+        guid: '6f2b8a0e-3c1d-4e7a-9b52-d1a4c8e7f310',
+      );
       const settings = InitializationSettings(
         android: android,
         iOS: darwin,
         macOS: darwin,
+        windows: windows,
       );
       await _plugin.initialize(settings);
 
@@ -100,8 +109,6 @@ class NotificationService {
           _nextInstanceOf(hour, minute),
           _alarmDetails,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
           matchDateTimeComponents: (repeat == null || repeat.trim().isEmpty)
               ? null
               : DateTimeComponents.time,
@@ -116,8 +123,6 @@ class NotificationService {
             _nextInstanceOfWeekday(d, hour, minute),
             _alarmDetails,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           );
         }

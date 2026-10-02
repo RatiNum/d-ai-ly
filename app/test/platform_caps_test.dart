@@ -10,7 +10,11 @@ void main() {
     final mac = PlatformCaps.forOs('macos');
     expect(mac.onDeviceModel, isTrue);
     expect(mac.receiptOcr, isTrue);
-    expect(mac.ocrUsesCamera, isFalse, reason: 'image_picker_macos 는 카메라 소스를 던진다');
+    expect(
+      mac.ocrUsesCamera,
+      isFalse,
+      reason: 'image_picker_macos 는 카메라 소스를 던진다',
+    );
     expect(mac.appLock, isTrue);
     expect(mac.appleSignIn, isTrue);
     expect(mac.inAppScheduler, isTrue, reason: 'workmanager 미지원 → 앱 내 타이머');
@@ -41,15 +45,31 @@ void main() {
     expect(PlatformCaps.forOs('android').excludeFromBackup, isFalse);
   });
 
-  test('Windows/Linux/웹 — 모델·OCR·잠금은 닫히고 데스크톱은 FFI SQLite·타이머', () {
-    for (final os in ['windows', 'linux']) {
-      final d = PlatformCaps.forOs(os);
-      expect(d.onDeviceModel, isFalse, reason: os);
-      expect(d.receiptOcr, isFalse, reason: os);
-      expect(d.appLock, isFalse, reason: os);
-      expect(d.ffiSqlite, isTrue, reason: os);
-      expect(d.inAppScheduler, isTrue, reason: os);
-    }
+  test('Windows(8주차) — OCR·잠금은 앱 채널, 모델은 실측 전이라 닫힘', () {
+    final w = PlatformCaps.forOs('windows');
+    expect(w.receiptOcr, isTrue);
+    expect(
+      w.nativeOcrChannel,
+      isTrue,
+      reason: 'Windows.Media.Ocr, macOS 와 같은 채널',
+    );
+    expect(w.ocrUsesCamera, isFalse);
+    expect(w.appLock, isTrue, reason: 'Windows Hello(local_auth_windows)');
+    expect(w.windowChannel, isTrue);
+    expect(w.onDeviceModel, isFalse, reason: 'x64 실기 실측 뒤 판정');
+    expect((w.ffiSqlite, w.inAppScheduler, w.push), (true, true, false));
+    expect(PlatformCaps.forOs('macos').nativeOcrChannel, isTrue);
+    expect(PlatformCaps.forOs('android').nativeOcrChannel, isFalse);
+  });
+
+  test('Linux/웹 — 모델·OCR·잠금은 닫히고 데스크톱은 FFI SQLite·타이머', () {
+    final d = PlatformCaps.forOs('linux');
+    expect(d.onDeviceModel, isFalse);
+    expect(d.receiptOcr, isFalse);
+    expect(d.appLock, isFalse);
+    expect(d.windowChannel, isFalse);
+    expect(d.ffiSqlite, isTrue);
+    expect(d.inAppScheduler, isTrue);
     final web = PlatformCaps.forOs('web');
     expect(web.onDeviceModel, isFalse);
     expect(web.receiptOcr, isFalse);
@@ -62,8 +82,11 @@ void main() {
   test('OS 백그라운드와 앱 내 스케줄러는 서로 배타적이다', () {
     for (final os in ['android', 'ios', 'macos', 'windows', 'linux', 'web']) {
       final c = PlatformCaps.forOs(os);
-      expect(c.backgroundWorker && c.inAppScheduler, isFalse,
-          reason: '$os: 같은 작업이 두 번 등록된다');
+      expect(
+        c.backgroundWorker && c.inAppScheduler,
+        isFalse,
+        reason: '$os: 같은 작업이 두 번 등록된다',
+      );
     }
   });
 }

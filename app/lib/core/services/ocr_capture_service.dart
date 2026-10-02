@@ -15,6 +15,8 @@ import 'ocr_box.dart';
 ///   · macOS — Apple Vision(`VNRecognizeTextRequest`, ko-KR·en-US). ML Kit 이
 ///     macOS 를 지원하지 않아 AppDelegate 의 `daily/vision_ocr` 채널로 대체한다.
 ///     카메라도 없으므로 입력은 파일 선택 대화상자(image_picker → file_selector).
+///   · Windows — Windows.Media.Ocr(한국어 언어팩). 같은 채널 이름·계약으로
+///     runner C++(daily_channels.cpp)가 처리한다.
 /// 어느 쪽이든 결과 텍스트는 같은 `/ocr/parse` 로 가므로 뒤 단계는 차이를 모른다.
 class OcrCaptureService {
   final ImagePicker _picker = ImagePicker();
@@ -38,7 +40,7 @@ class OcrCaptureService {
       final decoded = await decodeRgba(await File(picked.path).readAsBytes());
       final px = decoded.pixels;
       List<OcrBox> boxes;
-      if (PlatformCaps.isMacOS) {
+      if (PlatformCaps.nativeOcrChannel) {
         final raw = await _visionChannel
             .invokeListMethod<Map<dynamic, dynamic>>(
               'recognizeBoxes',
@@ -89,7 +91,7 @@ class OcrCaptureService {
     if (picked == null) return null;
 
     try {
-      if (PlatformCaps.isMacOS) {
+      if (PlatformCaps.nativeOcrChannel) {
         return await _visionChannel.invokeMethod<String>(
           'recognize',
           picked.path,

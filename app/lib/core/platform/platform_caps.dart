@@ -16,15 +16,19 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// 지원은 아래 표와 같고, macOS 에 없는 것은 같은 계약을 만족하는 대체 구현을
 /// 둔다(OCR → Apple Vision, 백그라운드 작업 → 앱 내 타이머).
 ///
-/// | 기능            | Android | iOS | macOS | 비고                                   |
-/// |-----------------|---------|-----|-------|----------------------------------------|
-/// | 온디바이스 모델 | ✓       | ✓   | ✓     | LiteRT-LM, Apple Silicon 전용          |
-/// | 영수증 OCR      | ✓ MLKit | ✓   | ✓ Vision | macOS 는 카메라 대신 파일 선택      |
-/// | 앱 잠금         | ✓       | ✓   | ✓     | Touch ID / 시스템 암호                 |
-/// | Apple 로그인    | ✗       | ✓   | ✓     | 심사 요건은 iOS 만                     |
-/// | 백그라운드 작업 | ✓       | ✓   | 타이머 | workmanager 미지원 → 앱 실행 중 주기 |
-/// | 푸시(FCM)       | ✓       | ✓   | ✗     | APNs 자격 필요 — 로컬 알림으로 대체    |
-/// | 홈 위젯         | ✓       | ✗   | ✗     |                                        |
+/// | 기능            | Android | iOS | macOS | Windows | 비고                          |
+/// |-----------------|---------|-----|-------|---------|-------------------------------|
+/// | 온디바이스 모델 | ✓       | ✓   | ✓     | ✗ 실측 전 | LiteRT-LM                   |
+/// | 영수증·일정 OCR | ✓ MLKit | ✓   | ✓ Vision | ✓ WinRT | 데스크톱은 파일 선택      |
+/// | 앱 잠금         | ✓       | ✓   | ✓     | ✓ Hello | 캡처 방지는 창 속성           |
+/// | Apple 로그인    | ✗       | ✓   | ✓     | ✗       | 심사 요건은 iOS 만            |
+/// | 백그라운드 작업 | ✓       | ✓   | 타이머 | 타이머 | 앱 실행 중 주기               |
+/// | 로컬 알림       | ✓       | ✓   | ✓     | ✓ 토스트 |                              |
+/// | 푸시(FCM)       | ✓       | ✓   | ✗     | ✗       | 로컬 알림으로 대체            |
+/// | 홈 위젯         | ✓       | ✗   | ✗     | ✗       |                               |
+///
+/// Windows(8주차)는 macOS 와 같은 채널 이름으로 runner C++ 에 대체 구현을 둔다
+/// (windows/runner/daily_channels.cpp). 온디바이스 모델은 x64 실기 실측 뒤 판정한다.
 class PlatformCaps {
   PlatformCaps._();
 
@@ -42,6 +46,8 @@ class PlatformCaps {
   static bool get homeWidget => forOs(_os).homeWidget;
   static bool get ffiSqlite => forOs(_os).ffiSqlite;
   static bool get excludeFromBackup => forOs(_os).excludeFromBackup;
+  static bool get nativeOcrChannel => forOs(_os).nativeOcrChannel;
+  static bool get windowChannel => forOs(_os).windowChannel;
   static bool get isMacOS => _os == 'macos';
 
   /// 순수 함수 — OS 문자열(`Platform.operatingSystem` 값)로 판정한다.
@@ -50,13 +56,15 @@ class PlatformCaps {
     final android = os == 'android';
     final ios = os == 'ios';
     final macos = os == 'macos';
+    final windows = os == 'windows';
     final mobile = android || ios;
     final desktop = os == 'windows' || os == 'linux' || macos;
     return PlatformCapSet(
       onDeviceModel: mobile || macos,
-      receiptOcr: mobile || macos,
+      receiptOcr: mobile || macos || windows,
       ocrUsesCamera: mobile,
-      appLock: mobile || macos,
+      nativeOcrChannel: macos || windows,
+      appLock: mobile || macos || windows,
       appleSignIn: ios || macos,
       backgroundWorker: mobile,
       inAppScheduler: desktop,
@@ -64,6 +72,7 @@ class PlatformCaps {
       homeWidget: android,
       ffiSqlite: desktop,
       excludeFromBackup: ios,
+      windowChannel: macos || windows,
     );
   }
 }
@@ -74,6 +83,7 @@ class PlatformCapSet {
     required this.onDeviceModel,
     required this.receiptOcr,
     required this.ocrUsesCamera,
+    required this.nativeOcrChannel,
     required this.appLock,
     required this.appleSignIn,
     required this.backgroundWorker,
@@ -82,6 +92,7 @@ class PlatformCapSet {
     required this.homeWidget,
     required this.ffiSqlite,
     required this.excludeFromBackup,
+    required this.windowChannel,
   });
 
   /// FunctionGemma(.litertlm) 를 이 OS 에서 돌릴 수 있는가.
@@ -92,6 +103,10 @@ class PlatformCapSet {
 
   /// OCR 입력을 카메라로 받는가(false 면 파일 선택 대화상자).
   final bool ocrUsesCamera;
+
+  /// OCR 을 ML Kit 대신 앱 채널(`daily/vision_ocr`)로 하는가 — macOS Vision,
+  /// Windows.Media.Ocr. 계약(경로 → 텍스트 / 0~1 정규화 상자 목록)은 같다.
+  final bool nativeOcrChannel;
 
   /// 생체인증 앱 잠금(local_auth).
   final bool appLock;
@@ -116,4 +131,7 @@ class PlatformCapSet {
 
   /// 파일을 iCloud 백업에서 제외하는 속성이 있는가(iOS).
   final bool excludeFromBackup;
+
+  /// 창 크기 채널(`daily/window`)이 있는가 — 시연 레이아웃이 창을 넓힐 때.
+  final bool windowChannel;
 }
