@@ -18,6 +18,12 @@ def _isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("USAGE_DB_PATH", str(tmp_path / "usage.db"))
     monkeypatch.setenv("AUTH_DB_PATH", str(tmp_path / "auth.db"))
     feature_gate.reload_config()
+    # 잠긴 기능의 대표로 쓰던 insights_report 가 2026-10-02 free 에 열렸다(결정 4번).
+    # 실제 설정에 잠긴 기능이 없어도 '잘못 열림' 축을 계속 검증하도록 테스트 전용 기능을
+    # 캐시된 설정에 끼워 넣는다(teardown 의 reload 가 지운다).
+    plans = feature_gate._config()["plans"]
+    plans["free"][LOCKED] = {"enabled": False}
+    plans["premium"][LOCKED] = {"enabled": True, "per_day": None, "per_month": None}
     yield
     feature_gate.reload_config()
 
@@ -31,6 +37,7 @@ def _use(feature, n, subject="inst-1", subject_type="install"):
 
 
 NOW = datetime(2026, 8, 15, 12, 0, tzinfo=timezone.utc)
+LOCKED = "premium_only_probe"
 
 
 def _limit(feature, period="per_day", plan="free"):
@@ -43,7 +50,7 @@ def _limit(feature, period="per_day", plan="free"):
 
 def test_free_plan_locks_premium_feature():
     verdict = check_access(
-        plan="free", feature="insights_report",
+        plan="free", feature=LOCKED,
         subject_type="install", subject_id="inst-1", now=NOW,
     )
     assert isinstance(verdict, Deny)
@@ -53,7 +60,7 @@ def test_free_plan_locks_premium_feature():
 
 def test_premium_plan_opens_it():
     verdict = check_access(
-        plan="premium", feature="insights_report",
+        plan="premium", feature=LOCKED,
         subject_type="user", subject_id="u1", now=NOW,
     )
     assert isinstance(verdict, Allow)
@@ -193,7 +200,7 @@ def test_enforce_gate_reads_plan_from_users_table():
 
     app = FastAPI()
 
-    @app.post("/probe", dependencies=[Depends(enforce_gate("insights_report"))])
+    @app.post("/probe", dependencies=[Depends(enforce_gate(LOCKED))])
     async def probe():
         return {"ok": True}
 
@@ -214,7 +221,7 @@ def test_kill_switch_disables_all_gates(monkeypatch):
     )
     assert isinstance(verdict, Allow)
     locked = check_access(
-        plan="free", feature="insights_report",
+        plan="free", feature=LOCKED,
         subject_type="install", subject_id="inst-1", now=NOW,
     )
     assert isinstance(locked, Allow), "기능 잠금도 킬스위치에는 열려야 한다"
@@ -396,7 +403,7 @@ def test_byok_skips_usage_limits_but_not_feature_lock():
     async def usage():
         return {"ok": True}
 
-    @app.post("/locked", dependencies=[*common, Depends(enforce_gate("insights_report"))])
+    @app.post("/locked", dependencies=[*common, Depends(enforce_gate(LOCKED))])
     async def locked():
         return {"ok": True}
 

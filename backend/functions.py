@@ -60,7 +60,11 @@ ADD_CALENDAR = types.FunctionDeclaration(
             ),
             "alarm_yn": types.Schema(
                 type=_Type.INTEGER,
-                description="알람 설정 여부. 0=없음, 1=설정. 정수 0 또는 1만 허용.",
+                description=(
+                    "일정 알림 여부. 1 이면 앱이 시작 30분 전(종일 일정은 전날 21시)에 "
+                    "알린다. '까먹지 않게/미리 알려줘'처럼 그 일정을 알려 달라는 말이면 1. "
+                    "0=없음. 정수 0 또는 1만 허용."
+                ),
             ),
             "ampm_inferred": types.Schema(
                 type=_Type.INTEGER,

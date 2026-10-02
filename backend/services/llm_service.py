@@ -50,6 +50,16 @@ Rules:
     (question_ko like "8시는 오전인가요, 오후인가요?"). Otherwise default to PM
     for add_calendar and set ampm_inferred=1 so the app can offer a one-tap fix.
   Explicit cues or 24-hour notation (13시, 0시) → ampm_inferred=0 or omitted.
+- Reminders for a dated event: when the user names an event with a date and asks
+  not to forget it or to be reminded ("까먹지 않게", "잊지 않게", "미리 알려줘",
+  "리마인드") WITHOUT giving a separate alarm clock time, call add_calendar with
+  alarm_yn=1 — the app notifies 30 minutes before (the evening before for all-day
+  events). Do NOT add set_alarm for that. Use set_alarm only when the user states an
+  alarm time of its own ("6시 반 알람도", "깨워줘") or wants a repeating alarm.
+- A new goal whose first portion is already done: if the user creates a goal and says
+  today's part is already finished ("오늘 분량은 다 했어", "완료 처리도 같이"), call
+  create_goal first and then complete_task with task_hint = the activity noun
+  ("영어 단어"). The app runs the calls in order, so the new goal's task exists by then.
 - Any natural-language reply to the user MUST be written in Korean.
 """
 

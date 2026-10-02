@@ -85,7 +85,7 @@
   "setInsightsSync": "상호작용 기록 서버 동기화",
   "setInsightsSyncSub": "켠 뒤의 기록만 감정·주제·기능 이름으로 보내요. 입력 문장·금액·제목은 보내지 않고, 끄면 서버 사본을 지워요",
   "acctDelete": "계정 삭제",
-  "acctDeleteConfirm": "서버의 계정 정보(요금제·연결)를 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?",
+  "acctDeleteConfirm": "서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?",
   "acctDeleteDone": "계정을 삭제했어요.",
   "acctSignInFail": "로그인에 실패했어요. 잠시 후 다시 시도해 주세요.",
   "acctPlanFree": "무료 플랜",
@@ -787,5 +787,8 @@
   "reportStatTasks": "완료",
   "reportStatMood": "기분",
   "reportStatEvents": "일정",
-  "reportNoData": "이 주에는 기록이 없어요."
+  "reportNoData": "이 주에는 기록이 없어요.",
+  "calReminderSoon": "{time} 시작 · {minutes}분 전 알림",
+  "@calReminderSoon": {"placeholders": {"time": {"type": "String"}, "minutes": {"type": "int"}}},
+  "calReminderAllDay": "내일 종일 일정이에요"
 }

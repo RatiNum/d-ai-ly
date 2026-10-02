@@ -8,6 +8,7 @@ import 'core/services/notification_service.dart';
 import 'l10n/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'features/nudge/data/nudge_runner.dart';
+import 'features/calendar/data/calendar_repository.dart';
 import 'features/recurrence/recurrence_service.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/goals/presentation/goals_screen.dart';
@@ -211,7 +212,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // 알림 초기화 + 정기 일정/수입 생성 + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
     NotificationService.init();
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
-    RecurrenceService().run().then((_) {
+    RecurrenceService().run().then((_) async {
+      // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).
+      await CalendarRepository().resyncReminders();
       if (!mounted) return;
       invalidateCalendarRelated(ref);
       invalidateTaskRelated(ref); // 정기 수입 → 저축 배분으로 목표도 변할 수 있음

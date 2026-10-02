@@ -1,4 +1,6 @@
 import '../../../core/database/database_helper.dart';
+import '../../../core/utils/date_keys.dart';
+import 'calendar_reminders.dart';
 
 class CalendarRepository {
   Future<int> insertEvent({
@@ -11,7 +13,7 @@ class CalendarRepository {
     String? endTime,
   }) async {
     final db = await DatabaseHelper.database;
-    return db.insert('calendar', {
+    final id = await db.insert('calendar', {
       'title': title,
       'date': date,
       'time': time,
@@ -21,6 +23,16 @@ class CalendarRepository {
       'end_time': ?endTime,
       'created_at': DateTime.now().toIso8601String(),
     });
+    if (alarmYn == 1) {
+      await CalendarReminders.sync({
+        'id': id,
+        'title': title,
+        'date': date,
+        'time': time,
+        'alarm_yn': 1,
+      });
+    }
+    return id;
   }
 
   /// 지운 일정을 같은 내용으로 되살린다(삭제 되돌리기). id 는 새로 난다.
@@ -94,10 +106,29 @@ class CalendarRepository {
     if (memo != null) values['memo'] = memo;
     if (values.isEmpty) return;
     await db.update('calendar', values, where: 'id = ?', whereArgs: [id]);
+    // 날짜·시각·알람 여부가 바뀌었을 수 있다 — 저장된 행 기준으로 알림을 다시 맞춘다.
+    final row = await db.query('calendar', where: 'id = ?', whereArgs: [id]);
+    if (row.isNotEmpty) await CalendarReminders.sync(row.first);
   }
 
   Future<void> deleteEvent(int id) async {
     final db = await DatabaseHelper.database;
     await db.delete('calendar', where: 'id = ?', whereArgs: [id]);
+    await CalendarReminders.cancel(id);
+  }
+
+  /// 앞으로 올 알람 일정의 알림을 전부 다시 건다(앱 시작 시). ID 가 일정마다 고정이라
+  /// 여러 번 불러도 같은 알림 하나만 남는다. 다른 기기에서 복원한 백업도 이걸로 살아난다.
+  Future<void> resyncReminders({DateTime? now}) async {
+    final db = await DatabaseHelper.database;
+    final today = ymd(now ?? DateTime.now());
+    final rows = await db.query(
+      'calendar',
+      where: 'alarm_yn = 1 AND date >= ?',
+      whereArgs: [today],
+    );
+    for (final r in rows) {
+      await CalendarReminders.sync(r, now: now);
+    }
   }
 }

@@ -79,6 +79,10 @@ jobs:
   # pod install 은 flutter 가 빌드 중 자동 실행한다.
   ios:
     runs-on: macos-latest
+    # 비용(DECISIONS_W6_10.md 1번): 비공개 저장소라 맥 러너는 10배, 윈도우는 2배로 과금돼
+    # 푸시 한 번에 약 107분이 들었다. 맥·Windows 잡은 main 푸시와 수동 실행(Run workflow)
+    # 에서만 돈다. 네이티브 설정을 바꾼 커밋은 작업 브랜치에서 수동 실행으로 확인한다.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     timeout-minutes: 40
     defaults:
       run:
@@ -102,6 +106,10 @@ jobs:
   # (flutter pub get 시 hook 이 내려받는다)도 그대로 링크된다.
   macos:
     runs-on: macos-latest
+    # 비용(DECISIONS_W6_10.md 1번): 비공개 저장소라 맥 러너는 10배, 윈도우는 2배로 과금돼
+    # 푸시 한 번에 약 107분이 들었다. 맥·Windows 잡은 main 푸시와 수동 실행(Run workflow)
+    # 에서만 돈다. 네이티브 설정을 바꾼 커밋은 작업 브랜치에서 수동 실행으로 확인한다.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     timeout-minutes: 40
     defaults:
       run:
@@ -116,11 +124,17 @@ jobs:
       # 디버그 빌드 — 릴리스는 서명이 필요하고, 시연도 `flutter run -d macos`(디버그)다.
       - run: flutter build macos --debug
 
-  # Windows 데스크톱 빌드 점검(8주차 타깃, docs/WINDOWS_TARGET.md). 아직 대체 구현
-  # (OCR·알림·잠금)이 없어 컴파일 통과 여부만 본다 — soft-fail. 초록이 확인되면
-  # continue-on-error 를 지우고 hard-fail 로 올린다.
+  # Windows 데스크톱 빌드 점검(docs/WINDOWS_TARGET.md). 8주차 대체 구현(daily_channels.cpp
+  # 의 C++/WinRT OCR·캡처 방지·창 크기)이 들어갔지만 아직 CI 에서 컴파일된 적이 없다 —
+  # 첫 초록을 확인할 때까지 soft-fail. 초록이 확인되면 continue-on-error 를 지운다
+  # (DECISIONS_W6_10.md 6번: 이 잡은 main·수동 실행에서만 돌아 hard-fail 이어도 작업
+  # 브랜치 푸시를 막지 않는다).
   windows:
     runs-on: windows-latest
+    # 비용(DECISIONS_W6_10.md 1번): 비공개 저장소라 맥 러너는 10배, 윈도우는 2배로 과금돼
+    # 푸시 한 번에 약 107분이 들었다. 맥·Windows 잡은 main 푸시와 수동 실행(Run workflow)
+    # 에서만 돈다. 네이티브 설정을 바꾼 커밋은 작업 브랜치에서 수동 실행으로 확인한다.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     timeout-minutes: 40
     continue-on-error: true
     defaults:

@@ -113,15 +113,29 @@ def test_router_with_gates_disabled(monkeypatch):
     assert body["success"] is True and body["source"] == "llm"
 
 
-def test_router_free_plan_is_gated(monkeypatch):
-    """free 플랜은 insights_report 가 잠겨 있다(앱은 기본 문장으로 대체)."""
+def test_router_free_plan_daily_cap(monkeypatch):
+    """free 는 회고 리포트를 하루 3번까지(결정 4번). 4번째는 402 — 앱은 기본 문장으로 바꾼다."""
     from fastapi.testclient import TestClient
 
     import main
+    from core import usage_metering
+    from routers import insights as insights_router
 
     monkeypatch.delenv("FEATURE_GATES_DISABLED", raising=False)
-    r = TestClient(main.app).post("/insights/report", json=STATS)
-    assert r.status_code == 402  # 게이트 거부 규약(feature_gate)
+
+    async def fake(stats):
+        # 실제 서비스는 call_llm 이 계량한다 — 스텁이라 같은 기록을 직접 남긴다.
+        usage_metering.record(
+            feature="insights_report", model="stub", subject_type="install",
+            subject_id="inst-cap-report",
+        )
+        return {"summary": "좋은 한 주였어요.", "suggestion": "하나만 더.", "source": "llm"}
+
+    monkeypatch.setattr(insights_router.insights, "weekly_report", fake)
+    c = TestClient(main.app)
+    h = {"x-install-id": "inst-cap-report"}
+    codes = [c.post("/insights/report", json=STATS, headers=h).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 402]
 
 
 # ── 동의 기반 인사이트 동기화 ─────────────────────────────────────────
@@ -209,3 +223,16 @@ def test_report_rejects_oversized_strings(monkeypatch):
     assert c.post("/insights/report", json=bad).status_code == 422
     bad = {**STATS, "week_start": "지난주"}
     assert c.post("/insights/report", json=bad).status_code == 422
+
+
+def test_sync_drops_rows_past_retention():
+    """1년 지난 사본은 다음 저장 때 주체와 상관없이 지운다(결정 5번)."""
+    from core import insights_store, sqlite_store
+
+    old = {**EVENT, "client_id": 1, "functions": "[]", "topics": "[]"}
+    insights_store.save("install", "inst-old", [old])
+    with sqlite_store.open_db(insights_store.db_path(), insights_store._SCHEMA) as conn:
+        conn.execute("UPDATE insight_events SET received_at = datetime('now', '-366 days')")
+    insights_store.save("install", "inst-new", [{**old, "client_id": 2}])
+    assert insights_store.count_subject("install", "inst-old") == 0
+    assert insights_store.count_subject("install", "inst-new") == 1

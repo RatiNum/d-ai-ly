@@ -60,3 +60,20 @@ def test_score_rules():
     none = {"required": [], "allow": [], "count": 0}
     assert eval_100.score(none, [])
     assert not eval_100.score(none, [call("add_calendar")])
+
+
+def test_score_args_condition():
+    remind = {"required": ["add_calendar"], "allow": [], "args": {"add_calendar": {"alarm_yn": 1}}}
+    cal = lambda **a: {"name": "add_calendar", "arguments": a}  # noqa: E731
+    assert eval_100.score(remind, [cal(title="팀 회의", alarm_yn=1)])
+    assert eval_100.score(remind, [cal(title="팀 회의", alarm_yn="1")])
+    assert not eval_100.score(remind, [cal(title="팀 회의")])
+    assert not eval_100.score(remind, [cal(alarm_yn=0)])
+    both = [cal(alarm_yn=1), {"name": "set_alarm", "arguments": {}}]
+    assert not eval_100.score(remind, both), "알림이 두 번 울리는 조합은 오답"
+
+
+def test_args_conditions_name_required_functions():
+    for c in eval_100.load_cases():
+        for fn in (c.get("args") or {}):
+            assert fn in c["required"], c["text"]

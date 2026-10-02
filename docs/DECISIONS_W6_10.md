@@ -230,3 +230,19 @@ LLM 메타 추출기. 지금은 기기의 규칙 추출기가 입력 기록에�
 - 기록: 화면 녹화로 터치 수를 센다. 녹화 전에 동의를 받는다.
 
 일정과 대상이 정해지면 과제 카드·기록지·설문지는 클라우드 세션이 만든다.
+
+---
+
+## 결정 결과 (2026-10-02, 1~7번 추천대로)
+
+| # | 반영 | 남은 일 |
+|---|------|---------|
+| 1 | `.github/workflows/ci.yml` — ios·macos·windows 잡에 `if: workflow_dispatch 이거나 main 푸시`. 작업 브랜치 푸시는 backend·parity·app 세 잡(약 5분) | 담당자: GitHub 설정 > Billing and plans 에서 결제 수단·지출 한도 확인. 네이티브 설정을 바꾼 커밋은 Actions 탭 Run workflow 로 확인 |
+| 2 | 앱: `calendar_reminders.dart` — 알람 켠 일정은 시작 30분 전(종일은 전날 21시) 알림. CalendarRepository 의 추가·수정·삭제·되돌리기가 모두 알림을 맞추고, 반복 일정 펼침도 알람 여부를 물려받고, 앱 시작 때 앞으로의 알림을 다시 건다. 서버: 프롬프트 규칙("날짜 있는 일 + 까먹지 않게, 따로 알람 시각 없음 → add_calendar alarm_yn=1, set_alarm 은 안 부름"), alarm_yn 설명 갱신. 평가: #97 정답을 add_calendar + alarm_yn=1 로, 채점기에 인자 조건(args) | 로컬 범위 A-2 재평가, 범위 C 10·11번 실기 |
+| 3 | 서버 프롬프트 규칙("새 목표 + 오늘 분 이미 함 → create_goal 다음 complete_task"). 정답은 유지 | 로컬 범위 A-2 재평가 |
+| 4 | `feature_gates.json` free insights_report: 일 3·월 20. 잠긴 기능을 대표하던 게이트 테스트는 테스트 전용 기능으로 바꿈 | 배포 뒤 범위 B-1 확인 |
+| 5 | `insights_store.py` — 받은 지 365일 지난 행은 다음 저장 때 삭제. `docs/PRIVACY.md` 초안(기기 저장, 서버 처리만, 서버 저장과 보관 기간, 외부 처리 업체, 사용자 권리). 계정 삭제 확인 문구에 동기화 사본 삭제를 적음 | PRIVACY.md 6절: 문의처·시행일, 사용량 원장 보관 기간, 앱 내 링크·전체 삭제 메뉴 |
+| 6 | windows 잡은 1번으로 main·수동 실행에서만 돈다. 첫 초록 전이라 soft-fail 은 그대로 | CI 복구 뒤 첫 windows 결과가 초록이면 `continue-on-error: true` 한 줄 삭제 |
+| 7 | 이 세션의 GitHub 연결로는 저장소 보안 설정 API 가 막혀(403) 코드로 켜지 못했다. 버전 업데이트 설정 파일(dependabot.yml)은 만들지 않았다 | 담당자: 저장소 Settings > Code security 에서 Dependabot alerts 와 Dependabot security updates 켜기 |
+
+확인: 앱 `flutter test` 361 통과, 서버 `pytest` 164 통과, analyze 문제 없음.

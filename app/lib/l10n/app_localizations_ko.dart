@@ -248,7 +248,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get acctDeleteConfirm =>
-      '서버의 계정 정보(요금제·연결)를 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?';
+      '서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?';
 
   @override
   String get acctDeleteDone => '계정을 삭제했어요.';
@@ -1387,4 +1387,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get reportNoData => '이 주에는 기록이 없어요.';
+
+  @override
+  String calReminderSoon(String time, int minutes) {
+    return '$time 시작 · $minutes분 전 알림';
+  }
+
+  @override
+  String get calReminderAllDay => '내일 종일 일정이에요';
 }

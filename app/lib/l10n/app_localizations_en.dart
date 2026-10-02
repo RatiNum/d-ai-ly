@@ -257,7 +257,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acctDeleteConfirm =>
-      'Deletes your server-side account info (plan · links) and signs you out. Calendar and money data on this device are not affected. Continue?';
+      'Deletes your server-side account info (plan · links) and synced insights, and signs you out. Calendar and money data on this device are not affected. Continue?';
 
   @override
   String get acctDeleteDone => 'Account deleted.';
@@ -1416,4 +1416,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportNoData => 'No records this week.';
+
+  @override
+  String calReminderSoon(String time, int minutes) {
+    return 'Starts at $time · $minutes min reminder';
+  }
+
+  @override
+  String get calReminderAllDay => 'All-day event tomorrow';
 }

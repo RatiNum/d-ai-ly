@@ -51,6 +51,8 @@ class RecurrenceService {
               date: dateStr,
               time: tpl['time'] as String?,
               endTime: tpl['end_time'] as String?,
+              // 알람을 켠 반복 일정은 펼친 날마다 알림도 걸린다.
+              alarmYn: tpl['alarm_yn'] == 1 ? 1 : 0,
               repeat: 'none', // 생성된 인스턴스는 다시 확장되지 않도록
             );
           }

@@ -569,7 +569,7 @@ abstract class AppLocalizations {
   /// No description provided for @acctDeleteConfirm.
   ///
   /// In ko, this message translates to:
-  /// **'서버의 계정 정보(요금제·연결)를 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?'**
+  /// **'서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?'**
   String get acctDeleteConfirm;
 
   /// No description provided for @acctDeleteDone.
@@ -2533,6 +2533,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'이 주에는 기록이 없어요.'**
   String get reportNoData;
+
+  /// No description provided for @calReminderSoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'{time} 시작 · {minutes}분 전 알림'**
+  String calReminderSoon(String time, int minutes);
+
+  /// No description provided for @calReminderAllDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일 종일 일정이에요'**
+  String get calReminderAllDay;
 }
 
 class _AppLocalizationsDelegate

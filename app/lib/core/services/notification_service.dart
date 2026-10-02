@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -21,6 +23,9 @@ class NotificationService {
   static Future<void> init() async {
     if (_ready) return;
     _ready = true; // 초기화는 한 번만 시도
+    // flutter test 에서는 플러그인을 건드리지 않는다(호스트 OS 구현이 없거나 대기한다).
+    // 알림을 거는 코드는 테스트에서 예약 함수를 주입해 검증한다.
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     try {
       tzdata.initializeTimeZones();
       tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
@@ -131,6 +136,49 @@ class NotificationService {
     } catch (e) {
       debugPrint('scheduleAlarm skipped: $e');
       return false;
+    }
+  }
+
+  static const NotificationDetails _reminderDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'reminders',
+      '일정 알림',
+      channelDescription: '알람을 켠 일정의 시작 전 알림',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+  );
+
+  /// 한 번만 울리는 알림(일정 시작 전). 실패·미지원은 조용히 넘긴다.
+  static Future<void> scheduleOnce({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime when,
+  }) async {
+    await init();
+    if (!_supported) return;
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        tz.TZDateTime.from(when, tz.local),
+        _reminderDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    } catch (e) {
+      debugPrint('scheduleOnce skipped: $e');
+    }
+  }
+
+  static Future<void> cancel(int id) async {
+    await init();
+    if (!_supported) return;
+    try {
+      await _plugin.cancel(id);
+    } catch (e) {
+      debugPrint('cancel notification skipped: $e');
     }
   }
 
