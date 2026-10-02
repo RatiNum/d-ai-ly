@@ -1,14 +1,22 @@
 """
-eval_100.py — 100케이스 함수 선택 정확도 실측(기초 제안서 목표 이행).
+eval_100.py — 함수 선택 정확도 실측(기초 제안서 100케이스 + 2학기 사진·일기 30케이스).
 
-원 20케이스(v8 방식) + 신규 80케이스(BASIC 30·COACH 30·경계 20).
-케이스: scripts/eval_cases_100.json — {"text","required":[],"allow":[]}
-채점: 통과 = (required ⊆ 호출됨) AND (호출됨 ⊆ required ∪ allow)
+원 20케이스(v8 방식) + 신규 80케이스(BASIC 30·COACH 30·경계 20) = scripts/eval_cases_100.json.
+2학기 확장 30케이스(일기 15·사진 15) = scripts/eval_cases_ext30.json. 제안서 목표는 130케이스
+95% 이상 유지다.
+케이스: {"text","required":[],"allow":[], "mode"?, "count"?}
+  · mode 없음 → /parse coach 모드(입력바)
+  · mode "diary" → /parse diary 모드(하루 한 줄 일기, 되묻기 없음)
+  · mode "photo" → /ocr/parse_schedule(포스터·공지 OCR 텍스트 → 일정 여러 건).
+    "count" 는 add_calendar 호출 수 — 사진 한 장의 일정 개수까지 맞아야 통과다.
+채점: 통과 = (required ⊆ 호출됨) AND (호출됨 ⊆ required ∪ allow) [AND 일정 수 = count]
 되묻기(request_clarification)만 호출한 경우는 '되묻기 포함' 지표에 반영.
 
 실행 (GEMINI_API_KEY 필요):
     cd C:\\D-AI-LY\\backend
-    python scripts\\eval_100.py
+    python scripts\\eval_100.py              # 130케이스 전부
+    python scripts\\eval_100.py --only 100   # 기존 100케이스만(이전 수치와 비교)
+    python scripts\\eval_100.py --only ext   # 사진·일기 30케이스만
     (무료/저쿼터 키는 EVAL_DELAY_MS=4000 으로 호출 간격을 벌린다 — 15 RPM 대응)
 """
 import asyncio
@@ -40,13 +48,48 @@ if not os.getenv("GEMINI_API_KEY"):
     sys.exit(1)
 
 from services.llm_service import LLMService  # noqa: E402
+from services.ocr_service import OcrService  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def load_cases(only: str | None = None) -> list[dict]:
+    base = json.load(open(os.path.join(HERE, "eval_cases_100.json"), encoding="utf-8"))
+    ext = json.load(open(os.path.join(HERE, "eval_cases_ext30.json"), encoding="utf-8"))
+    if only == "100":
+        return base
+    if only == "ext":
+        return ext
+    return base + ext
+
+
+def score(case: dict, calls: list[dict]) -> bool:
+    called = {f["name"] for f in calls}
+    required, allow = set(case["required"]), set(case["allow"])
+    ok = required <= called and called <= (required | allow)
+    if ok and "count" in case:
+        ok = sum(1 for f in calls if f["name"] == "add_calendar") == case["count"]
+    return ok
+
+
+# 사진 케이스의 기준일 — 연도 없는 날짜(10/20)와 요일 표기를 같은 날로 맞춘다.
+PHOTO_TODAY = os.getenv("EVAL_TODAY", "2026-10-01")
+
+
+async def run_case(llm, ocr, case: dict) -> dict:
+    mode = case.get("mode", "coach")
+    if mode == "photo":
+        return await ocr.parse_schedule(case["text"], PHOTO_TODAY)
+    return await llm.call_function(text=case["text"], context_tab="home", mode=mode)
+
+
 async def main():
-    cases = json.load(open(os.path.join(HERE, "eval_cases_100.json"), encoding="utf-8"))
+    only = None
+    if "--only" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1]
+    cases = load_cases(only)
     llm = LLMService()
+    ocr = OcrService()
     # 신형 모델 무료/저쿼터 티어(15 RPM 등) 대응: EVAL_DELAY_MS 로 케이스 간 간격 조절.
     delay = float(os.getenv("EVAL_DELAY_MS", "0")) / 1000
     passed = clarified_ok = 0
@@ -58,10 +101,10 @@ async def main():
         if delay and i > 1:
             await asyncio.sleep(delay)
         text = c["text"]
-        required, allow = set(c["required"]), set(c["allow"])
+        required = set(c["required"])
         t0 = time.perf_counter()
         try:
-            r = await llm.call_function(text=text, context_tab="home", mode="coach")
+            r = await run_case(llm, ocr, c)
         except Exception as e:  # noqa: BLE001
             print(f"{i:>3}  ERR   {'-':>6}  {text} → {type(e).__name__}")
             fails.append((text, required, {"ERR"}))
@@ -69,9 +112,10 @@ async def main():
         ms = (time.perf_counter() - t0) * 1000
         lat.append(ms)
         called = {f["name"] for f in r["functions_called"]}
-        ok = required <= called and called <= (required | allow)
+        ok = score(c, r["functions_called"])
         clarify = called == {"request_clarification"}
-        key = sorted(required)[0]
+        mode = c.get("mode", "coach")
+        key = f"[{mode}] " + (sorted(required)[0] if required else "(호출 없음)") if mode != "coach" else sorted(required)[0]
         per_fn[key][1] += 1
         if ok:
             passed += 1
@@ -82,7 +126,10 @@ async def main():
         else:
             fails.append((text, required, called))
         mark = "PASS" if ok else ("CLAR" if clarify else "FAIL")
-        print(f"{i:>3}  {mark:4}  {ms:>6.0f}  {text} → {sorted(called) or '∅'}")
+        shown = text.replace("\n", " / ")
+        n_cal = sum(1 for f in r["functions_called"] if f["name"] == "add_calendar")
+        extra = f" (일정 {n_cal}/{c['count']})" if "count" in c else ""
+        print(f"{i:>3}  {mark:4}  {ms:>6.0f}  {shown} → {sorted(called) or '∅'}{extra}")
 
     n = len(cases)
     lat.sort()
@@ -99,7 +146,7 @@ async def main():
     if fails:
         print("\n── 실패 ──")
         for text, req, got in fails:
-            print(f"  {text}\n    기대 {sorted(req)} → 호출 {sorted(got)}")
+            print(f"  {text.replace(chr(10), ' / ')}\n    기대 {sorted(req)} → 호출 {sorted(got)}")
 
 
 if __name__ == "__main__":

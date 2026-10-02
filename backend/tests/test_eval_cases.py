@@ -1,0 +1,62 @@
+"""test_eval_cases.py — 함수 선택 정확도 케이스 파일과 채점기의 형식 검증(키 불필요).
+
+eval_100.py 는 Gemini 키가 있어야 돌지만, 케이스 파일이 깨지거나 그 모드에 없는 함수를
+기대하면 실측 전에 알 수 있어야 한다.
+"""
+import json
+import os
+import sys
+
+os.environ.setdefault("GEMINI_API_KEY", "test-key")
+SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+sys.path.insert(0, SCRIPTS)
+
+import functions  # noqa: E402
+import eval_100  # noqa: E402
+
+
+def _tool_names(mode: str) -> set[str]:
+    if mode == "photo":
+        from services.ocr_service import SCHEDULE_TOOL
+
+        return {d.name for d in SCHEDULE_TOOL.function_declarations}
+    return {d.name for d in functions.get_declarations(mode)}
+
+
+def test_case_counts_match_the_plan():
+    assert len(eval_100.load_cases("100")) == 100
+    ext = eval_100.load_cases("ext")
+    assert len(ext) == 30
+    assert sum(c["mode"] == "diary" for c in ext) == 15
+    assert sum(c["mode"] == "photo" for c in ext) == 15
+    assert len(eval_100.load_cases()) == 130
+
+
+def test_every_expected_function_exists_in_its_mode():
+    for c in eval_100.load_cases():
+        mode = c.get("mode", "coach")
+        names = _tool_names(mode)
+        assert set(c["required"]) | set(c["allow"]) <= names, (mode, c["text"])
+        if mode == "photo":
+            assert isinstance(c["count"], int) and c["count"] >= 0
+            assert (c["count"] > 0) == (c["required"] == ["add_calendar"]), c["text"]
+
+
+def test_texts_are_unique():
+    texts = [c["text"] for c in eval_100.load_cases()]
+    assert len(texts) == len(set(texts))
+
+
+def test_score_rules():
+    diary = {"required": ["add_expense", "record_mood"], "allow": ["complete_task"]}
+    call = lambda n: {"name": n, "arguments": {}}  # noqa: E731
+    assert eval_100.score(diary, [call("add_expense"), call("record_mood")])
+    assert eval_100.score(diary, [call("add_expense"), call("record_mood"), call("complete_task")])
+    assert not eval_100.score(diary, [call("add_expense")])
+    assert not eval_100.score(diary, [call("add_expense"), call("record_mood"), call("add_calendar")])
+    photo = {"required": ["add_calendar"], "allow": [], "count": 2}
+    assert eval_100.score(photo, [call("add_calendar"), call("add_calendar")])
+    assert not eval_100.score(photo, [call("add_calendar")])
+    none = {"required": [], "allow": [], "count": 0}
+    assert eval_100.score(none, [])
+    assert not eval_100.score(none, [call("add_calendar")])
