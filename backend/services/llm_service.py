@@ -95,8 +95,13 @@ Extract EVERY distinct fact it contains, each as its own call, in the order writ
 - Something the user finished or did that could be a planned task ("헬스 다녀왔다",
   "영어 단어 외웠다", "보고서 끝냈다") → complete_task(task_hint=<the activity noun>).
   The app ignores the call if no matching task exists, so call it for clear completions.
-- A future plan with a date or time ("내일 9시 회의", "금요일에 치과") → add_calendar,
+- A future plan with a date or time ("내일 3시 회의", "금요일에 치과") → add_calendar,
   following the date/time rules above. Never turn past events into calendar entries.
+  The title is the plan as written, including words like 준비·발표·마감
+  ("내일 9시 회의 준비" → title "회의 준비", not "회의").
+  The AM/PM rules above apply unchanged: a 7–11시 hour with no cue on a future date
+  is PM with ampm_inferred=1 ("내일 9시 회의 준비" → time "21:00", ampm_inferred=1);
+  the app offers a one-tap fix to 오전. Words like 회의·준비 are NOT morning cues.
 - The mood of the day if a feeling is expressed ("힘들다", "뿌듯했다", "최고였다")
   → record_mood(level 1~5, note = the reason phrase from the diary). At most ONE record_mood.
 Never invent amounts, times or dates. Skip anything you are unsure of — do NOT ask questions.

@@ -13,6 +13,7 @@ import 'package:dio/dio.dart';
 import '../../../core/network/backend_failure.dart';
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
+import '../../../core/utils/date_keys.dart';
 import '../../input/data/backend_harmonizer.dart';
 
 enum DiaryKind { expense, income, task, event, mood }
@@ -184,11 +185,19 @@ String? completedActivity(String segment) {
 
 /// 기기만으로 일기 → 호출(서버에 닿지 못할 때). 조각마다 규칙 파서와 완료 표현을 보고,
 /// 문장 전체에서 기분을 한 번 본다. 과거 일이 일정이 되지 않게, 날짜·시각이 있어도
-/// 완료·지출 표현이 있는 조각은 일정으로 만들지 않는다.
+/// 완료·지출 표현이 있는 조각은 일정으로 만들지 않고, 오늘 이전 날짜의 일정도 버린다
+/// ('어제 영화 보고' 조각은 동사가 없어 규칙 파서가 어제 일정으로 읽는다).
 Future<List<Map<String, dynamic>>> offlineDiaryCalls(
   String text, {
   RuleBasedOfflineLlm rules = const RuleBasedOfflineLlm(),
+  DateTime? now,
 }) async {
+  final today = ymd(now ?? DateTime.now());
+  bool notPast(Map<String, dynamic> c) {
+    final date = (c['arguments'] as Map?)?['date'];
+    return date is! String || date.compareTo(today) >= 0;
+  }
+
   final out = <Map<String, dynamic>>[];
   for (final raw in intentSegments(text)) {
     // 기분 표현('좀 힘들다')은 떼고 본다 — 남기면 잡담으로 보여 일정이 사라진다.
@@ -222,7 +231,9 @@ Future<List<Map<String, dynamic>>> offlineDiaryCalls(
         'arguments': {'task_hint': activity},
       });
     } else {
-      out.addAll(calls.where((c) => c['name'] == 'add_calendar'));
+      out.addAll(
+        calls.where((c) => c['name'] == 'add_calendar').where(notPast),
+      );
     }
   }
   final mood = moodFromText(text);
@@ -307,7 +318,7 @@ Future<DiaryPlan> analyzeDiary(
     }
   }
   return planFromCalls(
-    await offlineDiaryCalls(text, rules: rules),
+    await offlineDiaryCalls(text, rules: rules, now: now),
     source: DiarySource.offline,
     matchTask: matchTask,
   );

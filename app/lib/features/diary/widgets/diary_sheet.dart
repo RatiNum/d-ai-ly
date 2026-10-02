@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/input_provider.dart';
 import '../../input/data/function_dispatcher.dart';
+import '../../input/widgets/ampm_correction_snack.dart';
 import '../data/diary_plan.dart';
 
 /// 하루 한 줄 일기 — 한 문장을 적으면 지출·끝낸 할 일·일정·기분으로 나눠 보여 주고,
@@ -82,8 +83,11 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
       for (var i = 0; i < _picked.length; i++)
         if (_picked[i]) i,
     ];
+    final container = ProviderScope.containerOf(context, listen: false);
+    final korean = Localizations.localeOf(context).languageCode == 'ko';
+    final inputText = _controller.text.trim();
     final calls = plan.pick(picked);
-    await FunctionDispatcher(
+    final dispatcher = FunctionDispatcher(
       ref,
       alarmDefaultLabel: l.inputAlarmDefaultLabel,
       allowedFunctions: const {
@@ -93,12 +97,14 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
         'add_calendar',
         'record_mood',
       },
-    ).applyAll(calls);
+      ampmPreference: ref.read(ampmPreferenceProvider).valueOrNull ?? const {},
+    );
+    await dispatcher.applyAll(calls);
     // 일기 원문은 기기 안의 상호작용 기록에만(회고 리포트의 재료).
     await ref
         .read(interactionRepositoryProvider)
         .logInteraction(
-          inputText: _controller.text.trim(),
+          inputText: inputText,
           functions: calls,
           contextTab: 'home',
           source: plan.source == DiarySource.online
@@ -107,6 +113,15 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
         );
     navigator.pop();
     messenger.showSnackBar(SnackBar(content: Text(l.diarySaved(calls.length))));
+    // 일정 시각을 오전/오후 규칙으로 고른 경우 입력바와 같은 원탭 정정('내일 9시').
+    showAmpmCorrection(
+      messenger: messenger,
+      container: container,
+      l: l,
+      korean: korean,
+      ambiguous: dispatcher.ambiguousTimes,
+      inputText: inputText,
+    );
   }
 
   (IconData, String) _kind(AppLocalizations l, DiaryKind k) => switch (k) {

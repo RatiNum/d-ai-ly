@@ -104,6 +104,19 @@ void main() {
       expect(plan.items.last.detail, '내일 9시 회의 준비');
     });
 
+    test('지난 일은 일정이 되지 않는다 — 어제 영화 보고 팝콘 6천원', () async {
+      final plan = await analyzeDiary(
+        '어제 영화 보고 팝콘 6천원 썼다',
+        online: false,
+        matchTask: _tasks,
+        serverParse: (_) async => fail('오프라인은 서버를 부르지 않는다'),
+        now: _fri,
+      );
+      expect(plan.items.map((i) => '${i.kind.name} ${i.label}'), [
+        'expense 6,000원',
+      ]);
+    });
+
     test('moodFromText — 센 표현부터, 이유 조각', () {
       expect(moodFromText('오늘 발표 최악이었다')?.level, 1);
       expect(moodFromText('시험 끝나서 너무 좋다')?.level, 5);

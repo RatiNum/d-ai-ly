@@ -6,14 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../providers/home_refresh.dart';
 import '../../../providers/input_provider.dart';
 import '../../../shared/gate_message.dart';
-import '../../../shared/korean_josa.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
-import '../data/ampm_correction.dart';
 import '../data/function_dispatcher.dart';
 import '../data/input_submission_controller.dart';
+import 'ampm_correction_snack.dart';
 
 /// 모든 탭 하단 고정 자연어 입력바.
 ///
@@ -103,7 +101,16 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         },
       );
       _showOutcome(l, outcome);
-      _offerAmpmCorrection(l, dispatcher.ambiguousTimes, text);
+      if (mounted) {
+        showAmpmCorrection(
+          messenger: ScaffoldMessenger.of(context),
+          container: ProviderScope.containerOf(context, listen: false),
+          l: l,
+          korean: Localizations.localeOf(context).languageCode == 'ko',
+          ambiguous: dispatcher.ambiguousTimes,
+          inputText: text,
+        );
+      }
     } catch (e) {
       debugPrint('parse error: $e');
       _snack(l.errorMsg, error: true);
@@ -155,57 +162,6 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         if (mounted) await TaskConfirmSheet.show(context);
       },
     );
-  }
-
-  /// 시각 모호성 3층 — 규칙이 오전/오후를 고른 시각은 "…으로 등록했어요" 와 함께
-  /// 반대편으로 뒤집는 원탭 액션을 띄운다. 되묻지 않고 저장했으니 정정 비용은
-  /// 한 번의 터치여야 한다. 첫 항목만 다룬다(한 문장에 시각 하나가 보통이고,
-  /// 여럿이면 규칙이 애초에 플래그를 붙이지 않는다).
-  void _offerAmpmCorrection(
-    AppLocalizations l,
-    List<AmbiguousTime> ambiguous,
-    String inputText,
-  ) {
-    if (!mounted || ambiguous.isEmpty) return;
-    final a = ambiguous.first;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          a.isPm ? l.ampmRegisteredPm(a.hour12) : l.ampmRegisteredAm(a.hour12),
-        ),
-        duration: const Duration(seconds: 6),
-        action: SnackBarAction(
-          label: a.isPm ? l.ampmToAm : l.ampmToPm,
-          onPressed: () => _flipAmpm(l, a, inputText),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _flipAmpm(
-    AppLocalizations l,
-    AmbiguousTime target,
-    String inputText,
-  ) async {
-    try {
-      final next = await ref
-          .read(ampmCorrectionServiceProvider)
-          .flip(target, inputText: inputText);
-      if (!mounted) return;
-      if (target.kind == 'calendar') invalidateCalendarRelated(ref);
-      // 다음 제출부터 배운 선호가 적용되도록 캐시를 버린다.
-      ref.invalidate(ampmPreferenceProvider);
-      // 영문 로케일은 조사 자리가 비어 있다(빈 문자열).
-      final particle = Localizations.localeOf(context).languageCode == 'ko'
-          ? josaRoForTime(next.time)
-          : '';
-      _snack(l.ampmChanged(next.time, particle));
-    } catch (e) {
-      debugPrint('ampm flip error: $e');
-      _snack(l.errorMsg, error: true);
-    }
   }
 
   void _snack(String msg, {bool error = false}) {
@@ -293,38 +249,40 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               children: [
                 if (_draft != null) _draftStrip(scheme),
                 Row(
-              children: [
-                const SizedBox(width: 4),
-                _sparkleIcon(scheme),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    decoration: InputDecoration(
-                      hintText: _hintFor(AppLocalizations.of(context)!),
-                      border: InputBorder.none,
-                      filled: false,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onSubmitted: (_) => _onSubmit(),
-                    textInputAction: TextInputAction.send,
-                  ),
-                ),
-                _isLoading
-                    ? const Padding(
-                        padding: EdgeInsets.all(10),
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                  children: [
+                    const SizedBox(width: 4),
+                    _sparkleIcon(scheme),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        focusNode: _focusNode,
+                        decoration: InputDecoration(
+                          hintText: _hintFor(AppLocalizations.of(context)!),
+                          border: InputBorder.none,
+                          filled: false,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                          ),
                         ),
-                      )
-                    : IconButton.filled(
-                        tooltip: AppLocalizations.of(context)!.a11ySend,
-                        icon: const Icon(Icons.arrow_upward_rounded),
-                        onPressed: _onSubmit,
+                        onSubmitted: (_) => _onSubmit(),
+                        textInputAction: TextInputAction.send,
                       ),
+                    ),
+                    _isLoading
+                        ? const Padding(
+                            padding: EdgeInsets.all(10),
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : IconButton.filled(
+                            tooltip: AppLocalizations.of(context)!.a11ySend,
+                            icon: const Icon(Icons.arrow_upward_rounded),
+                            onPressed: _onSubmit,
+                          ),
                   ],
                 ),
               ],
@@ -360,9 +318,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               _draft!.map((c) => _draftLabel(l, c)).join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         ],
