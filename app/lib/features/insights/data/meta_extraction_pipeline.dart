@@ -141,13 +141,14 @@ class RuleBasedMetaExtractor implements MetaExtractor {
       emotion: score == null
           ? null
           : score > 0
-              ? 'positive'
-              : score < 0
-                  ? 'negative'
-                  : 'neutral',
+          ? 'positive'
+          : score < 0
+          ? 'negative'
+          : 'neutral',
       sentimentScore: score,
       topics: topics.isEmpty ? null : topics,
-      goalsMentioned: functions.contains('"create_goal"') ||
+      goalsMentioned:
+          functions.contains('"create_goal"') ||
               functions.contains('"reschedule_goal"')
           ? const ['(목표 관련 입력)']
           : null,

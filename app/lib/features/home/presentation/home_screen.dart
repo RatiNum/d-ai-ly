@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/nudge_provider.dart';
 import '../../goals/widgets/goal_detail_sheet.dart';
+import '../../insights/presentation/weekly_report_screen.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -32,6 +33,13 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.edit_note),
             tooltip: l.diaryTooltip,
             onPressed: () => DiarySheet.show(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.insights_outlined),
+            tooltip: l.reportTooltip,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const WeeklyReportScreen()),
+            ),
           ),
           IconButton(
             icon: unread > 0

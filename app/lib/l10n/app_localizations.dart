@@ -2389,6 +2389,150 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'최다 {category}'**
   String weekTopCategory(String category);
+
+  /// No description provided for @reportReadyNotification.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난 한 주 회고가 준비됐어요.'**
+  String get reportReadyNotification;
+
+  /// No description provided for @reportSpent.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 주 지출은 {amount}원이에요.'**
+  String reportSpent(String amount);
+
+  /// No description provided for @reportSpendUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난주보다 {amount}원 더 썼어요.'**
+  String reportSpendUp(String amount);
+
+  /// No description provided for @reportSpendDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난주보다 {amount}원 덜 썼어요.'**
+  String reportSpendDown(String amount);
+
+  /// No description provided for @reportTopCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'가장 많이 쓴 분류는 \'{category}\'.'**
+  String reportTopCategory(String category);
+
+  /// No description provided for @reportTasks.
+  ///
+  /// In ko, this message translates to:
+  /// **'할 일 {planned}개 중 {done}개를 끝냈어요.'**
+  String reportTasks(int planned, int done);
+
+  /// No description provided for @reportBusyDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'{day}요일에 일정이 가장 많았어요.'**
+  String reportBusyDay(String day);
+
+  /// No description provided for @reportLowMoodDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'{day}요일 기분이 가장 낮았어요.'**
+  String reportLowMoodDay(String day);
+
+  /// No description provided for @reportSuggestBusyMood.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 주 {day}요일엔 일정을 하나 줄여 보세요.'**
+  String reportSuggestBusyMood(String day);
+
+  /// No description provided for @reportSuggestSmaller.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 주엔 할 일을 조금 더 작게 나눠 보세요.'**
+  String get reportSuggestSmaller;
+
+  /// No description provided for @reportSuggestSpend.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 주엔 \'{category}\' 지출을 한 번만 줄여 볼까요?'**
+  String reportSuggestSpend(String category);
+
+  /// No description provided for @reportSuggestKeep.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 주 흐름을 다음 주에도 이어 가 보세요.'**
+  String get reportSuggestKeep;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'주간 회고'**
+  String get reportTitle;
+
+  /// No description provided for @reportTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'주간 회고'**
+  String get reportTooltip;
+
+  /// No description provided for @reportEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 회고가 없어요. 기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.'**
+  String get reportEmpty;
+
+  /// No description provided for @reportThisWeekSoFar.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 주 지금까지 보기'**
+  String get reportThisWeekSoFar;
+
+  /// No description provided for @reportInProgress.
+  ///
+  /// In ko, this message translates to:
+  /// **'진행 중'**
+  String get reportInProgress;
+
+  /// No description provided for @reportNextWeek.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 주 제안'**
+  String get reportNextWeek;
+
+  /// No description provided for @reportFromTemplate.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기에서 만든 기본 회고예요.'**
+  String get reportFromTemplate;
+
+  /// No description provided for @reportStatSpend.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출'**
+  String get reportStatSpend;
+
+  /// No description provided for @reportStatTasks.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료'**
+  String get reportStatTasks;
+
+  /// No description provided for @reportStatMood.
+  ///
+  /// In ko, this message translates to:
+  /// **'기분'**
+  String get reportStatMood;
+
+  /// No description provided for @reportStatEvents.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정'**
+  String get reportStatEvents;
+
+  /// No description provided for @reportNoData.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 주에는 기록이 없어요.'**
+  String get reportNoData;
 }
 
 class _AppLocalizationsDelegate

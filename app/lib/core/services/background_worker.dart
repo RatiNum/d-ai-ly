@@ -5,6 +5,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../../features/backup/backup_service.dart';
 import '../../features/insights/data/meta_extraction_pipeline.dart';
+import '../../features/insights/data/weekly_report.dart';
 import '../../features/nudge/data/nudge_runner.dart';
 import '../platform/platform_caps.dart';
 
@@ -19,6 +20,13 @@ const String dailyMetaTask = 'daily-meta-extract';
 Future<void> runBackgroundTask(String task) async {
   if (task == dailyNudgeTask) {
     await NudgeRunner().runDaily();
+    // 주간 회고도 네트워크 작업이라 넛지 작업에 얹는다(새 작업 ID 를 늘리지 않음).
+    // 일요일 저녁 이후 첫 실행이 그 주 리포트를 만들고, 이미 있으면 아무것도 안 한다.
+    try {
+      await WeeklyReportService().runIfDue();
+    } catch (e) {
+      debugPrint('weekly report skipped: $e');
+    }
   } else if (task == dailyBackupTask) {
     // 등록은 항상 해 두고 실행 시점에 설정으로 게이트 — 스위치를 켜기만 하면
     // 재등록 없이 다음 주기부터 동작한다(기본 off).
@@ -122,7 +130,11 @@ class DesktopScheduler {
     if (_running) return;
     _running = true;
     try {
-      for (final task in const [dailyMetaTask, dailyNudgeTask, dailyBackupTask]) {
+      for (final task in const [
+        dailyMetaTask,
+        dailyNudgeTask,
+        dailyBackupTask,
+      ]) {
         try {
           await runBackgroundTask(task);
         } catch (e) {

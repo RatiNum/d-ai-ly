@@ -1297,4 +1297,94 @@ class AppLocalizationsKo extends AppLocalizations {
   String weekTopCategory(String category) {
     return '최다 $category';
   }
+
+  @override
+  String get reportReadyNotification => '지난 한 주 회고가 준비됐어요.';
+
+  @override
+  String reportSpent(String amount) {
+    return '이번 주 지출은 $amount원이에요.';
+  }
+
+  @override
+  String reportSpendUp(String amount) {
+    return '지난주보다 $amount원 더 썼어요.';
+  }
+
+  @override
+  String reportSpendDown(String amount) {
+    return '지난주보다 $amount원 덜 썼어요.';
+  }
+
+  @override
+  String reportTopCategory(String category) {
+    return '가장 많이 쓴 분류는 \'$category\'.';
+  }
+
+  @override
+  String reportTasks(int planned, int done) {
+    return '할 일 $planned개 중 $done개를 끝냈어요.';
+  }
+
+  @override
+  String reportBusyDay(String day) {
+    return '$day요일에 일정이 가장 많았어요.';
+  }
+
+  @override
+  String reportLowMoodDay(String day) {
+    return '$day요일 기분이 가장 낮았어요.';
+  }
+
+  @override
+  String reportSuggestBusyMood(String day) {
+    return '다음 주 $day요일엔 일정을 하나 줄여 보세요.';
+  }
+
+  @override
+  String get reportSuggestSmaller => '다음 주엔 할 일을 조금 더 작게 나눠 보세요.';
+
+  @override
+  String reportSuggestSpend(String category) {
+    return '다음 주엔 \'$category\' 지출을 한 번만 줄여 볼까요?';
+  }
+
+  @override
+  String get reportSuggestKeep => '이번 주 흐름을 다음 주에도 이어 가 보세요.';
+
+  @override
+  String get reportTitle => '주간 회고';
+
+  @override
+  String get reportTooltip => '주간 회고';
+
+  @override
+  String get reportEmpty => '아직 회고가 없어요. 기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.';
+
+  @override
+  String get reportThisWeekSoFar => '이번 주 지금까지 보기';
+
+  @override
+  String get reportInProgress => '진행 중';
+
+  @override
+  String get reportNextWeek => '다음 주 제안';
+
+  @override
+  String get reportFromTemplate => '기기에서 만든 기본 회고예요.';
+
+  @override
+  String get reportStatSpend => '지출';
+
+  @override
+  String get reportStatTasks => '완료';
+
+  @override
+  String get reportStatMood => '기분';
+
+  @override
+  String get reportStatEvents => '일정';
+
+  @override
+  String get reportNoData => '이 주에는 기록이 없어요.';
 }

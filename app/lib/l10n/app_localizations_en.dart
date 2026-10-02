@@ -1324,4 +1324,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String weekTopCategory(String category) {
     return 'Top: $category';
   }
+
+  @override
+  String get reportReadyNotification => 'Your weekly review is ready.';
+
+  @override
+  String reportSpent(String amount) {
+    return 'You spent $amount this week.';
+  }
+
+  @override
+  String reportSpendUp(String amount) {
+    return 'That\'s $amount more than last week.';
+  }
+
+  @override
+  String reportSpendDown(String amount) {
+    return 'That\'s $amount less than last week.';
+  }
+
+  @override
+  String reportTopCategory(String category) {
+    return 'Top category: \'$category\'.';
+  }
+
+  @override
+  String reportTasks(int planned, int done) {
+    return 'You finished $done of $planned tasks.';
+  }
+
+  @override
+  String reportBusyDay(String day) {
+    return '$day was your busiest day.';
+  }
+
+  @override
+  String reportLowMoodDay(String day) {
+    return 'Your mood was lowest on $day.';
+  }
+
+  @override
+  String reportSuggestBusyMood(String day) {
+    return 'Try dropping one event on $day next week.';
+  }
+
+  @override
+  String get reportSuggestSmaller =>
+      'Try splitting next week\'s tasks a bit smaller.';
+
+  @override
+  String reportSuggestSpend(String category) {
+    return 'Could you cut \'$category\' spending just once next week?';
+  }
+
+  @override
+  String get reportSuggestKeep => 'Keep this week\'s rhythm going next week.';
+
+  @override
+  String get reportTitle => 'Weekly review';
+
+  @override
+  String get reportTooltip => 'Weekly review';
+
+  @override
+  String get reportEmpty =>
+      'No reviews yet. Once you have records, you\'ll get a review every Sunday evening.';
+
+  @override
+  String get reportThisWeekSoFar => 'This week so far';
+
+  @override
+  String get reportInProgress => 'In progress';
+
+  @override
+  String get reportNextWeek => 'For next week';
+
+  @override
+  String get reportFromTemplate => 'Basic review made on this device.';
+
+  @override
+  String get reportStatSpend => 'Spent';
+
+  @override
+  String get reportStatTasks => 'Done';
+
+  @override
+  String get reportStatMood => 'Mood';
+
+  @override
+  String get reportStatEvents => 'Events';
+
+  @override
+  String get reportNoData => 'No records this week.';
 }

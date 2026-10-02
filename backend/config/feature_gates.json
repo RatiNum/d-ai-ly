@@ -4,7 +4,7 @@
     "2026-09-05 활성화 — 각 LLM 라우터에 enforce_gate 가 걸려 있다(routers/*.py).",
     "limit 이 null 이면 무제한. feature 키는 usage_metering/model_routing 과 같은",
     "이름 공간을 쓴다(계량이 곧 게이트의 카운터이기 때문).",
-    "예외: insights_report 는 아직 계량 대상이 아닌 순수 기능 게이트(enabled 만 판정).",
+    "insights_report(주간 회고, 9주차)는 주 1회 호출이라 상한 없이 기능 게이트(enabled)로만 구분한다. 계량은 된다.",
     "",
     "■ 초기 상한의 근거 (운영 데이터가 쌓이면 여기 숫자만 바꾼다 — 코드 수정 없음)",
     "  운영 실측 단가: parse $0.000617/회(08-17 원장), decompose 약 $0.0016, reschedule 약",

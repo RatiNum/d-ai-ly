@@ -1,0 +1,124 @@
+"""
+test_insights.py — 주간 회고 리포트(/insights/report) 회귀 테스트(네트워크·API 키 불필요).
+
+숫자 가드가 핵심이다: 모델 문장에 집계에 없는 숫자가 있으면 문장을 버린다.
+"""
+import json
+import os
+
+os.environ.setdefault("GEMINI_API_KEY", "test-key")
+
+from services import insights_service  # noqa: E402
+
+STATS = {
+    "week_start": "2026-09-28",
+    "week_end": "2026-10-04",
+    "expense_total": 123000,
+    "expense_prev": 98000,
+    "income_total": 0,
+    "top_categories": [{"category": "식비", "total": 64000}, {"category": "카페", "total": 21500}],
+    "tasks_planned": 8,
+    "tasks_done": 5,
+    "completion_prev": 0.75,
+    "events_count": 6,
+    "busiest_weekday": 3,
+    "mood_avg": 3.2,
+    "mood_count": 5,
+    "mood_prev_avg": 3.8,
+    "low_mood_weekday": 3,
+    "mood_notes": ["회의가 길어서 지쳤다", "010-1234-5678 로 연락 옴"],
+}
+
+
+def test_prompt_has_numbers_and_masks_notes():
+    p = insights_service.build_report_prompt(STATS)
+    assert "123,000원" in p and "98,000원" in p
+    assert "Tasks done: 5/8 (62%)" in p
+    assert "Completion last week: 75%" in p
+    assert "Busiest day: 수요일" in p and "Lowest mood day: 수요일" in p
+    assert "3.2/5 over 5 days" in p
+    assert "010-1234-5678" not in p, "메모의 전화번호는 가려서 보낸다"
+
+
+def test_prompt_skips_missing_comparisons():
+    p = insights_service.build_report_prompt(
+        {"week_start": "2026-09-28", "week_end": "2026-10-04", "expense_total": 5000}
+    )
+    assert "last week" not in p and "Tasks" not in p and "Mood" not in p
+
+
+def test_guard_accepts_numbers_from_stats():
+    ok = (
+        "이번 주 지출은 12.3만 원으로 지난주보다 25,000원 늘었고, 완료율은 62%로 "
+        "지난주 75%보다 13%p 낮았어요. 수요일에 일정 6개가 몰린 날 기분도 3.2로 가장 낮았어요."
+    )
+    assert insights_service.invented_numbers(ok, STATS) == []
+
+
+def test_guard_rejects_invented_numbers():
+    bad = "이번 주 커피에 45,000원을 썼고 완료율이 90%였어요."
+    assert insights_service.invented_numbers(bad, STATS) == ["45,000", "90"]
+
+
+def test_parse_report_strips_fence():
+    raw = '```json\n{"summary": "요약", "suggestion": "제안"}\n```'
+    assert insights_service.parse_report(raw) == {"summary": "요약", "suggestion": "제안"}
+
+
+class _Resp:
+    def __init__(self, text):
+        self.text = text
+
+
+def _stub(monkeypatch, text):
+    async def fake_call_llm(**kwargs):
+        assert kwargs["feature"] == "insights_report"
+        return _Resp(text)
+
+    monkeypatch.setattr(insights_service, "call_llm", fake_call_llm)
+
+
+def test_service_passes_clean_report(monkeypatch):
+    import asyncio
+
+    _stub(monkeypatch, json.dumps({"summary": "지출이 25,000원 늘었어요.", "suggestion": "수요일엔 가볍게."}))
+    out = asyncio.run(insights_service.InsightsService().weekly_report(STATS))
+    assert out["source"] == "llm" and out["summary"].startswith("지출")
+
+
+def test_service_guards_invented(monkeypatch):
+    import asyncio
+
+    _stub(monkeypatch, json.dumps({"summary": "택시비로 37,000원 썼어요.", "suggestion": "걸어요."}))
+    out = asyncio.run(insights_service.InsightsService().weekly_report(STATS))
+    assert out["source"] == "guarded" and out["summary"] is None
+
+
+def test_router_with_gates_disabled(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+    from routers import insights as insights_router
+
+    monkeypatch.setenv("FEATURE_GATES_DISABLED", "1")
+
+    async def fake(stats):
+        assert stats["tasks_done"] == 5
+        return {"summary": "좋은 한 주였어요.", "suggestion": "하나만 더.", "source": "llm"}
+
+    monkeypatch.setattr(insights_router.insights, "weekly_report", fake)
+    r = TestClient(main.app).post("/insights/report", json=STATS)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["success"] is True and body["source"] == "llm"
+
+
+def test_router_free_plan_is_gated(monkeypatch):
+    """free 플랜은 insights_report 가 잠겨 있다(앱은 기본 문장으로 대체)."""
+    from fastapi.testclient import TestClient
+
+    import main
+
+    monkeypatch.delenv("FEATURE_GATES_DISABLED", raising=False)
+    r = TestClient(main.app).post("/insights/report", json=STATS)
+    assert r.status_code == 402  # 게이트 거부 규약(feature_gate)
