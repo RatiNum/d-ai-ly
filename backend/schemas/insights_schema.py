@@ -5,30 +5,36 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class CategoryTotal(BaseModel):
-    category: str
-    total: float
+    category: str = Field(max_length=40)
+    total: float = Field(ge=0, le=1e12)
 
 
 class WeeklyStats(BaseModel):
     """앱이 기기에서 집계한 한 주(월~일)의 숫자. 원본 기록은 오지 않는다."""
 
-    week_start: str
-    week_end: str
-    expense_total: float = 0
+    week_start: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    week_end: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    expense_total: float = Field(default=0, ge=0, le=1e12)
     expense_prev: Optional[float] = None  # 지난주 지출(없으면 비교 생략)
     income_total: float = 0
     top_categories: list[CategoryTotal] = Field(default_factory=list, max_length=3)
-    tasks_planned: int = 0
-    tasks_done: int = 0
+    tasks_planned: int = Field(default=0, ge=0, le=10000)
+    tasks_done: int = Field(default=0, ge=0, le=10000)
     completion_prev: Optional[float] = None  # 지난주 완료율 0~1
     events_count: int = 0
-    busiest_weekday: Optional[int] = None  # 1=월 … 7=일
-    mood_avg: Optional[float] = None  # 1~5
+    busiest_weekday: Optional[int] = Field(default=None, ge=1, le=7)  # 1=월 … 7=일
+    mood_avg: Optional[float] = Field(default=None, ge=1, le=5)
     mood_count: int = 0
     mood_prev_avg: Optional[float] = None
-    low_mood_weekday: Optional[int] = None
+    low_mood_weekday: Optional[int] = Field(default=None, ge=1, le=7)
     # 그 주에 남긴 기분 메모(일기 모드 record_mood 의 note). 짧게 잘라서 온다.
     mood_notes: list[str] = Field(default_factory=list, max_length=5)
+
+    @field_validator("mood_notes")
+    @classmethod
+    def _short_notes(cls, v: list[str]) -> list[str]:
+        # 앱은 60자로 자른다. 서버도 같은 상한을 지킨다(프롬프트 주입 표면 축소).
+        return [n[:60] for n in v]
 
 
 class InsightsReportResponse(BaseModel):

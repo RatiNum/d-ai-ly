@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS insight_events (
 """
 
 MAX_BATCH = 200
+# 주체당 보관 상한. 하루 입력 30건 × 1년 ≈ 11,000 — 넉넉히 두되, 설치 ID 를 바꿔 가며
+# 디스크를 채우는 남용의 1건당 피해를 묶는다. 넘으면 오래된 것부터 지운다.
+MAX_PER_SUBJECT = 12000
 
 
 def db_path() -> str:
@@ -60,6 +63,13 @@ def save(subject_type: str, subject_id: str, events: Iterable[Dict[str, Any]]) -
             " occurred_hour, context_tab, source, functions, emotion, sentiment, topics,"
             " extractor) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             rows,
+        )
+        conn.execute(
+            "DELETE FROM insight_events WHERE subject_type = ? AND subject_id = ?"
+            " AND client_id NOT IN (SELECT client_id FROM insight_events"
+            "  WHERE subject_type = ? AND subject_id = ?"
+            "  ORDER BY occurred_hour DESC, client_id DESC LIMIT ?)",
+            (subject_type, subject_id, subject_type, subject_id, MAX_PER_SUBJECT),
         )
     return len(rows)
 

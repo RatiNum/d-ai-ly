@@ -32,6 +32,9 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+      # 의존성 취약점 점검(10주차 보안 점검). 알려진 취약점이 있으면 잡을 깨뜨린다 —
+      # 고칠 수 없는 항목은 --ignore-vuln <ID> 와 이유를 여기 적어 예외로 둔다.
+      - run: pip install pip-audit && pip-audit -r requirements.txt
 
   # 채점기(Python) 미러가 앱(Dart)과 갈라졌는지 감시한다. Dart 쪽 이탈은 app 잡의
   # parity_golden_test 가, 채점기 쪽 이탈은 이 잡이 잡는다. 모델·GPU 불필요.

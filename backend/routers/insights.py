@@ -54,6 +54,10 @@ async def weekly_report(req: WeeklyStats) -> InsightsReportResponse:
 @router.post("/sync", response_model=InsightSyncResponse)
 async def sync_insights(req: InsightSyncRequest) -> InsightSyncResponse:
     caller = current_caller()
+    # 설치 ID 없는 요청은 전부 'anonymous' 한 주체로 묶인다 — 남의 기록과 섞이므로
+    # 저장하지 않는다(정상 앱은 항상 헤더를 보낸다).
+    if caller.subject_id == "anonymous":
+        return InsightSyncResponse(success=False)
     events = [
         {
             **e.model_dump(exclude={"functions", "topics"}),

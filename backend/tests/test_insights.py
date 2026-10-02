@@ -171,7 +171,7 @@ def test_sync_rejects_free_text(monkeypatch):
         {**EVENT, "occurred_hour": "2026-10-02T21:13:55"},
         {**EVENT, "input_text": "원문"},
     ):
-        r = c.post("/insights/sync", json={"events": [bad]})
+        r = c.post("/insights/sync", json={"events": [bad]}, headers={"x-install-id": "inst-v"})
         if "input_text" in bad:
             # 모르는 필드는 버려진다(저장 컬럼이 없다).
             assert r.status_code == 200
@@ -183,3 +183,29 @@ def test_sync_batch_cap(monkeypatch):
     c = _client(monkeypatch)
     r = c.post("/insights/sync", json={"events": [{**EVENT, "client_id": i} for i in range(201)]})
     assert r.status_code == 422
+
+
+def test_sync_refuses_anonymous(monkeypatch):
+    c = _client(monkeypatch)
+    r = c.post("/insights/sync", json={"events": [EVENT]})
+    assert r.json()["success"] is False
+
+
+def test_sync_keeps_newest_per_subject(monkeypatch):
+    from core import insights_store
+
+    monkeypatch.setattr(insights_store, "MAX_PER_SUBJECT", 3)
+    insights_store.save(
+        "install",
+        "inst-cap",
+        [{**EVENT, "client_id": i, "occurred_hour": f"2026-10-0{i}T09", "functions": "[]", "topics": "[]"} for i in range(1, 6)],
+    )
+    assert insights_store.count_subject("install", "inst-cap") == 3
+
+
+def test_report_rejects_oversized_strings(monkeypatch):
+    c = _client(monkeypatch)
+    bad = {**STATS, "top_categories": [{"category": "x" * 41, "total": 1}]}
+    assert c.post("/insights/report", json=bad).status_code == 422
+    bad = {**STATS, "week_start": "지난주"}
+    assert c.post("/insights/report", json=bad).status_code == 422
