@@ -312,5 +312,6 @@ def test_recurring_rule_and_repeat_param():
 
     p = LLMService.system_prompt(date(2026, 10, 3), "coach", "10:00")
     assert "Recurring events" in p and "do not ask for it" in p
+    assert "하루 전 저녁 8시에 알림" in p, "알림 시각을 따로 말하면 set_alarm 도(10-03 비교 35번)"
     schema = functions.ADD_CALENDAR.parameters.properties["repeat"]
     assert set(schema.enum) == {"none", "daily", "weekly", "monthly"}

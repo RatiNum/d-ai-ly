@@ -303,7 +303,11 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
     // 단일 의도인데 호출이 여럿이면 모델이 같은 일정을 두 번 낸 것이다(비교 실험
     // 1·20·43 — 날짜 없는 중복 건). 가장 채워진 호출 하나만 남기고 단일 보정을 다시 건다.
-    if (segments.length == 1) return dedupeSingleIntent(whole, text);
+    // 제목·라벨 보정은 한 의도 문장에도 건다 — '금요일 저녁 7시 반 회식'의 제목이
+    // '식비'로 나온 10-03 비교 실험(기준일이 바뀌자 270M 출력이 달라졌다).
+    if (segments.length == 1) {
+      return fixTitlesToSegment(dedupeSingleIntent(whole, text), text);
+    }
 
     // 조각 수와 호출 수가 같으면 순서로 짝지어 조각 문맥으로 보정한다(모델은 문장
     // 순서대로 호출을 낸다). 제목이 조각에 없는 말이면 조각의 명사구로 바꾼다.
@@ -394,7 +398,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   }
 
   /// 일정 제목이 조각 어디에도 없는 말이면('회식' 조각에 '식비') 조각의 명사구로 바꾼다.
-  /// 270M 은 제목을 지어내거나 비슷한 말로 바꾸는 일이 잦다.
+  /// 270M 은 제목을 지어내거나 비슷한 말로 바꾸는 일이 잦다. 알람 라벨도 같다 —
+  /// '6시 반 알람도'에 'Alarm green'. 조각의 알람 어휘('알람'·'알림')로 바꾸고, 그것도
+  /// 없으면 라벨을 지워 앱의 기본 라벨을 쓰게 한다.
   @visibleForTesting
   static List<Map<String, dynamic>> fixTitlesToSegment(
     List<Map<String, dynamic>> calls,
@@ -418,6 +424,23 @@ class FunctionGemmaLlm implements OnDeviceLlm {
               'title':
                   koreanTitleFallback(segment) ??
                   (c['arguments'] as Map)['title'],
+            },
+          }
+        else if (c['name'] == 'set_alarm' &&
+            (c['arguments'] as Map)['label'] is String &&
+            !norm.contains(
+              ((c['arguments'] as Map)['label'] as String).replaceAll(
+                RegExp(r'\s+'),
+                '',
+              ),
+            ))
+          {
+            'name': c['name'],
+            'arguments': {
+              for (final e in (c['arguments'] as Map).entries)
+                if (e.key != 'label') e.key as String: e.value,
+              if (RegExp(r'알람|알림').firstMatch(segment) case final m?)
+                'label': m.group(0),
             },
           }
         else
@@ -506,11 +529,6 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     ];
   }
 
-  // '원' 단독은 병원·학원·공원에 걸리므로 금액 표기('4500원'·'삼만원')만 본다.
-  static final _moneyCue = RegExp(
-    r'[\d일이삼사오육칠팔구십백천만]\s*원|₩|결제|썼|샀|냈|지출|수입|월급|급여|입금|용돈|'
-    r'벌었|들어왔|환불|환급|값|비용|택시비|식비|교통비|회비|병원비|관리비|통신비|월세',
-  );
   static final _alarmCue = RegExp(r'알람|알림|깨워|기상|울려|타이머|리마인');
   static final _incomeCue = RegExp(r'월급|급여|수입|입금|들어왔|용돈|받았|보너스|상여|환급');
   static final _spendCue = RegExp(r'썼|결제|샀|냈|지출|값|비용|나갔|긁었');
@@ -530,8 +548,10 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     List<Map<String, dynamic>> calls,
     String text,
   ) {
-    final hasMoney =
-        _moneyCue.hasMatch(text) || countKoreanAmountExprs(text) > 0;
+    // 돈 어휘만 있고 금액이 없으면('이번 달 말일 오후 5시 월세 송금') 지출·수입이 될 수
+    // 없다 — 금액은 필수인데 문장에 없으니 모델이 지어낸 것이다(10-03 비교 실험 15번:
+    // 5만 원). 그런 호출은 날짜·시각이 있으면 일정으로 돌린다.
+    final hasMoney = textHasAmount(text);
     final hasAlarm = _alarmCue.hasMatch(text);
     final hasWhen =
         countKoreanDateExprs(text) > 0 || countKoreanTimeExprs(text) > 0;

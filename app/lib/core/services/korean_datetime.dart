@@ -241,6 +241,13 @@ int? extractKoreanAmount(String text) {
 /// 텍스트 안의 금액 표현 개수. 보정 적용 판단용(방해 숫자 문장 오염 방지).
 int countKoreanAmountExprs(String text) => _amountExpr.allMatches(text).length;
 
+/// 문장에 금액이 하나라도 있는가 — 숫자 금액('4500원', '만 원')과 한글 수사 금액
+/// ('삼만원'), 원화 기호까지. 없는데 지출·수입 호출이 나오면 금액을 지어낸 것이다
+/// ('월세 송금' → 5만 원, '야근 끝' → 0원).
+bool textHasAmount(String text) =>
+    countKoreanAmountExprs(text) > 0 ||
+    RegExp(r'[일이삼사오육칠팔구십백천만]+\s*원|₩').hasMatch(text);
+
 /// 본문에 실제로 등장한 금액 값 집합. 유령 금액 호출 판정용.
 Set<int> koreanAmountValues(String text) {
   final out = <int>{};

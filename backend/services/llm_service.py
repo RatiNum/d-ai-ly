@@ -62,6 +62,9 @@ Rules:
   alarm_yn=1 — the app notifies 30 minutes before (the evening before for all-day
   events). Do NOT add set_alarm for that. Use set_alarm only when the user states an
   alarm time of its own ("6시 반 알람도", "깨워줘") or wants a repeating alarm.
+  A stated reminder time counts as its own alarm time even with the word 알림:
+  "10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림" → add_calendar(면접) AND
+  set_alarm(time "20:00").
 - Relative alarm times ("30분 뒤에 알람", "1시간 후에 깨워줘") ARE alarm times: call
   set_alarm with time = current local time + that offset (HH:MM, 24-hour; past
   midnight wraps to the next day). Do not ask for the time.

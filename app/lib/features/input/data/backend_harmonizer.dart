@@ -20,13 +20,17 @@ import '../../../core/services/korean_datetime.dart';
 ///   · 만든 시각 제거 — 일정 호출의 시각이 문장 어디에도 없는 '시'라면('저녁엔 영화
 ///     예매' → 19:00) 문장에 없던 정보다. 시각을 지워 종일 일정으로 둔다. 비교 실험
 ///     에서 이 유형이 온라인 할루시네이션의 전부였다.
-/// 금액은 건드리지 않는다 — '커피 4500원 두 잔' 처럼 모델이 곱셈을 맡는 문장이 있다.
+///   · 금액 없는 지출·수입 — 문장에 금액이 하나도 없는데 지출·수입 호출이 오면(
+///     '금요일 밤 열한시 반 야근 끝' → 0원 지출, 10-03 비교 실험 44번) 금액을 지어낸
+///     것이다. 날짜나 시각이 있으면 일정으로 바꾸고, 없으면 버린다.
+/// 금액 값은 건드리지 않는다 — '커피 4500원 두 잔' 처럼 모델이 곱셈을 맡는 문장이 있다.
 List<Map<String, dynamic>> harmonizeBackendCalls(
   List<Map<String, dynamic>> calls,
   String text, {
   DateTime? now,
 }) {
   final base = now ?? DateTime.now();
+  calls = _retargetAmountless(calls, text);
   final single = calls.length == 1;
   final dateCount = countKoreanDateExprs(text);
   final timeCount = countKoreanTimeExprs(text);
@@ -90,6 +94,36 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
     }
 
     out.add({...call, 'arguments': args});
+  }
+  return out;
+}
+
+List<Map<String, dynamic>> _retargetAmountless(
+  List<Map<String, dynamic>> calls,
+  String text,
+) {
+  if (textHasAmount(text)) return calls;
+  final hasWhen =
+      countKoreanDateExprs(text) > 0 || countKoreanTimeExprs(text) > 0;
+  final out = <Map<String, dynamic>>[];
+  for (final c in calls) {
+    final name = c['name'];
+    if (name != 'add_expense' && name != 'add_income') {
+      out.add(c);
+      continue;
+    }
+    if (!hasWhen || looksLikeChatter(text)) continue;
+    final args = Map<String, dynamic>.from(c['arguments'] as Map? ?? const {});
+    out.add({
+      'name': 'add_calendar',
+      'arguments': {
+        'title':
+            koreanTitleFallback(text) ??
+            (args['merchant'] as String?) ??
+            text.trim(),
+        if (args['date'] is String) 'date': args['date'],
+      },
+    });
   }
   return out;
 }
