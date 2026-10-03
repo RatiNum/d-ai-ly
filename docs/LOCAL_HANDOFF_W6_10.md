@@ -8,7 +8,7 @@
 | 범위 | 내용 | 필요한 것 | 사람 손 | 순서 |
 |------|------|-----------|---------|------|
 | A | 회귀 + 130케이스(결정 2·3 반영본) + 50문장 D-AI-LY 열 재비교 | 맥북, GEMINI_API_KEY, 오프라인 모델 설치 | 없음 | 먼저 |
-| B | 배포 확인 + 부하 측정 + 사용량 스냅샷 | Railway 접근, BACKEND_API_KEY, ADMIN_TOKEN | 배포 버튼 | A 뒤 |
+| B | 배포 기능 확인 + 재배포 지속성 + 부하 + 사용량 스냅샷 | Railway 접근, BACKEND_API_KEY, ADMIN_TOKEN | 배포 확인·Redeploy 1회 | A 뒤 |
 | C | 새 화면 실기 확인(뷰 선택·회고·동기화) | 맥북 시연 빌드 | 화면 조작 | 아무 때나 |
 | D | Windows 실기 확인 | x64 Windows 노트북, VS 2022 | 화면 조작 | 아무 때나 |
 | E | 온디바이스 실측·q8 확정 | 맥북(Apple Silicon), Android 실기 | 실행만 | 아무 때나 |
@@ -111,61 +111,140 @@ A-4. 기록과 커밋
 
 ## 범위 B. 배포 확인 + 부하 측정 + 사용량 스냅샷
 
-목표. 새 라우트(/insights/report, /insights/sync)가 배포 서버에 올라갔는지, 스레드풀 변경 뒤 동시
-요청을 견디는지 확인한다.
+목표. Railway 배포본이 6~10주차와 10-03 결정까지 반영한 코드인지 기능으로 확인하고, 새 저장소
+(insights.db)와 사용량 원장(usage.db)이 볼륨에 있어 재배포를 살아남는지, 스레드풀 변경 뒤 동시
+요청을 견디는지 본다. 이 확인은 사용자 머신에서 한다. 클라우드 세션은 railway.app 으로 나가는
+요청이 막혀 있다.
 
-사람이 미리 할 일. Railway 대시보드에서 이 서비스가 어떤 브랜치를 배포하는지 보고, 최근 배포
-커밋이 `main-7mgmo9` 의 최신 커밋인지 확인한다. 아니면 배포한다. 세션에 배포 주소, BACKEND_API_KEY,
-ADMIN_TOKEN 을 환경변수로 준다(채팅에 값을 붙여 넣지 않는다).
+전체 비용은 약 0.004달러다(/parse 4회, 회고 3회). 순서는 B-1 → B-2 → B-3(재배포 1회) → B-4 →
+B-5 → B-6 이다. 한 단계가 실패하면 다음으로 넘어가지 말고 아래 '실패 대응'을 본다.
 
-```bash
-export BASE=https://<배포 주소> BACKEND_API_KEY=<값> ADMIN_TOKEN=<값>
-```
+### 사람이 미리 할 일
 
-B-1. 라우트 확인
-
-```bash
-curl -s $BASE/health
-curl -s -X POST $BASE/insights/report -H "x-api-key: $BACKEND_API_KEY" \
-  -H "x-install-id: handoff-check" -H "content-type: application/json" \
-  -d '{"week_start":"2026-09-28","week_end":"2026-10-04","expense_total":10000}'
-```
-
-두 번째 응답은 200 이고 success 가 true 여야 한다. 10-02 결정으로 free 에 일 3회·월 20회로
-열렸다(회당 약 0.0006달러). 404 면 새 코드가 배포되지 않은 것이다. 402 면 게이트 설정
-(feature_gates.json)이 옛것이다. 같은 설치 ID 로 네 번째를 보내면 402 가 나야 정상이다.
-
-B-2. 볼륨
+1. Railway 대시보드에서 백엔드 서비스의 Settings > Source 를 보고, 배포 브랜치가 `main-7mgmo9`
+   이고 루트 디렉터리가 `backend` 인지 확인한다. Deployments 탭의 최근 배포 커밋이
+   `git log -1 --format=%h origin/main-7mgmo9` 와 같은지 본다. 다르면 Deploy 를 눌러 최신으로
+   올린다.
+2. 같은 서비스의 Variables 를 확인한다.
+   - 있어야 하는 것: GEMINI_API_KEY, BACKEND_API_KEY, ADMIN_TOKEN
+   - 없어야 하는 것: FEATURE_GATES_DISABLED(있으면 지우거나 0). 켜져 있으면 B-1 의 회고 상한
+     확인이 실패하고 운영 서버가 상한 없이 돈다.
+   - INSIGHTS_DB_PATH 는 없어도 된다. 없으면 볼륨 경로의 insights.db 를 쓴다.
+3. 서비스에 볼륨이 붙어 있는지 Settings > Volumes 에서 본다.
+4. 터미널에서 값을 화면에 남기지 않고 환경변수로 넣는다. 채팅에 값을 붙여 넣지 않는다.
 
 ```bash
-cd ~/d-ai-ly/backend && BASE_URL=$BASE python scripts/check_volume.py
+cd ~/d-ai-ly && git pull origin main-7mgmo9
+cd backend && source venv/bin/activate && pip install -r requirements.txt
+export BASE_URL=https://d-ai-ly-production-826a.up.railway.app   # 다른 주소면 그 값
+read -rs BACKEND_API_KEY && export BACKEND_API_KEY   # 붙여 넣고 Enter(화면에 안 보임)
+read -rs ADMIN_TOKEN && export ADMIN_TOKEN
 ```
 
-이 스크립트는 /parse 를 한 번 불러(약 0.0002달러) 계량 행이 쌓이는지까지 본다. 볼륨이 붙어
-있다고 나와야 한다. insights.db 는 같은 볼륨 경로에 생긴다. 볼륨이 없으면
-재배포 때마다 동의 사본과 사용량 원장이 사라진다. 그 경우 멈추고 보고한다.
+`claude` 는 값을 넣은 이 터미널에서 실행한다. 그래야 세션이 환경변수를 물려받는다. 세션은 이
+값을 출력하거나 파일·커밋에 쓰지 않는다. `env`·`set -x`·`echo $BACKEND_API_KEY` 를 쓰지 않는다.
 
-B-3. 부하
+### B-1. 새 기능이 배포됐는지
 
 ```bash
-python scripts/load_test.py --base $BASE -n 300 -c 30
+cd ~/d-ai-ly/backend
+python scripts/deploy_check.py | tee /tmp/deploy_check_1.txt
 ```
 
-통과 기준은 오류 0, p95 1초 이내다. 429 가 섞이면 한도이고 결함이 아니다(스크립트가 따로
-센다). 첫 몇 건만 느리면 콜드 스타트다. 한 번 더 돌린다.
+스크립트가 배포본에 실제 요청을 보내 아래를 판정한다. 마지막 줄이 PASS 여야 한다.
 
-B-4. 사용량 스냅샷(결정 8의 재료)
+| 줄 | 무엇을 보나 | 실패면 |
+|----|-------------|--------|
+| /health 200 | 서비스가 떠 있다 | 주소 오타, 서비스 중지 |
+| 상대 시각 알람 | /parse 에 기기 시각(now)을 주면 "30분 뒤 알람"이 set_alarm 으로 나온다. 시각이 1분 어긋나면 ⚠️ 경고만 낸다 | 되묻기만 오면 옛 프롬프트(10-03 이전) 배포 |
+| 반복 일정 | "매주 월요일 아침 9시 팀 회의"가 add_calendar repeat=weekly | repeat 칸이 없는 옛 functions.py |
+| 날짜 있는 알람 | "면접 넣고 하루 전 저녁 8시에 알림"이 일정 + set_alarm(date 있음) | set_alarm.date 칸이 없는 옛 배포 |
+| 회고 리포트 | 같은 설치 ID 로 네 번 보내 200·200·200·402 | 404 면 라우트 없음, 첫 호출 402 면 feature_gates.json 이 옛것(free 잠김) |
+| 동기화 저장 | /insights/sync 1건 저장(B-3 재배포 확인용으로 남긴다) | 404 면 라우트 없음 |
+| 설치 ID 없는 동기화 거부 | 헤더 없는 동기화는 저장하지 않는다 | 보안 점검 항목 회귀 |
+
+설치 ID 는 `deploy-check-YYYYMMDD` 로 고정이다. 같은 날 다시 돌리면 회고 상한이 이미 차 있어
+첫 호출부터 402 가 난다. 그때는 `--install-suffix -2` 를 붙인다.
+
+모델 응답 값(알람 날짜·시각)은 앱의 보정 전 값이다. 그래서 날짜가 틀려도 실패로 보지 않고, 칸이
+나오는지만 본다. 날짜 보정은 앱 테스트가 고정하고 있다.
+
+### B-2. 볼륨과 사용량 계량
 
 ```bash
-curl -s "$BASE/ops/usage?period=day" -H "x-admin-token: $ADMIN_TOKEN" > /tmp/usage_day.json
-curl -s "$BASE/ops/usage?period=month" -H "x-admin-token: $ADMIN_TOKEN" > /tmp/usage_month.json
+python scripts/check_volume.py | tee /tmp/check_volume_1.txt
 ```
 
-ID 는 응답에서 이미 가려져 있다. 두 파일을 `docs/experiments/ops/usage_<날짜>_day.json`,
-`..._month.json` 으로 보존한다.
+`/ops/usage 200 · volume_mounted=True` 와 `계량 적재: N → N+1행` 이 나와야 한다. /parse 를 한 번 더
+부른다(설치 ID volume-check).
 
-B-5. 기록과 커밋. `docs/SECURITY_REVIEW_W10.md` 1절 표의 부하 행에 배포 서버 결과를 한 줄 더하고,
-CI 행은 그대로 둔다. 커밋 제목 예: "배포 서버 부하 측정: 300건 동시 30, 오류 0, p95 ○○ms".
+### B-3. 재배포 뒤 지속성
+
+Railway 대시보드에서 서비스를 수동 Redeploy 하고 배포가 끝날 때까지 기다린다(Deployments 탭이
+Active). 그다음 두 스크립트를 2단계로 돌린다.
+
+```bash
+python scripts/check_volume.py --after-redeploy | tee /tmp/check_volume_2.txt
+python scripts/deploy_check.py --after-redeploy | tee /tmp/deploy_check_2.txt
+```
+
+- check_volume: `survived_restart` 로 usage.db(사용량 원장)가 살아남았는지 본다.
+- deploy_check: B-1 에서 남긴 동기화 1건을 지우면서 `deleted` 가 1 인지 본다. 1 이면
+  insights.db 도 볼륨에 있고, 0 이면 컨테이너 디스크에 있어 재배포 때마다 사라진다.
+- B-1 과 B-3 사이에 자정이 지났으면 B-1 출력 첫 줄의 설치 ID 를 `--install-id deploy-check-YYYYMMDD`
+  로 넘긴다.
+
+### B-4. 부하
+
+```bash
+python scripts/load_test.py --base $BASE_URL -n 300 -c 30 | tee /tmp/load_test.txt
+```
+
+LLM 을 부르지 않는 보호 경로(/health, /nudge/check)만 친다. 통과 기준은 오류 0, p95 1초 이내다.
+요청마다 설치 ID 를 바꾸므로 설치당 분당 한도(120)에는 걸리지 않는다. IP 버킷(분당 2,400)이 남아
+있어 300건이면 걸리지 않는다. 429 가 섞이면 한도이고 결함이 아니다(스크립트가 따로 센다). 첫
+몇 건만 느리면 콜드 스타트다. 한 번 더 돌린다. 로컬 기준은 1200건·동시 100 에서 오류 0, p95 213ms
+였다.
+
+### B-5. 사용량 스냅샷(결정 8 사용량 상한 재조정의 재료)
+
+```bash
+D=$(date +%F); mkdir -p ~/d-ai-ly/docs/experiments/ops
+curl -s "$BASE_URL/ops/usage?period=day" -H "x-admin-token: $ADMIN_TOKEN" \
+  > ~/d-ai-ly/docs/experiments/ops/usage_${D}_day.json
+curl -s "$BASE_URL/ops/usage?period=month" -H "x-admin-token: $ADMIN_TOKEN" \
+  > ~/d-ai-ly/docs/experiments/ops/usage_${D}_month.json
+```
+
+응답에는 키·토큰이 없다. 기능·모델별 횟수와 비용, 주체별 횟수만 있고, subject_id 는 서버가 뒤
+4자만 남기고 가린다. 파일이 `{"detail"` 로 시작하면 ADMIN_TOKEN 이 틀린 것이다(B-2 가 통과했다면
+생기지 않는다).
+
+### B-6. 기록과 커밋
+
+- `docs/SECURITY_REVIEW_W10.md` 1절 표의 부하 행 아래에 "부하(배포 서버, 날짜)" 행을 더한다
+  (건수·동시·오류·p95). CI 행은 그대로 둔다.
+- 같은 문서 1절 표에 "배포 기능 확인(deploy_check)" 행을 더한다. B-1·B-3 결과를 한 줄로 쓴다.
+- `docs/WEEK6_10_HANDOFF.md` 2-3절 아래에 결과 한 단락(배포 커밋, 볼륨·지속성, 부하, 경고가
+  있었으면 그 내용).
+- `/tmp` 의 출력 파일은 커밋하지 않는다. 스냅샷 두 파일만 `docs/experiments/ops/` 에 커밋한다.
+- 커밋 제목 예: "배포 확인: 새 기능 PASS, 재배포 지속성 OK, 부하 300건 오류 0 p95 ○○ms".
+
+### 실패 대응
+
+| 증상 | 원인 | 할 일 |
+|------|------|-------|
+| 연결 실패, /health 가 200 이 아님 | 주소 오타, 서비스 중지·빌드 실패 | Railway Deployments 의 빌드 로그를 담당자에게 보여 주고 멈춘다 |
+| 401 | BACKEND_API_KEY 값이 서버와 다름 | 값을 다시 넣는다. 세 번 틀리면 멈춘다 |
+| 회고 404·동기화 404·반복 일정·날짜 알람 실패 | 옛 커밋이 배포됨 | 사람이 미리 할 일 1 로 돌아가 배포 커밋을 확인 |
+| 회고 첫 호출 402 | 같은 날 재실행이거나 feature_gates.json 이 옛것 | `--install-suffix` 로 다시. 그래도 402 면 옛 배포 |
+| 회고 4회째가 200 | FEATURE_GATES_DISABLED 가 서버에 켜져 있음 | Variables 에서 지우고 재배포. 운영 상한이 꺼져 있던 것이라 담당자에게 알린다 |
+| /parse 가 PARSE_FAILED | GEMINI_API_KEY 문제(만료·한도) | 담당자에게 알리고 멈춘다. 키를 바꾸는 일은 세션이 하지 않는다 |
+| volume_mounted=False, survived_restart=false, deleted=0 | 볼륨이 없거나 경로가 볼륨 밖 | 멈추고 보고한다. 재배포 때마다 사용량 원장·동기화 사본이 사라지는 상태다 |
+| 부하 p95 > 1초 | 콜드 스타트, 무료 플랜 자원 부족 | 한 번 더 돌린다. 두 번 다 넘으면 수치를 그대로 기록하고 보고한다 |
+
+`deploy_check.py` 를 고칠 일이 생기면 고치고, 고친 이유를 커밋 본문에 적는다. 서버 코드
+(routers·services·config)는 이 범위에서 고치지 않는다.
 
 ## 범위 C. 새 화면 실기 확인 (사람이 조작, 세션이 기록)
 
@@ -323,9 +402,11 @@ Notion·배포·새 기능은 건드리지 않는다. 문서를 먼저 읽고 0 
 범위 B
 
 ```
-이 세션은 docs/LOCAL_HANDOFF_W6_10.md 의 '공통 규칙', '0. 준비', '범위 B' 만 맡는다. 환경변수 BASE,
-BACKEND_API_KEY, ADMIN_TOKEN 은 내가 셸에 넣어 뒀다. 값을 출력하거나 파일·커밋에 쓰지 마. B-1 부터
-B-5 까지 순서대로 하고, 404 나 볼륨 없음이 나오면 멈추고 보고해줘.
+이 세션은 docs/LOCAL_HANDOFF_W6_10.md 의 '공통 규칙', '0. 준비', '범위 B' 만 맡는다. BASE_URL,
+BACKEND_API_KEY, ADMIN_TOKEN 은 내가 셸에 넣어 뒀다. 값을 출력하거나 파일·커밋에 쓰지 말고 env·set -x 도
+쓰지 마. '사람이 미리 할 일' 1~3 은 내가 끝냈다. B-1 부터 B-6 까지 순서대로 하되, B-3 의 Redeploy 는
+내가 누르니 그 앞에서 멈추고 알려줘. 실패하면 '실패 대응' 표대로 하고, 표에 없는 문제나 서버 코드를
+고쳐야 할 것 같으면 멈추고 보고해줘. 끝나면 B-1·B-3 판정, 볼륨 상태, 부하 p95 를 보고해줘.
 ```
 
 범위 C
