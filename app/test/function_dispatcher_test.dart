@@ -157,6 +157,7 @@ void main() {
   FunctionDispatcher make({
     Future<void> Function()? confirmTasks,
     AlarmScheduler? scheduleAlarm,
+    OneShotAlarmScheduler? scheduleAlarmOnce,
     TemplateMatcher? matchTemplate,
     Map<int, String> ampmPreference = const {},
   }) => FunctionDispatcher(
@@ -167,8 +168,76 @@ void main() {
     scheduleAlarm:
         scheduleAlarm ??
         ({required id, required label, required time, repeat}) async => true,
+    scheduleAlarmOnce:
+        scheduleAlarmOnce ??
+        ({required id, required label, required when}) async => true,
     matchTemplate: matchTemplate ?? (_) async => null,
   );
+
+  group('날짜 있는 알람 — 그 날 한 번(10-03)', () {
+    testWidgets('미래 날짜면 그 날 그 시각에 한 번, 반복 알람 경로는 안 탄다', (tester) async {
+      await boot(tester);
+      final once = <DateTime>[];
+      var repeating = 0;
+      final d = make(
+        scheduleAlarm:
+            ({required id, required label, required time, repeat}) async {
+              repeating++;
+              return true;
+            },
+        scheduleAlarmOnce:
+            ({required id, required label, required when}) async {
+              once.add(when);
+              return true;
+            },
+      );
+      await d.apply('set_alarm', {
+        'label': '면접 전날',
+        'time': '20:00',
+        'date': '2099-10-19',
+      });
+      expect(once, [DateTime(2099, 10, 19, 20)]);
+      expect(repeating, 0);
+    });
+
+    testWidgets('지난 시각·반복·날짜 없음은 예전처럼 다음 그 시각', (tester) async {
+      await boot(tester);
+      var once = 0;
+      final times = <(String, String?)>[];
+      final d = make(
+        scheduleAlarm:
+            ({required id, required label, required time, repeat}) async {
+              times.add((time, repeat));
+              return true;
+            },
+        scheduleAlarmOnce:
+            ({required id, required label, required when}) async {
+              once++;
+              return true;
+            },
+      );
+      await d.apply('set_alarm', {'time': '07:00', 'date': '2020-01-01'});
+      await d.apply('set_alarm', {
+        'time': '07:00',
+        'date': '2099-10-19',
+        'repeat': 'daily',
+      });
+      await d.apply('set_alarm', {'time': '07:00'});
+      expect(once, 0);
+      expect(times, [('07:00', null), ('07:00', 'daily'), ('07:00', null)]);
+    });
+
+    testWidgets('추정 시각이면 날짜를 정정 대상에 싣는다', (tester) async {
+      await boot(tester);
+      final d = make();
+      await d.apply('set_alarm', {
+        'time': '20:00',
+        'date': '2099-10-19',
+        'ampm_inferred': 1,
+      });
+      expect(d.ambiguousTimes.single.date, '2099-10-19');
+    });
+  });
 
   group('금액 가드 — LLM 출력 무검증 신뢰 금지', () {
     testWidgets('amount 누락·0·음수면 지출 행을 만들지 않는다', (tester) async {

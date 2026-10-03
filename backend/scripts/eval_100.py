@@ -9,6 +9,8 @@ eval_100.py — 함수 선택 정확도 실측(기초 제안서 100케이스 + 2
   · mode "diary" → /parse diary 모드(하루 한 줄 일기, 되묻기 없음)
   · mode "photo" → /ocr/parse_schedule(포스터·공지 OCR 텍스트 → 일정 여러 건).
     "count" 는 add_calendar 호출 수 — 사진 한 장의 일정 개수까지 맞아야 통과다.
+  · "alternatives" 는 [{"required", "allow"}, ...] — 본 정답이 틀려도 이 중 하나를
+    만족하면 통과(예: 대상 없는 재조정 요청은 되묻기도 정답, #69).
   · "args" 는 {함수: {인자: 값}} — 그 함수 호출 중 하나가 이 인자 값을 가져야 한다
     (예: 까먹지 않게 → add_calendar 의 alarm_yn=1).
 채점: 통과 = (required ⊆ 호출됨) AND (호출됨 ⊆ required ∪ allow) [AND 일정 수 = count]
@@ -67,6 +69,15 @@ def load_cases(only: str | None = None) -> list[dict]:
 
 
 def score(case: dict, calls: list[dict]) -> bool:
+    if _score_one(case, calls):
+        return True
+    return any(
+        _score_one({**case, **alt, "args": alt.get("args")}, calls)
+        for alt in case.get("alternatives") or []
+    )
+
+
+def _score_one(case: dict, calls: list[dict]) -> bool:
     called = {f["name"] for f in calls}
     required, allow = set(case["required"]), set(case["allow"])
     ok = required <= called and called <= (required | allow)

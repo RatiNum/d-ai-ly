@@ -20,6 +20,7 @@ class AmbiguousTime {
     required this.time,
     required this.label,
     this.repeat,
+    this.date,
   });
 
   /// 'calendar' | 'alarm'
@@ -37,6 +38,9 @@ class AmbiguousTime {
   /// 알람 반복 규칙(재예약에 필요).
   final String? repeat;
 
+  /// 한 번짜리 알람의 날짜('YYYY-MM-DD'). 정정해도 그 날에 다시 건다.
+  final String? date;
+
   int get hour => int.parse(time.substring(0, 2));
 
   /// 12시간제 시(1~12) — 문구와 학습 키에 쓴다.
@@ -47,8 +51,14 @@ class AmbiguousTime {
   /// 뒤집었을 때의 시각.
   String get flipped => flipAmPm(time);
 
-  AmbiguousTime withTime(String t) =>
-      AmbiguousTime(kind: kind, id: id, time: t, label: label, repeat: repeat);
+  AmbiguousTime withTime(String t) => AmbiguousTime(
+    kind: kind,
+    id: id,
+    time: t,
+    label: label,
+    repeat: repeat,
+    date: date,
+  );
 }
 
 /// 출처 태그 — interaction_log 에서 정정 이력을 골라내는 키.
@@ -65,17 +75,27 @@ class AmpmCorrectionService {
     required this.calendar,
     required this.interactions,
     AlarmScheduler? scheduleAlarm,
-  }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm;
+    OneShotAlarmScheduler? scheduleAlarmOnce,
+  }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
+       _scheduleAlarmOnce =
+           scheduleAlarmOnce ?? NotificationService.scheduleAlarmOnce;
 
   final CalendarRepository calendar;
   final InteractionRepository interactions;
   final AlarmScheduler _scheduleAlarm;
+  final OneShotAlarmScheduler _scheduleAlarmOnce;
 
   /// 레코드의 오전/오후를 뒤집고 이력을 남긴다. 뒤집힌 레코드를 돌려준다.
-  Future<AmbiguousTime> flip(AmbiguousTime target, {required String inputText}) async {
+  Future<AmbiguousTime> flip(
+    AmbiguousTime target, {
+    required String inputText,
+  }) async {
     final next = target.withTime(target.flipped);
     if (target.kind == 'calendar') {
       await calendar.updateEvent(target.id, time: next.time);
+    } else if (alarmMoment(target.date, next.time) case final at?) {
+      // 한 번짜리 알람은 같은 날의 뒤집힌 시각으로(같은 id 라 이전 예약을 덮는다).
+      await _scheduleAlarmOnce(id: target.id, label: target.label, when: at);
     } else {
       // 같은 id 로 다시 예약하면 이전 예약을 덮어쓴다(요일 반복은 id*10+요일도 동일).
       await _scheduleAlarm(
@@ -107,7 +127,9 @@ class AmpmCorrectionService {
   /// 반환 값은 [FunctionDispatcher.ampmPreference] 에 그대로 들어간다.
   Future<Map<int, String>> learnedPreference() async {
     final rows = await interactions.bySource(ampmCorrectionSource);
-    return preferenceFrom(rows.map((r) => r['functions_json'] as String? ?? '[]'));
+    return preferenceFrom(
+      rows.map((r) => r['functions_json'] as String? ?? '[]'),
+    );
   }
 
   /// 순수 집계 — 테스트가 DB 없이 검증한다.

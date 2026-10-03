@@ -103,6 +103,14 @@ SET_ALARM = types.FunctionDeclaration(
                 type=_Type.STRING,
                 description="시각 HH:MM 24시간제 (필수).",
             ),
+            "date": types.Schema(
+                type=_Type.STRING,
+                description=(
+                    "울릴 날짜 YYYY-MM-DD (선택). 특정 날 한 번만 울리는 알람이면 채운다 "
+                    "('내일 6시', '면접 하루 전 저녁 8시' → 면접 날짜의 전날). 반복 알람이나 "
+                    "날짜를 말하지 않은 알람('7시에 깨워줘')은 생략."
+                ),
+            ),
             "repeat": types.Schema(
                 type=_Type.STRING,
                 description=(

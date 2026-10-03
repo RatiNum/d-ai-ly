@@ -172,6 +172,31 @@ class NotificationService {
     }
   }
 
+  /// 특정 날짜·시각에 한 번 울리는 알람('10월 19일 저녁 8시', '하루 전 저녁 8시').
+  /// 이미 지난 시각이면 예약하지 않고 false.
+  static Future<bool> scheduleAlarmOnce({
+    required int id,
+    required String label,
+    required DateTime when,
+  }) async {
+    await init();
+    if (!_supported || !when.isAfter(DateTime.now())) return false;
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        label,
+        null,
+        tz.TZDateTime.from(when, tz.local),
+        _alarmDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('scheduleAlarmOnce skipped: $e');
+      return false;
+    }
+  }
+
   static Future<void> cancel(int id) async {
     await init();
     if (!_supported) return;

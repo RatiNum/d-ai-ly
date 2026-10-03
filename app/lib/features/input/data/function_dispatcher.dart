@@ -22,6 +22,30 @@ typedef AlarmScheduler =
       String? repeat,
     });
 
+/// 날짜가 있는 한 번짜리 알람 예약(기본값 NotificationService.scheduleAlarmOnce).
+typedef OneShotAlarmScheduler =
+    Future<bool> Function({
+      required int id,
+      required String label,
+      required DateTime when,
+    });
+
+/// 'YYYY-MM-DD' + 'HH:MM' → 그 시각. 형식이 아니면 null.
+DateTime? alarmMoment(Object? date, String time) {
+  final d = date is String
+      ? RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(date)
+      : null;
+  final t = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(time);
+  if (d == null || t == null) return null;
+  return DateTime(
+    int.parse(d.group(1)!),
+    int.parse(d.group(2)!),
+    int.parse(d.group(3)!),
+    int.parse(t.group(1)!),
+    int.parse(t.group(2)!),
+  );
+}
+
 /// 목표 제목 → 오프라인 템플릿 매칭(기본값 TemplateService).
 typedef TemplateMatcher = Future<GoalTemplate?> Function(String title);
 
@@ -43,8 +67,11 @@ class FunctionDispatcher {
     this.dateFromToday = false,
     this.ampmPreference = const {},
     AlarmScheduler? scheduleAlarm,
+    OneShotAlarmScheduler? scheduleAlarmOnce,
     TemplateMatcher? matchTemplate,
   }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
+       _scheduleAlarmOnce =
+           scheduleAlarmOnce ?? NotificationService.scheduleAlarmOnce,
        _matchTemplate = matchTemplate ?? TemplateService.instance.match;
 
   /// 사용자가 원탭 정정으로 가르친 오전/오후 선호(시 1~11 → 'am'|'pm').
@@ -82,6 +109,7 @@ class FunctionDispatcher {
   final Future<void> Function()? confirmTasks;
 
   final AlarmScheduler _scheduleAlarm;
+  final OneShotAlarmScheduler _scheduleAlarmOnce;
   final TemplateMatcher _matchTemplate;
 
   /// 호출 목록을 순서대로 반영한다(모델이 문장 순서대로 호출을 낸다).
@@ -246,12 +274,25 @@ class FunctionDispatcher {
         final alarmLabel = (args['label'] as String?) ?? alarmDefaultLabel;
         final alarmTime = _personalizedTime(args) ?? '08:00';
         final alarmRepeat = args['repeat'] as String?;
-        await _scheduleAlarm(
-          id: alarmId,
-          label: alarmLabel,
-          time: alarmTime,
-          repeat: alarmRepeat,
-        );
+        // 날짜가 있고 반복이 아니면 그 날 한 번만('면접 하루 전 저녁 8시'). 날짜 칸이
+        // 없던 때는 다음 20:00(오늘 밤)에 울렸다. 이미 지난 시각이면(모델이 오늘 날짜를
+        // 붙인 '7시에 깨워줘') 예전처럼 다음 그 시각으로 둔다.
+        final once = (alarmRepeat == null || alarmRepeat.trim().isEmpty)
+            ? alarmMoment(args['date'], alarmTime)
+            : null;
+        final alarmDate = once != null && once.isAfter(DateTime.now())
+            ? args['date'] as String
+            : null;
+        if (alarmDate != null) {
+          await _scheduleAlarmOnce(id: alarmId, label: alarmLabel, when: once!);
+        } else {
+          await _scheduleAlarm(
+            id: alarmId,
+            label: alarmLabel,
+            time: alarmTime,
+            repeat: alarmRepeat,
+          );
+        }
         if (_isInferred(args)) {
           ambiguousTimes.add(
             AmbiguousTime(
@@ -260,6 +301,7 @@ class FunctionDispatcher {
               time: alarmTime,
               label: alarmLabel,
               repeat: alarmRepeat,
+              date: alarmDate,
             ),
           );
         }

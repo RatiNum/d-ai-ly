@@ -77,3 +77,26 @@ def test_args_conditions_name_required_functions():
     for c in eval_100.load_cases():
         for fn in (c.get("args") or {}):
             assert fn in c["required"], c["text"]
+
+
+def test_score_alternatives():
+    """#69 — 대상 없는 재조정 요청은 재조정도, 되묻기도 정답(10-03 결정)."""
+    case = {
+        "required": ["reschedule_goal"],
+        "allow": ["check_progress"],
+        "alternatives": [{"required": ["request_clarification"], "allow": []}],
+    }
+    call = lambda n: {"name": n, "arguments": {}}  # noqa: E731
+    assert eval_100.score(case, [call("reschedule_goal")])
+    assert eval_100.score(case, [call("request_clarification")])
+    assert not eval_100.score(case, [])
+    assert not eval_100.score(case, [call("request_clarification"), call("reschedule_goal"), call("add_calendar")])
+    assert not eval_100.score(case, [call("create_goal")])
+
+
+def test_alternatives_name_functions_of_the_mode():
+    for c in eval_100.load_cases():
+        names = _tool_names(c.get("mode", "coach"))
+        for alt in c.get("alternatives") or []:
+            assert set(alt["required"]) | set(alt.get("allow", [])) <= names, c["text"]
+            assert alt["required"], "빈 대안은 무호출을 정답으로 만든다"

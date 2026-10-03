@@ -69,7 +69,9 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
     if (aligned && (name == 'add_calendar' || name == 'add_expense')) {
       prevDate = (args['date'] as String?) ?? prevDate;
     }
-    if ((name == 'add_calendar' || name == 'add_expense') &&
+    if ((name == 'add_calendar' ||
+            name == 'add_expense' ||
+            name == 'set_alarm') &&
         args['date'] is String) {
       args['date'] = sanitizeYear(args['date'] as String, text, now: base);
     }

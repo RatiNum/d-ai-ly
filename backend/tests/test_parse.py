@@ -315,3 +315,15 @@ def test_recurring_rule_and_repeat_param():
     assert "하루 전 저녁 8시에 알림" in p, "알림 시각을 따로 말하면 set_alarm 도(10-03 비교 35번)"
     schema = functions.ADD_CALENDAR.parameters.properties["repeat"]
     assert set(schema.enum) == {"none", "daily", "weekly", "monthly"}
+
+
+def test_set_alarm_has_optional_date():
+    from datetime import date
+
+    import functions
+    from services.llm_service import LLMService
+
+    props = functions.SET_ALARM.parameters.properties
+    assert "date" in props and "date" not in functions.SET_ALARM.parameters.required
+    p = LLMService.system_prompt(date(2026, 10, 3), "coach", "10:00")
+    assert "set_alarm date" in p and 'date "<YYYY>-10-19"' in p
