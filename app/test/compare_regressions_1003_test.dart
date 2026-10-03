@@ -90,4 +90,84 @@ void main() {
     );
     expect(out, isEmpty);
   });
+
+  group('알람 날짜 — 같은 문장의 일정 날짜를 따른다(10-03 비교 31·35)', () {
+    test('온라인 31 — 서버가 일주일 뒤로 둔 알람을 동창회 날로', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'date': '2026-10-06',
+            'title': '동창회',
+            'time': '19:00',
+          }),
+          call('set_alarm', {
+            'date': '2026-10-13',
+            'time': '18:30',
+            'label': '동창회 알람',
+          }),
+        ],
+        '다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도',
+        now: sat,
+      );
+      expect(out[0]['arguments']['date'], '2026-10-06');
+      expect(out[1]['arguments']['date'], '2026-10-06');
+    });
+
+    test('온라인 35 — 하루 전 알림은 면접 전날 그대로', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'date': '2026-10-20',
+            'title': '면접',
+            'time': '14:00',
+          }),
+          call('set_alarm', {
+            'date': '2026-10-19',
+            'time': '20:00',
+            'label': '면접 알림',
+          }),
+        ],
+        '10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림',
+        now: sat,
+      );
+      expect(out[0]['arguments']['date'], '2026-10-20');
+      expect(out[1]['arguments']['date'], '2026-10-19');
+    });
+
+    test('단일 알람 — 날짜 표현 하나면 그 날, 반복 알람은 손대지 않음', () {
+      final once = harmonizeBackendCalls(
+        [
+          call('set_alarm', {'time': '06:00', 'date': '2026-10-09'}),
+        ],
+        '내일 아침 6시 알람',
+        now: sat,
+      );
+      expect(once.single['arguments']['date'], '2026-10-04');
+      final daily = harmonizeBackendCalls(
+        [
+          call('set_alarm', {'time': '07:00', 'repeat': 'daily'}),
+        ],
+        '매일 아침 7시에 깨워줘',
+        now: sat,
+      );
+      expect(daily.single['arguments'].containsKey('date'), isFalse);
+    });
+
+    test('오프라인 31 — 날짜 없는 알람 조각은 앞 일정 날짜를 물려받는다', () {
+      final out = FunctionGemmaLlm.alignToSegments(
+        [
+          call('add_calendar', {
+            'title': '동창회',
+            'date': '2026-10-06',
+            'time': '19:00',
+          }),
+          call('set_alarm', {'time': '18:30', 'label': '알람'}),
+        ],
+        intentSegments('다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도'),
+        now: sat,
+      );
+      expect(out[1]['name'], 'set_alarm');
+      expect(out[1]['arguments']['date'], '2026-10-06');
+    });
+  });
 }

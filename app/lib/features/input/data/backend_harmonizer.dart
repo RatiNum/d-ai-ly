@@ -53,10 +53,19 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
       call['arguments'] as Map? ?? const {},
     );
 
-    if ((name == 'add_calendar' || name == 'add_expense') && dateCount == 1) {
+    // 알람도 날짜가 있으면 그 날 한 번 울린다(10-03 알람 날짜 칸). 그래서 일정과
+    // 같은 날짜 규칙을 지나게 한다. 단 '하루 전'처럼 앞 일정 기준의 상대 표현이 있으면
+    // 문장 전체의 날짜 하나로 덮지 않는다(그 날이 아니라 전날이다).
+    final dated =
+        name == 'add_calendar' ||
+        name == 'add_expense' ||
+        (name == 'set_alarm' && args['repeat'] == null);
+    if (dated &&
+        dateCount == 1 &&
+        !(name == 'set_alarm' && _hasOffsetFromEvent(text))) {
       final d = extractKoreanDate(text, now: base);
       if (d != null) args['date'] = d;
-    } else if (aligned && (name == 'add_calendar' || name == 'add_expense')) {
+    } else if (aligned && dated) {
       final seg = segments[i];
       final segDate =
           (countKoreanDateExprs(seg) == 1
@@ -65,6 +74,8 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
           relativeToPrevDate(seg, prevDate) ??
           (countKoreanDateExprs(seg) == 0 ? prevDate : null);
       if (segDate != null) args['date'] = segDate;
+      // 같은 문장의 알람은 앞 일정의 날을 따른다 — '동창회 넣고 6시 반 알람도'에서
+      // 서버가 알람을 일주일 뒤에 둔 10-03 비교 실험 31번.
     }
     if (aligned && (name == 'add_calendar' || name == 'add_expense')) {
       prevDate = (args['date'] as String?) ?? prevDate;
@@ -129,3 +140,7 @@ List<Map<String, dynamic>> _retargetAmountless(
   }
   return out;
 }
+
+/// 앞 일정을 기준으로 한 날짜 표현('하루 전', '이틀 전', '같은 날')이 있는가.
+bool _hasOffsetFromEvent(String text) =>
+    RegExp(r'(하루|이틀|사흘|\d+\s*일)\s*전|같은\s*날|그날').hasMatch(text);

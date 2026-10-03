@@ -448,7 +448,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     ];
   }
 
-  /// 조각에 날짜 표현이 없고 물려받을 날짜가 있으면 일정·지출 호출에 넣는다.
+  /// 조각에 날짜 표현이 없고 물려받을 날짜가 있으면 일정·지출·알람 호출에 넣는다.
+  /// 알람은 반복이 아닐 때만 — '동창회 넣고 6시 반 알람도'의 알람은 동창회 날에,
+  /// '하루 전 저녁 8시에 알림'은 앞 일정의 전날에(segment 날짜가 이미 그렇게 계산돼 온다).
   @visibleForTesting
   static List<Map<String, dynamic>> inheritDate(
     List<Map<String, dynamic>> calls,
@@ -458,7 +460,10 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     if (date == null || countKoreanDateExprs(segment) > 0) return calls;
     return [
       for (final c in calls)
-        if (c['name'] == 'add_calendar' || c['name'] == 'add_expense')
+        if (c['name'] == 'add_calendar' ||
+            c['name'] == 'add_expense' ||
+            (c['name'] == 'set_alarm' &&
+                (c['arguments'] as Map)['repeat'] == null))
           {
             'name': c['name'],
             'arguments': {

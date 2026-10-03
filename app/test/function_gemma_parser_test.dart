@@ -316,7 +316,8 @@ void main() {
         '6시 반 알람',
         '2026-10-06',
       );
-      expect(alarm.single['arguments'].containsKey('date'), isFalse);
+      // 10-03 알람 날짜 칸 이후: 같은 문장의 일정 날에 한 번 울린다.
+      expect(alarm.single['arguments']['date'], '2026-10-06');
     });
   });
 

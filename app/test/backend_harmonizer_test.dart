@@ -148,7 +148,8 @@ void main() {
       expect(out[1]['arguments']['time'], '10:00');
     });
 
-    test('35번: 하루 전 알림 조각 — 알람에는 날짜를 넣지 않는다', () {
+    // 10-03 알람 날짜 칸 이후: 날짜 없는 알람이 오늘 밤에 울리지 않게 전날로 맞춘다.
+    test('35번: 하루 전 알림 조각 — 알람은 면접 전날', () {
       final out = harmonizeBackendCalls(
         [
           call('add_calendar', {
@@ -162,7 +163,7 @@ void main() {
         now: wed,
       );
       expect(out[0]['arguments']['date'], '2026-10-20');
-      expect(out[1]['arguments'].containsKey('date'), isFalse);
+      expect(out[1]['arguments']['date'], '2026-10-19');
       expect(out[1]['arguments']['time'], '20:00');
     });
 
