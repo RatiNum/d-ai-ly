@@ -10,7 +10,7 @@
 | A | 회귀 + 130케이스(결정 2·3 반영본) + 50문장 D-AI-LY 열 재비교 | 맥북, GEMINI_API_KEY, 오프라인 모델 설치 | 없음 | 먼저 |
 | B | 배포 기능 확인 + 재배포 지속성 + 부하 + 사용량 스냅샷 | Railway 접근, BACKEND_API_KEY, ADMIN_TOKEN | 배포 확인·Redeploy 1회 | A 뒤 |
 | C | 새 화면·알림 실기 확인(알림·입력 규칙·뷰·회고·동기화, 로컬 백엔드) | 맥북, backend/.env 의 GEMINI_API_KEY | 화면 조작 약 40분 | 아무 때나 |
-| D | Windows 실기 확인 | x64 Windows 노트북, VS 2022 | 화면 조작 | 아무 때나 |
+| D | Windows 빌드·실기 확인(OCR·토스트·Hello·캡처 방지·창 크기, 모델 판정 재료) | x64 Windows 노트북, VS 2022, BACKEND_API_KEY | 세팅 1~2시간 + 확인 약 40분 | 아무 때나 |
 | E | 온디바이스 실측·q8 확정 | 맥북(Apple Silicon), Android 실기 | 실행만 | 아무 때나 |
 | F | (A 에 합침) 결정 반영 재평가 | — | — | — |
 
@@ -368,37 +368,144 @@ date)로 확인한다.
 
 ## 범위 D. Windows 실기 확인
 
-목표. 8주차 Windows 대체 구현이 실제로 컴파일·동작하는지 확인한다. CI 의 windows 잡도 아직
-이 코드를 컴파일해 본 적이 없다.
+목표. 8주차 Windows 대체 구현이 실제로 컴파일되고 돌아가는지 처음으로 확인한다. 대상은
+러너 C++(`windows/runner/daily_channels.cpp`: Windows.Media.Ocr OCR, 캡처 방지, 창 크기),
+토스트 알림(flutter_local_notifications 19.5), Windows Hello 잠금이다. 이 코드는 아직 어디서도
+컴파일된 적이 없다. CI 의 windows 잡은 결제 문제로 멈춰 있었고, 지금은 main 푸시나 수동 실행에서만
+돈다. 그래서 첫 빌드에서 오류가 나오는 것이 정상일 수 있다. 세션은 빌드 오류를 고치는 일까지 맡는다.
 
-사람이 미리 할 일. DEMO_WINDOWS.md '준비물' 표대로 VS 2022 C++ 워크로드, 한국어 언어팩(광학 문자
-인식 포함), Windows Hello 를 준비한다. Windows 에서 Claude Code 를 쓰려면 그 노트북에서
-세션을 연다.
+x64 Windows 10(2004 이상) 또는 11 노트북 한 대가 필요하다. 처음 세팅하면 설치까지 1~2시간, 확인은
+약 40분 걸린다. 백엔드는 Railway 배포본(범위 B 에서 확인)을 쓴다.
+
+### D-0. (선택) 노트북 없이 컴파일부터 보기
+
+GitHub 결제가 풀렸다면, 노트북을 세팅하기 전에 CI 로 컴파일만 먼저 볼 수 있다. Actions 탭 > CI >
+Run workflow > 브랜치 `main-7mgmo9`. windows 잡이 약 6분(과금 12분)이다. 빨간불이면 로그의 첫 오류를
+D-2 대로 고쳐 두고 노트북으로 넘어간다. 결제가 아직이면 건너뛴다.
+
+### 사람이 미리 할 일(노트북 세팅)
+
+| # | 할 일 | 이유 |
+|---|-------|------|
+| 1 | Git for Windows, Flutter stable(3.44 이상) 설치, `flutter doctor` 에서 Windows 항목 ✓ | 빌드 도구 |
+| 2 | Visual Studio 2022(Community 가능) "C++를 사용한 데스크톱 개발" 워크로드. 오른쪽 선택 항목의 Windows 11 SDK(또는 10 SDK 19041 이상)가 체크돼 있는지 확인 | 러너 C++ 와 C++/WinRT 헤더(SDK 안의 cppwinrt) |
+| 3 | 설정 > 개인 정보 및 보안 > 개발자용 > 개발자 모드 켜기 | Flutter 플러그인이 심볼릭 링크를 만든다. 꺼져 있으면 `flutter pub get` 이 실패한다 |
+| 4 | 설정 > 시간 및 언어 > 언어 및 지역 > 한국어 추가, 언어 옵션에서 "광학 문자 인식" 포함 | Windows.Media.Ocr 한국어. 없으면 OCR 이 OCR_LANGUAGE_MISSING |
+| 5 | 설정 > 계정 > 로그인 옵션 > PIN(Windows Hello) 설정 | 앱 잠금 |
+| 6 | 설정 > 시스템 > 알림 켜기, 방해 금지(집중 지원) 끄기 | 토스트 확인 |
+| 7 | Claude Code 설치. 저장소를 받아 `main-7mgmo9` 로 체크아웃 | 세션을 이 노트북에서 연다 |
+| 8 | 시험 사진을 바탕 화면에 복사: `docs\experiments\fixtures\receipts\*.jpg`, `timetable_grid_sample.jpg`, `poster_sample.png` | 파일 선택 대화상자로 넣는다 |
+
+BACKEND_API_KEY 를 화면에 남기지 않고 넣은 뒤, 같은 PowerShell 창에서 `claude` 를 연다(범위 B 와 같은
+이유로 세션은 다른 창의 환경변수를 못 본다).
+
+```powershell
+cd ~\d-ai-ly
+git pull origin main-7mgmo9
+$s = Read-Host -AsSecureString "BACKEND_API_KEY"
+$env:BACKEND_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
+  [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+claude
+```
+
+### D-1. 빌드
 
 ```powershell
 cd ~\d-ai-ly\app
 flutter pub get
-flutter build windows --debug
+flutter build windows --debug 2>&1 | Tee-Object $env:TEMP\win_build.txt
 ```
 
-D-1. 빌드가 실패하면. 러너는 경고를 오류로 다룬다(/W4 /WX). 처음 나오는 오류만 고치고 다시
-빌드한다. 예상되는 곳은 `windows/runner/daily_channels.cpp` 다.
+첫 빌드는 Firebase C++ SDK 와 알림 플러그인의 NuGet 패키지를 내려받아 10분 넘게 걸릴 수 있다.
+`build\windows\x64\runner\Debug\daily_app.exe` 를 만들었다는 줄이 나오면 D-3 으로 간다.
 
-- C4244·C4267(형 변환 경고): 명시적 `static_cast` 로 고친다.
-- C++/WinRT 헤더를 못 찾음: VS 설치에 Windows SDK 가 있는지 확인한다.
-- `windowsapp.lib` 링크 오류: `windows/runner/CMakeLists.txt` 의 링크 줄을 확인한다.
-- C4819(코드 페이지): `/utf-8` 옵션이 CMakeLists 에 있는지 확인한다.
+### D-2. 빌드 오류 고치기(세션)
 
-고친 뒤 `cd app && flutter test test/windows_config_test.dart` 가 통과해야 한다(채널 이름 교차 검증).
+러너는 경고를 오류로 다룬다(/W4 /WX). 처음 나오는 오류 하나만 고치고 다시 빌드한다. 한 번에 여러 개를
+고치면 어느 수정이 무엇을 풀었는지 모른다.
 
-D-2. 실행과 확인. `flutter run -d windows --dart-define=API_KEY=<값>` 후 DEMO_WINDOWS.md '실기
-확인' 표 7항목을 사람이 하고, 세션이 결과 칸을 채운다. 6번(온디바이스 모델)은 지금 판정이 꺼짐이라
-설정 화면에 모델 항목이 없을 수 있다. 그때는 `app/lib/core/platform/platform_caps.dart` 의
-`onDeviceModel` 에 windows 를 임시로 넣고 빌드해 모델 초기화·문장 하나 추론을 시도한 뒤, 결과와
-상관없이 원래대로 되돌린다. 판정을 바꿀지는 담당자가 정한다.
+| 오류 | 원인 | 고칠 곳 |
+|------|------|---------|
+| C4244·C4267·C4245(형 변환) | `daily_channels.cpp` 의 double·int·uint32_t 변환 | 그 줄에 `static_cast<...>` |
+| C4100(안 쓰는 인자)·C4189(안 쓰는 지역 변수) | 같은 파일 | 인자 이름을 지우거나 변수를 지운다 |
+| `winrt/...h` 를 찾을 수 없음, C3861·C2039 로 winrt 이름 없음 | SDK 가 오래됐거나 빠짐 | VS Installer 에서 Windows 11 SDK 추가. 코드 수정 아님 |
+| 특정 WinRT 멤버가 없음(예: `OrientedPixelWidth`) | SDK 버전 차이 | `PixelWidth()`·`PixelHeight()` 처럼 오래된 멤버로 바꾼다 |
+| `windowsapp.lib` LNK 오류 | 링크 줄 | `windows/runner/CMakeLists.txt` 의 `target_link_libraries(... "windowsapp.lib")` |
+| C4819(코드 페이지) | `/utf-8` 누락 | 같은 CMakeLists 의 `target_compile_options(... /utf-8)` |
+| C2440 등 `std::get_if`·`EncodableValue` 관련 | Flutter 래퍼 API 차이 | 오류 문구대로 형을 맞춘다 |
+| `<experimental/coroutine>` 정적 단언 | local_auth_windows 1.x | 루트 `windows/CMakeLists.txt` 의 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS` 정의가 있는지 |
+| CMake 가 Firebase SDK 의 `cmake_minimum_required` 를 거부 | CMake 4 | 루트 CMakeLists 의 `CMAKE_POLICY_VERSION_MINIMUM 3.5` 가 있는지 |
+| NuGet 을 찾을 수 없음 | 알림 플러그인 빌드가 NuGet 을 부른다 | nuget.org 에서 nuget.exe 를 받아 PATH 에 둔다. 코드 수정 아님 |
+| 심볼릭 링크 권한 오류 | 개발자 모드 꺼짐 | 사람이 미리 할 일 3 |
 
-D-3. 기록과 커밋. DEMO_WINDOWS.md 표 결과 칸, WINDOWS_TARGET.md 끝에 "실기 확인(날짜)" 단락.
-고친 C++ 이 있으면 같은 커밋에 넣는다. 커밋 제목 예: "Windows 실기 확인: 7항목 중 ○개 통과".
+고친 뒤 `flutter test test/windows_config_test.dart` 로 채널 이름 교차 검증이 통과하는지 본다. C++ 을 고쳤어도
+Dart 쪽 채널 이름·메서드·상자 키(text·x·y·w·h)는 바꾸지 않는다(macOS 와 같은 계약).
+
+### D-3. 실행
+
+```powershell
+flutter run -d windows --dart-define=API_KEY=$env:BACKEND_API_KEY
+```
+
+### D-4. 실기 확인 (사람이 조작, 세션이 기록)
+
+세션이 지금 시각으로 HH:MM 을 계산해 칠 문장을 알려 준다.
+
+| # | 조작 | 기대 | 결과 |
+|---|------|------|------|
+| 1 | 4탭 이동, 입력바 "내일 3시 회의" | 캘린더에 내일 15:00 회의 | |
+| 2 | 캘린더 주 뷰·목록 뷰, 창을 좁혔다 넓히기 | 시간 격자가 깨지지 않고 맨 아래 23시 줄까지 보인다(고해상도 배율 125~150% 에서도) | |
+| 3 | 가계부 > 스캔 > 바탕 화면의 영수증 jpg 셋 | 각각 지출 1건(GS25 5,600 · 스타벅스 18,700 · 온누리약국 12,600). 이미지는 서버로 가지 않는다 | |
+| 4 | 캘린더 > 사진 → 일정 > timetable_grid_sample.jpg | 매주 반복 일정 7건(월 10:00 소프트웨어공학, 월 18:00 AIML응용프로젝트1, 화·수·목 11:00 컴퓨터그래픽스와메타버스, 수 10:00 소프트웨어공학, 금 14:00 정보보안)과 시간 없는 협상의기술 안내. fixtures/README.md 의 기대값 | |
+| 5 | 같은 메뉴 > poster_sample.png | 일정 4건 미리보기(10/15 14:00 개막식, 10/16 10:00 전시, 10/17 13:30 해커톤 결선, 10/20 종일 중간고사). 서버 해석 | |
+| 6 | 입력바 "3분 뒤에 알람 좀 부탁해" | 3분 뒤 토스트 '알람' | |
+| 7 | 입력바 "오늘 HH:MM 에 약 먹기 알람"(지금 + 5분) | 그 시각 토스트 '약 먹기'(날짜 있는 한 번짜리 알람) | |
+| 8 | 입력바 "HH:MM 에 회의 있는 거 까먹지 않게 해줘"(지금 + 37분) | 7분 뒤 토스트 "HH:MM 시작 · 30분 전 알림" | |
+| 9 | 설정 > 앱 잠금 켜기 → 캡처 도구(Win+Shift+S)로 앱 창 찍기 → 앱을 최소화하고 1분 넘게 뒤 복귀 | 켤 때 Windows Hello PIN 창(본인 확인). 잠금이 켜진 동안 캡처하면 앱 창이 검게 나온다. 1분 넘게 떠났다 돌아오면 다시 잠금 화면 | |
+| 10 | 앱 잠금 끄기 → 다시 캡처 | 창이 정상으로 찍힌다 | |
+| 11 | 앱을 끄고 `--dart-define=DEMO_STAGE=true` 를 더해 다시 실행 | 창이 4칸 폭으로 넓어지고 화면보다 크면 화면에 맞춰 가운데 | |
+| 12 | 온디바이스 모델(아래 D-5) | 판정 재료 | |
+
+4번에서 상자가 7개보다 적거나 시각이 틀리면 Windows OCR 이 Vision 과 다르게 줄을 나누는 것이다. 세션이
+`flutter run` 로그에서 OCR 상자 목록(text·x·y·w·h)을 뽑아 `docs/experiments/photo/windows_ocr_<날짜>.json`
+으로 남긴다. 격자 해석기(`timetable_grid.dart`)는 이 범위에서 고치지 않는다. 결과를 보고 따로 정한다.
+
+### D-5. 온디바이스 모델 판정 재료
+
+지금 Windows 는 온디바이스 모델이 꺼져 있다(`platform_caps.dart` 의 `onDeviceModel`). 판정을 바꿀지는 담당자가
+정하므로, 세션은 임시로 켜서 재료만 모으고 되돌린다.
+
+1. `app/lib/core/platform/platform_caps.dart` 의 `onDeviceModel: mobile || macos` 를
+   `mobile || macos || windows` 로 바꾸고 다시 실행한다.
+2. 설정 > 오프라인 AI 모델 > 다운로드(289MB). 설치되면 Wi-Fi 를 끄고 입력바에 "내일 오후 3시 치과",
+   "3분 뒤에 알람 좀 부탁해" 두 문장.
+3. 기록: 모델 초기화가 됐는지(로그의 오류), 문장별 응답 시간(로그), 결과 호출. CPU 이름과 RAM 도 적는다.
+4. `git checkout app/lib/core/platform/platform_caps.dart` 로 되돌린다. 이 변경은 커밋하지 않는다.
+
+### D-6. 기록과 커밋
+
+- DEMO_WINDOWS.md 의 '실기 확인' 표를 위 1~12 로 바꾸고 결과 칸을 채운다.
+- WINDOWS_TARGET.md 끝에 "실기 확인(날짜)" 단락: Windows 버전·빌드 번호, 고친 빌드 오류와 그 수정, 실패한 항목과
+  증상, D-5 의 모델 재료(초기화 여부·응답 시간·기기 사양).
+- 고친 C++·CMake 가 있으면 같은 커밋에 넣는다. `windows/flutter/ephemeral/`, `build/` 는 커밋하지 않는다.
+  `flutter pub get` 이 바꾼 `windows/flutter/generated_*` 가 있으면 무엇이 바뀌었는지 커밋 본문에 적는다.
+- 커밋 전 `flutter analyze`, `flutter test` 통과, `git checkout app/pubspec.lock`.
+- 커밋 제목 예: "Windows 실기 확인: 12항목 중 ○개 통과, 빌드 오류 ○건 수정".
+
+### 실패 대응(실행 뒤)
+
+| 증상 | 먼저 볼 곳 | 할 일 |
+|------|------------|-------|
+| 스캔·사진에서 "한국어 OCR 언어팩이 없습니다" | 사람이 미리 할 일 4 | 언어팩 설치 뒤 앱 재시작. 코드 수정 아님 |
+| 스캔·사진이 MissingPluginException | `flutter_window.cpp` 에서 `DailyChannels` 를 만드는지 | 채널 등록 확인, 고치기 전에 사람에게 묻는다 |
+| OCR 결과가 비거나 앱이 멈춤 | 로그의 OCR_FAILED 메시지 | 메시지와 사진 파일명을 기록하고 보고 |
+| 토스트가 안 뜸 | 알림 설정·방해 금지, 로그의 `scheduleAlarm skipped`·`scheduleAlarmOnce skipped`·`NotificationService unavailable` | 설정 문제가 아니면 오류 문구를 기록하고 보고. 패키징하지 않은 실행 파일이라 앱 이름이 시작 메뉴에 없으면 토스트가 막힐 수 있다 |
+| Hello 창이 안 뜨고 바로 열림 | PIN 미설정이면 설계상 통과로 둔다 | PIN 을 설정하고 다시 |
+| 캡처가 검게 안 나옴 | `winver` 가 2004(19041) 미만인지 | 그 버전이면 설계상 한계로 기록 |
+| 창 크기가 안 바뀜 | 로그의 `window resize skipped` | 오류 문구 기록, 보고 |
+| 401 | BACKEND_API_KEY 값 | 값을 다시 넣고 재실행 |
+
+세션은 서버 코드와 Dart 쪽 계약(채널 이름·메서드·상자 키)을 바꾸지 않는다. 그런 수정이 필요해 보이면 멈추고 보고한다.
 
 ## 범위 E. 온디바이스 실측·q8 확정
 
@@ -504,10 +611,13 @@ insights.db 로 확인해서 다음으로 넘어가. C-2 의 알림을 기다리
 범위 D(Windows 노트북에서)
 
 ```
-이 세션은 docs/LOCAL_HANDOFF_W6_10.md 의 '공통 규칙', '0. 준비', '범위 D' 만 맡는다. 먼저
-flutter build windows --debug 를 돌리고, 실패하면 D-1 대로 첫 오류부터 고쳐서 빌드가 통과할 때까지
-반복해줘. 빌드가 되면 DEMO_WINDOWS.md 표의 1번부터 하나씩 내가 할 일을 알려주고 결과를 채워줘.
-platform_caps 의 판정은 6번 확인 뒤 원래대로 되돌려.
+이 세션은 docs/LOCAL_HANDOFF_W6_10.md 의 '공통 규칙', '범위 D' 만 맡는다('0. 준비'의 맥 전용 명령은
+건너뛴다). '사람이 미리 할 일' 1~8 은 내가 끝냈고, BACKEND_API_KEY 는 이 창에 넣어 뒀다. 값을 출력하거나
+파일·커밋에 쓰지 마. D-1 빌드를 돌리고, 실패하면 D-2 표대로 첫 오류부터 하나씩 고쳐 빌드가 통과할 때까지
+반복해줘. 빌드가 되면 D-3 으로 띄우고 D-4 표의 1번부터 내가 할 조작과 칠 문장(시각은 지금 기준으로
+계산해서)을 하나씩 알려줘. 내가 결과를 말하면 결과 칸을 채워. D-5 의 platform_caps 변경은 재료를 모은 뒤
+반드시 되돌리고, 서버 코드나 Dart 채널 계약을 고쳐야 할 것 같으면 멈추고 물어봐. 끝나면 D-6 대로 기록하고
+커밋·푸시해줘.
 ```
 
 범위 E
