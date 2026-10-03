@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/korean_holidays.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/layout.dart';
 import '../data/calendar_views.dart';
 
 /// 주·3일 뷰 — 날짜 열마다 시간 칸을 두고 일정을 시각 위치에 놓는다.
@@ -184,6 +185,8 @@ class _TimeGridState extends State<TimeGrid> {
           Expanded(
             child: SingleChildScrollView(
               controller: _scroll,
+              // 입력바·탭바 독이 본문 위에 떠 있어, 여백이 없으면 21시 이후 줄이 독에 가린다.
+              padding: EdgeInsets.only(bottom: listBottomPadding(context)),
               child: SizedBox(
                 height: TimeGrid.hourHeight * 24,
                 child: Row(
