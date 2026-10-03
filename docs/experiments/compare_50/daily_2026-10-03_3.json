@@ -1,0 +1,2205 @@
+{
+ "today": "2026-10-03",
+ "modes": [
+  "online",
+  "offline"
+ ],
+ "results": [
+  {
+   "id": 1,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "title": "치과",
+      "time": "15:00",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1004,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 2,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "title": "팀 미팅",
+      "date": "2026-10-05"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 782,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 3,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "핼러윈 파티",
+      "time": "18:00",
+      "date": "2026-10-31"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 698,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 4,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-03",
+      "label": "약 먹기",
+      "time": "23:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 780,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 5,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-09",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 773,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 6,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "교수님 면담",
+      "time": "14:00",
+      "date": "2026-10-06"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 795,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 7,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "09:00",
+      "title": "건강검진",
+      "date": "2026-11-03"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 734,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 8,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-03",
+      "time": "12:00",
+      "title": "점심 약속"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 821,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 9,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "기상",
+      "time": "07:00",
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1024,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 10,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "16:00",
+      "ampm_inferred": 0,
+      "title": "축구",
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 920,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 11,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "date": "2026-10-08",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 815,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 12,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-12",
+      "time": "10:00",
+      "ampm_inferred": 0,
+      "title": "발표"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 720,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 13,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "14:00",
+      "title": "병원",
+      "date": "2026-10-06"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 817,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 14,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "20:00",
+      "date": "2026-10-10",
+      "title": "동창회"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 818,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 15,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "월세 송금",
+      "date": "2026-10-31",
+      "time": "17:00",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 717,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 16,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "출근",
+      "time": "09:00",
+      "date": "2026-11-01"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 814,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 17,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "ampm_inferred": 0,
+      "date": "2026-09-22",
+      "title": "회식"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 818,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 18,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-03",
+      "title": "등산"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 727,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 19,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "세미나",
+      "date": "2026-10-07",
+      "time": "13:00",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 889,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 20,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-05",
+      "repeat": "weekly",
+      "title": "주간회의",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 837,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 21,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "intent": "add_calendar",
+      "question_ko": "내일 8시 약속은 오전 8시인가요, 저녁 8시인가요?",
+      "missing_fields": [
+       "time"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "route": "backend",
+   "ms": 821,
+   "error": null,
+   "message": "내일 8시 약속은 오전 8시인가요, 저녁 8시인가요?"
+  },
+  {
+   "id": 22,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "21:00",
+      "title": "회의",
+      "date": "2026-10-07",
+      "repeat": "weekly",
+      "ampm_inferred": 1
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 820,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 23,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-05",
+      "title": "수업",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 814,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 24,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "date": "2026-10-09",
+      "time": "19:00",
+      "title": "회식"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 716,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 25,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "알람",
+      "date": "2026-10-04",
+      "time": "18:00",
+      "ampm_inferred": 1
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 922,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 26,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "ampm_inferred": 1,
+      "title": "미팅",
+      "time": "23:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1126,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 27,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "영화",
+      "ampm_inferred": 1,
+      "date": "2026-10-03",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 698,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 28,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "repeat": "weekly",
+      "time": "08:00",
+      "ampm_inferred": 1,
+      "date": "2026-10-05",
+      "title": "출근"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1038,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 29,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "title": "병원 가기",
+      "time": "14:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "영화 예매",
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 924,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 30,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "time": "09:00",
+      "date": "2026-10-05"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "점심",
+      "category": "식비",
+      "amount": 10000,
+      "date": "2026-10-05"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1122,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 31,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-06",
+      "title": "동창회",
+      "time": "19:00"
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-13",
+      "time": "18:30",
+      "label": "동창회 알람"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 920,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 32,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "time": "10:00",
+      "title": "치과"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "time": "15:00",
+      "title": "은행"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 870,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 33,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-02",
+      "title": "회식"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "title": "헬스",
+      "date": "2026-10-03"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 866,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 34,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "08:00",
+      "date": "2026-10-05",
+      "label": "출근"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "date": "2026-10-05",
+      "title": "요가"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1018,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 35,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "14:00",
+      "title": "면접",
+      "date": "2026-10-20",
+      "alarm_yn": 1,
+      "ampm_inferred": 0
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "ampm_inferred": 0,
+      "time": "20:00",
+      "date": "2026-10-19",
+      "label": "면접 알림"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 860,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 36,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "time": "15:00",
+      "title": "치과 예약"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9000,
+      "category": "식비",
+      "merchant": "점심",
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 882,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 37,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "title": "미팅",
+      "date": "2026-10-06"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 821,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 38,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "ampm_inferred": 1,
+      "time": "15:00",
+      "title": "치과"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1299,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 39,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "친구랑 밥",
+      "ampm_inferred": 0,
+      "time": "19:30",
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1032,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 40,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-02",
+      "title": "회식"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 840,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 41,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-05",
+      "time": "08:00",
+      "label": "알람"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 821,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 42,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-12",
+      "time": "10:00",
+      "ampm_inferred": 0,
+      "title": "발표"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 711,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 43,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "약속",
+      "date": "2026-10-05",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 819,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 44,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-09",
+      "title": "야근 끝",
+      "time": "23:30"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 819,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 45,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "어떤 목표나 일정을 확인해 드릴까요? 혹은 휴식이나 수면 관련 알람을 맞춰 드릴까요?",
+      "intent": "check_progress",
+      "missing_fields": [
+       "goal_hint"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "route": "backend",
+   "ms": 788,
+   "error": null,
+   "message": "어떤 목표나 일정을 확인해 드릴까요? 혹은 휴식이나 수면 관련 알람을 맞춰 드릴까요?"
+  },
+  {
+   "id": 46,
+   "mode": "online",
+   "calls": [],
+   "q": false,
+   "route": "backend",
+   "ms": 951,
+   "error": null,
+   "message": "날씨 정보는 제가 제공해 드릴 수 없어요. 날씨 앱이나 포털 사이트를 이용해 주시겠어요? 다른 일정 관리나 가계부, 목표 설정 등 도움이 필요하시면 말씀해 주세요!"
+  },
+  {
+   "id": 47,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "무엇을 얼마나 기록할까요? 금액이나 내용을 알려주세요.",
+      "intent": "add_expense",
+      "missing_fields": [
+       "amount"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "route": "backend",
+   "ms": 731,
+   "error": null,
+   "message": "무엇을 얼마나 기록할까요? 금액이나 내용을 알려주세요."
+  },
+  {
+   "id": 48,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "다음 주소로 미룰 목표나 일정이 무엇인가요?",
+      "missing_fields": [
+       "goal_hint"
+      ],
+      "intent": "reschedule_goal"
+     }
+    }
+   ],
+   "q": true,
+   "route": "backend",
+   "ms": 866,
+   "error": null,
+   "message": "다음 주소로 미룰 목표나 일정이 무엇인가요?"
+  },
+  {
+   "id": 49,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "missing_fields": [
+       "title",
+       "date"
+      ],
+      "intent": "add_calendar",
+      "question_ko": "3시와 관련된 일정이나 알람을 추가해 드릴까요? 무엇을 도와드릴까요?"
+     }
+    }
+   ],
+   "q": true,
+   "route": "backend",
+   "ms": 860,
+   "error": null,
+   "message": "3시와 관련된 일정이나 알람을 추가해 드릴까요? 무엇을 도와드릴까요?"
+  },
+  {
+   "id": 50,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "missing_fields": [
+       "date",
+       "title"
+      ],
+      "question_ko": "회의 자료 작성을 언제까지 해야 하는 일정으로 등록해 드릴까요? 날짜와 내용을 알려주세요.",
+      "intent": "add_calendar"
+     }
+    }
+   ],
+   "q": true,
+   "route": "backend",
+   "ms": 1021,
+   "error": null,
+   "message": "회의 자료 작성을 언제까지 해야 하는 일정으로 등록해 드릴까요? 날짜와 내용을 알려주세요."
+  },
+  {
+   "id": 101,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 4500,
+      "merchant": "스타벅스"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 817,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 102,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 12000,
+      "category": "식비"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 820,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 103,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9500,
+      "date": "2026-10-02",
+      "category": "교통",
+      "merchant": "택시"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 816,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 104,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "amount": 3000000
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 821,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 105,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "is_recurring": 1,
+      "amount": 2600000,
+      "recur_day": 25,
+      "category": "급여"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 795,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 106,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "project",
+      "deadline": "2027-01-03",
+      "title": "3개월 안에 정보처리기사 따기"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1048,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 107,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "title": "12월까지 토익 800점 받기",
+      "deadline": "2026-12-31",
+      "type": "project",
+      "target_value": 800
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 1120,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 108,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "target_value": 3000000,
+      "type": "saving",
+      "title": "6개월에 300만원 모으기"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 720,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 109,
+   "mode": "online",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "title": "매일 30분 독서 습관 만들기",
+      "target_value": 30,
+      "type": "habit"
+     }
+    }
+   ],
+   "q": false,
+   "route": "backend",
+   "ms": 814,
+   "error": null,
+   "message": "처리를 완료했습니다."
+  },
+  {
+   "id": 1,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "time": "15:00",
+      "title": "치과"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 1463,
+   "error": null
+  },
+  {
+   "id": 2,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "date": "2026-10-05",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 274,
+   "error": null
+  },
+  {
+   "id": 3,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "핼러윈 파티",
+      "time": "18:00",
+      "date": "2026-10-31"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 188,
+   "error": null
+  },
+  {
+   "id": 4,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "약 먹기",
+      "time": "23:00",
+      "date": "2026-10-03"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 197,
+   "error": null
+  },
+  {
+   "id": 5,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-09",
+      "time": "19:30",
+      "title": "회식"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 261,
+   "error": null
+  },
+  {
+   "id": 6,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-06",
+      "time": "14:00",
+      "title": "교수님 면담"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 264,
+   "error": null
+  },
+  {
+   "id": 7,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-03",
+      "time": "09:00",
+      "title": "건강검진"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 264,
+   "error": null
+  },
+  {
+   "id": 8,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "점심 약속",
+      "date": "2026-10-03",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 139,
+   "error": null
+  },
+  {
+   "id": 9,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "기상",
+      "time": "07:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 217,
+   "error": null
+  },
+  {
+   "id": 10,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "축구",
+      "date": "2026-10-04",
+      "time": "16:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 133,
+   "error": null
+  },
+  {
+   "id": 11,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "date": "2026-10-08",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 274,
+   "error": null
+  },
+  {
+   "id": 12,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "발표",
+      "date": "2026-10-12",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 151,
+   "error": null
+  },
+  {
+   "id": 13,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "병원",
+      "date": "2026-10-06",
+      "time": "14:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 175,
+   "error": null
+  },
+  {
+   "id": 14,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "동창회",
+      "time": "20:00",
+      "date": "2026-10-10"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 184,
+   "error": null
+  },
+  {
+   "id": 15,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "월세 송금",
+      "date": "2026-10-31",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 182,
+   "error": null
+  },
+  {
+   "id": 16,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "출근",
+      "time": "09:00",
+      "date": "2026-11-01"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 196,
+   "error": null
+  },
+  {
+   "id": 17,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-09-22",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 182,
+   "error": null
+  },
+  {
+   "id": 18,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-03",
+      "title": "등산"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 251,
+   "error": null
+  },
+  {
+   "id": 19,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "세미나",
+      "date": "2026-10-07",
+      "time": "13:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 85,
+   "error": null
+  },
+  {
+   "id": 20,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "주간회의",
+      "time": "09:00",
+      "date": "2026-10-05"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 328,
+   "error": null
+  },
+  {
+   "id": 21,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "time": "20:00",
+      "title": "약속"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 247,
+   "error": null
+  },
+  {
+   "id": 22,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "date": "2026-10-07",
+      "time": "21:00",
+      "ampm_inferred": 1
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 288,
+   "error": null
+  },
+  {
+   "id": 23,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-05",
+      "time": "10:00",
+      "title": "수업"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 257,
+   "error": null
+  },
+  {
+   "id": 24,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-09",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 228,
+   "error": null
+  },
+  {
+   "id": 25,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "알람",
+      "time": "18:00",
+      "ampm_inferred": 1
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 188,
+   "error": null
+  },
+  {
+   "id": 26,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "time": "23:00",
+      "title": "미팅",
+      "ampm_inferred": 1
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 262,
+   "error": null
+  },
+  {
+   "id": 27,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "영화",
+      "time": "17:00",
+      "date": "2026-10-03"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 183,
+   "error": null
+  },
+  {
+   "id": 28,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "출근",
+      "time": "08:00",
+      "date": "2026-10-05"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 298,
+   "error": null
+  },
+  {
+   "id": 29,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "병원",
+      "date": "2026-10-04",
+      "time": "14:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "영화 예매",
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 684,
+   "error": null
+  },
+  {
+   "id": 30,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "time": "09:00",
+      "date": "2026-10-05"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 10000,
+      "category": "식비",
+      "date": "2026-10-05"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 791,
+   "error": null
+  },
+  {
+   "id": 31,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "동창회",
+      "date": "2026-10-06",
+      "time": "19:00"
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "18:30",
+      "ampm_inferred": 1,
+      "label": "알람"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 748,
+   "error": null
+  },
+  {
+   "id": 32,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-10-04",
+      "time": "10:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "은행",
+      "date": "2026-10-04",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 4062,
+   "error": null
+  },
+  {
+   "id": 33,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-02"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "헬스",
+      "date": "2026-10-03",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 8059,
+   "error": null
+  },
+  {
+   "id": 34,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "출근",
+      "time": "08:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "요가",
+      "date": "2026-10-05",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 8058,
+   "error": null
+  },
+  {
+   "id": 35,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "면접",
+      "date": "2026-10-20",
+      "time": "14:00"
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "알림",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 5460,
+   "error": null
+  },
+  {
+   "id": 36,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-04",
+      "time": "15:00",
+      "title": "치과 예약"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9000.0,
+      "date": "2026-10-04"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 902,
+   "error": null
+  },
+  {
+   "id": 37,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "미팅",
+      "date": "2026-10-06",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 160,
+   "error": null
+  },
+  {
+   "id": 38,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-10-04",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 240,
+   "error": null
+  },
+  {
+   "id": 39,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "친구랑 밥",
+      "date": "2026-10-04",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 316,
+   "error": null
+  },
+  {
+   "id": 40,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-02"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 877,
+   "error": null
+  },
+  {
+   "id": 41,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "08:00",
+      "label": "알람"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 195,
+   "error": null
+  },
+  {
+   "id": 42,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-12",
+      "title": "발표",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 207,
+   "error": null
+  },
+  {
+   "id": 43,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-05",
+      "title": "약속",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 374,
+   "error": null
+  },
+  {
+   "id": 44,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "야근 끝",
+      "time": "23:30",
+      "date": "2026-10-09"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 205,
+   "error": null
+  },
+  {
+   "id": 45,
+   "mode": "offline",
+   "calls": [],
+   "q": false,
+   "route": "none",
+   "ms": 94,
+   "error": null
+  },
+  {
+   "id": 46,
+   "mode": "offline",
+   "calls": [],
+   "q": false,
+   "route": "none",
+   "ms": 97,
+   "error": null
+  },
+  {
+   "id": 47,
+   "mode": "offline",
+   "calls": [],
+   "q": false,
+   "route": "none",
+   "ms": 174,
+   "error": null
+  },
+  {
+   "id": 48,
+   "mode": "offline",
+   "calls": [],
+   "q": false,
+   "route": "none",
+   "ms": 99,
+   "error": null
+  },
+  {
+   "id": 49,
+   "mode": "offline",
+   "calls": [],
+   "q": false,
+   "route": "none",
+   "ms": 188,
+   "error": null
+  },
+  {
+   "id": 50,
+   "mode": "offline",
+   "calls": [],
+   "q": false,
+   "route": "none",
+   "ms": 213,
+   "error": null
+  },
+  {
+   "id": 101,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 4500,
+      "merchant": "스타벅스"
+     }
+    }
+   ],
+   "q": false,
+   "route": "model",
+   "ms": 185,
+   "error": null
+  },
+  {
+   "id": 102,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 12000.0
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 2695,
+   "error": null
+  },
+  {
+   "id": 103,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9500.0,
+      "date": "2026-10-02"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 2697,
+   "error": null
+  },
+  {
+   "id": 104,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "amount": 3000000.0,
+      "category": "급여"
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 2690,
+   "error": null
+  },
+  {
+   "id": 105,
+   "mode": "offline",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "amount": 2600000.0,
+      "category": "급여",
+      "is_recurring": 1
+     }
+    }
+   ],
+   "q": false,
+   "route": "rules",
+   "ms": 2685,
+   "error": null
+  }
+ ]
+}
