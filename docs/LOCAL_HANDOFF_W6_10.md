@@ -10,8 +10,8 @@
 | A | 회귀 + 130케이스(결정 2·3 반영본) + 50문장 D-AI-LY 열 재비교 | 맥북, GEMINI_API_KEY, 오프라인 모델 설치 | 없음 | 먼저 |
 | B | 배포 기능 확인 + 재배포 지속성 + 부하 + 사용량 스냅샷 | Railway 접근, BACKEND_API_KEY, ADMIN_TOKEN | 배포 확인·Redeploy 1회 | A 뒤 |
 | C | 새 화면·알림 실기 확인(알림·입력 규칙·뷰·회고·동기화, 로컬 백엔드) | 맥북, backend/.env 의 GEMINI_API_KEY | 화면 조작 약 40분 | 아무 때나 |
-| D | Windows 빌드·실기 확인(OCR·토스트·Hello·캡처 방지·창 크기, 모델 판정 재료) | x64 Windows 노트북, VS 2022, BACKEND_API_KEY | 세팅 1~2시간 + 확인 약 40분 | 아무 때나 |
-| E | 온디바이스 실측·q8 확정 | 맥북(Apple Silicon), Android 실기 | 실행만 | 아무 때나 |
+| D | Windows 빌드·실기 확인(OCR·토스트·Hello·캡처 방지·창 크기, 모델 판정 재료) | x64 Windows 노트북, VS 2022, BACKEND_API_KEY | 세팅 1~2시간 + 확인 약 40분 | 끝남(10-03, 빌드 통과·1항목 확인 뒤 모바일 전용 결정으로 중단) |
+| E | 온디바이스 실측·q8 확정(Android 기준, 맥은 참고) | Android 실기, 맥북(Apple Silicon) | 실행만 | 아무 때나 |
 | F | (A 에 합침) 결정 반영 재평가 | — | — | — |
 
 CI 는 범위에 없다. GitHub 결제 문제로 멈춰 있어 담당자가 계정 설정에서 풀어야 한다
@@ -368,6 +368,9 @@ date)로 확인한다.
 
 ## 범위 D. Windows 실기 확인
 
+상태(2026-10-03): 끝남. 빌드는 통과했고 실기는 1번만 확인한 뒤 모바일 전용 결정으로 멈췄다
+(DECISIONS_W6_10.md 12번, 결과는 WINDOWS_TARGET.md 끝). 다시 돌리지 않는다. 아래는 기록으로 남긴다.
+
 목표. 8주차 Windows 대체 구현이 실제로 컴파일되고 돌아가는지 처음으로 확인한다. 대상은
 러너 C++(`windows/runner/daily_channels.cpp`: Windows.Media.Ocr OCR, 캡처 방지, 창 크기),
 토스트 알림(flutter_local_notifications 19.5), Windows Hello 잠금이다. 이 코드는 아직 어디서도
@@ -512,6 +515,9 @@ flutter run -d windows --dart-define=API_KEY=$env:BACKEND_API_KEY
 목표. 제안서 9주차 "온디바이스 실측·q8 확정"이다. 배포 중인 q8 모델이 도전 세트 52문장에서
 함수명 80% 이상, 범위 밖 무호출 100% 를 내는지, 그리고 기기별 지연이 얼마인지 잰다. 지난 기록은
 함수명 71.2%, 무호출 100% 였다(제안서 표).
+
+10-03 모바일 전용 결정(DECISIONS_W6_10.md 12번)에 따라 판정은 Android 실기(E-1, E-3 의 Android 열)
+기준으로 한다. 맥(E-2)은 시연 기기라 참고 열로 적고, 맥만 기준에 못 미쳐도 q8 판정을 바꾸지 않는다.
 
 E-1. 도전 세트(Android 실기)
 

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 /// 탭 위쪽 뷰 전환(캘린더 월·주·3일·목록, 가계부 내역·달력·카테고리·주간).
+///
+/// 세그먼트 하나가 [minLabeledSegmentWidth] 보다 좁아지면 글자를 빼고 아이콘만 보인다
+/// (글자는 툴팁·스크린리더로). 아이콘 18px + 간격 8px 이 들어갈 자리가 없어 넘치던 것을 막는다.
 class ViewToggle<T> extends StatelessWidget {
   const ViewToggle({
     super.key,
@@ -13,27 +16,42 @@ class ViewToggle<T> extends StatelessWidget {
   final List<(T, IconData, String)> options;
   final ValueChanged<T> onChanged;
 
+  static const double minLabeledSegmentWidth = 72;
+
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: SegmentedButton<T>(
-        showSelectedIcon: false,
-        style: const ButtonStyle(
-          visualDensity: VisualDensity.compact,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        segments: [
-          for (final (v, icon, label) in options)
-            ButtonSegment<T>(
-              value: v,
-              icon: Icon(icon, size: 18),
-              label: Text(label, maxLines: 1, overflow: TextOverflow.fade),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final iconOnly =
+            constraints.maxWidth / options.length < minLabeledSegmentWidth;
+        return SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<T>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-        ],
-        selected: {value},
-        onSelectionChanged: (s) => onChanged(s.first),
-      ),
+            segments: [
+              for (final (v, icon, label) in options)
+                ButtonSegment<T>(
+                  value: v,
+                  icon: Icon(
+                    icon,
+                    size: 18,
+                    semanticLabel: iconOnly ? label : null,
+                  ),
+                  label: iconOnly
+                      ? null
+                      : Text(label, maxLines: 1, overflow: TextOverflow.fade),
+                  tooltip: iconOnly ? label : null,
+                ),
+            ],
+            selected: {value},
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,5 +1,10 @@
 # Windows 빌드 타깃 점검 (2026-09-20)
 
+상태(2026-10-03): 지원 중단. D-AI-LY 제품은 Android·iOS 전용으로 정했고, macOS 는 시연·개발
+도구로만 남긴다(DECISIONS_W6_10.md 12번). Windows 코드(러너 C++, `PlatformCaps` 판정, 알림
+Windows 설정, windows_config_test)는 지우지 않고 그대로 둔다. 로컬 빌드는 통과했지만 실기
+확인은 1항목에서 멈췄으므로 "빌드는 되나 동작은 확인하지 않음"으로 본다. CI windows 잡은 뺐다.
+
 제안서 8주차 항목(데스크톱 빌드 Windows)에 앞서, 지금 코드가 Windows 에서 무엇이
 되고 무엇을 대체 구현해야 하는지 `PlatformCaps` 와 플러그인 지원 표 기준으로 적는다.
 실기기 범위를 뺀 뒤 Windows 는 macOS 와 함께 시연·검증 빌드의 절반이다.
@@ -140,3 +145,9 @@ LNK4099 뿐이다. 앞서 적어 둔 CMake 4 의 `CMAKE_POLICY_VERSION_MINIMUM 3
 완료 메시지, CMake 의 소스·windowsapp.lib·/utf-8, 알림·Hello 플러그인 링크와 알림 초기화 설정)를
 같은 문자열 비교로 직접 확인해 전부 통과했다. 테스트 러너 복구는 범위 D 밖이라 그대로 남긴다.
 
+10-03 클라우드 세션 후속. 뷰 전환 버튼 넘침은 Windows 러너가 아니라 버튼 쪽에서 고쳤다. 같은
+SegmentedButton 이 320dp 보다 좁은 폰이나 큰 글자 설정에서도 같은 자리에 들어갈 수 있기 때문이다.
+세그먼트 하나가 72px 보다 좁아지면 글자를 빼고 아이콘만 보이며, 글자는 툴팁과 스크린리더 라벨로
+남는다(`view_toggle.dart`, `test/view_toggle_test.dart`: 120~400px 넘침 없음, 288px 에서 글자 표시).
+위젯 테스트로 재 보니 고치기 전에는 토글 폭 210px 이하(좌우 여백 16px 을 더한 화면 폭 약 240px 이하)에서 넘쳤다. Windows
+러너의 `WM_GETMINMAXINFO` 하한은 지원 중단으로 넣지 않는다.
