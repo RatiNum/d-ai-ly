@@ -9,6 +9,7 @@ import '../../../core/services/api_service.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/on_device_llm.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
+import '../../../core/services/relative_time.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
 
@@ -103,7 +104,10 @@ class InputSubmissionController {
       // 링크가 아예 없으면 백엔드를 두드릴 이유가 없다(연결 타임아웃 대기 회피).
       if (!await connectivity.isConnected()) {
         return await _offlineChain(
-          text, contextTab, apply, onInputConsumed,
+          text,
+          contextTab,
+          apply,
+          onInputConsumed,
           whenDone: SubmitKind.offlineDone,
           whenEmpty: SubmitKind.offlineUnavailable,
         );
@@ -117,13 +121,20 @@ class InputSubmissionController {
 
       final Map<String, dynamic> result;
       try {
-        result = await api.parse(text: text, contextTab: contextTab, mode: 'coach');
+        result = await api.parse(
+          text: text,
+          contextTab: contextTab,
+          mode: 'coach',
+        );
       } on DioException catch (e) {
         // 게이트 거부(402)는 '닿지 못함'보다 먼저 본다 — 강등 판정은 402 를 모른다.
         final gate = GateDenied.tryParse(e);
         if (gate != null) {
           final chained = await _offlineChain(
-            text, contextTab, apply, onInputConsumed,
+            text,
+            contextTab,
+            apply,
+            onInputConsumed,
             whenDone: SubmitKind.gateFallback,
             whenEmpty: SubmitKind.gateDenied,
           );
@@ -135,7 +146,10 @@ class InputSubmissionController {
         if (!isBackendUnreachable(e)) rethrow;
         debugPrint('parse unreachable(${e.type}) → 온디바이스 강등: $e');
         return await _offlineChain(
-          text, contextTab, apply, onInputConsumed,
+          text,
+          contextTab,
+          apply,
+          onInputConsumed,
           whenDone: SubmitKind.offlineFallback,
           whenEmpty: SubmitKind.offlineFallbackFailed,
         );
@@ -181,7 +195,7 @@ class InputSubmissionController {
         .then((funcs) {
           // 이미 백엔드 응답이 와서 제출이 끝났으면 초안은 의미가 없다(버린다).
           if (_settled || funcs.isEmpty) return;
-          onDraft?.call(funcs);
+          onDraft?.call(applyRelativeTime(funcs, text));
         })
         .catchError((Object e) {
           debugPrint('draft 실패(무해): $e');
@@ -218,6 +232,8 @@ class InputSubmissionController {
       funcs = await ruleBased.parse(text, basicOnly: true);
     }
     if (funcs.isEmpty) return SubmitOutcome(whenEmpty);
+    // 상대 시각은 기기 시계로 — 기기 모델이 '3분 뒤'를 03:00 으로 읽었다(10-03 범위 C).
+    funcs = applyRelativeTime(funcs, text);
     onInputConsumed();
     await apply(funcs);
     unawaited(_log(text, funcs, contextTab, source: 'on_device'));

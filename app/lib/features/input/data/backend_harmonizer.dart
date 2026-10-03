@@ -1,4 +1,5 @@
 import '../../../core/services/korean_datetime.dart';
+import '../../../core/services/relative_time.dart';
 
 /// 백엔드(/parse) 응답의 함수 호출에 앱의 결정적 규칙을 덧입힌다.
 ///
@@ -108,7 +109,9 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
 
     out.add({...call, 'arguments': args});
   }
-  return out;
+  // 상대 시각('1시간 뒤에 깨워줘')은 기기 시계로 계산한 값으로 맞춘다 — 위의 시각 규칙은
+  // '1시간'을 1시로 읽어 서버의 옳은 값을 13:00 으로 덮을 수 있다(10-03 범위 C).
+  return applyRelativeTime(out, text, now: base);
 }
 
 List<Map<String, dynamic>> _retargetAmountless(

@@ -1,4 +1,5 @@
 import 'korean_datetime.dart';
+import 'relative_time.dart';
 import 'on_device_llm.dart';
 
 /// 규칙 기반 오프라인 파서 — BASIC 4함수(add_expense/add_income/set_alarm/add_calendar).
@@ -88,6 +89,35 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
   }) {
     final t = text.trim();
     if (t.isEmpty) return const [];
+
+    // 상대 시각('3분 뒤', '1시간 뒤') — 기존 시각 해석기는 '1시간'을 1시로 읽으므로
+    // 먼저 본다. 알람 어휘가 있으면 알람, 일정 어휘가 있으면 일정을 지금 + 간격으로.
+    final rel = relativeTimeIn(t);
+    if (rel != null && _extractAmount(t) == null) {
+      final rest = t.replaceFirst(rel.phrase, ' ');
+      if (_hasAny(t, _alarmCues) || !_hasAny(rest, _scheduleCues)) {
+        return applyRelativeTime(
+          [
+            {
+              'name': 'set_alarm',
+              'arguments': {'label': _alarmLabel(rest), 'time': '00:00'},
+            },
+          ],
+          t,
+          now: now,
+        );
+      }
+      return applyRelativeTime(
+        [
+          {
+            'name': 'add_calendar',
+            'arguments': {'title': koreanTitleFallback(rest) ?? rest.trim()},
+          },
+        ],
+        t,
+        now: now,
+      );
+    }
 
     final amount = _extractAmount(t);
     final date = extractKoreanDate(t, now: now) ?? inheritedDate;
