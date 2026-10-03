@@ -10,6 +10,7 @@ import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/mood_provider.dart';
 import '../../goals/data/template_service.dart';
+import '../../recurrence/recurrence_service.dart';
 import 'ampm_correction.dart';
 
 /// 알람 예약(기본값 NotificationService.scheduleAlarm) — 테스트에서 교체 가능.
@@ -113,6 +114,11 @@ class FunctionDispatcher {
                   ? args['repeat'] as String
                   : 'none',
             );
+        // 반복 일정('매주 월요일 9시 팀 회의')은 저장한 자리에서 다음 회차까지 펼친다 —
+        // 앱 시작 때만 펼치면 다음 주가 비어 보인다(시간표 사진과 같은 이유).
+        if (args['repeat'] is String && args['repeat'] != 'none') {
+          await RecurrenceService().run();
+        }
         if (calTime != null && _isInferred(args)) {
           ambiguousTimes.add(
             AmbiguousTime(

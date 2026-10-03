@@ -73,6 +73,14 @@ ADD_CALENDAR = types.FunctionDeclaration(
                     "명시했으면 0 또는 생략. 정수 0 또는 1만 허용."
                 ),
             ),
+            "repeat": types.Schema(
+                type=_Type.STRING,
+                enum=["none", "daily", "weekly", "monthly"],
+                description=(
+                    "반복 일정 (선택). '매주 월요일'=weekly, '매일'=daily, '매달 5일'=monthly. "
+                    "date 는 첫 회 날짜. 1회성이면 생략."
+                ),
+            ),
         },
         required=["title", "date"],
     ),

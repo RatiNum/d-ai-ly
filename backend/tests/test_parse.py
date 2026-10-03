@@ -301,3 +301,16 @@ def test_parse_route_passes_device_time(monkeypatch):
     r = TestClient(main.app).post("/parse", json={"text": "30분 뒤에 알람", "now": "21:45"})
     assert r.status_code == 200
     assert seen["now"] == "21:45"
+
+
+def test_recurring_rule_and_repeat_param():
+    """'매주 월요일 9시 팀 회의'는 시작일을 묻지 않고 반복 일정으로(10-03 재평가 #23)."""
+    from datetime import date
+
+    import functions
+    from services.llm_service import LLMService
+
+    p = LLMService.system_prompt(date(2026, 10, 3), "coach", "10:00")
+    assert "Recurring events" in p and "do not ask for it" in p
+    schema = functions.ADD_CALENDAR.parameters.properties["repeat"]
+    assert set(schema.enum) == {"none", "daily", "weekly", "monthly"}

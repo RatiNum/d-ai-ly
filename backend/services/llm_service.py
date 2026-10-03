@@ -29,6 +29,11 @@ Rules:
   after that, "지난 주" the previous one. "다음 주 목요일" is the Thursday of next
   week even when today is Sunday (Sunday still belongs to this week). A bare
   weekday ("목요일에") means the nearest upcoming one (today if it is that day).
+- Recurring events ("매주 월요일 9시 팀 회의", "매달 25일 동아리 회비 모임"): call
+  add_calendar with repeat=weekly (or daily/monthly) and date = the first occurrence
+  (the nearest upcoming such weekday or day, today included). The start date is NOT
+  missing information — do not ask for it. Wake-up or reminder alarms that repeat
+  ("매일 아침 7시에 깨워줘") are still set_alarm.
 - "말일"/"월말" is the last day of the month that contains today (if today IS the
   last day, it is today). "다음 달 N일" is day N of next month. "N일 뒤" is today + N.
   Dates without an explicit year always use the current year (or the next year
