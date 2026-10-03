@@ -63,14 +63,19 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
-# local_auth_windows 1.0.x 는 /await 옵션으로 <experimental/coroutine> 을 쓴다. 최신
-# MSVC STL(VS 2026 계열, CI windows-latest 실측)은 그 헤더를 정적 단언 오류로 막으므로
-# 플러그인 타깃에만 억제 매크로를 준다. 플러그인이 C++20 <coroutine> 으로 옮기면(2.x)
-# 지운다.
-if(TARGET local_auth_windows_plugin)
-  target_compile_definitions(local_auth_windows_plugin PRIVATE
-    _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
-endif()
+# C++17 로 빌드하는 타깃에서 C++/WinRT 의 코루틴(IAsyncOperation 등)은
+# <experimental/coroutine> 을 끌어온다. 최신 MSVC STL(VS 18 / MSVC 14.51 실측, 앞서는
+# CI windows-latest)은 그 헤더를 정적 단언 오류로 막으므로 해당 타깃에 억제 매크로를 준다.
+# 러너(daily_channels.cpp 의 Windows.Media.Ocr), 알림 플러그인(토스트), local_auth_windows
+# 1.0.x 가 모두 해당한다. cxx_std_20 으로 올리거나 플러그인이 C++20 <coroutine> 으로
+# 옮기면 지운다.
+foreach(coroutine_target ${BINARY_NAME} local_auth_windows_plugin
+    flutter_local_notifications_windows)
+  if(TARGET ${coroutine_target})
+    target_compile_definitions(${coroutine_target} PRIVATE
+      _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+  endif()
+endforeach()
 
 
 # === Installation ===

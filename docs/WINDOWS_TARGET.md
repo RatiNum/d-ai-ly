@@ -93,3 +93,50 @@ Firebase C++ SDK 를 내려받으므로 첫 빌드가 길다.
 이 컨테이너에는 MSVC 가 없어 C++ 은 컴파일하지 못했다. CI `windows` 잡이 컴파일을 맡는데,
 10-02 현재 저장소의 Actions 가 모든 잡을 시작 2~9초 만에 로그 없이 실패시키고 있다(계정·
 결제 쪽 문제로 보임). 복구되면 첫 Windows 잡 결과를 여기에 적는다.
+
+## 실기 확인 (2026-10-03)
+
+x64 데스크톱에서 처음으로 컴파일했다. Windows 11 Education 26H2, 빌드 10.0.26300.9457,
+CPU 13th Gen Intel Core i7-13700KF(16코어 24스레드), RAM 31.8GB. Visual Studio Community 2026
+18.6.11822.322 의 C++ 데스크톱 워크로드와 Windows 10 SDK 10.0.26100.0, Flutter 3.44.9(Dart
+3.12.2) 를 썼다. 한국어 OCR 언어팩(Language.OCR~~~ko-KR~0.0.1.0)은 Installed, 개발자 모드는
+켜져 있었다.
+
+빌드 오류는 한 건 나왔고 고쳤다. 러너와 알림 플러그인이 모두
+`<experimental/coroutine>` 의 정적 단언(C2338, STL1011)에서 멈췄다. 프로젝트가 cxx_std_17 로
+빌드하므로 C++/WinRT 의 코루틴이 그 헤더를 끌어오는데, MSVC 14.51 의 STL 은 경고가 아니라
+오류로 막는다. 억제 매크로 `_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS` 가
+`local_auth_windows_plugin` 한 타깃에만 걸려 있어서, 같은 오류가 나는 러너(daily_app)와
+`flutter_local_notifications_windows` 까지 넓혔다(`windows/CMakeLists.txt`). 그 뒤
+`flutter build windows --debug` 가 `build/windows/x64/runner/Debug/daily_app.exe` 를
+만들었다. 남은 경고는 Firebase C++ SDK 가 번들한 libcurl·flatbuffers 에 PDB 가 없어서 나는
+LNK4099 뿐이다. 앞서 적어 둔 CMake 4 의 `CMAKE_POLICY_VERSION_MINIMUM 3.5` 와 러너의
+`/utf-8`·`windowsapp.lib` 는 예상대로 필요했고 추가 수정 없이 통했다.
+
+실기 확인은 1번(4탭 이동, "내일 3시 회의" → 내일 15:00 일정)까지 통과했다. 백엔드는 Railway
+배포본을 썼고 기동 로그에 `prewarm: /health ok` 가 찍혀 인증도 정상이었다. 2번에서 창을
+360px 보다 좁게 줄이면 뷰 전환 버튼이 넘친다. 시간 격자가 아니라
+`lib/shared/view_toggle.dart` 의 `SegmentedButton` 이고, 세그먼트 하나에 아이콘 18px 과 간격
+8px 이 들어가는데 세그먼트 폭이 24.8px 로 눌려 오른쪽으로 1.2px 넘친다(이어서 하단 4.8px 넘침도
+반복). 이 구간에 들어갈 수 있는 것 자체가 Windows 쪽 누락으로 보인다. macOS 는
+`MainFlutterWindow.swift` 가 `minSize = NSSize(width: 360, height: 640)` 으로 하한을 걸지만
+`windows/runner` 에는 `WM_GETMINMAXINFO` 처리가 없다. 레이아웃이 360x640 이상을 전제로 만들어져
+있으므로 Windows 러너에도 같은 하한을 거는 것이 맞아 보이는데, 담당자 판단으로 이번에는 기록만
+한다. 창 종횡비를 고정하는 방안도 논의했으나 시연 레이아웃(DEMO_STAGE)이 창을 4칸 폭으로 넓히는
+가변 폭 전제와 어긋난다.
+
+3번부터 12번은 하지 않았다. 확인 도중 D-AI-LY 를 모바일 전용으로 가기로 정해 Windows 실기 확인을
+더 진행할 이유가 없어졌다. 따라서 영수증 OCR, 사진 → 일정, 토스트 알림, Windows Hello 와 캡처
+방지, 시연 창 크기, 온디바이스 모델 판정 재료는 미확인으로 남는다. D-5 의 모델 재료도 모으지
+않았고 `platform_caps.dart` 는 손대지 않았다. 기기 사양만 위에 적어 둔다.
+
+같이 걸린 문제가 하나 더 있다. 이 머신에서 `flutter test` 가 전혀 돌지 않는다.
+`flutter_tester.exe` 가 테스트 dill 을 받은 직후 0xC0000409(STATUS_STACK_BUFFER_OVERRUN) 로
+죽어 모든 파일이 "Connection closed before test suite loaded" 로 끝난다. 저장소 문제가 아니라
+새로 만든 빈 `flutter create` 프로젝트도 같다. `build/test_cache` 삭제와
+`flutter precache --force` 로는 낫지 않았다. 그래서 커밋 전 조건 가운데 `flutter analyze`(문제 0)
+는 충족했지만 `flutter test` 는 이 머신에서 충족시킬 수 없다. 대신
+`test/windows_config_test.dart` 의 단정 31개(채널 이름·메서드·상자 키, 러너의 채널 생성과 OCR
+완료 메시지, CMake 의 소스·windowsapp.lib·/utf-8, 알림·Hello 플러그인 링크와 알림 초기화 설정)를
+같은 문자열 비교로 직접 확인해 전부 통과했다. 테스트 러너 복구는 범위 D 밖이라 그대로 남긴다.
+
