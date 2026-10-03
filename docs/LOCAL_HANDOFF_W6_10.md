@@ -208,6 +208,10 @@ LLM 을 부르지 않는 보호 경로(/health, /nudge/check)만 친다. 통과 
 
 ### B-5. 사용량 스냅샷(결정 8 사용량 상한 재조정의 재료)
 
+B-4 가 끝나고 1분 기다린 뒤 시작한다. 아래 curl 은 설치 ID 헤더가 없어 IP 가 곧 분당 한도(120)의 키가
+되는데, 직전 부하 300건이 같은 IP 버킷에 쌓여 있어 바로 부르면 429 가 난다(10-03 실측, 서버 결함
+아님).
+
 ```bash
 D=$(date +%F); mkdir -p ~/d-ai-ly/docs/experiments/ops
 curl -s "$BASE_URL/ops/usage?period=day" -H "x-admin-token: $ADMIN_TOKEN" \
