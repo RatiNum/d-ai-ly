@@ -12,6 +12,9 @@ class ParseRequest(BaseModel):
     # 기기의 오늘(YYYY-MM-DD). 서버는 UTC 라 한국 아침에는 '오늘'이 하루 어긋난다 —
     # 상대 날짜('내일', '다음 주 목요일')는 기기 날짜 기준이어야 한다. 없으면 서버 날짜.
     today: str | None = None
+    # 기기의 현재 시각(HH:MM). '30분 뒤에 알람'처럼 상대 시각을 시계 시각으로 바꾸는 기준.
+    # 없으면 서버가 한국 시각을 쓴다(서버 시계는 UTC).
+    now: str | None = None
 
 
 class FunctionCall(BaseModel):

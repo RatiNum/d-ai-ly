@@ -32,11 +32,10 @@ class ApiService {
         'offline': offline,
         // 상대 날짜의 기준은 기기의 오늘이다 — 서버는 UTC 라 한국 아침엔 어제다.
         'today': today ?? todayYmd(),
+        // '30분 뒤에 알람' 같은 상대 시각의 기준. 서버 시계(UTC)로는 계산할 수 없다.
+        'now': nowHhmm(),
       },
-      options: Options(
-        sendTimeout: parseTimeout,
-        receiveTimeout: parseTimeout,
-      ),
+      options: Options(sendTimeout: parseTimeout, receiveTimeout: parseTimeout),
     );
     return res.data as Map<String, dynamic>;
   }

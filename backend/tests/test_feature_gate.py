@@ -334,7 +334,7 @@ def test_parse_endpoint_returns_402_and_denied_call_is_not_metered(monkeypatch):
     import main
     from routers import parse as parse_router
 
-    async def fake_call(text, context_tab, mode, offline, today=None):
+    async def fake_call(text, context_tab, mode, offline, today=None, now=None):
         return {"functions_called": [], "message": "ok", "needs_clarification": False}
 
     monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
@@ -364,7 +364,7 @@ def test_logged_in_premium_user_is_not_gated_end_to_end(monkeypatch):
     from core import auth
     from routers import parse as parse_router
 
-    async def fake_call(text, context_tab, mode, offline, today=None):
+    async def fake_call(text, context_tab, mode, offline, today=None, now=None):
         return {"functions_called": [], "message": "ok", "needs_clarification": False}
 
     monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
@@ -456,7 +456,7 @@ def test_kill_switch_opens_real_app_route(monkeypatch):
     import main
     from routers import parse as parse_router
 
-    async def fake_call(text, context_tab, mode, offline, today=None):
+    async def fake_call(text, context_tab, mode, offline, today=None, now=None):
         return {"functions_called": [], "message": "ok", "needs_clarification": False}
 
     monkeypatch.setattr(parse_router.llm, "call_function", fake_call)

@@ -7,8 +7,9 @@ llm_service.py — Gemini Function Calling 호출 래퍼.
 - 함수 스키마의 단일 진실은 functions.py (이 파일은 호출만 담당)
 """
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Dict, List
+from zoneinfo import ZoneInfo
 
 from google.genai import types
 
@@ -18,7 +19,7 @@ from services.llm_common import extract_function_calls, function_calling_config,
 
 SYSTEM_PROMPT = """You are D-AI-LY, a personal daily-management assistant.
 Analyze the user's Korean input and call the appropriate function(s).
-Today's date is {today} ({weekday}).
+Today's date is {today} ({weekday}). The current local time is {now}.
 
 Rules:
 - Resolve relative dates ("내일", "어제", "다음 주 금요일") against today's date.
@@ -56,6 +57,9 @@ Rules:
   alarm_yn=1 — the app notifies 30 minutes before (the evening before for all-day
   events). Do NOT add set_alarm for that. Use set_alarm only when the user states an
   alarm time of its own ("6시 반 알람도", "깨워줘") or wants a repeating alarm.
+- Relative alarm times ("30분 뒤에 알람", "1시간 후에 깨워줘") ARE alarm times: call
+  set_alarm with time = current local time + that offset (HH:MM, 24-hour; past
+  midnight wraps to the next day). Do not ask for the time.
 - A new goal whose first portion is already done: if the user creates a goal and says
   today's part is already finished ("오늘 분량은 다 했어", "완료 처리도 같이"), call
   create_goal first and then complete_task with task_hint = the activity noun
@@ -97,6 +101,53 @@ def guard_referent(functions_called: List[Dict[str, Any]]) -> List[Dict[str, Any
     return functions_called
 
 
+# 무엇을 끝냈는지 말하지 않은 task_hint — '방금 끝냈어! 완료 처리 부탁해'.
+_TASK_FILLER = re.compile(
+    r"방금|아까|오늘|이미|그거|그것|이거|이것|저거|저것|할\s*일|태스크|작업|완료|처리|"
+    r"끝낸|끝난|끝냈|다\s*한|했던|한\s*거|한\s*것|거|것|일|[그이저]\b"
+)
+
+
+def _bare_task_hint(hint: str) -> bool:
+    rest = _TASK_FILLER.sub("", hint)
+    return not re.sub(r"[\s.,!?~]", "", rest)
+
+
+def guard_task_hint(functions_called: List[Dict[str, Any]], mode: str) -> List[Dict[str, Any]]:
+    """대상 없는 complete_task 를 막는다.
+
+    complete_task 는 힌트로 태스크를 찾아 닫는다. 힌트가 비면 앱은 오늘 예정된 아무
+    태스크나 닫을 수 있다(파괴적 오작동). 10-03 재평가에서 '새 목표 + 오늘 분 완료'
+    규칙을 넣은 뒤 '방금 끝냈어! 완료 처리 부탁해'에 모델이 두 번 다 complete_task 를
+    불렀다. 입력바(coach)에서는 되묻기로 바꾸고, 일기(diary)는 묻지 않는 모드라 그
+    호출만 버린다.
+    """
+    bare = [
+        f for f in functions_called
+        if f.get("name") == "complete_task"
+        and _bare_task_hint(str((f.get("arguments") or {}).get("task_hint") or ""))
+    ]
+    if not bare:
+        return functions_called
+    if mode == functions.DIARY:
+        return [f for f in functions_called if f not in bare]
+    rest = [f for f in functions_called if f not in bare]
+    if rest:
+        # 다른 일은 그대로 하고, 완료 대상만 따로 묻지 않는다 — 한 응답에 되묻기와
+        # 실행이 섞이면 앱이 되묻기 분기로 가서 나머지를 버린다. 대상 없는 완료만 뺀다.
+        return rest
+    return [
+        {
+            "name": "request_clarification",
+            "arguments": {
+                "intent": "complete_task",
+                "missing_fields": ["task_hint"],
+                "question_ko": "어떤 일을 끝내셨는지 알려주세요.",
+            },
+        }
+    ]
+
+
 DIARY_RULES = """
 DIARY MODE — the input is a one-line diary entry about the user's day, not a command.
 Extract EVERY distinct fact it contains, each as its own call, in the order written:
@@ -120,6 +171,13 @@ Do not store the diary text itself anywhere.
 
 
 class LLMService:
+    @staticmethod
+    def resolve_now(now: str | None) -> str:
+        """앱이 보낸 기기 시각(HH:MM)을 우선하고, 없거나 깨졌으면 한국 시각."""
+        if now and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", now):
+            return now
+        return datetime.now(ZoneInfo("Asia/Seoul")).strftime("%H:%M")
+
     def __init__(self, api_key: str | None = None):
         self.client = make_client(api_key)
 
@@ -134,23 +192,29 @@ class LLMService:
         return date.today()
 
     @staticmethod
-    def system_prompt(today: date, mode: str = "coach") -> str:
-        base = SYSTEM_PROMPT.format(today=today.isoformat(), weekday=today.strftime("%A"))
+    def system_prompt(today: date, mode: str = "coach", now: str = "09:00") -> str:
+        base = SYSTEM_PROMPT.format(
+            today=today.isoformat(), weekday=today.strftime("%A"), now=now
+        )
         return base + DIARY_RULES if mode == functions.DIARY else base
 
-    def _config(self, mode: str, offline: bool, today: date) -> types.GenerateContentConfig:
+    def _config(
+        self, mode: str, offline: bool, today: date, now: str = "09:00"
+    ) -> types.GenerateContentConfig:
         return function_calling_config(
-            system_instruction=self.system_prompt(today, mode),
+            system_instruction=self.system_prompt(today, mode, now),
             tools=[functions.get_tool(mode, offline=offline)],
             temperature=0,
         )
 
-    async def _generate(self, prompt: str, mode: str, offline: bool, today: date):
+    async def _generate(
+        self, prompt: str, mode: str, offline: bool, today: date, now: str = "09:00"
+    ):
         # 라우팅·폴백·계량은 단일 관문(call_llm)이 처리한다.
         return await call_llm(
             feature="parse",
             contents=prompt,
-            config=self._config(mode, offline, today),
+            config=self._config(mode, offline, today, now),
             client=self.client,
         )
 
@@ -161,13 +225,17 @@ class LLMService:
         mode: str = "coach",
         offline: bool = False,
         today: str | None = None,
+        now: str | None = None,
     ) -> Dict[str, Any]:
         prompt = f"Context tab: {context_tab}\nMode: {mode}\nUser input: {text}"
 
-        response = await self._generate(prompt, mode, offline, self.resolve_today(today))
+        response = await self._generate(
+            prompt, mode, offline, self.resolve_today(today), self.resolve_now(now)
+        )
 
         functions_called: List[Dict[str, Any]] = extract_function_calls(response)
         functions_called = guard_referent(functions_called)
+        functions_called = guard_task_hint(functions_called, mode)
 
         # 되묻기 분기: request_clarification 이 호출되면 질문을 그대로 노출.
         clarification = next(

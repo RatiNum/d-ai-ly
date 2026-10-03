@@ -193,6 +193,9 @@ Future<List<Map<String, dynamic>>> offlineDiaryCalls(
   DateTime? now,
 }) async {
   final today = ymd(now ?? DateTime.now());
+  // 규칙 파서의 '어제'도 같은 기준일로 푼다 — 시계가 둘이면 기준일 다음 날에
+  // '어제 영화'가 기준일과 같아져 과거 거르기를 빠져나간다(10-03 테스트에서 드러남).
+  if (now != null && rules.now == null) rules = RuleBasedOfflineLlm(now: now);
   bool notPast(Map<String, dynamic> c) {
     final date = (c['arguments'] as Map?)?['date'];
     return date is! String || date.compareTo(today) >= 0;

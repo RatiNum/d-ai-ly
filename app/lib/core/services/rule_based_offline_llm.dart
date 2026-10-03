@@ -11,7 +11,11 @@ import 'on_device_llm.dart';
 /// 조각마다 한 호출을 만든다. 날짜가 없는 조각은 앞 조각의 날짜를 물려받고('오후 3시
 /// 은행'은 '내일'), '하루 전'은 앞 조각 날짜 기준으로 계산한다.
 class RuleBasedOfflineLlm implements OnDeviceLlm {
-  const RuleBasedOfflineLlm();
+  const RuleBasedOfflineLlm({this.now});
+
+  /// 상대 날짜('어제', '내일')의 기준 시각. null 이면 지금. 같은 문장을 다른 기준일로
+  /// 걸러 내는 호출부(일기의 '지난 일은 일정이 아니다')가 시계를 하나로 맞추는 데 쓴다.
+  final DateTime? now;
 
   /// 시각만 있고 날짜가 없는 문장을 일정으로 볼 근거가 되는 어휘.
   /// ('3시라는 숫자가 좋아'는 시각이 있어도 일정이 아니다.)
@@ -65,7 +69,7 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
       String? prevDate;
       for (final seg in segments) {
         final date =
-            extractKoreanDate(seg) ??
+            extractKoreanDate(seg, now: now) ??
             relativeToPrevDate(seg, prevDate) ??
             prevDate;
         out.addAll(parseSegment(seg, inheritedDate: date));
@@ -86,7 +90,7 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     if (t.isEmpty) return const [];
 
     final amount = _extractAmount(t);
-    final date = extractKoreanDate(t) ?? inheritedDate;
+    final date = extractKoreanDate(t, now: now) ?? inheritedDate;
 
     // 우선순위: 수입 > 지출 > 알람 > 일정 (키워드 확신도 순)
     if (amount != null && _hasAny(t, ['월급', '수입', '입금', '받았', '용돈'])) {

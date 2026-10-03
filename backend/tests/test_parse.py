@@ -28,7 +28,7 @@ def test_parse_pii_roundtrip_restores_string_args_only(monkeypatch):
     """전화번호가 마스킹되어 LLM에 전달되고, 문자열 인자·메시지에서만 복원된다."""
     seen = {}
 
-    async def fake_call(text, context_tab, mode, offline, today=None):
+    async def fake_call(text, context_tab, mode, offline, today=None, now=None):
         seen["masked_text"] = text
         return {
             # LLM 은 플레이스홀더를 그대로 인자에 되돌려준다고 가정
@@ -62,7 +62,7 @@ def test_parse_pii_roundtrip_restores_string_args_only(monkeypatch):
 
 
 def test_parse_exception_returns_error_code_and_korean_fallback(monkeypatch):
-    async def boom(text, context_tab, mode, offline, today=None):
+    async def boom(text, context_tab, mode, offline, today=None, now=None):
         raise RuntimeError("gemini down")
 
     monkeypatch.setattr(parse_router.llm, "call_function", boom)
@@ -93,7 +93,7 @@ def _fn_part(name, args):
 def test_clarification_branch_exposes_question(monkeypatch):
     svc = LLMService(api_key="test-key")
 
-    async def fake_generate(prompt, mode, offline, today):
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
         return _fake_response(
             parts=[_fn_part("request_clarification", {"intent": "add_calendar", "question_ko": "언제로 잡을까요?"})]
         )
@@ -108,7 +108,7 @@ def test_clarification_branch_exposes_question(monkeypatch):
 def test_no_candidates_defensive_fallback(monkeypatch):
     svc = LLMService(api_key="test-key")
 
-    async def fake_generate(prompt, mode, offline, today):
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
         return _fake_response(candidates=False)
 
     monkeypatch.setattr(svc, "_generate", fake_generate)
@@ -175,7 +175,7 @@ def test_bare_referent_goal_call_becomes_clarification(monkeypatch):
     """'그거 다음 주로 미뤄줘' — 가리키는 목표가 없는 reschedule_goal 은 되묻기로 바뀐다."""
     svc = LLMService(api_key="test-key")
 
-    async def fake_generate(prompt, mode, offline, today):
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
         return _fake_response(
             parts=[_fn_part("reschedule_goal", {"goal_hint": "그거", "mode": "extend"})]
         )
@@ -191,7 +191,7 @@ def test_bare_referent_goal_call_becomes_clarification(monkeypatch):
 def test_named_goal_call_passes_referent_guard(monkeypatch):
     svc = LLMService(api_key="test-key")
 
-    async def fake_generate(prompt, mode, offline, today):
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
         return _fake_response(
             parts=[_fn_part("reschedule_goal", {"goal_hint": "토익 목표", "mode": "extend"})]
         )
@@ -219,7 +219,7 @@ def test_diary_mode_returns_multiple_calls(monkeypatch):
     svc = LLMService(api_key="test-key")
     seen = {}
 
-    async def fake_generate(prompt, mode, offline, today):
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
         seen["mode"] = mode
         return _fake_response(
             parts=[
@@ -239,3 +239,65 @@ def test_diary_mode_returns_multiple_calls(monkeypatch):
         "add_expense", "complete_task", "add_calendar", "record_mood",
     ]
     assert out["needs_clarification"] is False
+
+
+# ── 10-03 재평가 후속: 대상 없는 완료, 상대 시각 알람 ─────────────────────────
+
+
+def test_guard_task_hint_bare_becomes_clarification():
+    from services.llm_service import guard_task_hint
+
+    for hint in ("", "방금 끝낸 거", "할 일", "그거 완료", "오늘 한 것"):
+        out = guard_task_hint([{"name": "complete_task", "arguments": {"task_hint": hint}}], "coach")
+        assert [f["name"] for f in out] == ["request_clarification"], hint
+        assert out[0]["arguments"]["intent"] == "complete_task"
+
+
+def test_guard_task_hint_keeps_real_hints_and_other_calls():
+    from services.llm_service import guard_task_hint
+
+    for hint in ("영어 단어", "헬스", "보고서", "거실 청소", "일기 쓰기"):
+        calls = [{"name": "complete_task", "arguments": {"task_hint": hint}}]
+        assert guard_task_hint(calls, "coach") == calls, hint
+    mixed = [
+        {"name": "create_goal", "arguments": {"title": "영어"}},
+        {"name": "complete_task", "arguments": {"task_hint": "방금 한 거"}},
+    ]
+    assert [f["name"] for f in guard_task_hint(mixed, "coach")] == ["create_goal"]
+    diary = [{"name": "complete_task", "arguments": {"task_hint": ""}},
+             {"name": "record_mood", "arguments": {"level": 4}}]
+    assert [f["name"] for f in guard_task_hint(diary, "diary")] == ["record_mood"]
+
+
+def test_resolve_now_prefers_device_time():
+    import re as _re
+
+    from services.llm_service import LLMService
+
+    assert LLMService.resolve_now("21:45") == "21:45"
+    for bad in (None, "", "25:00", "9:5", "오후 3시"):
+        assert _re.fullmatch(r"\d{2}:\d{2}", LLMService.resolve_now(bad)), bad
+    from datetime import date
+
+    p = LLMService.system_prompt(date(2026, 10, 3), "coach", "21:45")
+    assert "The current local time is 21:45." in p
+    assert "Relative alarm times" in p
+
+
+def test_parse_route_passes_device_time(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+    from routers import parse as parse_router
+
+    seen = {}
+
+    async def fake(**kwargs):
+        seen.update(kwargs)
+        return {"functions_called": [], "message": "ok", "needs_clarification": False}
+
+    monkeypatch.setenv("FEATURE_GATES_DISABLED", "1")
+    monkeypatch.setattr(parse_router.llm, "call_function", fake)
+    r = TestClient(main.app).post("/parse", json={"text": "30분 뒤에 알람", "now": "21:45"})
+    assert r.status_code == 200
+    assert seen["now"] == "21:45"
