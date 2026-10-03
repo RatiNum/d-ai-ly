@@ -8,6 +8,8 @@
   1) FG_EVAL 빌드 실행 후: adb logcat -d | grep FG_EVAL# > device_eval.log
   2) python score_device_eval.py device_eval.log [data/challenge.jsonl]
 
+로그 줄에 ms(앱 parse 한 번의 지연, 워밍업 뒤)가 있으면 중앙·최대·3초 초과 건수도 찍는다.
+
 채점 로직은 challenge_eval.py 의 score()와 동일(이 파일은 torch 불요 미러).
 기대값 앵커는 앱 훅이 debugNow=2026-08-10 으로 고정하므로 그대로 비교 가능.
 """
@@ -100,6 +102,11 @@ def main():
     for cat in sorted(per_cat):
         n_ok, f_ok, tot = per_cat[cat]
         print(f"  {cat:12s} name {n_ok}/{tot} ({n_ok / tot * 100:.0f}%)  full {f_ok}/{tot} ({f_ok / tot * 100:.0f}%)")
+    ms = sorted(d["ms"] for d in device.values() if isinstance(d.get("ms"), (int, float)))
+    if ms:
+        mid = ms[len(ms) // 2] if len(ms) % 2 else (ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2
+        slow = sum(1 for v in ms if v > 3000)
+        print(f"지연(ms, {len(ms)}건): 중앙 {mid:.0f} · 최대 {ms[-1]} · 3초 초과 {slow}건")
     if fails:
         print("\n── full 실패 ──")
         for i, text, exp, got, n_ok in fails:

@@ -11,7 +11,7 @@
 | B | 배포 기능 확인 + 재배포 지속성 + 부하 + 사용량 스냅샷 | Railway 접근, BACKEND_API_KEY, ADMIN_TOKEN | 배포 확인·Redeploy 1회 | A 뒤 |
 | C | 새 화면·알림 실기 확인(알림·입력 규칙·뷰·회고·동기화, 로컬 백엔드) | 맥북, backend/.env 의 GEMINI_API_KEY | 화면 조작 약 40분 | 아무 때나 |
 | D | Windows 빌드·실기 확인(OCR·토스트·Hello·캡처 방지·창 크기, 모델 판정 재료) | x64 Windows 노트북, VS 2022, BACKEND_API_KEY | 세팅 1~2시간 + 확인 약 40분 | 끝남(10-03, 빌드 통과·1항목 확인 뒤 모바일 전용 결정으로 중단) |
-| E | 온디바이스 실측·q8 확정(Android 기준, 맥은 참고) | Android 실기, 맥북(Apple Silicon) | 실행만 | 아무 때나 |
+| E | 온디바이스 실측·q8 확정(Android 기준, 맥·iPhone 은 참고) | Android 실기와 USB 케이블(키 불필요) | 폰 연결·화면 켜 두기, 약 30분 | 아무 때나 |
 | F | (A 에 합침) 결정 반영 재평가 | — | — | — |
 
 CI 는 범위에 없다. GitHub 결제 문제로 멈춰 있어 담당자가 계정 설정에서 풀어야 한다
@@ -510,47 +510,177 @@ flutter run -d windows --dart-define=API_KEY=$env:BACKEND_API_KEY
 
 세션은 서버 코드와 Dart 쪽 계약(채널 이름·메서드·상자 키)을 바꾸지 않는다. 그런 수정이 필요해 보이면 멈추고 보고한다.
 
-## 범위 E. 온디바이스 실측·q8 확정
+## 범위 E. 온디바이스 실측·q8 확정 (Android 실기)
 
-목표. 제안서 9주차 "온디바이스 실측·q8 확정"이다. 배포 중인 q8 모델이 도전 세트 52문장에서
-함수명 80% 이상, 범위 밖 무호출 100% 를 내는지, 그리고 기기별 지연이 얼마인지 잰다. 지난 기록은
-함수명 71.2%, 무호출 100% 였다(제안서 표).
+목표. 제안서 9주차 "온디바이스 실측·q8 확정"이다. 배포 중인 모델 파일
+(`functiongemma-ko_q8_ekv1024.litertlm`, functiongemma-ko-v3 릴리스, 284MB)을 Android 실기에서 앱
+파이프라인 그대로 돌려 세 가지를 잰다.
 
-10-03 모바일 전용 결정(DECISIONS_W6_10.md 12번)에 따라 판정은 Android 실기(E-1, E-3 의 Android 열)
-기준으로 한다. 맥(E-2)은 시연 기기라 참고 열로 적고, 맥만 기준에 못 미쳐도 q8 판정을 바꾸지 않는다.
+- 도전 세트 52문장의 함수명 정확도
+- 범위 밖 문장(7개)의 무호출
+- 문장당 지연
 
-E-1. 도전 세트(Android 실기)
+10-03 모바일 전용 결정(DECISIONS_W6_10.md 12번)에 따라 판정은 Android 결과로 한다. 맥이나
+iPhone 결과는 참고 열이다.
+
+지난 값과 이번에 보는 것. 8월 q8 기기 실측은 함수명 71.2%(37/52), 전부 맞음 57.7%, 무호출 100%
+였다(`finetune/challenge_q8_device_v3.txt`). fp16 기준은 80.8%/65.4% 였다. 그 뒤 앱의 후처리가
+늘었다(유령 금액 호출 제거, 금액 없는 지출 차단, 조각 제목·알람 라벨 보정, 알람 날짜 물려받기).
+fp16 채점기에는 같은 규칙이 미러돼 있지만 q8 기기로는 아직 다시 재지 않았다. 이번 실측은 그 후처리를
+얹은 q8 이 80% 를 넘는지 보는 것이다.
+
+이 범위는 키가 필요 없다. 도전 세트 훅(FG_EVAL)은 서버를 부르지 않고 온디바이스 체인만 돈다. 앱이
+켜질 때 서버 예열 요청이 실패해도 결과와 상관없다. 그래서 API_KEY 를 넘기지 않는다.
+
+시간은 약 30분이다. 첫 실행의 모델 다운로드가 몇 분, 52문장이 10~20분이다. 훅은 지연 측정용 parse 와
+진단용 trace 를 한 번씩, 문장마다 두 번 돈다. 기다리는 동안 사람이 할 일은 없다.
+
+### 사람이 미리 할 일
+
+1. Android 폰에서 개발자 옵션과 USB 디버깅을 켜고 PC 에 연결한다. 폰에 "USB 디버깅 허용" 창이 뜨면
+   허용한다.
+2. 개발자 옵션의 "충전 중 화면 켜짐 유지"를 켜고, 실측 동안 앱을 화면에 띄워 둔다. 화면이 꺼지거나
+   앱이 뒤로 가면 추론이 느려져 지연 값이 틀어진다.
+3. 폰에 Wi-Fi 와 여유 공간 500MB 이상이 있는지 본다. 첫 실행 때 모델을 GitHub 릴리스에서 내려받는다.
+4. 이 폰에 D-AI-LY 가 이미 깔려 있다면 그 앱이 같은 PC 에서 `flutter run` 으로 깐 것인지 확인한다.
+   다른 서명(다른 PC나 다른 키)으로 깐 앱이면 설치가 실패하고, 지우면 그 앱의 기록이 사라진다.
+   그때 세션은 멈추고 묻는다.
+
+### E-1. 도전 세트 52문장 (세션)
 
 ```bash
 cd ~/d-ai-ly/app
-flutter run -d <안드로이드 기기 ID> --release --dart-define=FG_EVAL=true --dart-define=API_KEY=<값>
-# 앱이 뜨면 로그에 'FG_EVAL done 52' 가 나올 때까지 기다린다
-adb logcat -d | grep FG_EVAL# > /tmp/device_eval_android.log
-cd ~/d-ai-ly/finetune && python score_device_eval.py /tmp/device_eval_android.log
+flutter devices                       # Android 기기 ID 확인
+adb -s <ID> logcat -G 16M             # 긴 JSON 줄이 밀려나지 않게 버퍼를 키운다
+adb -s <ID> logcat -c
+flutter run -d <ID> --release --dart-define=FG_EVAL=true
 ```
 
-E-2. 같은 것을 맥에서. 로그는 adb 가 아니라 실행 출력에 나온다.
+앱이 뜨면 훅이 바로 시작한다. 진행은 다른 창에서 본다.
+
+```bash
+adb -s <ID> logcat -d -s flutter | grep -c 'FG_EVAL#'        # 52 가 될 때까지
+adb -s <ID> logcat -d -s flutter | grep 'FG_EVAL done'        # 'FG_EVAL done 52' 가 나오면 끝
+```
+
+끝나면 로그를 저장소에 남기고 채점한다. 날짜는 실행한 날(YYYY-MM-DD)이다.
+
+```bash
+mkdir -p ~/d-ai-ly/docs/experiments/ondevice
+adb -s <ID> logcat -d -s flutter | grep 'FG_EVAL#' > ~/d-ai-ly/docs/experiments/ondevice/fg_eval_android_<날짜>.log
+cd ~/d-ai-ly/finetune
+python3 score_device_eval.py ../docs/experiments/ondevice/fg_eval_android_<날짜>.log \
+  | tee ../docs/experiments/ondevice/score_android_<날짜>.txt
+```
+
+채점기는 함수명(name)과 전부 맞음(full) 점수를 찍는다. 유형별(colloquial·distractor·multi·
+out_of_scope) 점수, 지연(중앙·최대·3초 초과 건수), full 실패 목록도 함께 나온다. torch 는 필요 없다.
+
+지연 값의 뜻. 문장마다 앱이 실제로 부르는 parse 한 번의 시간이다(절 분할 재질의 포함, 진단용 trace
+제외). 모델 로드는 워밍업 한 번으로 빼 두었다. 도전 세트는 일부러 길고 복합적인 문장이라, 평소 입력보다
+느리게 나오는 쪽이다.
+
+기기 정보도 같이 적는다.
+
+```bash
+adb -s <ID> shell getprop ro.product.model
+adb -s <ID> shell getprop ro.build.version.release
+adb -s <ID> shell getprop ro.soc.model
+adb -s <ID> shell cat /proc/meminfo | head -1
+```
+
+### E-2. 재현 확인 (점수가 경계에 걸릴 때만)
+
+함수명이 40~43/52(76.9~82.7%)면 판정이 한두 문장에 달려 있다. 이때는 `flutter run` 을 q 로 끄고 `logcat -c`
+부터 E-1 을 한 번 더 돌린다(릴리스 빌드라 핫 리스타트가 없다). 로그는 `fg_eval_android_<날짜>_2.log` 로 남긴다. 두 점수가 다르면
+둘 다 적고, 문장별로 갈린 것을 표시한다. 판정은 낮은 쪽으로 한다.
+
+### E-3. (선택) 50문장 오프라인 열을 Android 에서
+
+맥에서는 6차(10-03)에 오프라인 50/50 이었다. 같은 코드와 모델이지만, 기기의 LiteRT 실행
+경로(CPU·GPU)가 달라 출력이 다를 수 있다. 시간이 있으면 Android 에서도 오프라인 열만 돌린다.
+통합 테스트는 디버그 빌드라 앱 폴더에 파일을 넣을 수 있다.
+
+```bash
+cd ~/d-ai-ly/app
+flutter run -d <ID>                 # 디버그 빌드를 한 번 깔고 q 로 끈다(모델 파일은 E-1 에서 받은 것이 남는다)
+adb -s <ID> push ../docs/experiments/compare_50.json /data/local/tmp/
+adb -s <ID> shell "run-as com.ratinum.daily sh -c 'mkdir -p files && cp /data/local/tmp/compare_50.json files/'"
+flutter test integration_test/compare_50_test.dart -d <ID> \
+  --dart-define=COMPARE_CASES=/data/data/com.ratinum.daily/files/compare_50.json \
+  --dart-define=COMPARE_OUT=/data/data/com.ratinum.daily/files/compare_daily.json \
+  --dart-define=COMPARE_MODES=offline
+adb -s <ID> exec-out run-as com.ratinum.daily cat files/compare_daily.json \
+  > ~/d-ai-ly/docs/experiments/ondevice/compare_offline_android_<날짜>.json
+cd ~/d-ai-ly/finetune && python3 compare_score.py ../docs/experiments/ondevice/compare_offline_android_<날짜>.json --md
+```
+
+통과 기준은 50/50 이다. 떨어진 문장은 맥 6차 결과(compare_50.md)와 나란히 적는다. 이 열의 ms 는
+디버그 빌드 값이라 지연 판정에 쓰지 않는다. 설치가 서명 문제로 실패하면 사람이 미리 할 일 4번과 같이
+멈춘다.
+
+### E-4. (선택) 참고 열: 맥 또는 iPhone
+
+같은 훅을 다른 기기에서 돌려 비교 열을 만든다. 판정에는 쓰지 않는다.
 
 ```bash
 cd ~/d-ai-ly/app
 flutter run -d macos --release --dart-define=FG_EVAL=true 2>&1 | tee /tmp/fg_mac.out
-grep FG_EVAL# /tmp/fg_mac.out > /tmp/device_eval_mac.log
-cd ~/d-ai-ly/finetune && python score_device_eval.py /tmp/device_eval_mac.log
+# iPhone: flutter run -d <아이폰 ID> --release --dart-define=FG_EVAL=true 2>&1 | tee /tmp/fg_ios.out
+grep 'FG_EVAL#' /tmp/fg_mac.out > ~/d-ai-ly/docs/experiments/ondevice/fg_eval_mac_<날짜>.log
+cd ~/d-ai-ly/finetune && python3 score_device_eval.py ../docs/experiments/ondevice/fg_eval_mac_<날짜>.log
 ```
 
-E-3. 지연. 범위 A-3 의 결과 JSON(results 의 각 항목)에 문장별 `ms` 와 `route`(model·rules)가 있다. 맥 결과는 A-3 것을 쓰고,
-Android 는 같은 통합 테스트를 기기로 돌린다(`-d <기기 ID>`, 문장 파일은 COMPARE_HANDOFF 와 같은
-방식으로 넣는다). 중앙값·최대·3초 초과 건수를 기기별로 적는다.
+iPhone 은 Xcode 에 서명 팀이 잡혀 있어야 깔린다. 서명 오류가 나면 iPhone 은 건너뛴다. 제품이
+Android·iOS 전용이 됐는데 iOS 실기 확인은 아직 한 번도 없으니, iPhone 이 있으면 돌려 둘 가치가 크다.
 
-판정. 함수명 80% 이상이고 무호출 100% 면 "q8 확정"으로 기록한다. 80% 미만이면 틀린 문장을 유형별로
-묶어(멀티 의도, 방해 문장, 날짜 표현 등) 적고 멈춘다. 모델 재학습이나 앱 보정 규칙 추가는 담당자가
-정한다. 앱 보정 규칙을 고치면 parity 골든도 바뀌므로 이 범위에서 하지 않는다.
+### 판정
 
-입력바의 선행 초안 미리보기(설정 > 초안 미리보기) 기본값도 이 지연을 보고 담당자가 정한다.
-세션은 기기별 중앙값만 보고한다.
+| 결과 | 기록 |
+|------|------|
+| 함수명 42/52(80.8%) 이상, out_of_scope 7/7 | "q8 확정" |
+| 함수명 42 미만, 또는 out_of_scope 7 미만 | "q8 미달". 아래 진단까지 하고 멈춘다 |
 
-기록과 커밋. `docs/experiments/ondevice_<날짜>.md` 새 파일(기기, 모델 파일명, 52문장 점수, 유형별
-실패, 지연 표)과 로그 파일. 커밋 제목 예: "온디바이스 실측: q8 도전 세트 함수명 ○○%, 무호출 100%".
+미달이면 두 가지를 적는다.
+
+- 채점 출력의 유형별 점수와 full 실패 목록을 유형으로 묶는다. 묶음은 멀티 의도 누락, 방해 숫자·시각을
+  금액·시각으로 오인, 수입·지출 방향, 날짜 표현, 범위 밖에서 호출 가운데에서 고른다.
+- `python3 replay_device_policy.py ../docs/experiments/ondevice/fg_eval_android_<날짜>.log` 의 정책별
+  점수. 같은 로그에 절 재시도 정책을 다시 적용한 값이라, 모델 탓인지 후처리 정책 탓인지 가르는 재료가 된다.
+
+모델 재학습, 앱 보정 규칙 추가, 미달인 채로 오프라인 폴백으로 내보내기 가운데 무엇을 할지는 담당자가
+정한다. 앱 보정 규칙(`korean_datetime.dart`, `function_gemma_llm.dart` 의 후처리)을 고치면 parity 골든도
+같이 바뀌므로 이 범위에서는 손대지 않는다.
+
+입력바의 선행 초안 미리보기(설정 > 초안 미리보기, 지금 기본 꺼짐) 기본값도 이 지연으로 담당자가 정한다.
+비교 기준은 10-03 6차의 온라인 응답 중앙 821ms 다. 세션은 E-1 의 Android 중앙값과 3초 초과 건수만
+보고하고 기본값은 바꾸지 않는다.
+
+### 기록과 커밋
+
+- `docs/experiments/ondevice_<날짜>.md` 새 파일. 서술형으로 쓰고 다음을 담는다.
+  - 기기 정보(모델명, Android 버전, SoC, RAM)와 모델 파일명
+  - 52문장 점수(name·full, 유형별)와 8월 값(71.2/57.7)과의 차이
+  - 바뀐 문장: 8월에 틀리고 이번에 맞은 것, 반대인 것
+  - 지연(중앙·최대·3초 초과)
+  - 판정
+  - 미달이면 진단 두 가지
+  - E-2·E-3·E-4 를 했다면 그 결과
+- 로그와 채점 출력은 `docs/experiments/ondevice/` 에 둔다.
+- `docs/WEEK6_10_HANDOFF.md` 2-6 아래에 "로컬 범위 E(날짜)" 한 단락을 쓴다.
+- 커밋 제목 예: "온디바이스 실측(Android): q8 도전 세트 함수명 ○○%, 무호출 100%".
+
+### 실패 대응
+
+| 증상 | 원인 | 할 일 |
+|------|------|-------|
+| `flutter devices` 에 폰이 없다, `adb devices` 가 unauthorized | USB 디버깅 허용 안 됨, 충전 전용 케이블 | 폰에서 허용 창을 누르고, 데이터 케이블로 바꾼다 |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | 폰의 기존 앱 서명이 다르다 | 앱을 지우지 말고 멈춘다. 기록을 백업하고 지울지는 사람이 정한다 |
+| logcat 에 `FunctionGemma init failed` 가 있고 52문장 calls 가 전부 빈 배열 | 다운로드 실패나 모델 로드 실패(메모리 등) | 오류 줄을 그대로 보고하고 멈춘다. 다운로드 문제면 아래 줄 |
+| 폰에서 모델 다운로드만 실패 | 폰 네트워크 | PC 로 받아 로컬로 넘긴다: `curl -L -o /tmp/fg/functiongemma-ko_q8_ekv1024.litertlm <릴리스 URL>`, `cd /tmp/fg && python3 -m http.server 8765 &`, `adb -s <ID> reverse tcp:8765 tcp:8765`, E-1 의 `flutter run` 에 `--dart-define=FG_MODEL_URL=http://127.0.0.1:8765/functiongemma-ko_q8_ekv1024.litertlm` 을 붙인다. 릴리스 URL 은 `function_gemma_llm.dart` 의 `_releaseUrl` |
+| 채점기가 "출력 누락 케이스"를 찍는다 | logcat 버퍼에서 밀려났거나 앱이 도중에 꺼졌다 | `logcat -G 16M` 을 했는지 확인하고 E-1 을 다시 돈다. 앱이 꺼졌으면 logcat 의 마지막 오류(메모리 부족 등)와 마지막 케이스 번호를 보고하고 멈춘다 |
+| 지연이 들쭉날쭉하고 뒤로 갈수록 느려진다 | 화면 꺼짐, 발열 | 화면 켜짐 유지를 확인하고 폰을 식힌 뒤 다시 돈다. 두 번 다 그러면 그대로 적는다 |
+| E-3 의 `run-as` 가 "package not debuggable" | E-1 의 릴리스 빌드가 깔려 있다 | `flutter run -d <ID>`(디버그)로 한 번 깐 뒤 다시 한다 |
 
 ## 범위 F. 결정 2·3 반영 뒤 재평가
 
@@ -629,9 +759,12 @@ insights.db 로 확인해서 다음으로 넘어가. C-2 의 알림을 기다리
 범위 E
 
 ```
-이 세션은 docs/LOCAL_HANDOFF_W6_10.md 의 '공통 규칙', '0. 준비', '범위 E' 만 맡는다. 연결된
-안드로이드 기기 ID 를 확인한 뒤 E-1, E-2, E-3 을 하고, 판정 기준대로 결과 문서를 만들어줘. 모델
-재학습이나 앱 보정 규칙 수정은 하지 말고, 80% 미만이면 실패 유형을 정리해서 멈춰.
+이 세션은 docs/LOCAL_HANDOFF_W6_10.md 의 '공통 규칙', '0. 준비', '범위 E' 만 맡는다. '사람이 미리 할 일'
+1~4 는 내가 끝냈고 Android 폰이 USB 로 연결돼 있다. 키는 필요 없으니 API_KEY 를 넘기지 마. 기기 ID 를
+확인한 뒤 E-1 을 돌리고, 점수가 경계(40~43/52)면 E-2 도 해줘. E-3·E-4 는 E-1 이 끝난 뒤 내가 하자고 할
+때만 해. 설치가 서명 문제로 실패하면 앱을 지우지 말고 멈춰. 모델 재학습이나 앱 보정 규칙 수정은 하지
+말고, 미달이면 판정 절의 진단 두 가지까지 하고 멈춰. 끝나면 '기록과 커밋'대로 결과 문서를 만들고
+커밋·푸시한 뒤 점수, 유형별 점수, 지연 중앙값을 보고해줘.
 ```
 
 범위 F

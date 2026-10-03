@@ -261,16 +261,25 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     const enabled = bool.fromEnvironment('FG_EVAL');
     if (!enabled) return;
     debugNow = DateTime(2026, 8, 10);
+    // 모델 내려받기·로드를 첫 케이스 지연에서 빼려고 한 번 먼저 돌린다(출력 안 함).
+    try {
+      await instance.parse('워밍업');
+    } catch (_) {}
     for (var i = 0; i < fgEvalCases.length; i++) {
       final input = fgEvalCases[i];
       List<Map<String, dynamic>> calls;
       Map<String, dynamic> trace;
+      // ms = 앱이 실제로 겪는 parse 한 번의 지연(절 분할 재질의 포함). trace 는 재지
+      // 않는다 — 같은 추론을 한 번 더 도는 계측용이라 지연에 넣으면 두 배가 된다.
+      final sw = Stopwatch();
       try {
+        sw.start();
         // calls = 앱이 실제로 돌려주는 최종값(채점 기준).
         // trace = 중간 산출 — 재시도 정책을 오프라인에서 갈아 끼워 비교하기
         // 위해 함께 남긴다(replay_device_policy.py). 추론이 두 배로 들지만
         // 정책 실험 한 번당 기기 재실행을 통째로 아낀다.
         calls = await instance.parse(input);
+        sw.stop();
         trace = await instance.parseTrace(input);
       } catch (e) {
         calls = const [];
@@ -280,7 +289,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       // debugPrint 는 긴 줄을 감아 JSON 이 깨지므로 print 사용.
       // ignore: avoid_print
       print(
-        'FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls, ...trace})}',
+        'FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls, 'ms': sw.elapsedMilliseconds, ...trace})}',
       );
     }
     // ignore: avoid_print
