@@ -6,11 +6,14 @@ FunctionGemma → 규칙 파서 체인(오프라인)으로 처리된다.
 
 ## 빌드·실행
 
-```powershell
-cd C:\D-AI-LY\app
+제품 플랫폼은 Android·iOS 이고, 이번 학기 확인과 시연은 macOS 빌드로 한다(docs/DECISIONS_W6_10.md
+12·13번). Windows 는 지원 중단이다(docs/WINDOWS_TARGET.md).
+
+```bash
+cd app
 flutter pub get
 flutter analyze                    # No issues
-flutter run                        # 연결된 기기/에뮬레이터
+flutter run -d macos               # 맥 시연 모드(아래 절). 폰이면 기기 ID
 ```
 
 - **릴리스(서명)**: `android/key.properties` + `upload-keystore.jks` 필요(git 미포함 — 분실 주의).
@@ -23,10 +26,13 @@ flutter run                        # 연결된 기기/에뮬레이터
 
 ## 테스트
 
-```powershell
-flutter test                       # 단위 203종(architecture_test 규칙 8종 포함)
-flutter test integration_test -d windows   # 통합 5파일(실제 SQLite)
+```bash
+flutter test                       # 390 통과 + 1 건너뜀(2026-10-05)
+flutter test integration_test/<파일> -d macos   # 통합 7파일(실제 SQLite·Vision·모델)
 ```
+
+건너뛰는 1개는 `test/tool/replay_fg_eval_test.dart` 다. 기기 실행 로그(FG_EVAL)에 앱의 묶기 정책을 다시
+적용하는 도구라 `--dart-define=FG_LOG=<로그 경로>` 를 줄 때만 돈다(아래 "검증 훅").
 
 `test/parity_golden_test.dart` 는 **교차 언어 회귀 테스트**다. 앱의 한국어 보정·가드
 (korean_datetime.dart · dropGhostAmountCalls · fixDateTime)는 파인튜닝 채점기
@@ -34,6 +40,8 @@ flutter test integration_test -d windows   # 통합 5파일(실제 SQLite)
 의 도전 세트 수치가 앱 실동작과 무관해진다. 골든(`test/fixtures/parity_golden.json`)은
 `python finetune/parity_golden.py` 가 파이썬 출력으로 생성한다 — 앱을 고치면 이 테스트가,
 채점기를 고치면 `parity_golden.py --check` 가 깨진다. 둘 다 초록이어야 수치가 유효하다.
+의도 조각 분할(`intentSegments`)과 규칙 파서는 미러가 없다. 이 둘은 도전 세트 채점기가 아니라
+`FunctionGemmaLlm.assemble` 리플레이와 앱 테스트가 고정한다.
 
 `test/ampm_correction_test.dart` 는 시각 모호성 3층(원탭 정정)을 DB 없이 검증한다 —
 일정은 같은 행의 time 만 뒤집고, 알람은 같은 id 로 재예약하며, 정정 로그를 시별 다수결로
@@ -297,8 +305,10 @@ flutter run -d macos --dart-define=API_KEY=<x-api-key>
 
 1. 설정 > '오프라인 AI 모델' [다운로드] → GitHub Release(공개, 284MB) → 앱 지원 디렉터리
    `models/functiongemma.litertlm`
-2. 오프라인 입력 시: FunctionGemma 파싱 → 절 분할(멀티 의도) → 날짜·시각 코드 보정 →
-   실패 시 규칙 파서
+2. 오프라인 입력 시: FunctionGemma 통째 파싱 → 의도 조각 분할(`intentSegments`) → 호출이 조각보다
+   적으면 조각마다 재질의, 빈 조각은 규칙 파서 → 날짜·시각·제목 코드 보정. 묶는 규칙은 추론 없는
+   `FunctionGemmaLlm.assemble` 한 곳에 있다. 모델이 통째로 빈손이면 입력 제출 쪽이 문장 전체를 규칙
+   파서에 넘긴다(`_offlineChain`).
 3. **언제 이 경로로 가는가**: 링크가 없을 때뿐 아니라 **백엔드에 닿지 못했을 때**도
    강등한다(`core/network/backend_failure.dart` 의 `isBackendUnreachable()` — 위젯이
    아닌 네트워크 계층에 있어 OCR·coach 도 같은 정책을 재사용한다) — 연결·타임아웃, 5xx, 인증서(캡티브
@@ -308,9 +318,9 @@ flutter run -d macos --dart-define=API_KEY=<x-api-key>
 4. **선행 초안(설정 · 기본 off)**: 켜면 온라인 제출 때 백엔드와 **동시에** 온디바이스를
    돌려, 먼저 도착한 쪽이 온디바이스면 확정 전 초안을 입력바 위에 띄운다(DB 쓰기 없음).
    늦게 도착하면 아무 일도 없으므로 기본 경로를 늦추지 않고, 강등이 일어나면 그 결과를
-   재사용해 추론을 두 번 돌리지 않는다. **기본값이 off 인 이유**: 실기기 추론 지연을
-   아직 못 재서, 모델이 백엔드(632ms)보다 느리면 초안은 뜨지도 않고 배터리만 쓴다.
-   실기기 실측 후 기본값 재검토.
+   재사용해 추론을 두 번 돌리지 않는다. 기본값이 off 인 이유: 모델이 백엔드보다 느리면 초안은 뜨지도
+   않고 배터리만 쓴다. 10-05 맥 참고 열의 도전 세트 지연 중앙은 314ms(온라인 중앙 821ms)였다. 기본값은
+   맥 재측정 뒤 담당자가 정한다(docs/LOCAL_HANDOFF_W6_10.md 범위 E).
 5. 통합 함정(재현 시 필수): `installModel(fileType: ModelFileType.litertlm)` 명시,
    `createChat(supportsFunctionCalls: true)` 명시, `FlutterGemma.initialize()` 는 runApp 전
    await 금지(gemmaReady Future 주입 패턴 — main.dart 참조)
@@ -318,7 +328,10 @@ flutter run -d macos --dart-define=API_KEY=<x-api-key>
 ## 검증 훅 (dart-define)
 
 - `FG_SMOKE=true` — 한국어 대표 6케이스 온디바이스 파싱을 logcat 으로 확인
-- `FG_EVAL=true` — 도전 52케이스 일괄 실행(기대 앵커 2026-08-10 고정) →
-  `adb logcat -d | grep FG_EVAL# > device_eval.log` →
-  `python finetune/score_device_eval.py device_eval.log`
+- `FG_EVAL=true` — 도전 52케이스 일괄 실행(기대 앵커 2026-08-10 고정). 줄마다 최종값(calls), 앱 체인 값
+  (chain), 지연(ms), 통째·절·의도 조각별 모델 출력과 지연을 JSON 으로 찍는다. 맥은
+  `flutter run -d macos --release --dart-define=FG_EVAL=true 2>&1 | tee out` 뒤 `grep FG_EVAL# out > eval.log`,
+  Android 는 `adb logcat -d -s flutter | grep FG_EVAL# > eval.log`. 채점은
+  `python3 finetune/score_device_eval.py eval.log`, 정책 리플레이는
+  `flutter test test/tool/replay_fg_eval_test.dart --dart-define=FG_LOG=<절대 경로>`
 - `FG_MODEL_URL=...` — 모델 다운로드 URL 오버라이드(adb reverse 로컬 서버 등)

@@ -151,3 +151,9 @@ SegmentedButton 이 320dp 보다 좁은 폰이나 큰 글자 설정에서도 같
 남는다(`view_toggle.dart`, `test/view_toggle_test.dart`: 120~400px 넘침 없음, 288px 에서 글자 표시).
 위젯 테스트로 재 보니 고치기 전에는 토글 폭 210px 이하(좌우 여백 16px 을 더한 화면 폭 약 240px 이하)에서 넘쳤다. Windows
 러너의 `WM_GETMINMAXINFO` 하한은 지원 중단으로 넣지 않는다.
+
+10-05 추가. 위 `flutter_tester` 충돌은 저장소 루트 README 가 8월부터 적어 둔 증상과 같다. Windows 사용자명(홈
+경로)에 한글이 있으면 `flutter test` 가 전부 "Connection closed before test suite loaded" 로 끝나고, ASCII
+임시 경로를 주면(`TMP=C:/tmp/ftest TEMP=C:/tmp/ftest flutter test`) 돈다. 그 PC 에서 다시 확인하지는 않았다.
+지원 중단이라 확인할 계획도 없다.
+
