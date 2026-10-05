@@ -617,7 +617,7 @@ abstract class AppLocalizations {
   /// No description provided for @setDemoSeedSub.
   ///
   /// In ko, this message translates to:
-  /// **'일정·지출·목표 1개월분을 넣거나 지웁니다 (데모 준비)'**
+  /// **'일정·지출·목표·기분 1개월분을 넣거나 지웁니다 (시연 준비)'**
   String get setDemoSeedSub;
 
   /// No description provided for @setDemoSeedSubSeeded.

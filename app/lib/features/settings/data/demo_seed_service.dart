@@ -1,9 +1,19 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/database_helper.dart';
 import '../../../core/utils/date_keys.dart';
 
-/// 시연용 시드 데이터 — 일정·지출·수입·예산·목표 1개월분.
+/// 시연용 시드 데이터 — 일정·지출·수입·예산·목표·기분 1개월분.
+///
+/// 전시(11월) 항목에 맞춘 모양(10-05 보강):
+/// - 맥락 인식 분해: 월(팀 주간 회의)·화·목(전공 수업)이 매주 반복 일정이라 바쁜 요일이고,
+///   자격증 목표의 태스크는 토요일에 끝낸 기록이라 토요일이 선호 요일이다. 새 목표를
+///   분해하면 태스크가 월·화·목을 피해 토요일 쪽에 놓인다.
+/// - 주간 회고: 지난 2주 기분 기록(지지난 주보다 지난주가 좋아지고, 월요일이 낮다).
+/// - 한 줄 일기: 습관 목표 '주 3회 헬스 가기'의 이번 주 태스크가 남아 있어 "헬스
+///   다녀왔다"가 그 태스크를 끝낸다.
+/// - 일정 알림은 끈다(시연 도중 시드 일정 알림이 뜨지 않게). 알림은 대본의 입력으로 보인다.
 ///
 /// 빈 앱으로는 데모에서 보여 줄 것이 없다(홈 카드가 비고, 가계부 차트가 0, 넛지가
 /// 뜰 목표도 없다). 시연 직전에 한 번 넣고, 끝나면 지운다. 모든 행에 [marker] 를
@@ -21,6 +31,12 @@ class DemoSeedService {
   /// 시드 목표 제목 — 대본의 "진척 확인"·넛지 시나리오가 이 이름을 부른다.
   static const String goalTitle = '자격증 시험 합격';
 
+  /// 습관 목표 제목 — 일기 시연("헬스 다녀왔다")이 이 목표의 태스크를 끝낸다.
+  static const String habitTitle = '주 3회 헬스 가기';
+
+  /// 기분 기록에는 표식 칸이 없어 넣은 행 id 를 설정 저장소에 둔다.
+  static const String _moodIdsKey = 'demo_seed_mood_ids';
+
   /// 이미 넣었으면 지우고 다시 넣는다(중복 없이 항상 같은 모양).
   Future<DemoSeedSummary> seed({DateTime? now}) async {
     final today = now ?? DateTime.now();
@@ -31,15 +47,30 @@ class DemoSeedService {
 
     final batch = db.batch();
 
-    // 일정 — 지난 2주 + 앞 2주. 오늘 2건(홈 '오늘 일정' 카드), 반복 1건(주간 회의).
+    // 일정 — 지난 2주 + 앞 2주. 오늘 2건(홈 '오늘 일정' 카드). 알림은 끈다.
     for (final e in _events) {
       batch.insert('calendar', {
         'title': e.$2,
         'date': day(e.$1),
         'time': e.$3,
-        'alarm_yn': e.$3 == null ? 0 : 1,
+        'alarm_yn': 0,
         'memo': marker,
-        'repeat': e.$4,
+        'repeat': 'none',
+        'created_at': createdAt,
+      });
+    }
+    // 매주 반복 — 요일을 고정해 바쁜 요일(월·화·목)이 날짜와 무관하게 같게 한다.
+    // 시작일은 4주 전 그 요일. 앞으로의 회차는 앱 시작 때 펼쳐진다(표식을 물려받음).
+    for (final w in _weekly) {
+      batch.insert('calendar', {
+        'title': w.$2,
+        'date': ymd(
+          _onOrBefore(today, w.$1).subtract(const Duration(days: 28)),
+        ),
+        'time': w.$3,
+        'alarm_yn': 0,
+        'memo': marker,
+        'repeat': 'weekly',
         'created_at': createdAt,
       });
     }
@@ -99,6 +130,11 @@ class DemoSeedService {
     for (var i = 0; i < _tasks.length; i++) {
       final offset = -28 + i * 7 + 4; // -24, -17, -10, -3(밀림), +4, …
       final done = i < 3;
+      // 끝낸 날은 그 주 토요일(오늘을 넘지 않게) — 토요일이 선호 요일이 된다.
+      final doneAt = _onOrBefore(
+        today.add(Duration(days: offset + 6)),
+        DateTime.saturday,
+      );
       tasks.insert('tasks', {
         'goal_id': goalId,
         'title': _tasks[i],
@@ -107,10 +143,82 @@ class DemoSeedService {
         'week_number': i + 1,
         'source': 'ai_recommended',
         'is_rescheduled': 0,
-        'completed_at': done ? today.add(Duration(days: offset)).toIso8601String() : null,
+        'completed_at': done
+            ? DateTime(
+                doneAt.year,
+                doneAt.month,
+                doneAt.day,
+                15,
+              ).toIso8601String()
+            : null,
       });
     }
     await tasks.commit(noResult: true);
+
+    // 습관 — 주 3회(월·수·금) 헬스. 지난 2주는 대부분 했고(지난주 수요일은 빠짐), 이번 주
+    // 남은 회차는 아직이다. 이번 주 회차가 모두 지났으면 다음 주 첫 회차가 남는다.
+    final habitId = await db.insert('goals', {
+      'title': habitTitle,
+      'type': 'habit',
+      'status': 'active',
+      'deadline': day(56),
+      'progress': 0,
+      'current_value': 0,
+      'template_key': marker,
+      'created_at': today.subtract(const Duration(days: 21)).toIso8601String(),
+    });
+    final habitTasks = db.batch();
+    var habitCount = 0;
+    final startMonday = _onOrBefore(
+      today,
+      DateTime.monday,
+    ).subtract(const Duration(days: 14));
+    for (var w = 0; w < 4; w++) {
+      for (final wd in const [0, 2, 4]) {
+        final d = startMonday.add(Duration(days: w * 7 + wd));
+        // 지난주 수요일은 빠진 날 — 행을 두지 않는다(밀린 태스크로 남기지 않으려고).
+        if (w == 1 && wd == 2) continue;
+        final done = d.isBefore(DateTime(today.year, today.month, today.day));
+        habitTasks.insert('tasks', {
+          'goal_id': habitId,
+          'title': '헬스 가기',
+          'scheduled_date': ymd(d),
+          'is_done': done ? 1 : 0,
+          'week_number': w + 1,
+          'source': 'user',
+          'is_rescheduled': 0,
+          'completed_at': done
+              ? DateTime(d.year, d.month, d.day, 20).toIso8601String()
+              : null,
+        });
+        habitCount++;
+      }
+    }
+    await habitTasks.commit(noResult: true);
+
+    // 기분 — 지난 14일 하루 한 번(밤 9시 반). 지지난 주보다 지난주가 좋고 월요일이 낮다.
+    final moodIds = <String>[];
+    for (var i = 14; i >= 1; i--) {
+      final d = today.subtract(Duration(days: i));
+      final recent = i <= 7;
+      var level = recent ? 4 : 3;
+      if (d.weekday == DateTime.monday) level = 2;
+      if (d.weekday == DateTime.saturday) level = recent ? 5 : 4;
+      final id = await db.insert('mood_log', {
+        'mood_level': level,
+        'recorded_at': DateTime(
+          d.year,
+          d.month,
+          d.day,
+          21,
+          30,
+        ).toIso8601String(),
+        'note': _moodNotes[d.weekday],
+      });
+      moodIds.add('$id');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_moodIdsKey, moodIds);
 
     // 저축 목표 — 수입 등록 시 자동 배분(allocateIncome) 시나리오의 대상.
     await db.insert('goals', {
@@ -127,11 +235,12 @@ class DemoSeedService {
     });
 
     return DemoSeedSummary(
-      events: _events.length,
+      events: _events.length + _weekly.length,
       expenses: _expenses.length,
       incomes: 2,
-      goals: 2,
-      tasks: _tasks.length,
+      goals: 3,
+      tasks: _tasks.length + habitCount,
+      moods: moodIds.length,
     );
   }
 
@@ -148,33 +257,83 @@ class DemoSeedService {
     if (goalIds.isNotEmpty) {
       final marks = List.filled(goalIds.length, '?').join(',');
       batch.delete('tasks', where: 'goal_id IN ($marks)', whereArgs: goalIds);
-      batch.delete('nudge_log', where: 'goal_id IN ($marks)', whereArgs: goalIds);
+      batch.delete(
+        'nudge_log',
+        where: 'goal_id IN ($marks)',
+        whereArgs: goalIds,
+      );
       batch.delete('goals', where: 'template_key = ?', whereArgs: [marker]);
+    }
+    // 반복 템플릿의 펼침 원장도 지운다(템플릿이 사라지면 쓸모없는 행이다).
+    for (final (kind, table, where) in const [
+      ('calendar', 'calendar', "repeat IS NOT NULL AND repeat != 'none'"),
+      ('income', 'incomes', 'is_recurring = 1'),
+    ]) {
+      final ids = (await db.query(
+        table,
+        columns: ['id'],
+        where: '$where AND memo = ?',
+        whereArgs: [marker],
+      )).map((r) => r['id'] as int).toList();
+      if (ids.isEmpty) continue;
+      final marks = List.filled(ids.length, '?').join(',');
+      batch.delete(
+        'recurrence_log',
+        where: 'kind = ? AND template_id IN ($marks)',
+        whereArgs: [kind, ...ids],
+      );
     }
     batch.delete('calendar', where: 'memo = ?', whereArgs: [marker]);
     batch.delete('expenses', where: 'memo = ?', whereArgs: [marker]);
     batch.delete('incomes', where: 'memo = ?', whereArgs: [marker]);
+    final prefs = await SharedPreferences.getInstance();
+    final moodIds = (prefs.getStringList(_moodIdsKey) ?? const [])
+        .map(int.tryParse)
+        .whereType<int>()
+        .toList();
+    if (moodIds.isNotEmpty) {
+      final marks = List.filled(moodIds.length, '?').join(',');
+      batch.delete('mood_log', where: 'id IN ($marks)', whereArgs: moodIds);
+    }
     await batch.commit(noResult: true);
+    await prefs.remove(_moodIdsKey);
   }
 
   /// 시드가 들어 있는가(설정 화면 부제·버튼 상태용).
   Future<bool> isSeeded() async {
     final db = await DatabaseHelper.database;
-    final n = Sqflite.firstIntValue(await db.rawQuery(
-      'SELECT COUNT(*) FROM goals WHERE template_key = ?',
-      [marker],
-    ));
+    final n = Sqflite.firstIntValue(
+      await db.rawQuery('SELECT COUNT(*) FROM goals WHERE template_key = ?', [
+        marker,
+      ]),
+    );
     return (n ?? 0) > 0;
   }
 
-  static Future<void> _upsertBudget(Database db, String? category, double amount) async {
+  static Future<void> _upsertBudget(
+    Database db,
+    String? category,
+    double amount,
+  ) async {
     final updated = category == null
-        ? await db.update('budgets', {'amount': amount}, where: 'category IS NULL')
-        : await db.update('budgets', {'amount': amount},
-            where: 'category = ?', whereArgs: [category]);
+        ? await db.update('budgets', {
+            'amount': amount,
+          }, where: 'category IS NULL')
+        : await db.update(
+            'budgets',
+            {'amount': amount},
+            where: 'category = ?',
+            whereArgs: [category],
+          );
     if (updated == 0) {
       await db.insert('budgets', {'category': category, 'amount': amount});
     }
+  }
+
+  /// [d] 와 같은 날이거나 그 전의 가장 가까운 [weekday] 요일(시각은 버린다).
+  static DateTime _onOrBefore(DateTime d, int weekday) {
+    final day = DateTime(d.year, d.month, d.day);
+    return day.subtract(Duration(days: (day.weekday - weekday) % 7));
   }
 
   /// 오늘 이전의 가장 가까운 25일.
@@ -183,21 +342,37 @@ class DemoSeedService {
     return DateTime(today.year, today.month - 1, 25);
   }
 
-  // (오늘 기준 일수, 제목, 시각, 반복)
-  static const List<(int, String, String?, String)> _events = [
-    (-12, '치과 정기검진', '11:00', 'none'),
-    (-9, '팀 주간 회의', '10:00', 'weekly'),
-    (-5, '친구 생일 저녁', '19:00', 'none'),
-    (-2, '헬스 PT', '07:00', 'none'),
-    (0, '캡스톤 스터디', '14:00', 'none'),
-    (0, '팀 미팅', '10:30', 'none'),
-    (1, '병원 예약', '15:00', 'none'),
-    (3, '부모님 저녁 식사', '18:30', 'none'),
-    (5, 'AI 세미나', '13:00', 'none'),
-    (8, '프로젝트 중간 제출', null, 'none'),
-    (12, '영화 보기', '20:00', 'none'),
-    (14, '동창 모임', '19:00', 'none'),
+  // (오늘 기준 일수, 제목, 시각)
+  static const List<(int, String, String?)> _events = [
+    (-12, '치과 정기검진', '11:00'),
+    (-5, '친구 생일 저녁', '19:00'),
+    (0, '캡스톤 스터디', '14:00'),
+    (0, '팀 미팅', '10:30'),
+    (1, '병원 예약', '15:00'),
+    (3, '부모님 저녁 식사', '18:30'),
+    (5, 'AI 세미나', '16:00'),
+    (8, '프로젝트 중간 제출', null),
+    (12, '영화 보기', '20:00'),
+    (14, '동창 모임', '19:00'),
   ];
+
+  // 매주 반복(요일, 제목, 시각) — 바쁜 요일 월·화·목.
+  static const List<(int, String, String)> _weekly = [
+    (DateTime.monday, '팀 주간 회의', '10:00'),
+    (DateTime.tuesday, '데이터베이스 수업', '13:00'),
+    (DateTime.thursday, '데이터베이스 수업', '13:00'),
+  ];
+
+  // 요일별 기분 메모(서버 동기화에 동의했을 때만 회고 문장 재료로 쓰인다).
+  static const Map<int, String> _moodNotes = {
+    DateTime.monday: '회의가 길어져서 지침',
+    DateTime.tuesday: '수업 과제 마감',
+    DateTime.wednesday: '헬스 다녀와서 개운',
+    DateTime.thursday: '스터디 진도 잘 나감',
+    DateTime.friday: '한 주 마무리',
+    DateTime.saturday: '모의고사 끝내서 뿌듯',
+    DateTime.sunday: '푹 쉼',
+  };
 
   // (오늘 기준 일수, 금액, 카테고리, 가맹점, 출처)
   static const List<(int, int, String, String, String)> _expenses = [
@@ -252,6 +427,7 @@ class DemoSeedSummary {
     required this.incomes,
     required this.goals,
     required this.tasks,
+    this.moods = 0,
   });
 
   final int events;
@@ -259,6 +435,7 @@ class DemoSeedSummary {
   final int incomes;
   final int goals;
   final int tasks;
+  final int moods;
 
-  int get total => events + expenses + incomes + goals + tasks;
+  int get total => events + expenses + incomes + goals + tasks + moods;
 }

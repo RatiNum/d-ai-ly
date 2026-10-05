@@ -27,7 +27,7 @@ flutter run -d macos               # 맥 시연 모드(아래 절). 폰이면 �
 ## 테스트
 
 ```bash
-flutter test                       # 396 통과 + 1 건너뜀(2026-10-05)
+flutter test                       # 398 통과 + 1 건너뜀(2026-10-05)
 flutter test integration_test/<파일> -d macos   # 통합 7파일(실제 SQLite·Vision·모델)
 ```
 

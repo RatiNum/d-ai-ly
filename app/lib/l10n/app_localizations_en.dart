@@ -283,7 +283,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setDemoSeedSub =>
-      'Insert or clear one month of events, spending and a goal (for demos)';
+      'Insert or clear one month of events, spending, goals and moods (for demos)';
 
   @override
   String get setDemoSeedSubSeeded => 'Demo data is loaded';

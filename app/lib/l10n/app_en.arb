@@ -93,7 +93,7 @@
   "acctWhySignIn": "Signing in unlocks upcoming premium features and cross-device sync. Personal data stays on this device, as it does now.",
   "setBackend": "Backend URL",
   "setDemoSeed": "Demo data",
-  "setDemoSeedSub": "Insert or clear one month of events, spending and a goal (for demos)",
+  "setDemoSeedSub": "Insert or clear one month of events, spending, goals and moods (for demos)",
   "setDemoSeedSubSeeded": "Demo data is loaded",
   "setDemoSeedPrompt": "Existing demo data is replaced. Records you entered yourself are kept.",
   "setDemoSeedInsert": "Insert",

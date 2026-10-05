@@ -53,6 +53,8 @@ class RecurrenceService {
               endTime: tpl['end_time'] as String?,
               // 알람을 켠 반복 일정은 펼친 날마다 알림도 걸린다.
               alarmYn: tpl['alarm_yn'] == 1 ? 1 : 0,
+              // 메모(시연 시드 표식 포함)를 물려준다 — 없으면 시드를 지워도 펼친 회차가 남는다.
+              memo: tpl['memo'] as String?,
               repeat: 'none', // 생성된 인스턴스는 다시 확장되지 않도록
             );
           }
@@ -77,6 +79,7 @@ class RecurrenceService {
             category: category,
             date: occ,
             isRecurring: 0,
+            memo: inc['memo'] as String?,
           );
           await SavingService().allocateIncome(amount); // 원장 기준 1회만
         }
@@ -101,6 +104,7 @@ class RecurrenceService {
             merchant: exp['merchant'] as String?,
             date: occ,
             source: 'recurring',
+            memo: exp['memo'] as String?,
           );
         }
         await _markLogged(db, 'expense', tplId, occ);

@@ -273,7 +273,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDemoSeed => '시연용 데이터';
 
   @override
-  String get setDemoSeedSub => '일정·지출·목표 1개월분을 넣거나 지웁니다 (데모 준비)';
+  String get setDemoSeedSub => '일정·지출·목표·기분 1개월분을 넣거나 지웁니다 (시연 준비)';
 
   @override
   String get setDemoSeedSubSeeded => '시연용 데이터가 들어 있어요';
