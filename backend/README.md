@@ -245,7 +245,7 @@ usage_metering.count_in_period(            # 사용량 게이트가 쓸 카운�
 ## 테스트·측정
 
 ```powershell
-python -m pytest tests/ -q               # 126종, API 키·네트워크 불필요
+python -m pytest tests/ -q               # 172 passed(2026-10-05), API 키·네트워크 불필요
 python scripts/audit_eval100.py          # 채점기 감사(키 불필요)
 python scripts/eval_100.py               # 함수 선택 130케이스: 기존 100 + 사진·일기 30(키 필요, --only 100 · --only ext)
 python scripts/measure_coach.py          # COACH/넛지 지연·토큰·비용(키 필요)

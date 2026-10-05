@@ -14,7 +14,7 @@ LLM Function Calling 기반 통합 일상·목표 관리 모바일 AI 코치 앱
 | 이번 학기 확인 방식 | 실기기 검증은 하지 않고 맥북으로 마무리와 전시 시연(10-05 결정). 실기 확인은 1학기와 8월 Android 실측까지 |
 | 함수 선택(서버) | 130케이스 130/130, 평균 832ms · p95 1,109ms (2026-10-03, gemini-3.5-flash-lite) |
 | 타 앱 비교 50문장 | D-AI-LY 온라인 50/50, 오프라인 50/50 (6차, 2026-10-03) |
-| 온디바이스 도전 세트 52문장 | 8월 Android q8 함수명 71.2% · 무호출 100%. 10-05 맥 참고 열 57.7%, 같은 로그를 10-05 수정 코드로 다시 계산한 앱 체인(모델 → 규칙 파서) 73.1%. 맥 재측정이 남음 |
+| 온디바이스 도전 세트 52문장 | 8월 Android q8 함수명 71.2% · 무호출 100%(fp16 90.4%). 10-05 맥 참고 열 57.7%, 같은 로그를 10-05 수정 코드로 다시 계산한 앱 체인(모델 → 규칙 파서) 73.1%. 맥 재측정이 남음 |
 | 테스트 | 서버 pytest 172 · 앱 flutter test 390 통과 + 1 건너뜀(로그가 있을 때만 도는 리플레이 도구) · 통합 테스트 7파일 |
 | 배포 | Railway(d-ai-ly-production-826a.up.railway.app), 볼륨에 usage·auth·push·insights SQLite |
 | 일정 | 코드 프리즈 11/13, 전시 11/19~20(확정 전), 최종 발표 12월 |
@@ -131,8 +131,10 @@ Windows 에서 `flutter test` 가 전부 "Connection closed before test suite lo
 ## 온디바이스 모델 (finetune/ → models/)
 
 Kaggle `google/functiongemma`(270M) 베이스를 로컬 GPU 로 한국어 LoRA 파인튜닝했다(합성 + 페르소나 증강 +
-압축 금액·방향 균형 증강). fp16 기준 표준 홀드아웃 90.9%, 도전 세트 함수명 80.8% · 전부 맞음 65.4%. 배포본은
-q8 양자화 `.litertlm`(functiongemma-ko-v3)이다. 기기 실측 수치는 위 "현재 상태" 표에 있다. 재현 절차는
+압축 금액·방향 균형 증강). 배포본은 q8 양자화
+`.litertlm`(functiongemma-ko-v3)이다. 도전 세트 52문장 기준으로 fp16(앱 보정 포함, 채점기 미러)은 함수명
+90.4% · 전부 맞음 75.0%, 8월 Android q8 실측은 71.2% · 57.7%, 그 로그에 8월 수정을 다시 적용한 값은
+78.8%(하한)다. 기록 전체는 finetune/README.md 의 결과 표에 있다. 기기 실측 수치는 위 "현재 상태" 표에 있다. 재현 절차는
 [finetune/README.md](finetune/README.md), 배포는 공개 저장소
 [RatiNum/d-ai-ly-models](https://github.com/RatiNum/d-ai-ly-models) 릴리스(Built with Gemma — Gemma Terms of Use 고지 포함).
 
