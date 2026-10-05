@@ -494,8 +494,10 @@ String? koreanTitleFallback(String text) {
 /// 자르고, 날짜·시각·금액·때(아침·저녁)가 없는 조각은 이웃에 붙인다. 각 조각 끝의
 /// 연결 어미(잡고·하고·이랑·도)는 떼어 낸다. 조각이 하나면 원문 그대로 1개.
 List<String> intentSegments(String text) {
+  // 말줄임표('그... 뭐였지')는 머뭇거림이지 문장 끝이 아니다 — 점 하나만 끊는다.
+  // 끊으면 '어제 그' 조각이 규칙 파서에서 제목 '그'의 일정이 됐다(10-05 범위 E).
   final parts = text
-      .split(RegExp(r'\s*그리고\s+|(?<=고),?\s+|\.\s+|,\s+|(?<=이랑|랑)\s+'))
+      .split(RegExp(r'\s*그리고\s+|(?<=고),?\s+|(?<!\.)\.\s+|,\s+|(?<=이랑|랑)\s+'))
       .map((p) => p.trim())
       .where((p) => p.isNotEmpty)
       .toList();

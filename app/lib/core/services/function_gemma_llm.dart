@@ -268,6 +268,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     for (var i = 0; i < fgEvalCases.length; i++) {
       final input = fgEvalCases[i];
       List<Map<String, dynamic>> calls;
+      List<Map<String, dynamic>> chain = const [];
       Map<String, dynamic> trace;
       // ms = 앱이 실제로 겪는 parse 한 번의 지연(절 분할 재질의 포함). trace 는 재지
       // 않는다 — 같은 추론을 한 번 더 도는 계측용이라 지연에 넣으면 두 배가 된다.
@@ -280,6 +281,11 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         // 정책 실험 한 번당 기기 재실행을 통째로 아낀다.
         calls = await instance.parse(input);
         sw.stop();
+        // chain = 앱 오프라인 체인의 값 — 모델이 빈손이면 규칙 파서가 받는다
+        // (input_submission_controller 의 _offlineChain). calls 는 모델 단독 점수다.
+        chain = calls.isNotEmpty
+            ? calls
+            : await RuleBasedOfflineLlm(now: _now).parse(input);
         trace = await instance.parseTrace(input);
       } catch (e) {
         calls = const [];
@@ -289,7 +295,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       // debugPrint 는 긴 줄을 감아 JSON 이 깨지므로 print 사용.
       // ignore: avoid_print
       print(
-        'FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls, 'ms': sw.elapsedMilliseconds, ...trace})}',
+        'FG_EVAL#$i ${jsonEncode({'input': input, 'calls': calls, 'chain': chain, 'ms': sw.elapsedMilliseconds, ...trace})}',
       );
     }
     // ignore: avoid_print
@@ -336,10 +342,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
           prevDate;
       var calls = dedupeSingleIntent(await _parseOnce(model, seg), seg);
       if (calls.isEmpty) {
-        calls = const RuleBasedOfflineLlm().parseSegment(
-          seg,
-          inheritedDate: segDate,
-        );
+        calls = RuleBasedOfflineLlm(
+          now: _now,
+        ).parseSegment(seg, inheritedDate: segDate);
       }
       combined.addAll(
         inheritDate(fixTitlesToSegment(calls, seg), seg, segDate),

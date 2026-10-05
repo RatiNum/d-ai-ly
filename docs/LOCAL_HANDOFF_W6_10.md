@@ -573,7 +573,8 @@ python3 score_device_eval.py ../docs/experiments/ondevice/fg_eval_android_<날�
   | tee ../docs/experiments/ondevice/score_android_<날짜>.txt
 ```
 
-채점기는 함수명(name)과 전부 맞음(full) 점수를 찍는다. 유형별(colloquial·distractor·multi·
+채점기는 함수명(name)과 전부 맞음(full) 점수를 찍는다. "앱 체인" 줄도 함께 나온다. 모델이 빈손일 때 규칙
+파서가 받는 앱 오프라인 체인의 점수다. 판정은 모델 단독(name) 점수로 하고, 앱 체인 점수는 함께 적는다. 유형별(colloquial·distractor·multi·
 out_of_scope) 점수, 지연(중앙·최대·3초 초과 건수), full 실패 목록도 함께 나온다. torch 는 필요 없다.
 
 지연 값의 뜻. 문장마다 앱이 실제로 부르는 parse 한 번의 시간이다(절 분할 재질의 포함, 진단용 trace
@@ -660,7 +661,8 @@ Android·iOS 전용이 됐는데 iOS 실기 확인은 아직 한 번도 없으�
 
 - `docs/experiments/ondevice_<날짜>.md` 새 파일. 서술형으로 쓰고 다음을 담는다.
   - 기기 정보(모델명, Android 버전, SoC, RAM)와 모델 파일명
-  - 52문장 점수(name·full, 유형별)와 8월 값(71.2/57.7)과의 차이
+  - 52문장 점수(name·full, 유형별)와 8월 값(71.2/57.7)과의 차이, 앱 체인 점수와 10-05 맥 참고 열(모델 단독
+    57.7%, 고친 코드로 다시 계산한 앱 체인 73.1%)과의 비교
   - 바뀐 문장: 8월에 틀리고 이번에 맞은 것, 반대인 것
   - 지연(중앙·최대·3초 초과)
   - 판정

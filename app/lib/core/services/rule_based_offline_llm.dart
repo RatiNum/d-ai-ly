@@ -57,6 +57,22 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
 
   static const _alarmCues = ['알람', '알림', '깨워', '기상'];
 
+  static const _expenseVerbs = [
+    '썼',
+    '쓴',
+    '지출',
+    '결제',
+    '샀',
+    '냈',
+    '값',
+    '비 ',
+    '나갔',
+    '나옴',
+    '나왔',
+    '긁',
+  ];
+  static const _recordCues = ['기록', '적어', '가계부', '박아', '올려'];
+
   @override
   Future<List<Map<String, dynamic>>> parse(
     String text, {
@@ -135,7 +151,15 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
         },
       ];
     }
-    if (amount != null && _hasAny(t, ['썼', '지출', '결제', '샀', '냈', '값', '비 '])) {
+    // 아직 사지 않은 돈('살까 말까', '아직 안 냈으니까 일정만')은 기록하지 않는다.
+    final unspent = RegExp(
+      r'살까|말까|안\s?샀|안\s?냈|아직\s?안|사고\s?싶|살\s?거',
+    ).hasMatch(t);
+    // 지출 동사가 없어도 금액 + 기록 요청('6100원 나갔네 적어줘', '만 2천원 나옴 기록 좀')
+    // 은 지출이다 — 금액이 든 문장을 제목 삼아 일정을 만들던 것(10-05 범위 E #4·#21).
+    if (amount != null &&
+        !unspent &&
+        (_hasAny(t, _expenseVerbs) || _hasAny(t, _recordCues))) {
       final merchant = _extractMerchant(t);
       return [
         {
@@ -165,8 +189,10 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     // 일정: 날짜가 있으면 그 날, 시각만 있으면 일정 어휘가 있을 때 오늘.
     // 잡담·질문('오늘 점심 뭐 먹지')은 날짜가 있어도 만들지 않는다.
     final cal = extractKoreanTimeInfo(t, intent: TimeIntent.calendar);
+    // 금액이 있고 시각이 없는 조각은 일정이 아니다('회비가 3만원이라던데 아직 안 냈으니까').
     final qualifies =
-        date != null || (cal != null && _hasAny(t, _scheduleCues));
+        !(amount != null && cal == null) &&
+        (date != null || (cal != null && _hasAny(t, _scheduleCues)));
     if (qualifies && !looksLikeChatter(t)) {
       final title = koreanTitleFallback(t) ?? _extractTitle(t);
       if (title != null) {

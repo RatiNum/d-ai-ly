@@ -9,6 +9,8 @@
   2) python score_device_eval.py device_eval.log [data/challenge.jsonl]
 
 로그 줄에 ms(앱 parse 한 번의 지연, 워밍업 뒤)가 있으면 중앙·최대·3초 초과 건수도 찍는다.
+chain(모델이 빈손이면 규칙 파서 — 앱 오프라인 체인)이 있으면 그 점수도 한 줄 찍는다. 판정 점수는
+모델 단독(calls)이다.
 
 채점 로직은 challenge_eval.py 의 score()와 동일(이 파일은 torch 불요 미러).
 기대값 앵커는 앱 훅이 debugNow=2026-08-10 으로 고정하므로 그대로 비교 가능.
@@ -102,6 +104,15 @@ def main():
     for cat in sorted(per_cat):
         n_ok, f_ok, tot = per_cat[cat]
         print(f"  {cat:12s} name {n_ok}/{tot} ({n_ok / tot * 100:.0f}%)  full {f_ok}/{tot} ({f_ok / tot * 100:.0f}%)")
+    chain_rows = [(case, device[i]["chain"]) for i, case in enumerate(cases) if i in device and "chain" in device[i]]
+    if chain_rows:
+        cn = sum(score(c["expected"], g)[0] for c, g in chain_rows)
+        cf = sum(score(c["expected"], g)[1] for c, g in chain_rows)
+        oos = [score(c["expected"], g)[0] for c, g in chain_rows if c.get("category") == "out_of_scope"]
+        print(
+            f"앱 체인(모델이 비면 규칙 파서): name {cn}/{len(chain_rows)} = {cn / len(chain_rows) * 100:.1f}%"
+            f"   full {cf}/{len(chain_rows)} = {cf / len(chain_rows) * 100:.1f}%   out_of_scope {sum(oos)}/{len(oos)}"
+        )
     ms = sorted(d["ms"] for d in device.values() if isinstance(d.get("ms"), (int, float)))
     if ms:
         mid = ms[len(ms) // 2] if len(ms) % 2 else (ms[len(ms) // 2 - 1] + ms[len(ms) // 2]) / 2
