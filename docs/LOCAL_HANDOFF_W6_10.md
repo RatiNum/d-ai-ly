@@ -584,7 +584,7 @@ adb devices               # 폰 일련번호 옆이 device 인지(unauthorized·
 flutter devices           # Android 기기 ID 확인. 이하 <ID>
 ```
 
-커밋 fa77624 이후의 코드여야 한다. 훅이 chain·segments 를 남기고, 10-05 오프라인 체인 수정이 들어간
+커밋 83c1d56 이후의 코드여야 한다. 훅이 chain·segments 를 남기고, 10-05 오프라인 체인 수정이 들어간
 코드다. `git log --oneline -1` 로 확인한다.
 
 ### E-1. 도전 세트 52문장 (세션)
@@ -657,7 +657,7 @@ python3 score_device_eval.py $L.reask.log   | tee ../docs/experiments/ondevice/r
 ```
 
 첫 명령이 "REPLAY 다시 계산한 N문장 중 로그와 같은 값 M"을 찍는다. M 이 N 과 같거나 한두 문장 차이면
-리플레이를 믿을 수 있다. 차이가 크면 세 가지 가운데 하나다. 코드가 E-1 때와 다르거나, 로그가 fa77624 이전
+리플레이를 믿을 수 있다. 차이가 크면 세 가지 가운데 하나다. 코드가 E-1 때와 다르거나, 로그가 83c1d56 이전
 코드의 것이거나, 모델 출력이 같은 입력에 매번 다르다. 이때는 그 사실만 적는다.
 
 reask 의 지연은 기기에서 잰 조각별 지연을 더한 추정값이다. 두 정책의 모델 단독 점수, 앱 체인 점수, 지연
@@ -751,7 +751,7 @@ iPhone 참고 열은 iPhone 이 있고 담당자가 하자고 할 때만 한다(
 | logcat 에 `FunctionGemma init failed` 가 있고 52문장 calls 가 전부 빈 배열 | 다운로드 실패나 모델 로드 실패(메모리 등) | 오류 줄을 그대로 보고하고 멈춘다. 다운로드 문제면 아래 줄 |
 | 폰에서 모델 다운로드만 실패 | 폰 네트워크 | PC 로 받아 넘긴다: `mkdir -p /tmp/fg && curl -L -o /tmp/fg/functiongemma-ko_q8_ekv1024.litertlm <릴리스 URL>`, `cd /tmp/fg && python3 -m http.server 8765 &`, `adb -s <ID> reverse tcp:8765 tcp:8765`, E-1 의 `flutter run` 에 `--dart-define=FG_MODEL_URL=http://127.0.0.1:8765/functiongemma-ko_q8_ekv1024.litertlm` 을 붙인다. 릴리스 URL 은 `function_gemma_llm.dart` 의 `_releaseUrl` |
 | 로그가 52줄이 아니다, 채점기가 "출력 누락 케이스" | logcat 버퍼에서 밀려났거나 앱이 도중에 꺼졌다 | `logcat -G 16M` 을 했는지 확인하고 E-1 을 다시 돈다. 앱이 꺼졌으면 logcat 의 마지막 오류와 마지막 케이스 번호를 보고하고 멈춘다 |
-| 로그 줄에 chain·segments 키가 없다 | fa77624 이전 코드로 빌드했다 | `git pull` 뒤 E-1 을 다시 돈다 |
+| 로그 줄에 chain·segments 키가 없다 | 83c1d56 이전 코드로 빌드했다 | `git pull` 뒤 E-1 을 다시 돈다 |
 | 지연이 뒤로 갈수록 느려진다 | 화면 꺼짐, 발열 | 화면 켜짐 유지를 확인하고 폰을 식힌 뒤 다시 돈다. 두 번 다 그러면 그대로 적는다 |
 | E-4 의 `run-as` 가 "package not debuggable" | E-1 의 릴리스 빌드가 깔려 있다 | `flutter run -d <ID>`(디버그)로 한 번 깐 뒤 다시 한다 |
 
