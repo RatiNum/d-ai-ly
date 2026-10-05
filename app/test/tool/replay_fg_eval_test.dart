@@ -5,7 +5,8 @@
 //     --dart-define=FG_LOG=$PWD/../docs/experiments/ondevice/fg_eval_android_<날짜>.log
 //
 // 같은 폴더에 <로그>.current.log(지금 정책)와 <로그>.reask.log(후보: 조각마다 다시 묻기)를
-// 쓴다. 각각 finetune/score_device_eval.py 로 채점한다. reask 의 ms 는 기기에서 잰
+// 쓴다. 로그와 다른 문장이 몇 개 남는 것은 정상이다 — 같은 입력에도 기기 모델 출력이 실행마다
+// 조금 달라서, 앱 parse 의 조각 질의와 진단용 조각 질의(segments)가 다른 답을 낼 수 있다. 각각 finetune/score_device_eval.py 로 채점한다. reask 의 ms 는 기기에서 잰
 // 조각별 지연을 더한 추정값이다. 조각별 출력(segments)이 없는 옛 로그는 원래 값을 쓴다.
 import 'dart:convert';
 import 'dart:io';
@@ -16,6 +17,24 @@ import 'package:daily_app/core/services/rule_based_offline_llm.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _log = String.fromEnvironment('FG_LOG');
+
+/// 비교용 정규형 — 인자 키 순서(모델 출력과 규칙 파서의 순서가 다르다)와 정수·실수
+/// 표기(12000 · 12000.0)를 맞춘다. 10-05 맥 재측정에서 이 둘만 다른 두 문장이 불일치로
+/// 잡혔다.
+String _canon(List<Map<String, dynamic>> calls) => jsonEncode([
+  for (final c in calls)
+    {
+      'name': c['name'],
+      'arguments': {
+        for (final k
+            in ((c['arguments'] as Map).keys.cast<String>().toList()..sort()))
+          k: switch ((c['arguments'] as Map)[k]) {
+            final num n => n.toDouble(),
+            final v => v,
+          },
+      },
+    },
+]);
 
 List<Map<String, dynamic>> _calls(dynamic v) => [
   for (final c in v as List) Map<String, dynamic>.from(c as Map),
@@ -63,8 +82,8 @@ void main() {
         if (reask && ms != null && segCalls != null && !asksNow) ms += segMs;
         if (!reask && !(asksNow && segCalls == null)) {
           compared++;
-          if (jsonEncode(calls) == jsonEncode(d['calls'])) same++;
-        } else if (jsonEncode(calls) != jsonEncode(d['calls'])) {
+          if (_canon(calls) == _canon(_calls(d['calls']))) same++;
+        } else if (_canon(calls) != _canon(_calls(d['calls']))) {
           changed++;
         }
         out[policy]!.writeln(
