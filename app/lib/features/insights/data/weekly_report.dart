@@ -69,7 +69,8 @@ class WeeklyReport {
 /// 리포트 보관(최근 12주). 다시 만들 수 있는 파생 데이터라 DB 스키마를 늘리지 않고
 /// 설정 저장소에 둔다.
 class WeeklyReportStore {
-  static const _key = 'weekly_reports';
+  static const prefsKey = 'weekly_reports';
+  static const _key = prefsKey;
   static const keep = 12;
 
   Future<List<WeeklyReport>> all() async {

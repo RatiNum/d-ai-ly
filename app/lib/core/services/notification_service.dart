@@ -197,6 +197,17 @@ class NotificationService {
     }
   }
 
+  /// 예약·표시된 알림을 모두 취소한다(알람·일정 알림·넛지) — 기기 기록 전체 삭제용.
+  static Future<void> cancelAll() async {
+    await init();
+    if (!_supported) return;
+    try {
+      await _plugin.cancelAll();
+    } catch (e) {
+      debugPrint('cancelAll notifications skipped: $e');
+    }
+  }
+
   static Future<void> cancel(int id) async {
     await init();
     if (!_supported) return;

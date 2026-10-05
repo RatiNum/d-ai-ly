@@ -1,0 +1,91 @@
+// 기기 기록 모두 지우기 — 기록은 남김없이, 설정은 그대로. 새 테이블이 생기면 지울지
+// 남길지 목록에 적어야 이 테스트가 통과한다(목록에 없는 테이블이 조용히 남는 것을 막는다).
+import 'package:daily_app/core/database/database_helper.dart';
+import 'package:daily_app/features/backup/backup_service.dart';
+import 'package:daily_app/features/insights/data/weekly_report.dart';
+import 'package:daily_app/features/settings/data/demo_seed_service.dart';
+import 'package:daily_app/features/settings/data/device_data_wiper.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart' show Sqflite;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _FakeBackups extends BackupService {
+  int calls = 0;
+
+  @override
+  Future<int> deleteLocalBackups() async {
+    calls++;
+    return 2;
+  }
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    await DatabaseHelper.resetForTest();
+    SharedPreferences.setMockInitialValues({
+      WeeklyReportStore.prefsKey: '[]',
+      'theme_choice': 'dark',
+      'insights_server_sync': true,
+    });
+  });
+
+  Future<int> count(String table) async {
+    final db = await DatabaseHelper.database;
+    return Sqflite.firstIntValue(
+      await db.rawQuery('SELECT COUNT(*) FROM $table'),
+    )!;
+  }
+
+  test('기록은 모두 지우고 설정은 남긴다', () async {
+    await const DemoSeedService().seed(now: DateTime(2026, 10, 5, 10));
+    final db = await DatabaseHelper.database;
+    await db.insert('mood_log', {
+      'mood_level': 4,
+      'recorded_at': '2026-10-05T09:00:00',
+    });
+    expect(await count('calendar'), greaterThan(0));
+    expect(await count('budgets'), greaterThan(0));
+
+    final backups = _FakeBackups();
+    final r = await DeviceDataWiper(backups: backups).wipeAll();
+
+    for (final t in DeviceDataWiper.tables) {
+      final exists = (await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        [t],
+      )).isNotEmpty;
+      if (exists) expect(await count(t), 0, reason: t);
+    }
+    expect(r.rows, greaterThan(40));
+    expect(r.backupFiles, 2);
+    expect(backups.calls, 1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey(WeeklyReportStore.prefsKey), isFalse);
+    expect(prefs.getString('theme_choice'), 'dark');
+    expect(prefs.getBool('insights_server_sync'), isTrue);
+  });
+
+  test('DB 의 모든 테이블이 지울 목록이나 남길 목록에 있다', () async {
+    final db = await DatabaseHelper.database;
+    final names = [
+      for (final r in await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      ))
+        r['name'] as String,
+    ];
+    final unlisted = names.where(
+      (n) =>
+          !n.startsWith('sqlite_') &&
+          !n.startsWith('search_fts_') && // FTS5 내부 보조 테이블
+          !DeviceDataWiper.tables.contains(n) &&
+          !DeviceDataWiper.keptTables.contains(n),
+    );
+    expect(unlisted, isEmpty);
+  });
+}

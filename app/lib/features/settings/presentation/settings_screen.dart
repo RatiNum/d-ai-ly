@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../app_restart.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
@@ -18,9 +19,11 @@ import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
 import '../../insights/data/insights_uploader.dart';
 import '../data/demo_seed_service.dart';
+import '../data/device_data_wiper.dart';
 import 'share_origin.dart';
 import 'account_section.dart';
 import 'diagnostics_screen.dart';
+import 'privacy_policy_screen.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
 final packageInfoProvider =
@@ -88,6 +91,7 @@ class SettingsScreen extends ConsumerWidget {
           const AccountSection(),
           const Divider(),
           const _BackupSection(),
+          const _WipeTile(),
           // 백업(내보내기/가져오기)과 같은 '데이터 보호' 묶음이라 이 위치에 둔다.
           if (AppLockService.supported) ...[
             const Divider(),
@@ -120,6 +124,14 @@ class SettingsScreen extends ConsumerWidget {
                 'D-AI-LY ${value.version}+${value.buildNumber}',
               _ => 'D-AI-LY',
             }),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(l.setPrivacy),
+            subtitle: Text(l.setPrivacySub),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
@@ -422,7 +434,8 @@ class _BackupSectionState extends State<_BackupSection> {
     }
     try {
       await BackupService().importFromJson(content, passphrase: passphrase);
-      messenger.showSnackBar(SnackBar(content: Text(l.setImportDone)));
+      // DB 전체가 바뀌었다 — 화면마다 무효화하는 대신 앱을 새로 만든다(남는 캐시 없음).
+      if (mounted) AppRestart.restart(context, notice: l.setImportDone);
     } on BackupPassphraseException {
       messenger.showSnackBar(SnackBar(content: Text(l.backupPassWrong)));
     } catch (e) {
@@ -475,6 +488,105 @@ class _BackupSectionState extends State<_BackupSection> {
           onChanged: _autoBackup == null ? null : _toggleAutoBackup,
         ),
       ],
+    );
+  }
+}
+
+/// 기기 기록 모두 지우기(docs/PRIVACY.md 5절). 두 번 확인한 뒤 [DeviceDataWiper] 로 지우고
+/// 앱을 새로 만든다. 백업 묶음 바로 아래에 두어 '먼저 내보내기'를 안내하는 문구와 이어진다.
+class _WipeTile extends StatefulWidget {
+  const _WipeTile();
+
+  @override
+  State<_WipeTile> createState() => _WipeTileState();
+}
+
+class _WipeTileState extends State<_WipeTile> {
+  bool _busy = false;
+
+  Future<bool> _confirm({
+    required String title,
+    required String body,
+    required String action,
+    bool destructive = false,
+  }) async {
+    final l = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(body)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.commonCancel),
+          ),
+          FilledButton(
+            style: destructive
+                ? FilledButton.styleFrom(
+                    backgroundColor: Theme.of(ctx).colorScheme.error,
+                    foregroundColor: Theme.of(ctx).colorScheme.onError,
+                  )
+                : null,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _wipe() async {
+    final l = AppLocalizations.of(context)!;
+    if (!await _confirm(
+      title: l.setWipeConfirmTitle,
+      body: l.setWipeConfirmBody,
+      action: l.setWipeContinue,
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    if (!await _confirm(
+      title: l.setWipeFinalTitle,
+      body: l.setWipeFinalBody,
+      action: l.setWipeAction,
+      destructive: true,
+    )) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await const DeviceDataWiper().wipeAll();
+      if (mounted) AppRestart.restart(context, notice: l.setWipeDone);
+    } catch (e) {
+      debugPrint('wipe failed: $e');
+      if (mounted) {
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l.errorMsg)));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final error = Theme.of(context).colorScheme.error;
+    return ListTile(
+      leading: Icon(Icons.delete_forever_outlined, color: error),
+      title: Text(l.setWipe, style: TextStyle(color: error)),
+      subtitle: Text(l.setWipeSub),
+      trailing: _busy
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : null,
+      onTap: _busy ? null : _wipe,
     );
   }
 }

@@ -152,6 +152,25 @@ class BackupService {
     return path;
   }
 
+  /// 기기 안의 백업 파일(내보내기 사본·자동 백업)을 모두 지운다 — 기기 기록 전체 삭제용.
+  /// 공유 시트로 기기 밖에 보낸 사본은 앱이 지울 수 없다. 지운 파일 수를 돌려준다.
+  Future<int> deleteLocalBackups() async {
+    var deleted = 0;
+    final export = File(await backupPath());
+    if (await export.exists()) {
+      await export.delete();
+      deleted++;
+    }
+    final dir = await _autoBackupDir();
+    if (await dir.exists()) {
+      for (final f in dir.listSync().whereType<File>()) {
+        await f.delete();
+        deleted++;
+      }
+    }
+    return deleted;
+  }
+
   Future<void> _pruneAutoBackups(Directory dir) async {
     final pattern = RegExp(r'daily_backup_\d{8}\.json$');
     final files = dir

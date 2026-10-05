@@ -20,6 +20,7 @@ import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
 import 'shared/widgets/demo_stage.dart';
+import 'app_restart.dart';
 
 class DailyApp extends ConsumerWidget {
   const DailyApp({super.key});
@@ -228,6 +229,15 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // 시연 레이아웃은 네 칸 폭의 창이 필요하다(macOS 만 네이티브 채널, 나머지 no-op).
     if (demoStage) {
       DesktopWindow.resize(width: demoWindowWidth, height: demoWindowHeight);
+    } // 기기 기록 삭제·백업 복원으로 앱을 다시 만든 경우 그 결과를 알린다.
+    final notice = AppRestart.takeNotice();
+    if (notice != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(notice)));
+      });
     }
   }
 

@@ -15,7 +15,7 @@ LLM Function Calling 기반 통합 일상·목표 관리 모바일 AI 코치 앱
 | 함수 선택(서버) | 130케이스 130/130, 평균 832ms · p95 1,109ms (2026-10-03, gemini-3.5-flash-lite) |
 | 타 앱 비교 50문장 | D-AI-LY 온라인 50/50, 오프라인 50/50 (6차, 2026-10-03) |
 | 온디바이스 도전 세트 52문장 | 8월 Android q8 함수명 71.2% · 무호출 100%(fp16 90.4%). 10-05 맥 참고 열 57.7%, 같은 로그를 10-05 수정 코드로 다시 계산한 앱 체인(모델 → 규칙 파서) 73.1%. 맥 재측정이 남음 |
-| 테스트 | 서버 pytest 172 · 앱 flutter test 390 통과 + 1 건너뜀(로그가 있을 때만 도는 리플레이 도구) · 통합 테스트 7파일 |
+| 테스트 | 서버 pytest 172 · 앱 flutter test 396 통과 + 1 건너뜀(로그가 있을 때만 도는 리플레이 도구) · 통합 테스트 7파일 |
 | 배포 | Railway(d-ai-ly-production-826a.up.railway.app), 볼륨에 usage·auth·push·insights SQLite |
 | 일정 | 코드 프리즈 11/13, 전시 11/19~20(확정 전), 최종 발표 12월 |
 
@@ -93,7 +93,8 @@ models/                 온디바이스 모델 로컬 산출물(git 미포함). 
 - 주간 회고 리포트: 기기가 한 주를 집계하고 서버는 문장만 쓴다(숫자 가드). free 일 3회·월 20회.
 - 알림: 알람(반복·한 번), 알림 켠 일정은 30분 전(종일은 전날 21시), 넛지. 푸시는 FCM.
 - 상호작용 기록: 기기에 저장하고, 설정에서 동의한 경우에만 메타데이터(감정·주제·기능 이름, 문장 없음)를
-  서버로 동기화. 서버 사본은 1년 보관, 동의를 끄면 삭제([docs/PRIVACY.md](docs/PRIVACY.md) 초안).
+  서버로 동기화. 서버 사본은 1년 보관, 동의를 끄면 삭제. 처리방침은 설정에서도 볼 수 있고, 설정 > 기기 기록
+  모두 지우기로 기기 기록을 한 번에 지운다([docs/PRIVACY.md](docs/PRIVACY.md) 초안).
 - 그 밖: 백업(비밀번호 암호화)·자동 백업, 앱 잠금과 화면 보호, 홈 위젯(Android), 게임화, 정기 일정·수입·지출,
   저축 분배, FTS5 검색, ko/en, 테마, 시연용 시드 데이터(설정).
 
@@ -118,7 +119,7 @@ flutter run -d macos --dart-define=API_BASE=http://127.0.0.1:8000
 
 ```bash
 cd backend && source venv/bin/activate && python -m pytest -q     # 172 passed
-cd ../app && flutter analyze && flutter test                      # 390 passed, 1 skipped
+cd ../app && flutter analyze && flutter test                      # 396 passed, 1 skipped
 cd ../finetune && python3 parity_golden.py --check                # 앱 ↔ 미러 골든 최신 여부
 ```
 

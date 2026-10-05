@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
+import 'app_restart.dart';
 import 'core/licenses.dart';
 import 'core/platform/platform_caps.dart';
 import 'core/services/background_worker.dart';
@@ -48,5 +49,5 @@ void _bootstrap() {
   // 온디바이스 LLM 스모크/도전 세트 평가(FG_SMOKE·FG_EVAL define 시에만 동작).
   unawaited(FunctionGemmaLlm.maybeRunSmokeTest());
   unawaited(FunctionGemmaLlm.maybeRunChallengeEval());
-  runApp(const ProviderScope(child: DailyApp()));
+  runApp(const AppRestart(child: ProviderScope(child: DailyApp())));
 }

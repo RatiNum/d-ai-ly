@@ -74,6 +74,7 @@ flutter:
   generate: true
   assets:
     - assets/templates.json
+    - assets/privacy_ko.md
   fonts:
     - family: Pretendard
       fonts:

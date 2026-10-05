@@ -1424,4 +1424,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calReminderAllDay => 'All-day event tomorrow';
+
+  @override
+  String get setPrivacy => 'Privacy policy';
+
+  @override
+  String get setPrivacySub =>
+      'What stays on the device, what the server sees, and for how long';
+
+  @override
+  String get setPrivacyKoreanOnly =>
+      'This policy is available in Korean only for now.';
+
+  @override
+  String get setWipe => 'Erase all data on this device';
+
+  @override
+  String get setWipeSub =>
+      'Deletes events, spending, goals, moods, input history, and on-device backups';
+
+  @override
+  String get setWipeConfirmTitle => 'Erase all data on this device?';
+
+  @override
+  String get setWipeConfirmBody =>
+      'Events, spending, income and budgets, goals and tasks, moods, input history, weekly reviews, scheduled notifications, and backup files on this device will be deleted.\n\nApp settings and the offline model are kept. The server sync copy is deleted when you turn sync off or delete your account.\n\nTo keep your data, first use \'Export data\' to save a file outside this device.';
+
+  @override
+  String get setWipeContinue => 'Continue';
+
+  @override
+  String get setWipeFinalTitle => 'This cannot be undone';
+
+  @override
+  String get setWipeFinalBody =>
+      'Erased data can only be restored from a backup file saved outside this device. Erase everything?';
+
+  @override
+  String get setWipeAction => 'Erase all';
+
+  @override
+  String get setWipeDone => 'All data on this device was erased';
 }

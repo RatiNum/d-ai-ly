@@ -2545,6 +2545,78 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'내일 종일 일정이에요'**
   String get calReminderAllDay;
+
+  /// No description provided for @setPrivacy.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인정보 처리방침'**
+  String get setPrivacy;
+
+  /// No description provided for @setPrivacySub.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기에 남는 것, 서버로 가는 것과 보관 기간'**
+  String get setPrivacySub;
+
+  /// No description provided for @setPrivacyKoreanOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'This policy is available in Korean only for now.'**
+  String get setPrivacyKoreanOnly;
+
+  /// No description provided for @setWipe.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 기록 모두 지우기'**
+  String get setWipe;
+
+  /// No description provided for @setWipeSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정·지출·목표·기분·입력 기록과 기기 안 백업을 지웁니다'**
+  String get setWipeSub;
+
+  /// No description provided for @setWipeConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 기록을 모두 지울까요?'**
+  String get setWipeConfirmTitle;
+
+  /// No description provided for @setWipeConfirmBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워집니다.\n\n앱 설정과 오프라인 모델은 남습니다. 서버 동기화 사본은 동기화를 끄거나 계정을 지우면 지워집니다.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관하세요.'**
+  String get setWipeConfirmBody;
+
+  /// No description provided for @setWipeContinue.
+  ///
+  /// In ko, this message translates to:
+  /// **'계속'**
+  String get setWipeContinue;
+
+  /// No description provided for @setWipeFinalTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'되돌릴 수 없습니다'**
+  String get setWipeFinalTitle;
+
+  /// No description provided for @setWipeFinalBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'지운 기록은 기기 밖에 보관한 백업 파일로만 되살릴 수 있습니다. 정말 지울까요?'**
+  String get setWipeFinalBody;
+
+  /// No description provided for @setWipeAction.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 지우기'**
+  String get setWipeAction;
+
+  /// No description provided for @setWipeDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 기록을 모두 지웠습니다'**
+  String get setWipeDone;
 }
 
 class _AppLocalizationsDelegate
