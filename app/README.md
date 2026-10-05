@@ -319,8 +319,8 @@ flutter run -d macos --dart-define=API_KEY=<x-api-key>
    돌려, 먼저 도착한 쪽이 온디바이스면 확정 전 초안을 입력바 위에 띄운다(DB 쓰기 없음).
    늦게 도착하면 아무 일도 없으므로 기본 경로를 늦추지 않고, 강등이 일어나면 그 결과를
    재사용해 추론을 두 번 돌리지 않는다. 기본값이 off 인 이유: 모델이 백엔드보다 느리면 초안은 뜨지도
-   않고 배터리만 쓴다. 10-05 맥 참고 열의 도전 세트 지연 중앙은 314ms(온라인 중앙 821ms)였다. 기본값은
-   맥 재측정 뒤 담당자가 정한다(docs/LOCAL_HANDOFF_W6_10.md 범위 E).
+   않고 배터리만 쓴다. 10-05 맥 재측정의 도전 세트 지연 중앙은 321ms(온라인 중앙 821ms)였지만 3초 넘는 문장이 5건이고
+   폰에서는 재지 않아, 기본값은 꺼짐으로 두기로 했다(docs/DECISIONS_W6_10.md 10-05 결정).
 5. 통합 함정(재현 시 필수): `installModel(fileType: ModelFileType.litertlm)` 명시,
    `createChat(supportsFunctionCalls: true)` 명시, `FlutterGemma.initialize()` 는 runApp 전
    await 금지(gemmaReady Future 주입 패턴 — main.dart 참조)

@@ -697,9 +697,9 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
 
 /// 온디바이스 선행 초안 토글.
 ///
-/// 기본 off 다 — 실기기 추론 지연을 아직 측정하지 못해, 켜는 것이 이득인지 확정할 수
-/// 없다(모델이 백엔드 632ms 보다 느리면 초안은 뜨지도 않고 배터리만 쓴다).
-/// 실기기 실측 후 기본값을 재검토한다.
+/// 기본 off 다(10-05 결정). 맥에서는 온디바이스 지연 중앙 321ms 로 온라인(821ms)보다
+/// 빨랐지만 3초 넘는 문장이 있고, 제품 기기(폰)의 지연·배터리는 재지 않았다. 켜면 같은
+/// 문장을 두 번 추론한다. 시연에서 보여 줄 때만 사용자가 직접 켠다.
 class _DraftPreviewTile extends StatefulWidget {
   const _DraftPreviewTile();
 
