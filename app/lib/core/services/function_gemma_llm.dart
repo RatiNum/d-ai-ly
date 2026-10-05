@@ -289,7 +289,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         trace = await instance.parseTrace(input);
       } catch (e) {
         calls = const [];
-        trace = const {'whole': [], 'clauses': []};
+        trace = const {'whole': [], 'clauses': [], 'segments': []};
         debugPrint('FG_EVAL case $i error: $e');
       }
       // debugPrint 는 긴 줄을 감아 JSON 이 깨지므로 print 사용.
@@ -315,6 +315,30 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     // 1차: 전체 문장 파싱.
     final whole = await _parseOnce(model, text);
     final segments = intentSegments(text);
+    // 호출이 조각보다 적을 때만 조각마다 다시 묻는다 — 모델이 뒤 조각을 놓친 경우.
+    List<List<Map<String, dynamic>>>? segCalls;
+    if (segments.length > 1 && whole.length < segments.length) {
+      segCalls = [for (final seg in segments) await _parseOnce(model, seg)];
+    }
+    return assemble(text, whole, segCalls, now: _now);
+  }
+
+  /// 모델 출력(통째 질의 [whole], 조각별 질의 [segCalls])을 최종 호출로 묶는다. 추론이
+  /// 없는 순수 함수라, 기기 로그(FG_EVAL 의 whole·segments)에 그대로 다시 적용해 정책을
+  /// 비교할 수 있다(test/tool/replay_fg_eval_test.dart).
+  ///
+  /// [reaskAll] 은 비교용 후보 정책이다(앱은 쓰지 않음). 통째 호출 수가 조각 수와 같아도
+  /// 조각별 출력이 있고, 조각마다 모델이 무언가를 냈고, 함수 이름 구성이 통째 결과와
+  /// 다르면 조각별 결과를 쓴다 — '병원 예약 잡고 약값 기록'에 지출 두 개가 나온 10-05 #0.
+  @visibleForTesting
+  static List<Map<String, dynamic>> assemble(
+    String text,
+    List<Map<String, dynamic>> whole,
+    List<List<Map<String, dynamic>>>? segCalls, {
+    required DateTime now,
+    bool reaskAll = false,
+  }) {
+    final segments = intentSegments(text);
 
     // 단일 의도인데 호출이 여럿이면 모델이 같은 일정을 두 번 낸 것이다(비교 실험
     // 1·20·43 — 날짜 없는 중복 건). 가장 채워진 호출 하나만 남기고 단일 보정을 다시 건다.
@@ -324,26 +348,47 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       return fixTitlesToSegment(dedupeSingleIntent(whole, text), text);
     }
 
+    if (reaskAll &&
+        segCalls != null &&
+        whole.length == segments.length &&
+        segCalls.every((c) => c.isNotEmpty)) {
+      final combined = _combineSegments(segments, segCalls, text, now);
+      List<String> names(List<Map<String, dynamic>> cs) =>
+          [for (final c in cs) c['name'] as String]..sort();
+      if (names(combined).join() != names(whole).join()) return combined;
+    }
+
     // 조각 수와 호출 수가 같으면 순서로 짝지어 조각 문맥으로 보정한다(모델은 문장
     // 순서대로 호출을 낸다). 제목이 조각에 없는 말이면 조각의 명사구로 바꾼다.
     if (whole.length == segments.length) {
-      return alignToSegments(whole, segments, now: _now);
+      return alignToSegments(whole, segments, now: now);
     }
-    if (whole.length > segments.length) return whole;
+    if (whole.length > segments.length || segCalls == null) return whole;
 
-    // 호출이 조각보다 적다 — 모델이 뒤 조각을 놓쳤다. 조각마다 다시 묻고, 모델이
-    // 빈손이면 규칙 파서로 받는다. 날짜 없는 조각은 앞 조각의 날짜를 물려받는다.
+    // 호출이 조각보다 적다 — 모델이 뒤 조각을 놓쳤다. 조각별 출력을 쓰고, 모델이
+    // 빈손인 조각은 규칙 파서로 받는다. 날짜 없는 조각은 앞 조각의 날짜를 물려받는다.
+    final cleaned = _combineSegments(segments, segCalls, text, now);
+    return cleaned.length >= whole.length ? cleaned : whole;
+  }
+
+  static List<Map<String, dynamic>> _combineSegments(
+    List<String> segments,
+    List<List<Map<String, dynamic>>> segCalls,
+    String text,
+    DateTime now,
+  ) {
     final combined = <Map<String, dynamic>>[];
     String? prevDate;
-    for (final seg in segments) {
+    for (var i = 0; i < segments.length; i++) {
+      final seg = segments[i];
       final segDate =
-          extractKoreanDate(seg, now: _now) ??
+          extractKoreanDate(seg, now: now) ??
           relativeToPrevDate(seg, prevDate) ??
           prevDate;
-      var calls = dedupeSingleIntent(await _parseOnce(model, seg), seg);
+      var calls = dedupeSingleIntent(segCalls[i], seg);
       if (calls.isEmpty) {
         calls = RuleBasedOfflineLlm(
-          now: _now,
+          now: now,
         ).parseSegment(seg, inheritedDate: segDate);
       }
       combined.addAll(
@@ -351,8 +396,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       );
       prevDate = segDate ?? prevDate;
     }
-    final cleaned = dropGhostAmountCalls(combined, text);
-    return cleaned.length >= whole.length ? cleaned : whole;
+    return dropGhostAmountCalls(combined, text);
   }
 
   /// 단일 의도 문장의 중복 호출 정리. 같은 함수가 둘 이상이면 인자가 가장 많은 것을
@@ -643,16 +687,40 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 전체 문장 결과와 절별 결과를 따로 남겨 두면 PC 쪽 replay_policy.py 가
   /// 추론 없이 임의 정책을 재적용해 채점할 수 있다. FG_EVAL 훅 전용.
   Future<Map<String, dynamic>> parseTrace(String text) async {
-    const empty = <String, dynamic>{'whole': [], 'clauses': []};
+    const empty = <String, dynamic>{'whole': [], 'clauses': [], 'segments': []};
     if (!PlatformCaps.onDeviceModel) return empty;
     final model = await _ensureModel();
     if (model == null) return empty;
+    final sw = Stopwatch()..start();
     final whole = await _parseOnce(model, text);
+    final wholeMs = sw.elapsedMilliseconds;
     final clauses = <Map<String, dynamic>>[];
     for (final c in actionClauses(text)) {
       clauses.add({'text': c, 'calls': await _parseOnce(model, c)});
     }
-    return {'whole': whole, 'clauses': clauses};
+    // 의도 조각(앱이 실제로 쓰는 분할)마다의 모델 출력과 지연 — 조각을 다시 묻지 않은
+    // 문장도 남겨, 정책을 바꿨을 때의 결과와 지연을 기기 없이 계산한다.
+    final segments = <Map<String, dynamic>>[];
+    final segs = intentSegments(text);
+    if (segs.length > 1) {
+      for (final seg in segs) {
+        sw
+          ..reset()
+          ..start();
+        final calls = await _parseOnce(model, seg);
+        segments.add({
+          'text': seg,
+          'calls': calls,
+          'ms': sw.elapsedMilliseconds,
+        });
+      }
+    }
+    return {
+      'whole': whole,
+      'whole_ms': wholeMs,
+      'clauses': clauses,
+      'segments': segments,
+    };
   }
 
   Future<List<Map<String, dynamic>>> _parseOnce(

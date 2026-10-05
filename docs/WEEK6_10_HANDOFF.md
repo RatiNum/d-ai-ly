@@ -238,6 +238,11 @@ experiments/ondevice_2026-10-05.md.
 단독은 57.7% 그대로이고, 앱 체인(모델 → 규칙 파서)은 말줄임표 분할만 고쳤을 때 65.4%, 규칙 파서까지 고치면 73.1% 이고, 범위 밖은 6/7 에서 7/7 로
 오른다. 훅이 앱 체인 값도 남기게 했다. 앱 테스트 388 통과, 정합 골든 변화 없음.
 
+10-05 범위 E Android 인계 정리. 훅이 의도 조각마다의 모델 출력과 지연(segments)도 남긴다. 앱의 묶기
+단계를 추론 없는 함수(`FunctionGemmaLlm.assemble`)로 떼어, 기기 로그에 정책을 다시 적용하는 도구
+(`test/tool/replay_fg_eval_test.dart`)를 만들었다. Android 한 번 실행으로 판정, 앱 체인 점수, 지연, 조각마다
+다시 묻기 정책의 효과와 지연이 모두 나온다. Android SDK 설치부터 적은 절차는 LOCAL_HANDOFF_W6_10.md 범위 E 다.
+
 ### 2-7. 로컬 .env 정리
 
 5주차 실험 때 `backend/.env` 에 넣은 `FEATURE_GATES_DISABLED=1` 을 지운다. 켜 둔 채로는

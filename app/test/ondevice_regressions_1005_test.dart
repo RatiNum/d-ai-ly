@@ -1,5 +1,6 @@
 // 10-05 범위 E(맥 참고 열)에서 드러난 오프라인 체인 결함 — 모델이 빈손일 때 받는
 // 규칙 파서와 의도 조각 분할.
+import 'package:daily_app/core/services/function_gemma_llm.dart';
 import 'package:daily_app/core/services/korean_datetime.dart';
 import 'package:daily_app/core/services/rule_based_offline_llm.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,5 +45,74 @@ void main() {
     );
     expect(calls.map((c) => c['name']), ['add_calendar']);
     expect((calls.single['arguments'] as Map)['date'], '2026-08-12');
+  });
+
+  group('assemble — 모델 출력 묶기(기기 로그 리플레이와 같은 함수)', () {
+    final now = DateTime(2026, 8, 10);
+    const text = '내일 오후 2시에 병원 예약 잡고 어제 약값 12000원도 기록해줘';
+    final whole = [
+      {
+        'name': 'add_expense',
+        'arguments': {'amount': 12000, 'category': '의료'},
+      },
+      {
+        'name': 'add_expense',
+        'arguments': {'amount': 12000, 'category': '의료'},
+      },
+    ];
+    final segCalls = [
+      [
+        {
+          'name': 'add_calendar',
+          'arguments': {
+            'title': '병원 예약',
+            'date': '2026-08-11',
+            'time': '14:00',
+          },
+        },
+      ],
+      [
+        {
+          'name': 'add_expense',
+          'arguments': {'amount': 12000, 'date': '2026-08-09'},
+        },
+      ],
+    ];
+    List<Object?> names(List<Map<String, dynamic>> cs) => [
+      for (final c in cs) c['name'],
+    ];
+
+    test('지금 정책: 통째 호출 수 = 조각 수면 통째 결과를 짝지어 쓴다(10-05 #0)', () {
+      expect(names(FunctionGemmaLlm.assemble(text, whole, null, now: now)), [
+        'add_expense',
+        'add_expense',
+      ]);
+    });
+
+    test('후보 정책: 조각 결과의 함수 구성이 다르면 조각 결과를 쓴다', () {
+      expect(
+        names(
+          FunctionGemmaLlm.assemble(
+            text,
+            whole,
+            segCalls,
+            now: now,
+            reaskAll: true,
+          ),
+        ),
+        ['add_calendar', 'add_expense'],
+      );
+    });
+
+    test('통째가 조각을 놓치면 조각 결과, 빈 조각은 규칙 파서', () {
+      final out = FunctionGemmaLlm.assemble(
+        text,
+        [whole.first],
+        [const [], segCalls[1]],
+        now: now,
+      );
+      expect(names(out), ['add_calendar', 'add_expense']);
+      expect((out.first['arguments'] as Map)['date'], '2026-08-11');
+    });
   });
 }
