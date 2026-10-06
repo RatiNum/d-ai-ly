@@ -13,6 +13,7 @@ import 'fg_eval_cases.dart';
 import 'korean_datetime.dart';
 import 'ios_storage.dart';
 import 'on_device_llm.dart';
+import 'past_spend.dart';
 import 'rule_based_offline_llm.dart';
 
 /// FunctionGemma 270M(LiteRT-LM, q8 ~289MB) 온디바이스 구현 — BASIC 4함수.
@@ -392,7 +393,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         ).parseSegment(seg, inheritedDate: segDate);
       }
       combined.addAll(
-        inheritDate(fixTitlesToSegment(calls, seg), seg, segDate),
+        inheritDate(fixTitlesToSegment(calls, seg), seg, segDate, now: now),
       );
       prevDate = segDate ?? prevDate;
     }
@@ -449,7 +450,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         seg,
         totalCalls: 1,
       );
-      out.addAll(inheritDate(fixTitlesToSegment([fixed], seg), seg, segDate));
+      out.addAll(
+        inheritDate(fixTitlesToSegment([fixed], seg), seg, segDate, now: now),
+      );
       prevDate = segDate ?? prevDate;
     }
     return out;
@@ -513,8 +516,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   static List<Map<String, dynamic>> inheritDate(
     List<Map<String, dynamic>> calls,
     String segment,
-    String? date,
-  ) {
+    String? date, {
+    DateTime? now,
+  }) {
     if (date == null || countKoreanDateExprs(segment) > 0) return calls;
     return [
       for (final c in calls)
@@ -526,7 +530,10 @@ class FunctionGemmaLlm implements OnDeviceLlm {
             'name': c['name'],
             'arguments': {
               ...Map<String, dynamic>.from(c['arguments'] as Map),
-              'date': date,
+              // 이미 쓴 돈은 앞 조각의 미래 날짜를 물려받지 않는다(past_spend.dart).
+              'date': c['name'] == 'add_expense'
+                  ? clampPastSpendDate(date, segment, now ?? _now)
+                  : date,
             },
           }
         else

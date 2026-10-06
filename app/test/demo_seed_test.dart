@@ -152,6 +152,18 @@ void main() {
       0,
       reason: '펼친 회차도 시드 표식을 물려받는다',
     );
+    // 이번 주 지난 요일에도 회차가 있다 — 주 뷰의 월요일 팀 회의(리허설 결함 4).
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    expect(
+      await count('calendar', 'title = ? AND date = ?', [
+        '팀 주간 회의',
+        ymd(monday),
+      ]),
+      1,
+    );
+    // 월급 이번 달 회차를 미리 만들어 저축 목표를 채우지 않는다(리허설 결함 2).
+    expect(await count('incomes'), 2);
+    expect(await count('goals', "type = 'saving' AND status = 'active'"), 1);
     await service.clear();
     expect(await count('calendar'), 0);
     expect(await count('incomes'), 0);

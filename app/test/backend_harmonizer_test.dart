@@ -59,7 +59,9 @@ void main() {
       expect(out.single['arguments']['date'], '2026-09-30');
     });
 
-    test('호출이 둘이어도 날짜 표현이 하나면 두 호출이 그 날짜를 공유한다', () {
+    // 10-06 전시 리허설 결함 1 로 바뀐 기대값: 예전에는 지출도 '내일'을 공유했다. 이미 쓴
+    // 돈('썼어')이고 그 조각에 날짜 말이 없으니 오늘이다(past_spend.dart).
+    test('호출이 둘이고 날짜 표현이 하나여도, 이미 쓴 지출은 그 날짜를 물려받지 않는다', () {
       final out = harmonizeBackendCalls(
         [
           call('add_calendar', {
@@ -75,7 +77,7 @@ void main() {
       expect(out[0]['arguments']['date'], '2026-09-28');
       expect(out[0]['arguments']['time'], '15:00');
       expect(out[1]['arguments']['amount'], 9000);
-      expect(out[1]['arguments']['date'], '2026-09-28');
+      expect(out[1]['arguments']['date'], '2026-09-27', reason: '오늘(일요일)');
     });
 
     test('30번: 월요일 회의 + 지출 — 작년 요일로 돌아온 날짜를 돌아오는 월요일로', () {

@@ -76,6 +76,8 @@ Future<bool> deleteMoneyWithUndo(
       SnackBar(
         content: Text(isIncome ? l.incomeDeleted : l.expenseDeleted),
         duration: const Duration(seconds: 6),
+        // 버튼이 있으면 SDK 기본값이 '안 닫힘'이다 — 6초 뒤 닫는다(10-06 리허설 결함 3).
+        persist: false,
         action: SnackBarAction(
           label: l.commonUndo,
           onPressed: () async {

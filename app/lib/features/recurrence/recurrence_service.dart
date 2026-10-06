@@ -32,6 +32,10 @@ class RecurrenceService {
       final db = await DatabaseHelper.database;
       final today = _dateOnly(DateTime.now());
       final horizon = today.add(const Duration(days: 60));
+      // 일정은 이번 주 월요일부터 펼친다 — 오늘부터만 펼치면 주 뷰에서 이번 주의 지난 요일이
+      // 비어 '매주 월요일 회의'가 화요일에 안 보였다(10-06 리허설 결함 4). 지난 회차의
+      // 알림은 calendar_reminders 가 지난 시각이라 걸지 않는다.
+      final weekStart = today.subtract(Duration(days: today.weekday - 1));
 
       for (final tpl in await _calendar.getRecurringTemplates()) {
         final tplId = tpl['id'] as int;
@@ -40,7 +44,12 @@ class RecurrenceService {
         if (start == null) continue;
         final repeat = tpl['repeat'] as String? ?? 'none';
         final title = tpl['title'] as String? ?? '';
-        for (final occ in occurrencesBetween(start, repeat, today, horizon)) {
+        for (final occ in occurrencesBetween(
+          start,
+          repeat,
+          weekStart,
+          horizon,
+        )) {
           final dateStr = ymd(occ);
           if (dateStr == tplDate) continue; // 템플릿 행이 곧 그 날의 일정
           if (await _logged(db, 'calendar', tplId, dateStr)) continue;

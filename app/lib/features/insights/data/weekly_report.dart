@@ -126,11 +126,22 @@ class InsightsApiService {
       if (data['success'] != true ||
           data['source'] != 'llm' ||
           summary == null) {
+        // 기본 문장으로 넘어간 까닭을 남긴다 — 숫자 가드(guarded)인지 거부·오류인지
+        // 리허설 로그로 가릴 수 있게(10-06 리허설 결함 5).
+        debugPrint(
+          'weekly report fallback: success=${data['success']} '
+          'source=${data['source']} invented=${data['invented']} '
+          'error=${data['error_code']}',
+        );
         return null;
       }
       return (summary: summary, suggestion: data['suggestion'] as String?);
     } on DioException catch (e) {
-      if (e.response != null) return null; // 서버가 답했다(게이트 거부 등)
+      if (e.response != null) {
+        debugPrint('weekly report fallback: HTTP ${e.response?.statusCode}');
+        return null; // 서버가 답했다(게이트 거부 등)
+      }
+      debugPrint('weekly report offline: ${e.type}');
       rethrow;
     }
   }

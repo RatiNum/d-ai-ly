@@ -1,4 +1,5 @@
 import '../../../core/services/korean_datetime.dart';
+import '../../../core/services/past_spend.dart';
 import '../../../core/services/relative_time.dart';
 
 /// 백엔드(/parse) 응답의 함수 호출에 앱의 결정적 규칙을 덧입힌다.
@@ -78,7 +79,22 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
       // 같은 문장의 알람은 앞 일정의 날을 따른다 — '동창회 넣고 6시 반 알람도'에서
       // 서버가 알람을 일주일 뒤에 둔 10-03 비교 실험 31번.
     }
-    if (aligned && (name == 'add_calendar' || name == 'add_expense')) {
+    // 이미 쓴 돈은 미래 날짜일 수 없다 — 조각에 날짜 말이 없으면 문장·앞 조각의 날짜를
+    // 물려받지 않는다(clampPastSpendDate).
+    var clamped = false;
+    if (name == 'add_expense' && args['date'] is String) {
+      final before = args['date'] as String;
+      args['date'] = clampPastSpendDate(
+        before,
+        aligned ? segments[i] : (single ? text : ''),
+        base,
+      );
+      clamped = args['date'] != before;
+    }
+    // 바로잡은 지출 날짜는 뒤 조각에 물려주지 않는다(그 조각의 날짜 말이 아니다).
+    if (aligned &&
+        (name == 'add_calendar' || name == 'add_expense') &&
+        !clamped) {
       prevDate = (args['date'] as String?) ?? prevDate;
     }
     if ((name == 'add_calendar' ||

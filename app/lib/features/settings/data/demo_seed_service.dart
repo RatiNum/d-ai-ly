@@ -90,10 +90,11 @@ class DemoSeedService {
     }
 
     // 수입 — 지난 급여일(25일) 월급(고정) + 용돈 1건.
+    final salaryDay = _lastPayday(today);
     batch.insert('incomes', {
       'amount': 2600000.0,
       'category': '월급',
-      'date': ymd(_lastPayday(today)),
+      'date': ymd(salaryDay),
       'is_recurring': 1,
       'recur_day': 25,
       'memo': marker,
@@ -108,6 +109,27 @@ class DemoSeedService {
       'created_at': createdAt,
     });
     await batch.commit(noResult: true);
+
+    // 월급 템플릿의 이번 달 회차는 이미 만든 것으로 원장에 적는다. 앱 시작 때 정기 수입은
+    // 이번 달 회차(25일)를 미리 만들고 저축 목표에 바로 배분하는데, 260만원이 시드의 저축
+    // 목표(150만원)를 채워 달성 처리돼 목표 칸에서 사라졌다(10-06 리허설 결함 2).
+    final salaryId = Sqflite.firstIntValue(
+      await db.rawQuery(
+        "SELECT id FROM incomes WHERE memo = ? AND is_recurring = 1",
+        [marker],
+      ),
+    );
+    if (salaryId != null &&
+        !(salaryDay.year == today.year && salaryDay.month == today.month)) {
+      final dim = DateTime(today.year, today.month + 1, 0).day;
+      await db.insert('recurrence_log', {
+        'kind': 'income',
+        'template_id': salaryId,
+        'occ_date': ymd(
+          DateTime(today.year, today.month, 25 <= dim ? 25 : dim),
+        ),
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
 
     // 예산 — 전체 + 카테고리 2개(가계부 예산 바가 채워져 보이도록).
     await _upsertBudget(db, null, 900000);

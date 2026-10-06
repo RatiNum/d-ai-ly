@@ -1,6 +1,7 @@
 import 'korean_datetime.dart';
 import 'relative_time.dart';
 import 'on_device_llm.dart';
+import 'past_spend.dart';
 
 /// 규칙 기반 오프라인 파서 — BASIC 4함수(add_expense/add_income/set_alarm/add_calendar).
 ///
@@ -161,10 +162,15 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
         !unspent &&
         (_hasAny(t, _expenseVerbs) || _hasAny(t, _recordCues))) {
       final merchant = _extractMerchant(t);
+      final spentOn = clampPastSpendDate(date, t, now ?? DateTime.now());
       return [
         {
           'name': 'add_expense',
-          'arguments': {'amount': amount, 'merchant': ?merchant, 'date': ?date},
+          'arguments': {
+            'amount': amount,
+            'merchant': ?merchant,
+            'date': ?spentOn,
+          },
         },
       ];
     }

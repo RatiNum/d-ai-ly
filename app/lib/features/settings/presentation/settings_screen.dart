@@ -17,6 +17,7 @@ import '../../../providers/home_refresh.dart';
 import '../../../providers/settings_provider.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
+import '../../expenses/widgets/budget_card.dart' show budgetsProvider;
 import '../../insights/data/insights_uploader.dart';
 import '../data/demo_seed_service.dart';
 import '../data/device_data_wiper.dart';
@@ -623,6 +624,9 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
     invalidateMoneyRelated(ref, month: ym(now));
     invalidateMoneyRelated(ref, month: ym(DateTime(now.year, now.month - 1, 1)));
     invalidateTaskRelated(ref);
+    // 시드가 예산도 넣는다 — 모두 지우기 뒤 넣으면 예산 카드가 '예산 설정하기'로 남았다
+    // (10-06 리허설 결함 7).
+    ref.invalidate(budgetsProvider);
   }
 
   Future<void> _run(Future<String> Function(AppLocalizations l) action) async {

@@ -9,6 +9,7 @@ insights_service.py — 주간 회고 리포트 문장 생성.
 자기 기록과 대조해 읽는 글이라, 틀린 숫자 한 개가 리포트 전체의 신뢰를 깎는다.
 """
 import json
+import logging
 import re
 from typing import Any, Dict, Optional, Set
 
@@ -17,6 +18,8 @@ from google.genai import types
 from services.llm_call import call_llm
 from services.llm_common import make_client, thinking_off
 from services.pii_masking import PIIMasking
+
+logger = logging.getLogger(__name__)
 
 _WD = ["월", "화", "수", "목", "금", "토", "일"]
 
@@ -180,5 +183,7 @@ class InsightsService:
             f"{report['summary']} {report['suggestion'] or ''}", stats
         )
         if bad:
+            # 어떤 숫자가 걸렸는지 서버 로그에 남긴다(문장 자체는 남기지 않는다).
+            logger.info("insights_report guarded: invented=%s week=%s", bad, stats.get("week_start"))
             return {"summary": None, "suggestion": None, "source": "guarded", "invented": bad}
         return {**report, "source": "llm"}
