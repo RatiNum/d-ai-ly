@@ -1,7 +1,7 @@
 # 로컬 세션 인계 지시 — 6~10주차 마무리
 
 클라우드 세션이 할 수 없는 일(키·실기·화면 조작이 필요한 일)을 로컬 Claude Code 세션에 맡기기
-위한 지시 문서다. 범위를 A~H 로 나눴다. 10-05 계획 변경(맥북 하나로 마무리와 시연, WEEK6_10_HANDOFF.md 0절)으로 남은 범위는 H 다(E 는 10-05, G·G2 는 10-06 에 끝남). 세션 하나에 범위 하나만 준다. 범위마다 사람이 미리
+위한 지시 문서다. 범위를 A~H 로 나눴다. 10-05 계획 변경(맥북 하나로 마무리와 시연, WEEK6_10_HANDOFF.md 0절)으로 남은 범위는 H2 다(E 는 10-05, G·G2·H(보류) 는 10-06). 세션 하나에 범위 하나만 준다. 범위마다 사람이 미리
 해 둘 일, 세션이 실행할 절차, 통과 기준, 실패했을 때 고칠 곳, 결과를 적을 곳, 커밋을 적었다.
 맨 끝에 범위별로 세션에 붙여 넣을 시작 문장이 있다.
 
@@ -14,7 +14,8 @@
 | E | 온디바이스 맥 재측정 + 정책 리플레이 + 새 설정 화면(처리방침·모두 지우기) 확인 | 맥북, 설치된 오프라인 모델. 키 불필요 | 측정은 기다리기만(약 40분), 화면 확인 약 15분 | 끝남(10-05, 모델 단독 57.7% · 앱 체인 73.1% · 설정 새 화면 6/6) |
 | G | 전시 리허설(대본대로 맥에서 끝까지, 포스터 첫 실측, 정리·실패 대비 확인, 백업 영상) | 맥북, BACKEND_API_KEY(Railway), 선택: backend/.env 의 GEMINI_API_KEY | 화면 조작·녹화, 약 75분 | 끝남(10-06, 기본 4/4 · 추가 7/9 · 결함 7건 → 수정) |
 | G2 | 확인 리허설(리허설 결함 수정과 정기 수입 결정이 맥에서 그렇게 보이는지, 10항목) | 맥북, BACKEND_API_KEY | 화면 조작, 약 30분 | 끝남(10-06, 수정 확인 10/10, 새 결함 0) |
-| H | 코드 프리즈 회귀(단위·통합 테스트, 130케이스, 50문장 두 열, 선택: 도전 세트, 배포본을 프리즈 커밋에 맞추기) | 맥북, backend/.env 의 GEMINI_API_KEY, 설치된 오프라인 모델, BACKEND_API_KEY, Railway 대시보드 | 준비와 Railway 확인, 약 2시간(대부분 대기) | 마지막 코드 변경 뒤, 11/13 전 |
+| H | 코드 프리즈 회귀(단위·통합 테스트, 130케이스, 50문장 두 열, 선택: 도전 세트, 배포본을 프리즈 커밋에 맞추기) | 맥북, backend/.env 의 GEMINI_API_KEY, 설치된 오프라인 모델, BACKEND_API_KEY, Railway 대시보드 | 준비와 Railway 확인, 약 2시간(대부분 대기) | 10-06 실행: 프리즈 보류(통합 5/6, 130케이스 129/130) → H2 |
+| H2 | 코드 프리즈 재실행(단위 테스트, search_fts, Railway 새 배포와 배포 확인 8항목, 130케이스) | 맥북, backend/.env 의 GEMINI_API_KEY, BACKEND_API_KEY, Railway 대시보드 | Railway Deploy, 약 50분 | 다음 |
 | F | (A 에 합침) 결정 반영 재평가 | — | — | — |
 
 CI 는 범위에 없다. GitHub 결제 문제로 멈춰 있어 담당자가 계정 설정에서 풀어야 한다
@@ -949,20 +950,9 @@ flutter run -d macos --release --dart-define=DEMO_STAGE=true --dart-define=API_K
 4. 맥 앱의 기록은 세션이 H-0 에서 통째로 복사하고 H-7 에서 되돌린다. H-2 의 통합 테스트 넷(backup·recurrence·saving·
    search)이 앱의 실제 DB 파일(daily.db)을 지우고 시작하기 때문이다.
 
-### 다시 돌 때 (10-06 프리즈 보류 뒤)
+### 다시 돌 때
 
-10-06 실행(`docs/experiments/freeze_2026-10-06.md`)은 두 가지로 보류됐고, 클라우드 세션이 둘 다 고쳤다.
-- search_fts 통합 테스트: 기대값이 예전 한국어 종류명이었다. 테스트를 고쳤고, 같은 단정을 메모리 DB 로 돌려 통과를
-  확인했다.
-- 130케이스의 일기 "오늘 카페에서 라떼 5500원, 기분 최고": 모델이 기분 기록을 빠뜨렸다. 서버가 일기 모드에서
-  기분 표현이 분명한데 record_mood 가 없으면 앱과 같은 기분 사전으로 채운다(`backfill_diary_mood`).
-
-그래서 이번에는 전부가 아니라 아래만 돈다. 순서는 H-0(스냅샷 포함) → H-1 → H-2 의 search_fts 한 파일 → H-6(서버가
-바뀌었으므로 Railway 를 새 커밋으로 Deploy 한 뒤 deploy_check. 같은 날 다시 돌면 회고 상한이 이미 찼으므로 설치 ID 를
-`--install-suffix=-freeze2` 처럼 바꾼다) → H-3(로컬 백엔드, 새 서버 코드) → H-7 → H-8 이다.
-H-4(50문장)는 입력바 모드라 이번 서버 변경과 무관하고 10-06 에 50/50 이었으므로 건너뛴다. H-8 은
-`freeze_2026-10-06.md` 끝에 "재실행(날짜)" 절을 더하고, 통과하면 그 커밋을 프리즈 커밋으로 적는다. 10-06 실행 때처럼
-작업 트리의 CocoaPods 생성 변경과 담당자의 문서 편집은 그대로 두고 커밋에 넣지 않는다.
+10-06 실행은 프리즈 보류였고, 재실행 절차는 아래 범위 H2 다.
 
 ### H-0. 준비 (세션)
 
@@ -1095,6 +1085,151 @@ killall -u "$USER" cfprefsd 2>/dev/null || true
 | H-6 의 deploy_check 가 404·옛 동작 | 배포 커밋이 프리즈 커밋이 아니다. 사람에게 Deploy 를 다시 부탁한다 |
 | 복구 뒤 기록이 비어 있음 | 앱을 끄고 H-7 을 다시. 그래도 비면 스냅샷을 지우지 말고 멈추고 보고 |
 
+## 범위 H2. 코드 프리즈 회귀 재실행 (맥북, 약 50분)
+
+목표. 10-06 범위 H 는 두 가지로 "프리즈 보류"가 됐다(`docs/experiments/freeze_2026-10-06.md`). 클라우드 세션이 둘 다
+고쳤으니(c07f1bb), 고친 곳과 서버가 바뀐 데 따른 확인만 다시 하고, 통과하면 그 커밋을 프리즈 커밋으로 정한다.
+
+| 10-06 보류 원인 | 수정 | 이번에 다시 보는 단계 |
+|-----------------|------|----------------------|
+| 통합 테스트 search_fts 실패 | 테스트 기대값을 'goal'·'expense' 코드로 | H2-2 |
+| 130케이스 일기 "라떼 5500원, 기분 최고"에서 기분 누락 | 서버가 일기 기분 표현을 사전으로 받침(`backfill_diary_mood`) | H2-4, 배포본은 H2-3 |
+
+그 밖에 바뀐 것: 서버 테스트가 셸의 키를 스스로 지운다, 배포 확인(deploy_check)에 일기 기분 한 문장이 더해졌다(8항목).
+50문장(H-4)은 입력바 모드라 이번 변경과 무관하고 10-06 에 50/50 이었으므로 하지 않는다. 도전 세트(H-5)도 하지 않는다.
+
+코드와 평가 기대값은 고치지 않는다. 실패하면 기록하고 멈춘다(클라우드 세션이 고친 뒤 다시 H2).
+
+### 사람이 미리 할 일
+
+1. 10-06 에 맥 작업 트리에 남은 `docs/DEMO_TALK.md` 편집을 남길 거면, 그 맥에서 먼저 커밋·푸시한다. 그래야 프리즈 커밋에
+   들어간다. 남기지 않을 거면 그대로 둔다(세션은 손대지 않는다).
+2. `backend/.env` 에 GEMINI_API_KEY 가 있고 FEATURE_GATES_DISABLED 가 없는지(또는 0) 확인한다.
+3. Railway 대시보드에서 백엔드를 최신 커밋으로 올릴 준비를 한다(H2-3 에서 세션이 알려 주면 Deploy).
+4. 같은 터미널에서 키를 넣고 `claude` 를 시작한다. 값은 채팅에 붙여 넣지 않는다.
+
+   ```bash
+   read -rs BACKEND_API_KEY && export BACKEND_API_KEY
+   export BASE_URL=https://d-ai-ly-production-826a.up.railway.app   # 다른 주소면 그 값
+   ```
+
+### H2-0. 준비 (세션)
+
+```bash
+cd ~/d-ai-ly && git pull origin main-7mgmo9
+git log --oneline -1          # 프리즈 후보. c07f1bb 이후여야 한다. 해시를 적어 둔다
+git status --short
+```
+
+`git status` 에 나와도 되는 것은 10-06 과 같은 두 종류뿐이다.
+- CocoaPods 가 만든 맥·iOS 빌드 설정 변경: `macos/`·`ios/` 아래의 xcconfig, project.pbxproj, contents.xcworkspacedata,
+  Podfile.lock, swiftpm 폴더
+- 사람이 미리 할 일 1 에서 남겨 둔 `docs/DEMO_TALK.md`
+
+그 밖의 변경이 있으면 멈추고 묻는다. 이 변경들은 커밋에 넣지 않는다.
+
+```bash
+cd backend && source venv/bin/activate && pip install -r requirements.txt
+cd ../app && flutter pub get
+# 앱 데이터 스냅샷 — search_fts 통합 테스트가 앱의 실제 daily.db 를 지우고 시작한다. 앱이 꺼져 있어야 한다
+D=~/Library/Containers/com.ratinum.daily/Data
+rm -rf /tmp/daily_snapshot_h2 && mkdir -p /tmp/daily_snapshot_h2
+rsync -a --exclude '*.litertlm' "$D/" /tmp/daily_snapshot_h2/
+find /tmp/daily_snapshot_h2 -name 'daily.db*' | head
+test -n "$BACKEND_API_KEY" && echo "키 있음" || echo "키 없음"
+```
+
+- 스냅샷에 `daily.db` 가 없으면 H2-2 를 하지 않고 멈추고 보고한다(맥 앱의 기록이 지워진다).
+- "키 없음"이면 사람이 미리 할 일 4 를 다시 하게 한다.
+- 키 값은 어떤 명령으로도 출력하지 않는다. `env`·`set -x` 도 쓰지 않는다.
+
+### H2-1. 단위 테스트와 정합 (세션)
+
+```bash
+cd ~/d-ai-ly/app && flutter analyze && flutter test
+cd ../backend && source venv/bin/activate && python -m pytest -q      # 키가 셸에 있어도 된다
+cd .. && python3 finetune/parity_golden.py --check
+```
+
+통과 기준. 다음을 모두 지킨다.
+- analyze 문제 0
+- flutter test 408 이상 통과에 1 건너뜀
+- pytest 174 이상 통과
+- parity "OK: 골든 최신"
+
+### H2-2. search_fts 통합 테스트 (세션, 맥)
+
+```bash
+cd ~/d-ai-ly/app
+flutter test integration_test/search_fts_test.dart -d macos 2>&1 | tail -3
+```
+
+통과 기준. "All tests passed"(2개). 실패하면 실패 줄(행 번호, Expected·Actual)을 그대로 적는다.
+
+### H2-3. 배포본을 후보 커밋으로 (사람 + 세션)
+
+1. 세션이 사람에게 H2-0 의 해시를 알려 준다. 사람은 Railway 의 Deployments 에서 최근 배포 커밋이 그 해시인지 본다. 아니면
+   Deploy 로 올리고 기동이 끝나면 세션에 알린다. 이번에는 서버 코드가 바뀌었으므로 반드시 올린다.
+2. 세션이 배포 확인을 돈다. 같은 날 10-06 에 `-freeze` 를 썼다면 회고 상한이 차 있으므로 접미사를 바꾼다. 값이 `-` 로
+   시작하므로 `=` 로 붙여 쓴다.
+
+   ```bash
+   cd ~/d-ai-ly/backend && source venv/bin/activate
+   python scripts/deploy_check.py --install-suffix=-freeze2
+   python scripts/deploy_check.py --after-redeploy --install-suffix=-freeze2    # 남은 동기화 1건 지우기
+   ```
+
+통과 기준. 첫 명령이 "PASS"이고, 새로 더해진 "일기 기분: [... 'record_mood']" 줄이 ✅ 다. 이 줄만 ❌ 면 배포가 옛 커밋이다.
+1 로 돌아간다. 두 번째 명령의 "재배포 뒤에도 동기화 사본이 남아 있었다"는 이번에는 재배포 확인이 아니라 남은 1건을
+지웠다는 뜻이다.
+
+### H2-4. 130케이스 (세션, 로컬 백엔드)
+
+범위 A 의 A-2 와 같다. 결과 파일은 `backend/scripts/results/eval130_<날짜>_freeze2.txt` 다.
+
+통과 기준. 130/130(되묻기 포함). 일기 "오늘 카페에서 라떼 5500원, 기분 최고"가 통과해야 한다. 다른 문장이 실패하면 한 번
+더 돌려 두 번 다 실패한 것만 실패로 적는다(`_freeze2_rerun.txt`). 10-06 실행에서 일기 15문장 중 서버 보정이 바꿀 수 있는
+문장은 정답에 record_mood 가 필수인 문장뿐이었으므로, 이 보정 때문에 새로 실패할 문장은 없어야 한다.
+
+### H2-5. 복구 (세션)
+
+```bash
+D=~/Library/Containers/com.ratinum.daily/Data
+rsync -a --delete --exclude '*.litertlm' /tmp/daily_snapshot_h2/ "$D/"
+killall -u "$USER" cfprefsd 2>/dev/null || true
+```
+
+`flutter run -d macos` 로 띄워 원래 기록이 돌아왔는지 사람이 확인하면 스냅샷을 지운다.
+
+### H2-6. 기록과 커밋 (세션)
+
+- `docs/experiments/freeze_2026-10-06.md` 끝에 "재실행(날짜)" 절을 더한다. 다음을 담는다.
+  - 후보 커밋 해시
+  - H2-1 테스트 수
+  - search_fts 결과
+  - Railway 배포 커밋과 deploy_check 8항목
+  - 130케이스 점수
+  - 판정: 모두 통과면 "프리즈 커밋 ○○○○○○○"
+- 모두 통과했으면 `README.md` 의 '현재 상태' 표에서 다음을 바꾼다.
+  - 130케이스 칸과 테스트 칸
+  - 일정 칸에 "프리즈 커밋 ○○○○○○○(날짜)"를 더한다
+- `docs/WEEK6_10_HANDOFF.md` 0절 표 아래에 "로컬 범위 H2(날짜)" 한 단락을 쓴다.
+- 이 기록 커밋에는 H2-0 의 CocoaPods 변경과 `docs/DEMO_TALK.md` 를 넣지 않는다(`git add` 에 파일을 하나씩 지정한다).
+- 커밋 제목 예: "코드 프리즈 확정: ○○○○○○○ · 130케이스 130/130 · search_fts 통과 · 배포 PASS".
+- 하나라도 실패하면 "프리즈 보류(재실행)"로 적고 실패 내용을 남긴다.
+
+### 실패 대응
+
+| 증상 | 할 일 |
+|------|-------|
+| `git status` 에 위 두 종류 밖의 변경 | 멈추고 사람에게 묻는다 |
+| H2-1 실패 | 실패 파일·메시지를 적고 멈춘다 |
+| H2-2 에서 앱 실행 실패·"Operation not permitted" | 맥 앱이 떠 있으면 끈다. 터미널의 다른 앱 데이터 접근 권한(시스템 설정 > 개인정보 보호 및 보안 > 앱 관리) |
+| deploy_check 에서 회고 첫 호출 402 | 같은 날 같은 접미사를 썼다. `--install-suffix=-freeze3` 으로 다시 |
+| deploy_check 의 일기 기분 줄만 ❌ | 배포가 옛 커밋이다. 사람에게 Deploy 를 다시 부탁하고 기동 뒤 다시 |
+| 130케이스에서 429·402 | `EVAL_DELAY_MS=4000` 을 붙이거나, 그 명령에서만 `FEATURE_GATES_DISABLED=1` 로 로컬 서버를 띄운다 |
+| 복구 뒤 기록이 비어 있음 | 앱을 끄고 H2-5 를 다시. 그래도 비면 스냅샷을 지우지 말고 멈추고 보고 |
+
 ## 범위 F. 결정 2·3 반영 뒤 재평가
 
 10-02 에 결정 2·3 의 코드 변경이 커밋돼 범위 A-2 가 곧 이 재평가다. A 를 이미 돌렸으면 이 범위는
@@ -1210,6 +1345,17 @@ BACKEND_API_KEY·BASE_URL 은 이 셸에 넣어 뒀다. 값을 출력하거나 �
 프리즈 후보 커밋과 git status 를 확인하고 스냅샷부터 만든 뒤 H-1 부터 순서대로 해줘. H-5 는 시간이 남으면 할지 나에게
 물어봐. H-6 의 Railway 확인은 내가 하니 그 앞에서 알려줘. 코드와 평가 기대값은 고치지 말고, 실패하면 '실패 대응'대로
 기록하고 멈춰. 끝나면 H-7 로 복구하고 H-8 대로 기록·커밋·푸시한 뒤 결과를 보고해줘.
+```
+
+범위 H2
+
+```
+이 세션은 docs/LOCAL_HANDOFF_W6_10.md 의 '공통 규칙', '범위 H2' 만 맡는다. '사람이 미리 할 일' 1~4 는 내가 끝냈고
+BACKEND_API_KEY·BASE_URL 은 이 셸에 넣어 뒀다. 값을 출력하거나 파일·커밋에 쓰지 말고 env·set -x 도 쓰지 마. H2-0 에서
+후보 커밋과 git status 를 확인하고(허용된 두 종류 밖의 변경이 있으면 멈춰) 스냅샷부터 만든 뒤 H2-1 부터 순서대로 해줘.
+H2-3 의 Railway Deploy 는 내가 하니 해시를 알려 주고 기다려. 코드와 평가 기대값은 고치지 말고, 실패하면 '실패 대응'대로
+기록하고 멈춰. 끝나면 H2-5 로 복구하고 H2-6 대로 기록·커밋·푸시한 뒤(CocoaPods 변경과 DEMO_TALK.md 는 넣지 마) 결과를
+보고해줘.
 ```
 
 범위 F

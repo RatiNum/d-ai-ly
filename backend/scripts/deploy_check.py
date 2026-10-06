@@ -7,16 +7,16 @@ deploy_check.py — 배포본이 6~10주차 코드인지, 새 동작이 실제�
 
 확인하는 것(1단계):
   1. /health
-  2. /parse 새 동작 세 문장 — 상대 시각 알람(기기 시각 now), 반복 일정(repeat),
-     날짜 있는 알람(set_alarm.date). 모델 응답이라 날짜·시각 값은 앱 보정 전이다 —
-     함수·칸이 나오는지만 본다.
+  2. /parse 새 동작 네 문장 — 상대 시각 알람(기기 시각 now), 반복 일정(repeat),
+     날짜 있는 알람(set_alarm.date), 일기 기분 보정(diary 모드, 10-06 backfill_diary_mood).
+     모델 응답이라 날짜·시각 값은 앱 보정 전이다 — 함수·칸이 나오는지만 본다.
   3. /insights/report — free 플랜 일 3회 뒤 4회째 402
   4. /insights/sync — 저장 1건(재배포 확인용으로 남겨 둔다)
   5. 설치 ID 없는 동기화 거부
 2단계(--after-redeploy): 1단계에서 남긴 동기화 1건이 재배포를 살아남았는지 DELETE 의
   deleted 수로 보고 지운다. 0 이면 insights.db 가 볼륨이 아니라 컨테이너 디스크에 있다.
 
-비용: /parse 3회 + /insights/report 3회 ≈ $0.003. 설치 ID 는 날짜로 고정해 같은 날 다시
+비용: /parse 4회 + /insights/report 3회 ≈ $0.004. 설치 ID 는 날짜로 고정해 같은 날 다시
 돌리면 회고 상한이 이미 찬 상태로 시작한다 — 그때는 --install-suffix 로 바꾼다. 1단계와
 2단계 사이에 자정이 지나면 2단계에 1단계가 찍은 설치 ID 를 --install-id 로 넘긴다.
 값(키)은 출력하지 않는다.
@@ -72,9 +72,12 @@ def check_parse(client, install: str) -> None:
     today = kst.date().isoformat()
     expect_alarm = (kst + timedelta(minutes=30)).strftime("%H:%M")
 
-    def calls(text):
+    def calls(text, mode="coach"):
         status, body = post(
-            client, "/parse", {"text": text, "today": today, "now": now}, install
+            client,
+            "/parse",
+            {"text": text, "today": today, "now": now, "mode": mode},
+            install,
         )
         if status != 200 or not body.get("success"):
             bad(f"/parse '{text}' → {status} {body.get('error_code') or ''}")
@@ -112,6 +115,14 @@ def check_parse(client, install: str) -> None:
             bad("날짜 있는 알람: set_alarm 에 date 없음 — set_alarm.date 칸이 없는 옛 배포?")
         else:
             ok(f"날짜 있는 알람: set_alarm date={alarm['arguments']['date']} time={alarm['arguments'].get('time')}")
+
+    c = calls("오늘 카페에서 라떼 5500원, 기분 최고", mode="diary")
+    if c is not None:
+        names = [f["name"] for f in c]
+        if "record_mood" not in names:
+            bad(f"일기 기분: record_mood 없음 {names} — backfill_diary_mood 가 없는 옛 배포?")
+        else:
+            ok(f"일기 기분: {names}")
 
 
 STATS = {
