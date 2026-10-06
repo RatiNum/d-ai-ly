@@ -1,6 +1,7 @@
 // 10-06 전시 리허설(범위 G)에서 나온 결함 — 지출 날짜, 버튼 달린 스낵바.
 import 'dart:io';
 
+import 'package:daily_app/core/services/expense_category.dart';
 import 'package:daily_app/core/services/function_gemma_llm.dart';
 import 'package:daily_app/core/services/past_spend.dart';
 import 'package:daily_app/core/services/rule_based_offline_llm.dart';
@@ -93,5 +94,34 @@ void main() {
       if (actions > persists) offenders.add(f.path);
     }
     expect(offenders, isEmpty);
+  });
+
+  group('오프라인 지출 분류 채우기(확인 리허설 관찰)', () {
+    test('낱말로 분류를 고르고, 모르면 비워 둔다', () {
+      expect(guessExpenseCategory('점심값 9천원 썼어'), '식비');
+      expect(guessExpenseCategory('아메리카노랑 케이크 6천원'), '카페');
+      expect(guessExpenseCategory('어제 택시 만 2천원'), '교통');
+      expect(guessExpenseCategory('5만원 이체했어'), isNull);
+    });
+
+    test('금액이 든 조각의 낱말을 보고, 이미 있는 분류는 두며, 다른 호출은 건드리지 않는다', () {
+      final out = fillExpenseCategories([
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '치과 예약'},
+        },
+        {
+          'name': 'add_expense',
+          'arguments': {'amount': 9000},
+        },
+        {
+          'name': 'add_expense',
+          'arguments': {'amount': 4500, 'category': '생활'},
+        },
+      ], '내일 치과 예약하고 점심값 9천원 썼고 4,500원은 생필품');
+      expect(out[0]['arguments'], {'title': '치과 예약'});
+      expect(out[1]['arguments']['category'], '식비');
+      expect(out[2]['arguments']['category'], '생활');
+    });
   });
 }

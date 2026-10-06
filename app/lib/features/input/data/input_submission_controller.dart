@@ -7,6 +7,7 @@ import '../../../core/network/backend_failure.dart';
 import '../../../core/network/gate_denied.dart';
 import '../../../core/services/api_service.dart';
 import '../../../core/services/connectivity_service.dart';
+import '../../../core/services/expense_category.dart';
 import '../../../core/services/on_device_llm.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../core/services/relative_time.dart';
@@ -234,6 +235,8 @@ class InputSubmissionController {
     if (funcs.isEmpty) return SubmitOutcome(whenEmpty);
     // 상대 시각은 기기 시계로 — 기기 모델이 '3분 뒤'를 03:00 으로 읽었다(10-03 범위 C).
     funcs = applyRelativeTime(funcs, text);
+    // 기기 경로는 지출 분류를 비워 두는 일이 많다 — 문장 낱말로 채운다(10-06 확인 리허설).
+    funcs = fillExpenseCategories(funcs, text);
     onInputConsumed();
     await apply(funcs);
     unawaited(_log(text, funcs, contextTab, source: 'on_device'));
