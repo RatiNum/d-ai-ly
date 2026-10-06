@@ -161,8 +161,9 @@ void main() {
       ]),
       1,
     );
-    // 월급 이번 달 회차를 미리 만들어 저축 목표를 채우지 않는다(리허설 결함 2).
-    expect(await count('incomes'), 2);
+    // 월급 회차를 펼쳐도 저축 목표를 채우지 않는다(리허설 결함 2). 25일 전이면 이번 달
+    // 월급이 예정 수입으로 생기고 배분은 미뤄진다(정기 수입 10-06 결정).
+    expect(await count('incomes'), inInclusiveRange(2, 3));
     expect(await count('goals', "type = 'saving' AND status = 'active'"), 1);
     await service.clear();
     expect(await count('calendar'), 0);

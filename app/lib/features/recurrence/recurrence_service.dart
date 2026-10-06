@@ -13,7 +13,11 @@ import '../goals/data/saving_service.dart';
 ///  - 사용자가 생성된 인스턴스를 지워도 다음 실행에서 되살리지 않음(원장 기준)
 ///  - 같은 분류·같은 날의 서로 다른 템플릿도 각각 생성됨(템플릿 id 기준)
 ///  - 템플릿 제목을 바꿔도 이미 만든 날짜는 재생성하지 않음
-///  - 수입의 저축 배분(allocateIncome)도 원장 기준으로 정확히 1회
+///  - 수입의 저축 배분(allocateIncome)도 원장 기준으로 정확히 1회. 회차는 그 달 첫 실행 때
+///    미리 만들지만(이번 달 계획이 보이게) 배분은 회차 날짜가 된 뒤에 한다 — 월급날 전에
+///    저축 진척이 오르지 않게(10-06 결정). 미래 회차는 'income_alloc_pending' 으로 적어
+///    두었다가, 날짜가 지난 실행에서 회차가 아직 있으면 배분하고 지운다(사용자가 지운
+///    회차는 배분하지 않는다).
 ///
 /// 템플릿 행 자체가 등록 달의 실제 항목을 겸하므로(예: 오늘 등록한 '매월 25일 월급'),
 /// 템플릿과 같은 달(일정은 같은 날짜)의 인스턴스는 만들지 않아 이중 계상을 막는다.
@@ -27,10 +31,13 @@ class RecurrenceService {
   final CalendarRepository _calendar;
   final ExpensesRepository _expenses;
 
-  Future<void> run() async {
+  static const _allocPending = 'income_alloc_pending';
+
+  /// [now] 는 테스트 주입용.
+  Future<void> run({DateTime? now}) async {
     try {
       final db = await DatabaseHelper.database;
-      final today = _dateOnly(DateTime.now());
+      final today = _dateOnly(now ?? DateTime.now());
       final horizon = today.add(const Duration(days: 60));
       // 일정은 이번 주 월요일부터 펼친다 — 오늘부터만 펼치면 주 뷰에서 이번 주의 지난 요일이
       // 비어 '매주 월요일 회의'가 화요일에 안 보였다(10-06 리허설 결함 4). 지난 회차의
@@ -90,10 +97,15 @@ class RecurrenceService {
             isRecurring: 0,
             memo: inc['memo'] as String?,
           );
-          await SavingService().allocateIncome(amount); // 원장 기준 1회만
+          if (occ.compareTo(ymd(today)) <= 0) {
+            await SavingService().allocateIncome(amount); // 원장 기준 1회만
+          } else {
+            await _markLogged(db, _allocPending, tplId, occ);
+          }
         }
         await _markLogged(db, 'income', tplId, occ);
       }
+      await _allocateDueIncomes(db, today);
 
       for (final exp in await _expenses.getRecurringExpenses()) {
         final occ = _monthlyOccurrence(exp, today);
@@ -136,6 +148,39 @@ class RecurrenceService {
     final dim = DateTime(today.year, today.month + 1, 0).day;
     final day = recurDay <= dim ? recurDay : dim; // 말일 클램프
     return ymd(DateTime(today.year, today.month, day));
+  }
+
+  /// 날짜가 된 미리 만든 수입 회차를 저축에 배분한다(회차마다 1회).
+  Future<void> _allocateDueIncomes(Database db, DateTime today) async {
+    final due = await db.query(
+      'recurrence_log',
+      where: 'kind = ? AND occ_date <= ?',
+      whereArgs: [_allocPending, ymd(today)],
+    );
+    for (final row in due) {
+      final tplId = row['template_id'] as int;
+      final occ = row['occ_date'] as String;
+      final tpl = await db.query(
+        'incomes',
+        where: 'id = ?',
+        whereArgs: [tplId],
+        limit: 1,
+      );
+      if (tpl.isNotEmpty) {
+        final amount = (tpl.first['amount'] as num?)?.toDouble() ?? 0;
+        final stillThere = await _expenses.incomeExistsByDateCategory(
+          occ,
+          tpl.first['category'] as String?,
+          amount: amount,
+        );
+        if (stillThere) await SavingService().allocateIncome(amount);
+      }
+      await db.delete(
+        'recurrence_log',
+        where: 'kind = ? AND template_id = ? AND occ_date = ?',
+        whereArgs: [_allocPending, tplId, occ],
+      );
+    }
   }
 
   Future<bool> _logged(

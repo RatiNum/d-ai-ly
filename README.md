@@ -15,7 +15,7 @@ LLM Function Calling 기반 통합 일상·목표 관리 모바일 AI 코치 앱
 | 함수 선택(서버) | 130케이스 130/130, 평균 832ms · p95 1,109ms (2026-10-03, gemini-3.5-flash-lite) |
 | 타 앱 비교 50문장 | D-AI-LY 온라인 50/50, 오프라인 50/50 (6차, 2026-10-03) |
 | 온디바이스 도전 세트 52문장 | 8월 Android q8 함수명 71.2% · 무호출 100%(fp16 90.4%). 10-05 맥 재측정(최종, 고친 코드) 모델 단독 57.7% · 앱 체인(모델 → 규칙 파서) 73.1% · 무호출 100% · 지연 중앙 321ms. 80% 목표 미달은 한계로 보고(결정 13) |
-| 테스트 | 서버 pytest 172 · 앱 flutter test 403 통과 + 1 건너뜀(로그가 있을 때만 도는 리플레이 도구) · 통합 테스트 7파일 |
+| 테스트 | 서버 pytest 172 · 앱 flutter test 406 통과 + 1 건너뜀(로그가 있을 때만 도는 리플레이 도구) · 통합 테스트 7파일 |
 | 배포 | Railway(d-ai-ly-production-826a.up.railway.app), 볼륨에 usage·auth·push·insights SQLite |
 | 일정 | 코드 프리즈 11/13, 전시 11/19~20(확정 전), 최종 발표 12월 |
 
@@ -119,7 +119,7 @@ flutter run -d macos --dart-define=API_BASE=http://127.0.0.1:8000
 
 ```bash
 cd backend && source venv/bin/activate && python -m pytest -q     # 172 passed
-cd ../app && flutter analyze && flutter test                      # 403 passed, 1 skipped
+cd ../app && flutter analyze && flutter test                      # 406 passed, 1 skipped
 cd ../finetune && python3 parity_golden.py --check                # 앱 ↔ 미러 골든 최신 여부
 ```
 
