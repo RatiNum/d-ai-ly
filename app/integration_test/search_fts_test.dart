@@ -49,15 +49,15 @@ void main() {
 
     // 토큰 중간 부분검색('처리기' ⊂ '정보처리기사')
     final r1 = await repo.search('처리기');
-    expect(r1.any((h) => h.type == '목표' && h.title.contains('정보처리기사')), true);
+    expect(r1.any((h) => h.type == 'goal' && h.title.contains('정보처리기사')), true);
 
     // 사용처 부분검색('스타벅' ⊂ '스타벅스 강남점')
     final r2 = await repo.search('스타벅');
-    expect(r2.any((h) => h.type == '지출' && h.title.contains('스타벅스')), true);
+    expect(r2.any((h) => h.type == 'expense' && h.title.contains('스타벅스')), true);
 
     // 짧은 질의(<3자)는 LIKE 폴백
     final r3 = await repo.search('카페');
-    expect(r3.any((h) => h.type == '지출'), true);
+    expect(r3.any((h) => h.type == 'expense'), true);
   });
 
   test('동시 검색해도 중복이 생기지 않는다(직렬화)', () async {
@@ -67,7 +67,7 @@ void main() {
       for (var i = 0; i < 6; i++) repo.search('스타벅'),
     ]);
     for (final r in results) {
-      final expenseHits = r.where((h) => h.type == '지출' && h.title.contains('스타벅스'));
+      final expenseHits = r.where((h) => h.type == 'expense' && h.title.contains('스타벅스'));
       expect(expenseHits.length, 1, reason: '중복 없이 정확히 1건');
     }
   });

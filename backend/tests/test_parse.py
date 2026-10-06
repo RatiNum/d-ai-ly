@@ -327,3 +327,25 @@ def test_set_alarm_has_optional_date():
     assert "date" in props and "date" not in functions.SET_ALARM.parameters.required
     p = LLMService.system_prompt(date(2026, 10, 3), "coach", "10:00")
     assert "set_alarm date" in p and 'date "<YYYY>-10-19"' in p
+
+
+def test_backfill_diary_mood_adds_missing_mood():
+    from services.llm_service import backfill_diary_mood
+
+    calls = [{"name": "add_expense", "arguments": {"amount": 5500}}]
+    out = backfill_diary_mood(calls, "오늘 카페에서 라떼 5500원, 기분 최고", "diary")
+    assert [f["name"] for f in out] == ["add_expense", "record_mood"]
+    assert out[1]["arguments"]["level"] == 5
+
+    out = backfill_diary_mood([], "택시비 12000원 썼고 비 와서 우울했다", "diary")
+    assert out[0]["arguments"] == {"level": 1, "note": "비 와서"}
+
+
+def test_backfill_diary_mood_leaves_other_cases_alone():
+    from services.llm_service import backfill_diary_mood
+
+    existing = [{"name": "record_mood", "arguments": {"level": 4, "note": "뿌듯"}}]
+    assert backfill_diary_mood(existing, "영어 단어 외웠고 뿌듯하다", "diary") == existing
+    # 기분 말이 없으면 그대로, 입력바(coach) 모드는 건드리지 않는다.
+    assert backfill_diary_mood([], "어제 영화 보고 팝콘 6천원 썼다", "diary") == []
+    assert backfill_diary_mood([], "오늘 기분 최고", "coach") == []

@@ -167,7 +167,7 @@ python scripts/deploy_check.py | tee /tmp/deploy_check_1.txt
 | 설치 ID 없는 동기화 거부 | 헤더 없는 동기화는 저장하지 않는다 | 보안 점검 항목 회귀 |
 
 설치 ID 는 `deploy-check-YYYYMMDD` 로 고정이다. 같은 날 다시 돌리면 회고 상한이 이미 차 있어
-첫 호출부터 402 가 난다. 그때는 `--install-suffix -2` 를 붙인다.
+첫 호출부터 402 가 난다. 그때는 `--install-suffix=-2` 를 붙인다(값이 - 로 시작하면 = 로 붙여 써야 한다).
 
 모델 응답 값(알람 날짜·시각)은 앱의 보정 전 값이다. 그래서 날짜가 틀려도 실패로 보지 않고, 칸이
 나오는지만 본다. 날짜 보정은 앱 테스트가 고정하고 있다.
@@ -949,6 +949,21 @@ flutter run -d macos --release --dart-define=DEMO_STAGE=true --dart-define=API_K
 4. 맥 앱의 기록은 세션이 H-0 에서 통째로 복사하고 H-7 에서 되돌린다. H-2 의 통합 테스트 넷(backup·recurrence·saving·
    search)이 앱의 실제 DB 파일(daily.db)을 지우고 시작하기 때문이다.
 
+### 다시 돌 때 (10-06 프리즈 보류 뒤)
+
+10-06 실행(`docs/experiments/freeze_2026-10-06.md`)은 두 가지로 보류됐고, 클라우드 세션이 둘 다 고쳤다.
+- search_fts 통합 테스트: 기대값이 예전 한국어 종류명이었다. 테스트를 고쳤고, 같은 단정을 메모리 DB 로 돌려 통과를
+  확인했다.
+- 130케이스의 일기 "오늘 카페에서 라떼 5500원, 기분 최고": 모델이 기분 기록을 빠뜨렸다. 서버가 일기 모드에서
+  기분 표현이 분명한데 record_mood 가 없으면 앱과 같은 기분 사전으로 채운다(`backfill_diary_mood`).
+
+그래서 이번에는 전부가 아니라 아래만 돈다. 순서는 H-0(스냅샷 포함) → H-1 → H-2 의 search_fts 한 파일 → H-6(서버가
+바뀌었으므로 Railway 를 새 커밋으로 Deploy 한 뒤 deploy_check. 같은 날 다시 돌면 회고 상한이 이미 찼으므로 설치 ID 를
+`--install-suffix=-freeze2` 처럼 바꾼다) → H-3(로컬 백엔드, 새 서버 코드) → H-7 → H-8 이다.
+H-4(50문장)는 입력바 모드라 이번 서버 변경과 무관하고 10-06 에 50/50 이었으므로 건너뛴다. H-8 은
+`freeze_2026-10-06.md` 끝에 "재실행(날짜)" 절을 더하고, 통과하면 그 커밋을 프리즈 커밋으로 적는다. 10-06 실행 때처럼
+작업 트리의 CocoaPods 생성 변경과 담당자의 문서 편집은 그대로 두고 커밋에 넣지 않는다.
+
 ### H-0. 준비 (세션)
 
 ```bash
@@ -980,7 +995,7 @@ cd .. && python3 finetune/parity_golden.py --check
 통과 기준. 다음을 모두 지킨다.
 - analyze 문제 0
 - flutter test 408 이상 통과에 1 건너뜀(리플레이 도구)
-- pytest 172 이상 통과
+- pytest 174 이상 통과(셸에 키가 있어도 된다. 테스트가 스스로 지운다)
 - parity "OK: 골든 최신"
 
 ### H-2. 통합 테스트 (세션, 맥에서)
@@ -1037,11 +1052,11 @@ recurrence_flow 가 실패하면 10-06 의 두 변경을 먼저 의심한다. �
 
    ```bash
    cd ~/d-ai-ly/backend && source venv/bin/activate
-   python scripts/deploy_check.py --install-suffix -freeze
+   python scripts/deploy_check.py --install-suffix=-freeze
    ```
 
    통과 기준은 "PASS"다. 끝에 나오는 "Redeploy 한 뒤 --after-redeploy" 안내는 이번에는 하지 않는다(볼륨 지속성은 범위 B 에서
-   확인했다). 남은 동기화 1건은 `python scripts/deploy_check.py --after-redeploy --install-suffix -freeze` 로 지운다.
+   확인했다). 남은 동기화 1건은 `python scripts/deploy_check.py --after-redeploy --install-suffix=-freeze` 로 지운다.
 
 ### H-7. 복구 (세션)
 

@@ -159,6 +159,48 @@ def guard_task_hint(functions_called: List[Dict[str, Any]], mode: str) -> List[D
     ]
 
 
+# 일기 기분 어휘 — 앱의 오프라인 일기(diary_plan.dart 의 _moodLexicon)와 같은 사전·순서.
+_MOOD_LEXICON = [
+    (1, r"최악|우울|비참|슬펐|슬프|절망"),
+    (5, r"최고|신났|신난|행복|너무 좋|완벽"),
+    (2, r"힘들|지쳤|지친|피곤|짜증|속상|스트레스|별로"),
+    (4, r"좋았|좋다|뿌듯|괜찮았|즐거|기뻤|기쁘|만족|상쾌"),
+    (3, r"그저 그|무난|평범|그냥 그"),
+]
+_SEGMENT_SPLIT = re.compile(r",\s*|(?<=고)\s+|\.\s+")
+_ADVERB_TAIL = re.compile(r"\s*(좀|너무|진짜|정말|조금|많이|기분)\s*$")
+
+
+def backfill_diary_mood(
+    functions_called: List[Dict[str, Any]], text: str, mode: str
+) -> List[Dict[str, Any]]:
+    """일기에 기분 표현이 분명한데 모델이 record_mood 를 빠뜨리면 사전으로 채운다.
+
+    '오늘 카페에서 라떼 5500원, 기분 최고'에서 모델이 지출만 내는 일이 10-06 프리즈 회귀의
+    두 번 실행에서 모두 나왔다(10-03 에는 통과). 프롬프트 규칙은 그대로 두고, 앱의 오프라인
+    일기와 같은 사전으로 결정적으로 받친다. 모델이 이미 record_mood 를 냈으면 건드리지 않는다.
+    """
+    if mode != functions.DIARY:
+        return functions_called
+    if any(f.get("name") == "record_mood" for f in functions_called):
+        return functions_called
+    for level, pattern in _MOOD_LEXICON:
+        m = re.search(pattern, text)
+        if not m:
+            continue
+        seg = next(
+            (s for s in _SEGMENT_SPLIT.split(text) if m.group(0) in s), text
+        )
+        note = _ADVERB_TAIL.sub("", seg[: seg.find(m.group(0))]).strip()
+        return functions_called + [
+            {
+                "name": "record_mood",
+                "arguments": {"level": level, "note": note or m.group(0)},
+            }
+        ]
+    return functions_called
+
+
 DIARY_RULES = """
 DIARY MODE — the input is a one-line diary entry about the user's day, not a command.
 Extract EVERY distinct fact it contains, each as its own call, in the order written:
@@ -247,6 +289,7 @@ class LLMService:
         functions_called: List[Dict[str, Any]] = extract_function_calls(response)
         functions_called = guard_referent(functions_called)
         functions_called = guard_task_hint(functions_called, mode)
+        functions_called = backfill_diary_mood(functions_called, text, mode)
 
         # 되묻기 분기: request_clarification 이 호출되면 질문을 그대로 노출.
         clarification = next(
