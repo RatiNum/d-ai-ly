@@ -43,6 +43,36 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   String? _pickedDay;
   String? _pickedCategory;
 
+  /// 뷰를 바꿀 때 새 뷰의 처음으로 맞추려고 스크롤 위치와 요약 영역 높이를 안다.
+  final _scroll = ScrollController();
+  final _headerKey = GlobalKey();
+  static const double _headerTop = 8;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// 뷰 전환 머리가 위에 붙기 시작하는 스크롤 위치(= 그 위 요약 영역의 높이와 위 여백).
+  double? _toggleStart() {
+    final h = _headerKey.currentContext?.size?.height;
+    return h == null ? null : h + _headerTop;
+  }
+
+  /// 내려간 채로 뷰를 바꾸면 스크롤 위치가 그대로라 새 뷰의 앞부분이 머리 위로 숨는다
+  /// (긴 내역 끝에서 '카테고리'를 누르면 목록 끝만 보였다). 새 뷰의 처음으로 맞춘다.
+  void _setView(MoneyView v) {
+    ref.read(moneyViewProvider.notifier).set(v);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final start = _toggleStart();
+      if (!mounted || start == null || !_scroll.hasClients) return;
+      if (_scroll.offset > start) {
+        _scroll.jumpTo(start.clamp(0, _scroll.position.maxScrollExtent));
+      }
+    });
+  }
+
   Future<void> _scanReceipt(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final l = AppLocalizations.of(context)!; // async 이전에 캡처
@@ -163,7 +193,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 _pickedDay = null;
               }),
             ),
-            Text(l.expensesTitleOf(month)),
+            // 좁은 폭(320dp)·큰 글자에서 넘치지 않게 제목만 줄여 넣는다.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(l.expensesTitleOf(month)),
+              ),
+            ),
             IconButton(
               tooltip: l.a11yNextMonth,
               icon: const Icon(Icons.chevron_right),
@@ -249,217 +285,227 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           );
 
           return CustomScrollView(
+            controller: _scroll,
             slivers: [
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                sliver: SliverList.list(
-                  children: [
-                    // 잔액 히어로 타일(전체 폭)
-                    Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: scheme.surface.withValues(alpha: 0.35),
+                padding: const EdgeInsets.fromLTRB(16, _headerTop, 16, 0),
+                // 높이를 재어 뷰 전환 머리가 붙는 위치를 안다(_toggleStart).
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    key: _headerKey,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // 잔액 히어로 타일(전체 폭)
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: scheme.surface.withValues(alpha: 0.35),
+                              ),
+                              child: Icon(
+                                Icons.account_balance_wallet,
+                                size: 22,
+                                color: scheme.onPrimaryContainer,
+                              ),
                             ),
-                            child: Icon(
-                              Icons.account_balance_wallet,
-                              size: 22,
-                              color: scheme.onPrimaryContainer,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l.balanceLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: scheme.onPrimaryContainer.withValues(
-                                      alpha: 0.8,
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l.balanceLabel,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: scheme.onPrimaryContainer
+                                          .withValues(alpha: 0.8),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                // 토스식 금액 타이포: 큰 고정폭 숫자 + 작은 통화 접미사.
-                                // 마이너스 잔액도 잉크 유지(경고색 금지).
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: nf.format(balance),
-                                          style: TextStyle(
-                                            fontSize: 28,
-                                            fontWeight: FontWeight.w800,
-                                            height: 1.1,
-                                            fontFeatures: const [
-                                              FontFeature.tabularFigures(),
-                                            ],
-                                            color: scheme.onPrimaryContainer,
+                                  const SizedBox(height: 2),
+                                  // 토스식 금액 타이포: 큰 고정폭 숫자 + 작은 통화 접미사.
+                                  // 마이너스 잔액도 잉크 유지(경고색 금지).
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: nf.format(balance),
+                                            style: TextStyle(
+                                              fontSize: 28,
+                                              fontWeight: FontWeight.w800,
+                                              height: 1.1,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                              color: scheme.onPrimaryContainer,
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text: l.wonSuffix,
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                            color: scheme.onPrimaryContainer
-                                                .withValues(alpha: 0.75),
+                                          TextSpan(
+                                            text: l.wonSuffix,
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                              color: scheme.onPrimaryContainer
+                                                  .withValues(alpha: 0.75),
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    // 수입/지출 타일 — 탭하면 해당 내역만 필터
-                    Row(
-                      children: [
-                        _StatTile(
-                          icon: Icons.south_west,
-                          label: l.incomeLabel,
-                          value: incSum,
-                          delta: incDelta,
-                          bg: incBg,
-                          fg: incFg,
-                          selected: _filter == 'income',
-                          onTap: () => setState(
-                            () => _filter = _filter == 'income'
-                                ? 'all'
-                                : 'income',
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _StatTile(
-                          icon: Icons.north_east,
-                          label: l.expenseLabel,
-                          value: expSum,
-                          delta: expDelta,
-                          bg: expBg,
-                          fg: expFg,
-                          selected: _filter == 'expense',
-                          onTap: () => setState(
-                            () => _filter = _filter == 'expense'
-                                ? 'all'
-                                : 'expense',
-                          ),
-                        ),
-                      ],
-                    ),
-                    // 월 예산 카드 — 예산은 '현재' 설정 1세트라 과거 월 조회와는 안 맞아
-                    // 이번 달 조회 중에만 노출한다.
-                    if (isCurrentMonth) ...[
-                      const SizedBox(height: 6),
-                      BudgetCard(expenses: expList),
-                    ],
-                    const SizedBox(height: 10),
-                    // 등록 버튼(명확한 CTA) — 폼 date 기본값이 오늘이라 과거 월 조회 중엔 숨김.
-                    if (isCurrentMonth) ...[
+                      const SizedBox(height: 8),
+                      // 수입/지출 타일 — 탭하면 해당 내역만 필터
                       Row(
                         children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: incBg,
-                                foregroundColor: incFg,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 13,
-                                ),
-                              ),
-                              icon: const Icon(Icons.add_rounded, size: 20),
-                              label: Text(
-                                l.addIncomeBtn,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              onPressed: () =>
-                                  IncomeFormSheet.show(context, month),
+                          _StatTile(
+                            icon: Icons.south_west,
+                            label: l.incomeLabel,
+                            value: incSum,
+                            delta: incDelta,
+                            bg: incBg,
+                            fg: incFg,
+                            selected: _filter == 'income',
+                            onTap: () => setState(
+                              () => _filter = _filter == 'income'
+                                  ? 'all'
+                                  : 'income',
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: expBg,
-                                foregroundColor: expFg,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 13,
-                                ),
-                              ),
-                              icon: const Icon(Icons.remove_rounded, size: 20),
-                              label: Text(
-                                l.addExpenseBtn,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              onPressed: () =>
-                                  ExpenseFormSheet.show(context, month),
+                          _StatTile(
+                            icon: Icons.north_east,
+                            label: l.expenseLabel,
+                            value: expSum,
+                            delta: expDelta,
+                            bg: expBg,
+                            fg: expFg,
+                            selected: _filter == 'expense',
+                            onTap: () => setState(
+                              () => _filter = _filter == 'expense'
+                                  ? 'all'
+                                  : 'expense',
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      // 월 예산 카드 — 예산은 '현재' 설정 1세트라 과거 월 조회와는 안 맞아
+                      // 이번 달 조회 중에만 노출한다.
+                      if (isCurrentMonth) ...[
+                        const SizedBox(height: 6),
+                        BudgetCard(expenses: expList),
+                      ],
+                      const SizedBox(height: 10),
+                      // 등록 버튼(명확한 CTA) — 폼 date 기본값이 오늘이라 과거 월 조회 중엔 숨김.
+                      if (isCurrentMonth) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: incBg,
+                                  foregroundColor: incFg,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                ),
+                                icon: const Icon(Icons.add_rounded, size: 20),
+                                label: Text(
+                                  l.addIncomeBtn,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                onPressed: () =>
+                                    IncomeFormSheet.show(context, month),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: expBg,
+                                  foregroundColor: expFg,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 13,
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.remove_rounded,
+                                  size: 20,
+                                ),
+                                label: Text(
+                                  l.addExpenseBtn,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                onPressed: () =>
+                                    ExpenseFormSheet.show(context, month),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
               // 뷰 전환은 스크롤해 내려가도 위에 붙어 있다 — 캘린더 탭처럼 언제든 바꿀 수 있게.
               // 예전에는 요약·예산·등록 버튼 아래 목록 한가운데에 있어 내려가면 사라졌다.
-              PinnedHeaderSliver(
-                child: ColoredBox(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: ViewToggle<MoneyView>(
-                      value: view,
-                      options: [
-                        (
-                          MoneyView.list,
-                          Icons.receipt_long_outlined,
-                          l.moneyViewList,
-                        ),
-                        (
-                          MoneyView.calendar,
-                          Icons.calendar_month_outlined,
-                          l.moneyViewCalendar,
-                        ),
-                        (
-                          MoneyView.category,
-                          Icons.donut_small_outlined,
-                          l.moneyViewCategory,
-                        ),
-                        (
-                          MoneyView.weekly,
-                          Icons.bar_chart_outlined,
-                          l.moneyViewWeekly,
-                        ),
-                      ],
-                      onChanged: (v) =>
-                          ref.read(moneyViewProvider.notifier).set(v),
-                    ),
+              // 스크롤해 내려가도 위에 붙는다(SliverPersistentHeader 는 키보드·스크린리더
+              // 초점이 와도 화면을 엉뚱하게 굴리지 않는다). 내용이 밑으로 지나가는 동안만
+              // 아래 경계선을 그린다.
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _PinnedToggle(
+                  extent: _PinnedToggle.extentFor(context),
+                  background: Theme.of(context).scaffoldBackgroundColor,
+                  divider: scheme.outlineVariant,
+                  child: ViewToggle<MoneyView>(
+                    value: view,
+                    options: [
+                      (
+                        MoneyView.list,
+                        Icons.receipt_long_outlined,
+                        l.moneyViewList,
+                      ),
+                      (
+                        MoneyView.calendar,
+                        Icons.calendar_month_outlined,
+                        l.moneyViewCalendar,
+                      ),
+                      (
+                        MoneyView.category,
+                        Icons.donut_small_outlined,
+                        l.moneyViewCategory,
+                      ),
+                      (
+                        MoneyView.weekly,
+                        Icons.bar_chart_outlined,
+                        l.moneyViewWeekly,
+                      ),
+                    ],
+                    onChanged: _setView,
                   ),
                 ),
               ),
@@ -753,7 +799,8 @@ class _ExpenseTile extends ConsumerWidget {
           '-${AppLocalizations.of(context)!.amountWon((expense['amount'] as num?)?.round() ?? 0)}',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: scheme.error,
+            // 지출 색은 가계부 한 가지(달력·주간 막대·지출 칩과 같은 빨강).
+            color: MoneyColors.of(context).expenseFg,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
@@ -1049,4 +1096,57 @@ class _StatTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 가계부 뷰 전환 머리. 높이는 토글의 48dp 누름 자리(글자 크기에 따라 조금 커진다).
+class _PinnedToggle extends SliverPersistentHeaderDelegate {
+  _PinnedToggle({
+    required this.extent,
+    required this.background,
+    required this.divider,
+    required this.child,
+  });
+
+  final double extent;
+  final Color background;
+  final Color divider;
+  final Widget child;
+
+  static double extentFor(BuildContext context) {
+    final grow = MediaQuery.textScalerOf(context).scale(14) - 14;
+    return 48 + (grow > 0 ? grow : 0);
+  }
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: background,
+      // 붙어 있는 동안(내용이 밑으로 지나가는 동안)만 경계선.
+      border: shrinkOffset > 0
+          ? Border(bottom: BorderSide(color: divider))
+          : null,
+    ),
+    child: Padding(
+      // 위아래 여백은 토글의 48dp 누름 자리 안쪽 여백(4)이 대신한다.
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Center(child: child),
+    ),
+  );
+
+  @override
+  bool shouldRebuild(_PinnedToggle old) =>
+      old.extent != extent ||
+      old.background != background ||
+      old.divider != divider ||
+      old.child != child;
 }

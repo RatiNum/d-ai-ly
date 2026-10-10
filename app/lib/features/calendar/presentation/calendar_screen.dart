@@ -163,8 +163,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       ),
       body: Column(
         children: [
+          // 위아래 여백은 토글의 48dp 누름 자리 안쪽 여백(4)이 대신한다.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: ViewToggle<CalendarView>(
               value: view,
               options: [

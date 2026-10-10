@@ -19,11 +19,17 @@ String compactWon(double v, {bool korean = true}) {
     if (n >= 1000) return '${(n / 1000).round()}K';
     return '$n';
   }
-  if (n >= 100000000) return '${(n / 100000000).toStringAsFixed(1)}억';
+  if (n >= 100000000) return '${_oneDecimal(n / 100000000)}억';
   if (n >= 100000) return '${(n / 10000).round()}만';
-  if (n >= 10000) return '${(n / 10000).toStringAsFixed(1)}만';
-  if (n >= 1000) return '${(n / 1000).toStringAsFixed(n % 1000 == 0 ? 0 : 1)}천';
+  if (n >= 10000) return '${_oneDecimal(n / 10000)}만';
+  if (n >= 1000) return '${_oneDecimal(n / 1000)}천';
   return '$n';
+}
+
+/// 소수 한 자리, 반올림해 .0 이 되면 떼어 낸다(5,950 → '6천', 예전엔 '6.0천').
+String _oneDecimal(double v) {
+  final s = v.toStringAsFixed(1);
+  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
 }
 
 /// 지출 달력 — 달의 날짜 칸마다 그날 지출(-)과 수입(+), 많이 쓴 날일수록 진한 칸.
@@ -90,100 +96,37 @@ class SpendingCalendar extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            for (var r = 0; r < rows; r++)
-              Row(
+            // 칸 높이가 고정이라 글자 크기는 1.3배까지만 따른다. 고른 날의 내역(아래 목록)은
+            // 사용자의 글자 크기를 그대로 쓴다.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Column(
                 children: [
-                  for (var c = 0; c < 7; c++)
-                    Expanded(
-                      child: Builder(
-                        builder: (context) {
-                          final day = r * 7 + c - lead + 1;
-                          if (day < 1 || day > daysInMonth) {
-                            return const SizedBox(height: 46);
-                          }
-                          final key = ymd(DateTime(parts[0], parts[1], day));
-                          final total = totals[key] ?? 0;
-                          final income = incomeTotals[key] ?? 0;
-                          final strength = maxDay == 0 ? 0.0 : total / maxDay;
-                          final isSel = key == selected;
-                          return Padding(
-                            padding: const EdgeInsets.all(1.5),
-                            child: Material(
-                              color: total > 0
-                                  ? _heat(money, strength)
-                                  : scheme.surfaceContainerLow,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                                side: isSel
-                                    ? BorderSide(
-                                        color: scheme.primary,
-                                        width: 2,
-                                      )
-                                    : key == today
-                                    ? BorderSide(color: scheme.outline)
-                                    : BorderSide.none,
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () => onSelect(isSel ? null : key),
-                                child: SizedBox(
-                                  height: 46,
-                                  // 글자를 키워도 칸을 넘치지 않게 줄여 넣는다.
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          '$day',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color:
-                                                c == 0 ||
-                                                    holidayName(key) != null
-                                                ? scheme.error
-                                                : scheme.onSurface,
-                                          ),
-                                        ),
-                                        if (total > 0)
-                                          Text(
-                                            '-${compactWon(total, korean: korean)}',
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
-                                              color: scheme.onSurface,
-                                            ),
-                                          ),
-                                        if (income > 0)
-                                          Text(
-                                            '+${compactWon(income, korean: korean)}',
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
-                                              color: money.incomeFg,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
+                  for (var r = 0; r < rows; r++)
+                    Row(
+                      children: [
+                        for (var c = 0; c < 7; c++)
+                          Expanded(
+                            child: _dayCell(
+                              context,
+                              day: r * 7 + c - lead + 1,
+                              column: c,
+                              year: parts[0],
+                              monthNo: parts[1],
+                              daysInMonth: daysInMonth,
+                              totals: totals,
+                              incomeTotals: incomeTotals,
+                              maxDay: maxDay,
+                              today: today,
+                              money: money,
+                              korean: korean,
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                      ],
                     ),
                 ],
               ),
+            ),
             const SizedBox(height: 8),
             _SpendLegend(money: money, l: l),
           ],
@@ -192,18 +135,144 @@ class SpendingCalendar extends StatelessWidget {
     );
   }
 
+  static const double _cellHeight = 50;
+
+  Widget _dayCell(
+    BuildContext context, {
+    required int day,
+    required int column,
+    required int year,
+    required int monthNo,
+    required int daysInMonth,
+    required Map<String, double> totals,
+    required Map<String, double> incomeTotals,
+    required double maxDay,
+    required String today,
+    required MoneyColors money,
+    required bool korean,
+  }) {
+    if (day < 1 || day > daysInMonth) {
+      return const SizedBox(height: _cellHeight);
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final key = ymd(DateTime(year, monthNo, day));
+    final total = totals[key] ?? 0;
+    final income = incomeTotals[key] ?? 0;
+    final shaded = total > 0;
+    final isSel = key == selected;
+    // 일요일·공휴일 빨강, 토요일 파랑은 칠하지 않은 칸에서만. 지출 농도 위에서는 대비가
+    // 모자라(2.96:1) 기본 글자색으로 둔다 — 요일 머리글이 이미 색으로 알려 준다.
+    final dayColor = shaded
+        ? scheme.onSurface
+        : (column == 0 || holidayName(key) != null)
+        ? scheme.error
+        : column == 6
+        ? scheme.primary
+        : scheme.onSurface;
+    return Padding(
+      padding: const EdgeInsets.all(1.5),
+      child: Material(
+        // 빈 칸은 카드보다 한 단계 짙게 — 다크에서 카드와 같은 색이면 칸 모양이 사라졌다.
+        color: shaded ? heat(money, total / maxDay) : scheme.surfaceContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: isSel
+              ? BorderSide(color: scheme.primary, width: 2)
+              : key == today
+              ? BorderSide(color: scheme.outline)
+              : BorderSide.none,
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => onSelect(isSel ? null : key),
+          child: SizedBox(
+            height: _cellHeight,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(3, 4, 3, 3),
+              child: Column(
+                children: [
+                  // 날짜는 늘 같은 자리·같은 크기 — 금액 줄 수와 무관하게 한 줄로 맞는다.
+                  Text(
+                    '$day',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                      color: dayColor,
+                    ),
+                  ),
+                  // 금액만 칸에 맞춰 줄인다.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (shaded)
+                            Text(
+                              '-${compactWon(total, korean: korean)}',
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          if (income > 0)
+                            // 수입은 제 배경(수입 칩 색) 위에 — 지출 농도 위의 초록 글자는
+                            // 대비가 2.5:1 까지 떨어졌다.
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: money.incomeBg,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
+                                child: Text(
+                                  '+${compactWon(income, korean: korean)}',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    color: money.incomeFg,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 지출 농도 칸 색 — 지출 색을 4단계로 끊어 범례와 같은 색만 쓴다(연속값이면 범례와
   /// 칸을 맞춰 볼 수 없다).
-  static Color _heat(MoneyColors money, double strength) =>
-      money.expenseFg.withValues(alpha: _heatSteps[_heatStep(strength)]);
+  static Color heat(MoneyColors money, double strength) =>
+      money.expenseFg.withValues(alpha: _heatSteps[heatStep(strength)]);
 
-  static const _heatSteps = [0.10, 0.20, 0.30, 0.42];
+  static const _heatSteps = [0.14, 0.23, 0.32, 0.42];
 
-  static int _heatStep(double strength) =>
+  /// 그달 가장 많이 쓴 날 대비 비율(0 초과~1) → 단계(0~3). (0,.25]→0 … (.75,1]→3.
+  @visibleForTesting
+  static int heatStep(double strength) =>
       (strength * _heatSteps.length).ceil().clamp(1, _heatSteps.length) - 1;
 }
 
-/// 지출 달력 범례: 적게 ▢▢▢▢ 많이 · - 지출 + 수입.
+/// 지출 달력 범례: [적게 ▢▢▢▢ 많이] [- 지출  + 수입]. 두 묶음은 줄이 바뀌어도 쪼개지지 않는다.
 class _SpendLegend extends StatelessWidget {
   const _SpendLegend({required this.money, required this.l});
 
@@ -216,32 +285,48 @@ class _SpendLegend extends StatelessWidget {
     final style = Theme.of(
       context,
     ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant);
+    Widget group(List<Widget> children) =>
+        Row(mainAxisSize: MainAxisSize.min, spacing: 5, children: children);
     return Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 6,
+      spacing: 16,
       runSpacing: 4,
       children: [
-        Text(l.spendLegendLess, style: style),
-        for (final a in SpendingCalendar._heatSteps)
-          Container(
-            width: 12,
-            height: 12,
+        group([
+          Text(l.spendLegendLess, style: style),
+          for (final a in SpendingCalendar._heatSteps)
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: money.expenseFg.withValues(alpha: a),
+                borderRadius: BorderRadius.circular(3),
+                // 가장 옅은 단계도 칸 모양이 보이게 실선 테두리.
+                border: Border.all(color: scheme.outlineVariant, width: 0.5),
+              ),
+            ),
+          Text(l.spendLegendMore, style: style),
+        ]),
+        group([
+          Text('- ${l.expenseLabel}', style: style),
+          DecoratedBox(
             decoration: BoxDecoration(
-              color: money.expenseFg.withValues(alpha: a),
+              color: money.incomeBg,
               borderRadius: BorderRadius.circular(3),
             ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Text(
+                '+ ${l.incomeLabel}',
+                style: style?.copyWith(
+                  color: money.incomeFg,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ),
-        Text(l.spendLegendMore, style: style),
-        const SizedBox(width: 8),
-        Text('- ${l.expenseLabel}', style: style),
-        Text(
-          '+ ${l.incomeLabel}',
-          style: style?.copyWith(
-            color: money.incomeFg,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        ]),
       ],
     );
   }
@@ -364,6 +449,7 @@ class WeeklySummaryList extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
+    final money = MoneyColors.of(context);
     final weeks = weeklySummaries(month, expenses: expenses, incomes: incomes);
     final maxWeek = weeks.fold<double>(
       0,
@@ -402,11 +488,13 @@ class WeeklySummaryList extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
+                      // 쓴 돈이 없는 주는 '-0원'이 아니라 '0원'(부호 없이, 기본 글자색).
                       Text(
-                        '-${_won(context, w.expense)}${l.wonSuffix}',
-                        style: const TextStyle(
+                        '${w.expense > 0 ? '-' : ''}${_won(context, w.expense)}${l.wonSuffix}',
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: w.expense > 0 ? money.expenseFg : null,
                         ),
                       ),
                     ],
@@ -419,18 +507,30 @@ class WeeklySummaryList extends StatelessWidget {
                       minHeight: 6,
                       backgroundColor: scheme.surfaceContainerHighest,
                       // 지출 막대는 오류 색이 아니라 가계부의 지출 색.
-                      color: MoneyColors.of(context).expenseFg,
+                      color: money.expenseFg,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    [
-                      l.weekCount(w.count),
-                      if (w.topCategory != null)
-                        l.weekTopCategory(w.topCategory!),
-                      if (w.income > 0)
-                        '${l.incomeLabel} +${_won(context, w.income)}${l.wonSuffix}',
-                    ].join(' · '),
+                  Text.rich(
+                    TextSpan(
+                      text: [
+                        l.weekCount(w.count),
+                        if (w.topCategory != null)
+                          l.weekTopCategory(w.topCategory!),
+                      ].join(' · '),
+                      children: [
+                        // 수입은 수입 색 — 달력·내역의 수입과 같은 초록.
+                        if (w.income > 0)
+                          TextSpan(
+                            text:
+                                ' · ${l.incomeLabel} +${_won(context, w.income)}${l.wonSuffix}',
+                            style: TextStyle(
+                              color: money.incomeFg,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),

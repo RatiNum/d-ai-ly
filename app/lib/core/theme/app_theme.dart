@@ -8,6 +8,10 @@ class AppTheme {
 
   static const Color seed = Color(0xFF5B5BD6); // 차분한 인디고-바이올렛
 
+  /// 앱 글꼴. 컴포넌트 테마에 직접 만든 TextStyle 은 ThemeData.fontFamily 를 물려받지
+  /// 않는다(AppBar 제목·탭 라벨이 기기 기본 글꼴로 떨어졌다) — 그런 곳에는 이걸 적는다.
+  static const String font = 'Pretendard';
+
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
@@ -22,7 +26,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      fontFamily: 'Pretendard',
+      fontFamily: font,
       scaffoldBackgroundColor: bg,
       extensions: [isLight ? MoneyColors.light : MoneyColors.dark],
       // 화면 전환: M3 fade-forwards (전 플랫폼 일관 — 3.44에서 Cupertino 빌더 제거됨)
@@ -42,6 +46,7 @@ class AppTheme {
         backgroundColor: bg,
         foregroundColor: scheme.onSurface,
         titleTextStyle: TextStyle(
+          fontFamily: font,
           fontSize: 20,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
@@ -65,6 +70,7 @@ class AppTheme {
         indicatorColor: scheme.primaryContainer,
         labelTextStyle: WidgetStatePropertyAll(
           TextStyle(
+            fontFamily: font,
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: scheme.onSurface,

@@ -334,7 +334,8 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                   AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOut,
-                    style: TextStyle(
+                    // 물려받은 글꼴을 덮어쓰지 않게 테마 글자에서 시작한다.
+                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       decoration: done

@@ -140,6 +140,59 @@ void main() {
     expect(find.textContaining('최다 카페'), findsOneWidget);
   });
 
+  testWidgets('가계부 — 끝까지 내려가도 뷰 전환이 위에 있고, 바꾸면 새 뷰의 처음이 보인다', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final month = ym(today);
+    final expenses = [
+      for (var i = 0; i < 40; i++)
+        {
+          'id': i,
+          'date': todayKey,
+          'amount': 1000 + i,
+          'category': i.isEven ? '식비' : '카페',
+          'merchant': '가게 $i',
+          'created_at':
+              '$todayKey 09:${(i % 60).toString().padLeft(2, '0')}:00',
+        },
+    ];
+    await tester.pumpWidget(
+      _app(const ExpensesScreen(), [
+        expensesProvider.overrideWith(
+          (ref, m) async => m == month ? expenses : <Map<String, dynamic>>[],
+        ),
+        incomesProvider.overrideWith((ref, m) async => []),
+        budgetsProvider.overrideWith((ref) async => []),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    final pos = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    // 스크린리더가 토글로 초점을 옮겨도(showOnScreen) 화면을 굴리지 않는다.
+    tester.renderObject(find.text('카테고리')).showOnScreen();
+    await tester.pumpAndSettle();
+    expect(pos.pixels, 0);
+
+    // 내역 끝까지 내려간다 — 예전에는 여기서 뷰 전환이 화면 밖이었다.
+    pos.jumpTo(pos.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(pos.pixels, greaterThan(1500));
+    final toggle = find.text('카테고리').hitTestable();
+    expect(toggle, findsOneWidget, reason: '내려가도 위에 붙어 있다');
+    final bottom = pos.pixels;
+    tester.renderObject(toggle).showOnScreen();
+    await tester.pumpAndSettle();
+    expect(pos.pixels, bottom, reason: '붙어 있는 토글에 초점이 와도 그대로');
+
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    // 스크롤 위치가 그대로면 새 뷰의 앞부분이 머리 위로 숨는다.
+    expect(find.byType(CategoryBreakdown).hitTestable(), findsOneWidget);
+  });
+
   testWidgets('좁은 폰 폭(360)에서도 넘침 없이 그린다', (tester) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
@@ -168,8 +221,20 @@ void main() {
 
   test('compactWon', () {
     expect(compactWon(4500), '4.5천');
+    // 반올림해 .0 이 되면 떼어 낸다(예전엔 '6.0천', '2.0만').
+    expect(compactWon(5950), '6천');
+    expect(compactWon(20000), '2만');
+    expect(compactWon(9000), '9천');
     expect(compactWon(35000), '3.5만');
     expect(compactWon(350000), '35만');
     expect(compactWon(12000, korean: false), '12K');
+  });
+
+  test('지출 농도 단계 — 가장 많이 쓴 날 대비 비율을 4단계로', () {
+    expect(SpendingCalendar.heatStep(0.01), 0);
+    expect(SpendingCalendar.heatStep(0.25), 0);
+    expect(SpendingCalendar.heatStep(0.26), 1);
+    expect(SpendingCalendar.heatStep(0.75), 2);
+    expect(SpendingCalendar.heatStep(1.0), 3);
   });
 }

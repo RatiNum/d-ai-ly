@@ -102,7 +102,8 @@ class MonthCalendar extends StatelessWidget {
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 150),
                   curve: Curves.easeOut,
-                  style: TextStyle(
+                  // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                     fontSize: 13,
                     fontWeight: (isToday || isSelected)
                         ? FontWeight.w700
