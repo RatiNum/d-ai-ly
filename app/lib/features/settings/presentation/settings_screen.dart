@@ -11,6 +11,7 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/settings/app_prefs.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/home_refresh.dart';
@@ -919,7 +920,7 @@ class _OfflineModelTileState extends State<_OfflineModelTile> {
               child: LinearProgressIndicator(
                 value: _progress == 0 ? null : _progress,
                 minHeight: 6,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
             )
           : Text(

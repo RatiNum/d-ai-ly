@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/layout.dart';
@@ -107,7 +108,7 @@ class _TimeGridState extends State<TimeGrid> {
                 Expanded(
                   child: InkWell(
                     onTap: () => widget.onSelectDay(d),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Column(
@@ -297,7 +298,7 @@ class _Block extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.primaryContainer,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -306,12 +307,12 @@ class _Block extends StatelessWidget {
           child: Text(
             time == null ? title : '$time $title',
             overflow: TextOverflow.fade,
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.2,
-              fontWeight: FontWeight.w600,
-              color: scheme.onPrimaryContainer,
-            ),
+            style: AppType.size(Theme.of(context).textTheme.labelSmall)
+                .copyWith(
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onPrimaryContainer,
+                ),
           ),
         ),
       ),
@@ -332,7 +333,7 @@ class _Chip extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(1, 0, 1, 2),
       child: Material(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppRadius.xs),
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
@@ -343,10 +344,9 @@ class _Chip extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSecondaryContainer,
-                ),
+                style: AppType.size(
+                  Theme.of(context).textTheme.labelSmall,
+                ).copyWith(color: scheme.onSecondaryContainer),
               ),
             ),
           ),

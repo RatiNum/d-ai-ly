@@ -1,27 +1,38 @@
-// 화면 캡처 하네스 — 실제 글꼴(Pretendard·Material 아이콘)로 가계부·캘린더 탭을 PNG 로
-// 남긴다. 골든 비교가 아니라 눈으로 보는 용도라 UI_SHOTS 가 없으면 건너뛴다.
+// 화면 캡처 하네스 — 실제 글꼴(Pretendard·Material 아이콘)로 가계부·캘린더·홈·목표·설정
+// 탭과 M3 컴포넌트 견본을 PNG 로 남긴다. 골든 비교가 아니라 눈으로 보는 용도라
+// UI_SHOTS 가 없으면 건너뛴다.
 //
 //   UI_SHOTS=1 UI_SHOTS_DIR=/절대/경로 \
 //     flutter test test/tool/ui_shots_test.dart --update-goldens
 //
 // 같은 파일을 이전 커밋 워크트리에 복사해 돌리면 전후 비교 이미지가 나온다 — 그래서 앱의
-// 새 API(테마 확장 등)는 쓰지 않고 화면·프로바이더만 쓴다.
+// 새 API(테마 확장·토큰 등)는 쓰지 않고 화면·프로바이더만 쓴다.
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:daily_app/core/services/rewards_service.dart';
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/presentation/calendar_screen.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
 import 'package:daily_app/features/expenses/widgets/budget_card.dart';
+import 'package:daily_app/features/goals/presentation/goals_screen.dart';
+import 'package:daily_app/features/home/presentation/home_screen.dart';
+import 'package:daily_app/features/settings/presentation/settings_screen.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
+import 'package:daily_app/providers/goals_provider.dart';
+import 'package:daily_app/providers/mood_provider.dart';
+import 'package:daily_app/providers/nudge_provider.dart';
+import 'package:daily_app/providers/rewards_provider.dart';
+import 'package:daily_app/providers/today_provider.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _env = Platform.environment;
@@ -39,6 +50,9 @@ String get _materialIcons {
   return '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
 }
 
+/// 무드 이모지용 — 시스템에 있을 때만 쓴다(없으면 네모로 나온다).
+const _emojiFont = '/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf';
+
 /// 굵기는 글꼴 파일(OS/2)에 들어 있어 같은 패밀리에 차례로 넣으면 된다.
 Future<void> _loadFont(String family, List<String> paths) async {
   final loader = FontLoader(family);
@@ -50,12 +64,18 @@ Future<void> _loadFont(String family, List<String> paths) async {
   await loader.load();
 }
 
+/// 테스트 엔진은 시스템 글꼴로 대체하지 않아 이모지에만 대체 글꼴을 붙인다
+/// (다른 글자는 Pretendard 에 다 있어 그대로다).
+ThemeData _withEmoji(ThemeData t) => t.copyWith(
+  textTheme: t.textTheme.apply(fontFamilyFallback: const ['NotoColorEmoji']),
+);
+
 Widget _app(Widget child, List<Override> overrides, {bool dark = false}) =>
     ProviderScope(
       overrides: overrides,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: dark ? AppTheme.dark() : AppTheme.light(),
+        theme: _withEmoji(dark ? AppTheme.dark() : AppTheme.light()),
         locale: const Locale('ko'),
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -67,6 +87,187 @@ Widget _app(Widget child, List<Override> overrides, {bool dark = false}) =>
         home: child,
       ),
     );
+
+/// M3 기본 컴포넌트 견본 — 테마의 글자 굵기·자간이 버튼·칩·입력칸에 어떻게 먹는지 본다.
+class _Components extends StatelessWidget {
+  const _Components();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    Widget label(String s) => Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 8),
+      child: Text(s, style: text.titleSmall),
+    );
+    void noop() {}
+    return Scaffold(
+      appBar: AppBar(title: const Text('컴포넌트 견본')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          label('버튼'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton(onPressed: noop, child: const Text('저장하기')),
+              FilledButton.tonal(onPressed: noop, child: const Text('오늘로 옮기기')),
+              OutlinedButton(onPressed: noop, child: const Text('취소')),
+              TextButton(onPressed: noop, child: const Text('더 보기')),
+              FilledButton.icon(
+                onPressed: noop,
+                icon: const Icon(Icons.add),
+                label: const Text('목표 추가'),
+              ),
+            ],
+          ),
+          label('칩'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              const Chip(label: Text('식비')),
+              const Chip(
+                avatar: Icon(Icons.local_cafe_outlined),
+                label: Text('카페 4,500원'),
+              ),
+              FilterChip(
+                selected: true,
+                label: const Text('이번 달'),
+                onSelected: (_) {},
+              ),
+              ChoiceChip(
+                selected: false,
+                label: const Text('지난 달'),
+                onSelected: (_) {},
+              ),
+            ],
+          ),
+          label('세그먼트'),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, label: Text('월')),
+              ButtonSegment(value: 1, label: Text('주')),
+              ButtonSegment(value: 2, label: Text('3일')),
+              ButtonSegment(value: 3, label: Text('목록')),
+            ],
+            selected: const {0},
+            onSelectionChanged: (_) {},
+          ),
+          label('입력칸'),
+          TextFormField(
+            initialValue: '내일 오후 3시 팀 회의',
+            decoration: const InputDecoration(
+              labelText: '제목',
+              helperText: '말하듯 적으면 일정으로 바꿔 줘요',
+            ),
+          ),
+          const SizedBox(height: 12),
+          const TextField(
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: '금액',
+              hintText: '예: 12300',
+              suffixText: '원',
+            ),
+          ),
+          label('목록'),
+          Card(
+            child: Column(
+              children: [
+                const ListTile(
+                  leading: Icon(Icons.event_outlined),
+                  title: Text('팀 회의'),
+                  subtitle: Text('오늘 10:00–11:00 · 공대 3호관'),
+                  trailing: Text('D-0'),
+                ),
+                const Divider(height: 1),
+                const ListTile(
+                  leading: Icon(Icons.savings_outlined),
+                  title: Text('여름 여행 자금'),
+                  subtitle: Text('35% · 35만 / 100만 원'),
+                  trailing: Icon(Icons.chevron_right),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  value: true,
+                  onChanged: (_) {},
+                  title: const Text('자동 백업'),
+                  subtitle: const Text('매일 새벽 3시'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 0,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), label: '홈'),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            label: '캘린더',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            label: '가계부',
+          ),
+          NavigationDestination(icon: Icon(Icons.flag_outlined), label: '목표'),
+        ],
+      ),
+    );
+  }
+}
+
+/// 테마 글자 역할 한눈에 — 역할 이름·크기·굵기·자간을 함께 적는다.
+class _TypeScale extends StatelessWidget {
+  const _TypeScale();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final roles = <String, TextStyle?>{
+      'headlineSmall': t.headlineSmall,
+      'titleLarge': t.titleLarge,
+      'titleMedium': t.titleMedium,
+      'titleSmall': t.titleSmall,
+      'bodyLarge': t.bodyLarge,
+      'bodyMedium': t.bodyMedium,
+      'bodySmall': t.bodySmall,
+      'labelLarge': t.labelLarge,
+      'labelMedium': t.labelMedium,
+      'labelSmall': t.labelSmall,
+    };
+    final muted = TextStyle(
+      fontSize: 11,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('글자 역할')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        children: [
+          for (final MapEntry(:key, :value) in roles.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$key ${value?.fontSize?.toStringAsFixed(0)} · '
+                    '${value?.fontWeight ?? '굵기 상속'} · '
+                    '자간 ${value?.letterSpacing?.toStringAsFixed(2) ?? '-'}',
+                    style: muted,
+                  ),
+                  Text('오늘 할 일 3개 · 12,300원 Daily', style: value),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 void main() {
   final today = DateTime.now();
@@ -175,6 +376,109 @@ void main() {
     {'id': 6, 'date': day(7), 'time': '13:00', 'title': '스터디'},
   ];
 
+  // 홈·목표 — 프로젝트(밀린 일 1건)·습관(4일 연속)·저축 목표 셋.
+  String rel(int days) => ymd(today.add(Duration(days: days)));
+  final goals = <Map<String, dynamic>>[
+    {
+      'id': 1,
+      'title': '졸업 프로젝트 앱 출시',
+      'type': 'project',
+      'status': 'in_progress',
+      'progress': 45,
+      'deadline': rel(40),
+      'created_at': '${rel(-20)}T09:00:00',
+    },
+    {
+      'id': 2,
+      'title': '매일 30분 운동',
+      'type': 'habit',
+      'status': 'in_progress',
+      'progress': 60,
+      'deadline': null,
+      'created_at': '${rel(-30)}T09:00:00',
+    },
+    {
+      'id': 3,
+      'title': '여름 여행 자금 100만 원',
+      'type': 'saving',
+      'status': 'in_progress',
+      'progress': 35,
+      'deadline': rel(90),
+      'target_value': 1000000,
+      'current_value': 350000,
+      'created_at': '${rel(-40)}T09:00:00',
+    },
+  ];
+  Map<String, dynamic> task(
+    int id,
+    int goalId,
+    String title,
+    int days, {
+    bool done = false,
+  }) => {
+    'id': id,
+    'goal_id': goalId,
+    'title': title,
+    'scheduled_date': rel(days),
+    'is_done': done ? 1 : 0,
+    'completed_at': done ? '${rel(days)}T20:00:00' : null,
+    'goal_title': goals.firstWhere((g) => g['id'] == goalId)['title'],
+  };
+  final tasks = <int, List<Map<String, dynamic>>>{
+    1: [
+      task(11, 1, '사용자 인터뷰 정리', -2),
+      task(12, 1, '홈 화면 디자인 리뷰', 0),
+      task(13, 1, '중간 발표 자료 만들기', 2),
+      task(14, 1, '베타 테스트 참가자 모집', 5),
+      task(15, 1, '요구사항 정의서 작성', -6, done: true),
+    ],
+    2: [
+      for (var d = -4; d <= -1; d++)
+        task(20 + d + 5, 2, '30분 걷기·스트레칭', d, done: true),
+      task(26, 2, '30분 걷기·스트레칭', 0),
+      task(27, 2, '30분 걷기·스트레칭', 1),
+    ],
+    3: [task(31, 3, '이번 달 20만 원 저축', 12)],
+  };
+  final homeOverrides = <Override>[
+    activeGoalsProvider.overrideWith((ref) async => goals),
+    tasksProvider.overrideWith((ref, id) async => tasks[id] ?? []),
+    overdueTasksProvider.overrideWith(
+      (ref) async => [
+        for (final l in tasks.values)
+          for (final t in l)
+            if (t['is_done'] == 0 &&
+                (t['scheduled_date'] as String).compareTo(ymd(today)) < 0)
+              t,
+      ],
+    ),
+    todayTasksProvider.overrideWith(
+      (ref) async => [
+        for (final l in tasks.values)
+          for (final t in l)
+            if (t['is_done'] == 0 && t['scheduled_date'] == ymd(today)) t,
+      ],
+    ),
+    todayDoneCountProvider.overrideWith((ref) async => 1),
+    todayEventsProvider.overrideWith(
+      (ref) async => [
+        for (final e in events)
+          if (e['date'] == ymd(today)) e,
+      ],
+    ),
+    latestMoodProvider.overrideWith(
+      (ref) async => {
+        'id': 1,
+        'mood_level': 4,
+        'recorded_at': '${ymd(today)} 08:30:00',
+      },
+    ),
+    rewardStatsProvider.overrideWith(
+      (ref) async => const RewardStats(doneTasks: 37, completedGoals: 2),
+    ),
+    unreadNudgeCountProvider.overrideWith((ref) async => 2),
+  ];
+
   setUpAll(() async {
     if (!_on) return;
     // 번들된 굵기를 모두(앱 pubspec 과 같은 파일들) — 굵기가 늘면 저절로 따라온다.
@@ -183,6 +487,9 @@ void main() {
         if (f.path.endsWith('.otf') && f.path.contains('Pretendard-')) f.path,
     ]);
     await _loadFont('MaterialIcons', [_materialIcons]);
+    if (File(_emojiFont).existsSync()) {
+      await _loadFont('NotoColorEmoji', [_emojiFont]);
+    }
     Directory(_dir).createSync(recursive: true);
     // 골든을 UI_SHOTS_DIR 에 쓴다(기준 경로는 그 폴더 안의 가상 파일).
     goldenFileComparator = LocalFileComparator(
@@ -294,6 +601,59 @@ void main() {
       );
       await tester.pumpAndSettle();
       await shot(tester, 'calendar_tab_light_390');
+    });
+
+    for (final dark in [false, true]) {
+      final theme = dark ? 'dark' : 'light';
+      testWidgets('홈 탭 $theme 390', (tester) async {
+        size(tester, 390, 844);
+        await tester.pumpWidget(
+          _app(const HomeScreen(), homeOverrides, dark: dark),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'home_${theme}_390');
+      });
+    }
+
+    testWidgets('목표 탭 light 390', (tester) async {
+      size(tester, 390, 844);
+      await tester.pumpWidget(_app(const GoalsScreen(), homeOverrides));
+      await tester.pumpAndSettle();
+      await shot(tester, 'goals_light_390');
+    });
+
+    // 계정 칸은 Firebase 초기화가 실패해 '로그인 안 됨'으로 그려진다(실기기 비로그인과 같다).
+    testWidgets('설정 화면 위쪽 light 390', (tester) async {
+      size(tester, 390, 844);
+      await tester.pumpWidget(
+        _app(const SettingsScreen(), [
+          packageInfoProvider.overrideWith(
+            (ref) async => PackageInfo(
+              appName: 'D-AI-LY',
+              packageName: 'daily_app',
+              version: '1.0.0',
+              buildNumber: '1',
+            ),
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'settings_light_390');
+    });
+
+    // 목록 견본까지 한 장에 들어가게 세로만 늘린다.
+    testWidgets('M3 컴포넌트 견본 light 390', (tester) async {
+      size(tester, 390, 1080);
+      await tester.pumpWidget(_app(const _Components(), const []));
+      await tester.pumpAndSettle();
+      await shot(tester, 'components_light_390');
+    });
+
+    testWidgets('글자 역할 light 390', (tester) async {
+      size(tester, 390, 844);
+      await tester.pumpWidget(_app(const _TypeScale(), const []));
+      await tester.pumpAndSettle();
+      await shot(tester, 'type_scale_light_390');
     });
   }, skip: _on ? false : _skip);
 }

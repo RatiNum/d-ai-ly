@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/utils/date_keys.dart';
 
@@ -77,7 +78,7 @@ class MonthCalendar extends StatelessWidget {
                         alpha: isDark ? 0.45 : 0.35,
                       )
                     : (isDark ? scheme.surfaceContainerHigh : scheme.surface)),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           border: isSelected
               ? null
               : Border.all(
@@ -92,41 +93,47 @@ class MonthCalendar extends StatelessWidget {
         // 리플이 애니메이션 배경 위에 그려지도록 투명 Material 을 안쪽에 둠.
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () => onSelect(date),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeOut,
-                  // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
-                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    fontSize: 13,
-                    fontWeight: (isToday || isSelected)
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: textColor,
-                  ),
-                  child: Text('$day'),
+            // 글자를 키워(200%) 칸을 넘칠 때만 숫자와 점을 함께 줄여 넣는다.
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 150),
+                      curve: Curves.easeOut,
+                      // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
+                      // 날짜 숫자는 본문 크기(14) — 12 로 줄였더니 칸 안에서 작게 떠 보였다.
+                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        fontWeight: (isToday || isSelected)
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: textColor,
+                      ),
+                      child: Text('$day'),
+                    ),
+                    const SizedBox(height: 3),
+                    // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      curve: Curves.easeOut,
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: !hasEvent
+                            ? Colors.transparent
+                            : (isSelected ? scheme.onPrimary : scheme.primary),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  curve: Curves.easeOut,
-                  width: 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: !hasEvent
-                        ? Colors.transparent
-                        : (isSelected ? scheme.onPrimary : scheme.primary),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -185,7 +192,7 @@ class MonthCalendar extends StatelessWidget {
                     button: true,
                     label: l.a11yPickMonth,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                       onTap: onTitleTap,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -231,12 +238,13 @@ class MonthCalendar extends StatelessWidget {
                 child: Center(
                   child: Text(
                     weekdayLabels[i],
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color:
-                          _weekendColor(scheme, i) ?? scheme.onSurfaceVariant,
-                    ),
+                    style: AppType.size(Theme.of(context).textTheme.labelSmall)
+                        .copyWith(
+                          fontWeight: FontWeight.w600,
+                          color:
+                              _weekendColor(scheme, i) ??
+                              scheme.onSurfaceVariant,
+                        ),
                   ),
                 ),
               ),

@@ -26,10 +26,13 @@ abstract final class AppRadius {
 }
 
 /// 글자 크기는 테마의 textTheme 역할(labelSmall 11 · bodySmall 12 · bodyMedium 14 ·
-/// titleMedium 16 · headlineSmall 24 · headlineMedium 28)을 쓴다. 역할에 없는 크기는
-/// 여기 하나뿐이다.
+/// titleMedium 16 · titleLarge 22 · headlineSmall 24 · headlineMedium 28)을 쓴다.
+/// 역할에 없던 옛 크기는 이렇게 옮겼다: 13 → 보조 글(메타·캡션·고정 높이 칸)은 12,
+/// 주 내용은 14 · 15 → 본문 14, 제목·주 숫자 16 · 18 → 카드 머리 16, 카드의 초점 숫자 22.
+/// 이모지처럼 그림으로 쓰는 글자는 역할에 묶지 않고 상수로 둔다. 비례로 계산하는 radius
+/// (type_badge 의 size * 0.31)도 예외다.
 abstract final class AppType {
-  /// 칸이 고정된 촘촘한 격자(지출 달력 칸 금액·주간 격자 시각)에서만.
+  /// 칸이 고정된 촘촘한 격자(지출 달력 칸의 금액)에서만.
   static const double micro = 10;
 
   /// 역할의 크기(와 자간 0)만 가져온 글자 모양. 색·굵기·줄 높이는 그대로 물려받는다 —

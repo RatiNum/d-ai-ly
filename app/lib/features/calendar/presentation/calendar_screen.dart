@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
@@ -258,7 +259,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 color: Theme.of(
                                   context,
                                 ).colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.sm,
+                                ),
                               ),
                               child: Text(
                                 l.calTodayLabel,
@@ -284,7 +287,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                 color: Theme.of(
                                   context,
                                 ).colorScheme.errorContainer,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.sm,
+                                ),
                               ),
                               child: Text(
                                 holidayName(selYmd)!,
@@ -473,7 +478,7 @@ class _EventTile extends ConsumerWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: scheme.primary,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(AppRadius.xs),
                 ),
               ),
               const SizedBox(width: 10),
@@ -518,7 +523,7 @@ class _EventTile extends ConsumerWidget {
                 menuPadding: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   side: BorderSide(color: scheme.outlineVariant),
                 ),
                 color: scheme.surfaceContainerLow,

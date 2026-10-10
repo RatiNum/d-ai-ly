@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
@@ -167,10 +168,9 @@ class _GoalCard extends ConsumerWidget {
                       padding: const EdgeInsets.only(top: 6, left: 2),
                       child: Text(
                         l.moreTasksN(rest),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        style: AppType.size(
+                          Theme.of(context).textTheme.labelSmall,
+                        ).copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ),
                 ],
@@ -196,7 +196,7 @@ class _StreakChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -205,11 +205,11 @@ class _StreakChip extends StatelessWidget {
           const SizedBox(width: 3),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: scheme.onTertiaryContainer,
-            ),
+            style: AppType.size(Theme.of(context).textTheme.labelSmall)
+                .copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onTertiaryContainer,
+                ),
           ),
         ],
       ),
@@ -258,9 +258,9 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
       padding: const EdgeInsets.only(top: 6),
       child: Material(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
           onTap: _complete,
           child: Padding(
@@ -272,7 +272,7 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
                 Expanded(
                   child: Text(
                     t['title'] as String? ?? '',
-                    style: const TextStyle(fontSize: 13),
+                    style: AppType.size(Theme.of(context).textTheme.bodyMedium),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -329,10 +329,9 @@ class _ProgressRing extends StatelessWidget {
                     : Text(
                         '${(value * 100).round()}%',
                         key: const ValueKey(false),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: AppType.size(
+                          Theme.of(context).textTheme.labelSmall,
+                        ).copyWith(fontWeight: FontWeight.w700),
                       ),
               ),
             ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/input_provider.dart';
 import '../../../shared/app_snack.dart';
@@ -22,6 +23,9 @@ import 'ampm_correction_snack.dart';
 /// 제출 흐름(온라인 ↔ 온디바이스 강등·초안 경합·상호작용 로깅)은
 /// [InputSubmissionController] 가 소유한다. 이 위젯이 가진 것은 UI 뿐이다 —
 /// 입력창·애니메이션·초안 스트립·스낵바, 그리고 결과(SubmitOutcome)→문구 매핑.
+/// 바깥 테두리(1.4) 안쪽 모서리 — 바깥과 같은 중심으로 맞춘다.
+const double _innerRadius = AppRadius.xl - 1.4;
+
 class BottomInputBar extends ConsumerStatefulWidget {
   const BottomInputBar({super.key, this.contextTab = 'home'});
 
@@ -290,7 +294,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       padding: const EdgeInsets.all(1.4),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        // 한 줄일 때는 거의 알약, 초안 줄이 붙어 키가 커져도 둥근 사각형으로 남는다
+        // (full 이면 키가 클 때 모양이 갑자기 큰 알약으로 바뀐다).
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: focused
             ? LinearGradient(
                 begin: Alignment.topLeft,
@@ -308,7 +314,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(26.6),
+        borderRadius: BorderRadius.circular(_innerRadius),
         child: BackdropFilter(
           // 입력바가 스크롤 콘텐츠 위에 떠 있어 뒤 내용이 실제로 비쳐 보인다.
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
@@ -316,7 +322,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             decoration: BoxDecoration(
               color: scheme.surface.withValues(alpha: isLight ? 0.75 : 0.65),
-              borderRadius: BorderRadius.circular(26.6),
+              borderRadius: BorderRadius.circular(_innerRadius),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

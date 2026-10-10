@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
@@ -12,6 +13,10 @@ import '../../../providers/goals_provider.dart';
 import '../../../providers/mood_provider.dart';
 import '../../../providers/streak_provider.dart';
 import '../../mood/presentation/mood_trend_screen.dart';
+
+// 이모지는 아이콘처럼 쓰는 그림이라 글자 역할 크기에 묶지 않는다(역할 크기를 바꿔도 그대로).
+const double _pickerEmojiSize = 30;
+const double _todayEmojiSize = 26;
 
 /// 홈 히어로 카드(SOT 확정 UX): 인사말 + 오늘 요약, 우상단 '점선 원형' 무드 로깅.
 class HomeHeroCard extends ConsumerWidget {
@@ -59,7 +64,7 @@ class HomeHeroCard extends ConsumerWidget {
             children: [
               for (var i = 0; i < _emojis.length; i++)
                 InkWell(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
                   onTap: () async {
                     await ref.read(moodRepositoryProvider).insertMood(i + 1);
                     ref.invalidate(latestMoodProvider);
@@ -72,7 +77,7 @@ class HomeHeroCard extends ConsumerWidget {
                     padding: const EdgeInsets.all(6),
                     child: Text(
                       _emojis[i],
-                      style: const TextStyle(fontSize: 30),
+                      style: const TextStyle(fontSize: _pickerEmojiSize),
                     ),
                   ),
                 ),
@@ -108,7 +113,7 @@ class HomeHeroCard extends ConsumerWidget {
     final mood = _todayMood(ref.watch(latestMoodProvider).asData?.value);
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(AppRadius.xl),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -230,7 +235,9 @@ class HomeHeroCard extends ConsumerWidget {
                                 )
                               : Text(
                                   _emojis[mood - 1],
-                                  style: const TextStyle(fontSize: 26),
+                                  style: const TextStyle(
+                                    fontSize: _todayEmojiSize,
+                                  ),
                                 ),
                         ),
                       ),
@@ -267,7 +274,7 @@ class _StatChip extends StatelessWidget {
         color: emphasized
             ? scheme.errorContainer
             : scheme.surface.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -276,11 +283,9 @@ class _StatChip extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: fg,
-            ),
+            style: AppType.size(
+              Theme.of(context).textTheme.bodySmall,
+            ).copyWith(fontWeight: FontWeight.w600, color: fg),
           ),
         ],
       ),

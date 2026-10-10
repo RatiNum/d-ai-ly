@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../diary/widgets/diary_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
@@ -121,6 +122,7 @@ class _HomeGoalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     final goalId = goal['id'] as int;
     // goals_screen 과 동일 규칙: 미완료를 예정일 오름차순으로 정렬해 첫 건 사용.
     final tasks = ref.watch(tasksProvider(goalId)).asData?.value ?? const [];
@@ -150,7 +152,7 @@ class _HomeGoalCard extends ConsumerWidget {
               LinearProgressIndicator(
                 value: ((goal['progress'] as num?)?.toDouble() ?? 0) / 100,
                 minHeight: 6,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
               if (next != null && next.isNotEmpty) ...[
                 const SizedBox(height: 4),
@@ -167,10 +169,9 @@ class _HomeGoalCard extends ConsumerWidget {
                         l.nextTaskPrefix(next),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        style: AppType.size(
+                          tt.bodySmall,
+                        ).copyWith(color: scheme.onSurfaceVariant),
                       ),
                     ),
                   ],
@@ -181,7 +182,9 @@ class _HomeGoalCard extends ConsumerWidget {
         ),
         trailing: Text(
           '${((goal['progress'] as num?)?.round() ?? 0)}%',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          style: AppType.size(
+            tt.bodyMedium,
+          ).copyWith(fontWeight: FontWeight.w700),
         ),
       ),
     );

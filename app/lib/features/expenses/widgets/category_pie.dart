@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/money_colors.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -59,6 +60,7 @@ class CategoryPie extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     final palette = MoneyColors.of(context).categories;
 
     if (expenses.isEmpty) return const SizedBox.shrink();
@@ -100,8 +102,7 @@ class CategoryPie extends StatelessWidget {
                             showTitle: entries[i].value / total >= 0.08,
                             title:
                                 '${(entries[i].value / total * 100).round()}%',
-                            titleStyle: const TextStyle(
-                              fontSize: 11,
+                            titleStyle: AppType.size(tt.labelSmall).copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
                             ),
@@ -109,26 +110,31 @@ class CategoryPie extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // 도넛 중앙: 이번 달 합계
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        l.expenseLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                  // 도넛 중앙: 이번 달 합계. 합계가 범례 줄보다 커야 주인공이다 — 구멍(지름 92)
+                  // 안에 들어가게 폭을 묶고, 일곱 자리 이상이면 줄여 넣는다.
+                  SizedBox(
+                    width: 84,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l.expenseLabel,
+                            style: AppType.size(
+                              tt.labelSmall,
+                            ).copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            l.amountWon(total.round()),
+                            style: AppType.size(
+                              tt.titleMedium,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l.amountWon(total.round()),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -154,17 +160,16 @@ class CategoryPie extends StatelessWidget {
                         Expanded(
                           child: Text(
                             entries[i].key,
-                            style: const TextStyle(fontSize: 13),
+                            style: AppType.size(tt.bodyMedium),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         Text(
                           '${l.amountWon(entries[i].value.round())} · ${(entries[i].value / total * 100).round()}%',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                          style: AppType.size(
+                            tt.bodySmall,
+                          ).copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/money_colors.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
@@ -175,7 +176,7 @@ class SpendingCalendar extends StatelessWidget {
         // 빈 칸은 카드보다 한 단계 짙게 — 다크에서 카드와 같은 색이면 칸 모양이 사라졌다.
         color: shaded ? heat(money, total / maxDay) : scheme.surfaceContainer,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           side: isSel
               ? BorderSide(color: scheme.primary, width: 2)
               : key == today
@@ -183,7 +184,7 @@ class SpendingCalendar extends StatelessWidget {
               : BorderSide.none,
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
           onTap: () => onSelect(isSel ? null : key),
           child: SizedBox(
             height: _cellHeight,
@@ -194,12 +195,12 @@ class SpendingCalendar extends StatelessWidget {
                   // 날짜는 늘 같은 자리·같은 크기 — 금액 줄 수와 무관하게 한 줄로 맞는다.
                   Text(
                     '$day',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                      color: dayColor,
-                    ),
+                    style: AppType.size(Theme.of(context).textTheme.bodySmall)
+                        .copyWith(
+                          fontWeight: FontWeight.w600,
+                          height: 1.2,
+                          color: dayColor,
+                        ),
                   ),
                   // 금액만 칸에 맞춰 줄인다.
                   Expanded(
@@ -213,7 +214,7 @@ class SpendingCalendar extends StatelessWidget {
                               '-${compactWon(total, korean: korean)}',
                               maxLines: 1,
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: AppType.micro,
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),
                                 ],
@@ -226,7 +227,9 @@ class SpendingCalendar extends StatelessWidget {
                             DecoratedBox(
                               decoration: BoxDecoration(
                                 color: money.incomeBg,
-                                borderRadius: BorderRadius.circular(3),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.xs,
+                                ),
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -236,7 +239,7 @@ class SpendingCalendar extends StatelessWidget {
                                   '+${compactWon(income, korean: korean)}',
                                   maxLines: 1,
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: AppType.micro,
                                     fontWeight: FontWeight.w700,
                                     fontFeatures: const [
                                       FontFeature.tabularFigures(),
@@ -301,7 +304,7 @@ class _SpendLegend extends StatelessWidget {
               height: 12,
               decoration: BoxDecoration(
                 color: money.expenseFg.withValues(alpha: a),
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
                 // 가장 옅은 단계도 칸 모양이 보이게 실선 테두리.
                 border: Border.all(color: scheme.outlineVariant, width: 0.5),
               ),
@@ -313,7 +316,7 @@ class _SpendLegend extends StatelessWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               color: money.incomeBg,
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -412,7 +415,7 @@ class CategoryBreakdown extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
                         child: LinearProgressIndicator(
                           value: r.share,
                           minHeight: 6,
@@ -462,7 +465,7 @@ class WeeklySummaryList extends StatelessWidget {
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.md),
               side:
                   !now.isBefore(w.start) &&
                       now.isBefore(w.end.add(const Duration(days: 1)))
@@ -501,7 +504,7 @@ class WeeklySummaryList extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                     child: LinearProgressIndicator(
                       value: maxWeek == 0 ? 0 : w.expense / maxWeek,
                       minHeight: 6,

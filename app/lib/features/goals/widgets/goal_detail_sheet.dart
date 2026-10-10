@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
@@ -114,6 +115,7 @@ class GoalDetailSheet extends ConsumerWidget {
         : (live.done * 100 / live.total).round();
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
 
     return SafeArea(
       child: Padding(
@@ -160,16 +162,15 @@ class GoalDetailSheet extends ConsumerWidget {
                   child: LinearProgressIndicator(
                     value: progress / 100,
                     minHeight: 8,
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   '$progress%',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppType.size(
+                    tt.bodyMedium,
+                  ).copyWith(fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -198,10 +199,9 @@ class GoalDetailSheet extends ConsumerWidget {
                           const Spacer(),
                           Text(
                             '$done/${taskList.length}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: scheme.onSurfaceVariant,
-                            ),
+                            style: AppType.size(
+                              tt.bodySmall,
+                            ).copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ],
                       ),
@@ -318,7 +318,7 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     final t = widget.task;
     final done = _done;
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: _toggle,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
@@ -336,7 +336,6 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                     curve: Curves.easeOut,
                     // 물려받은 글꼴을 덮어쓰지 않게 테마 글자에서 시작한다.
                     style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                       decoration: done
                           ? TextDecoration.lineThrough
@@ -352,10 +351,9 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                         AppLocalizations.of(
                           context,
                         )!.weekN('${t['week_number'] ?? '-'}'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
-                        ),
+                        style: AppType.size(
+                          Theme.of(context).textTheme.labelSmall,
+                        ).copyWith(color: scheme.onSurfaceVariant),
                       ),
                       if (t['scheduled_date'] != null) ...[
                         const SizedBox(width: 6),

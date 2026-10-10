@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/services/error_log.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import 'share_origin.dart';
 
@@ -85,7 +86,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
             padding: const EdgeInsets.all(16),
             child: SelectableText(
               text,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              style: AppType.size(
+                Theme.of(context).textTheme.bodySmall,
+              ).copyWith(fontFamily: 'monospace'),
             ),
           );
         },

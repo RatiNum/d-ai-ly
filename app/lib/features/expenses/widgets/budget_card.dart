@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
@@ -31,6 +32,7 @@ class BudgetCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     final budgets = ref.watch(budgetsProvider).asData?.value;
     // 로딩·오류 중엔 자리 차지 없이 숨김(로컬 DB라 순간 로딩).
     if (budgets == null) return const SizedBox.shrink();
@@ -125,8 +127,8 @@ class BudgetCard extends ConsumerWidget {
                   children: [
                     TextSpan(
                       text: l.amountWon(spent.round()),
-                      style: TextStyle(
-                        fontSize: 18,
+                      // 카드 제목(16)보다 한 단계 크게 — 이 카드의 초점은 쓴 금액이다.
+                      style: AppType.size(tt.titleLarge).copyWith(
                         fontWeight: FontWeight.w700,
                         fontFeatures: const [FontFeature.tabularFigures()],
                         color: over ? scheme.error : scheme.onSurface,
@@ -134,8 +136,7 @@ class BudgetCard extends ConsumerWidget {
                     ),
                     TextSpan(
                       text: ' / ${l.amountWon(budget.round())}',
-                      style: TextStyle(
-                        fontSize: 13,
+                      style: AppType.size(tt.bodySmall).copyWith(
                         color: scheme.onSurfaceVariant,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -145,7 +146,7 @@ class BudgetCard extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               ClipRRect(
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(AppRadius.full),
                 child: LinearProgressIndicator(
                   value: ratio.clamp(0.0, 1.0),
                   minHeight: 10,
@@ -158,8 +159,7 @@ class BudgetCard extends ConsumerWidget {
                 children: [
                   Text(
                     '${(ratio * 100).round()}%',
-                    style: TextStyle(
-                      fontSize: 12,
+                    style: AppType.size(tt.bodySmall).copyWith(
                       color: scheme.onSurfaceVariant,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
@@ -177,8 +177,7 @@ class BudgetCard extends ConsumerWidget {
                         const SizedBox(width: 3),
                         Text(
                           l.budgetOverLabel,
-                          style: TextStyle(
-                            fontSize: 12,
+                          style: AppType.size(tt.bodySmall).copyWith(
                             fontWeight: FontWeight.w700,
                             color: scheme.error,
                           ),
@@ -188,8 +187,7 @@ class BudgetCard extends ConsumerWidget {
                   else
                     Text(
                       l.budgetRemaining((budget - spent).round()),
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: AppType.size(tt.bodySmall).copyWith(
                         color: scheme.onSurfaceVariant,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -209,16 +207,15 @@ class BudgetCard extends ConsumerWidget {
                             c.category,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: scheme.onSurfaceVariant,
-                            ),
+                            style: AppType.size(
+                              tt.bodySmall,
+                            ).copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(AppRadius.full),
                             child: LinearProgressIndicator(
                               value: c.ratio.clamp(0.0, 1.0),
                               minHeight: 6,
@@ -233,8 +230,7 @@ class BudgetCard extends ConsumerWidget {
                           child: Text(
                             '${(c.ratio * 100).round()}%',
                             textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontSize: 11,
+                            style: AppType.size(tt.labelSmall).copyWith(
                               fontWeight: c.ratio > 1.0
                                   ? FontWeight.w700
                                   : FontWeight.w400,

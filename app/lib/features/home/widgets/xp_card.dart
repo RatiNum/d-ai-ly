@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/services/rewards_service.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../providers/rewards_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../rewards/presentation/rewards_screen.dart';
@@ -21,6 +22,7 @@ class XpCard extends ConsumerWidget {
       data: (s) {
         final l = AppLocalizations.of(context)!;
         final scheme = Theme.of(context).colorScheme;
+        final tt = Theme.of(context).textTheme;
         final level = RewardsService.levelForXp(s.xp);
         final progress = RewardsService.levelProgress(s.xp);
         final remain =
@@ -49,12 +51,11 @@ class XpCard extends ConsumerWidget {
                     ),
                     decoration: BoxDecoration(
                       color: scheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     child: Text(
                       l.levelShort(level),
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: AppType.size(tt.bodySmall).copyWith(
                         fontWeight: FontWeight.w700,
                         color: scheme.onPrimaryContainer,
                       ),
@@ -67,16 +68,14 @@ class XpCard extends ConsumerWidget {
                       children: [
                         TextSpan(
                           text: xpText,
-                          style: const TextStyle(
-                            fontSize: 24,
+                          style: AppType.size(tt.headlineSmall).copyWith(
                             fontWeight: FontWeight.w700,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         TextSpan(
                           text: ' ${l.xpSuffix}',
-                          style: TextStyle(
-                            fontSize: 13,
+                          style: AppType.size(tt.bodySmall).copyWith(
                             fontWeight: FontWeight.w600,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -92,7 +91,7 @@ class XpCard extends ConsumerWidget {
                     builder: (context, v, _) => LinearProgressIndicator(
                       value: v,
                       minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.circular(AppRadius.xs),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -100,10 +99,9 @@ class XpCard extends ConsumerWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       l.xpToNextLevel(remain),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                      style: AppType.size(
+                        tt.labelSmall,
+                      ).copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ),
                   if (badges.isNotEmpty) ...[

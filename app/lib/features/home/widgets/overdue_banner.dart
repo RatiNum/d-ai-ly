@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
@@ -60,7 +61,9 @@ class OverdueBanner extends ConsumerWidget {
           onPressed: () => _moveAllToToday(context, ref),
           child: Text(
             AppLocalizations.of(context)!.overdueMoveToday,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: AppType.size(
+              Theme.of(context).textTheme.bodyMedium,
+            ).copyWith(fontWeight: FontWeight.w600),
           ),
         ),
       ),

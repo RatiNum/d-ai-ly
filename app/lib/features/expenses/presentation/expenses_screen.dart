@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/network/gate_denied.dart';
 import '../../../core/platform/platform_caps.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/money_colors.dart';
 import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
@@ -243,6 +244,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               ? null
               : incSum - sumOf(prevIncList);
           final scheme = Theme.of(context).colorScheme;
+          final tt = Theme.of(context).textTheme;
           final money = MoneyColors.of(context);
           final (incBg, incFg) = (money.incomeBg, money.incomeFg);
           final (expBg, expFg) = (money.expenseBg, money.expenseFg);
@@ -300,7 +302,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
                           color: scheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
                         ),
                         child: Row(
                           children: [
@@ -324,8 +326,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 children: [
                                   Text(
                                     l.balanceLabel,
-                                    style: TextStyle(
-                                      fontSize: 12,
+                                    style: AppType.size(tt.bodySmall).copyWith(
                                       color: scheme.onPrimaryContainer
                                           .withValues(alpha: 0.8),
                                     ),
@@ -341,24 +342,28 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                         children: [
                                           TextSpan(
                                             text: nf.format(balance),
-                                            style: TextStyle(
-                                              fontSize: 28,
-                                              fontWeight: FontWeight.w700,
-                                              height: 1.1,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
-                                              color: scheme.onPrimaryContainer,
-                                            ),
+                                            style:
+                                                AppType.size(
+                                                  tt.headlineMedium,
+                                                ).copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                  height: 1.1,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                  color:
+                                                      scheme.onPrimaryContainer,
+                                                ),
                                           ),
                                           TextSpan(
                                             text: l.wonSuffix,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                              color: scheme.onPrimaryContainer
-                                                  .withValues(alpha: 0.75),
-                                            ),
+                                            style: AppType.size(tt.titleMedium)
+                                                .copyWith(
+                                                  fontWeight: FontWeight.w600,
+                                                  color: scheme
+                                                      .onPrimaryContainer
+                                                      .withValues(alpha: 0.75),
+                                                ),
                                           ),
                                         ],
                                       ),
@@ -428,10 +433,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 icon: const Icon(Icons.add_rounded, size: 20),
                                 label: Text(
                                   l.addIncomeBtn,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
+                                  style: AppType.size(
+                                    tt.bodyMedium,
+                                  ).copyWith(fontWeight: FontWeight.w700),
                                 ),
                                 onPressed: () =>
                                     IncomeFormSheet.show(context, month),
@@ -453,10 +457,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 ),
                                 label: Text(
                                   l.addExpenseBtn,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 14,
-                                  ),
+                                  style: AppType.size(
+                                    tt.bodyMedium,
+                                  ).copyWith(fontWeight: FontWeight.w700),
                                 ),
                                 onPressed: () =>
                                     ExpenseFormSheet.show(context, month),
@@ -646,8 +649,7 @@ class _DateHeader extends StatelessWidget {
           const Spacer(),
           Text(
             '$sign${l.amountWon(n.abs())}',
-            style: TextStyle(
-              fontSize: 12,
+            style: AppType.size(Theme.of(context).textTheme.bodySmall).copyWith(
               color: scheme.onSurfaceVariant,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -769,7 +771,7 @@ class _ExpenseTile extends ConsumerWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             color: t != null
                 ? t.withValues(alpha: isDark ? 0.26 : 0.14)
                 : scheme.secondaryContainer.withValues(alpha: 0.55),
@@ -790,7 +792,7 @@ class _ExpenseTile extends ConsumerWidget {
             ? null
             : Text(
                 subtitleParts.join(' · '),
-                style: const TextStyle(fontSize: 12),
+                style: AppType.size(Theme.of(context).textTheme.bodySmall),
               ),
         onTap: () => _edit(context, ref),
         onLongPress: () => _showActions(context, ref),
@@ -890,7 +892,7 @@ class _IncomeTile extends ConsumerWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             color: bg,
           ),
           child: Icon(Icons.payments, size: 20, color: fg),
@@ -1014,18 +1016,19 @@ class _StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final tt = Theme.of(context).textTheme;
     final d = delta;
     return Expanded(
       child: Material(
         color: bg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
               // 선택 시 테두리(투명 테두리로 레이아웃 흔들림 방지)
               border: Border.all(
                 color: selected ? fg : Colors.transparent,
@@ -1045,18 +1048,16 @@ class _StatTile extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: fg.withValues(alpha: 0.8),
-                  ),
+                  style: AppType.size(
+                    tt.labelSmall,
+                  ).copyWith(color: fg.withValues(alpha: 0.8)),
                 ),
                 const SizedBox(height: 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     l.amountWon(value.round()),
-                    style: TextStyle(
-                      fontSize: 15,
+                    style: AppType.size(tt.titleMedium).copyWith(
                       fontWeight: FontWeight.w700,
                       color: fg,
                       // 필터 토글 시 숫자 폭 흔들림 제거.
@@ -1080,10 +1081,9 @@ class _StatTile extends StatelessWidget {
                           l.vsLastMonth(d.abs().round()),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: fg.withValues(alpha: 0.7),
-                          ),
+                          style: AppType.size(
+                            tt.labelSmall,
+                          ).copyWith(color: fg.withValues(alpha: 0.7)),
                         ),
                       ),
                     ],

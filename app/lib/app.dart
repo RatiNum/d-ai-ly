@@ -7,6 +7,7 @@ import 'core/services/desktop_window.dart';
 import 'core/services/notification_service.dart';
 import 'l10n/app_localizations.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/app_tokens.dart';
 import 'features/nudge/data/nudge_runner.dart';
 import 'features/calendar/data/calendar_repository.dart';
 import 'features/recurrence/recurrence_service.dart';
@@ -174,12 +175,12 @@ class _AppLockGateState extends State<_AppLockGate>
             const SizedBox(height: 20),
             Text(
               'D-AI-LY',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
-                color: scheme.primary,
-              ),
+              style: AppType.size(Theme.of(context).textTheme.titleMedium)
+                  .copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    color: scheme.primary,
+                  ),
             ),
             const SizedBox(height: 8),
             Text(

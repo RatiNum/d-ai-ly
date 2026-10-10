@@ -68,7 +68,8 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         elevation: 1,
-        backgroundColor: scheme.surface,
+        // M3 기본(surfaceContainer). surface 면 배경(surfaceContainerLow)보다 밝아 흰 띠가 떴다.
+        backgroundColor: scheme.surfaceContainer,
         indicatorColor: scheme.primaryContainer,
         labelTextStyle: WidgetStatePropertyAll(
           TextStyle(
@@ -94,18 +95,29 @@ class AppTheme {
           ),
         ),
       ),
+      // 채운 입력칸 + 둥근 밑줄 테두리. 외곽선(OutlineInputBorder)을 선 없이 쓰면 떠오른
+      // 라벨이 없는 외곽선 자리(칸 윗변)에 걸쳐 그려지고 포커스 표시도 없었다. 밑줄
+      // 계열이면 라벨이 칸 안에 뜨고, 포커스·오류 때만 아래 선이 생긴다.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        // 다크는 채움만으로 경계가 안 보여 알파를 올리고 테두리를 추가.
+        // 다크는 채움만으로 경계가 안 보여 알파를 올린다.
         fillColor: scheme.surfaceContainerHighest.withValues(
           alpha: isLight ? 0.45 : 0.8,
         ),
-        border: OutlineInputBorder(
+        // 상태별 테두리(enabledBorder·focusedBorder…)를 테마에 두면 위젯이 직접 정한
+        // border: InputBorder.none(입력바·검색칸)까지 덮는다. 기본 border 하나에 선 색만
+        // 상태로 정한다 — 평소엔 없음, 포커스 primary 2, 오류 error.
+        border: UnderlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: isLight
-              ? BorderSide.none
-              : BorderSide(color: scheme.outline.withValues(alpha: 0.5)),
         ),
+        activeIndicatorBorder: WidgetStateBorderSide.resolveWith((states) {
+          final focused = states.contains(WidgetState.focused);
+          if (states.contains(WidgetState.error)) {
+            return BorderSide(color: scheme.error, width: focused ? 2 : 1);
+          }
+          if (focused) return BorderSide(color: scheme.primary, width: 2);
+          return BorderSide.none;
+        }),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,

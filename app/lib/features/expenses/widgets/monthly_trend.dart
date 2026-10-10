@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
@@ -20,6 +21,7 @@ class MonthlyTrend extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     final locale = Localizations.localeOf(context).toString();
 
     final parts = anchorMonth.split('-');
@@ -98,8 +100,7 @@ class MonthlyTrend extends ConsumerWidget {
                             space: 6,
                             child: Text(
                               DateFormat.MMM(locale).format(months[i]),
-                              style: TextStyle(
-                                fontSize: 11,
+                              style: AppType.size(tt.labelSmall).copyWith(
                                 fontWeight: isAnchor
                                     ? FontWeight.w700
                                     : FontWeight.w400,
@@ -125,8 +126,7 @@ class MonthlyTrend extends ConsumerWidget {
                       getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                           BarTooltipItem(
                             compact.format(rod.toY),
-                            TextStyle(
-                              fontSize: 10,
+                            AppType.size(tt.labelSmall).copyWith(
                               fontWeight: FontWeight.w700,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
@@ -152,7 +152,7 @@ class MonthlyTrend extends ConsumerWidget {
                                 ? scheme.primary
                                 : dimmed,
                             borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(5),
+                              top: Radius.circular(AppRadius.xs),
                             ),
                           ),
                         ],

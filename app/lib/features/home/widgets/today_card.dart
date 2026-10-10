@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
@@ -79,10 +80,9 @@ class TodayCard extends ConsumerWidget {
                   padding: const EdgeInsets.only(left: 36, top: 2),
                   child: Text(
                     l.moreTasksN(rest),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: AppType.size(
+                      Theme.of(context).textTheme.labelSmall,
+                    ).copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
             ],
@@ -149,7 +149,9 @@ class _TodayTaskRowState extends ConsumerState<_TodayTaskRow> {
             widget.task['goal_title'] as String? ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            style: AppType.size(
+              Theme.of(context).textTheme.labelSmall,
+            ).copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
       ],
