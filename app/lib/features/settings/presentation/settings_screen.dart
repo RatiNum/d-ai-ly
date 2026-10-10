@@ -27,6 +27,7 @@ import 'share_origin.dart';
 import 'account_section.dart';
 import 'diagnostics_screen.dart';
 import 'privacy_policy_screen.dart';
+import '../../../shared/keep_all.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
 final packageInfoProvider = FutureProvider<PackageInfo>(
@@ -84,7 +85,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.replay),
             title: Text(l.setReplayOnboarding),
-            subtitle: Text(l.setReplayOnboardingSub),
+            subtitle: Text(keepAll(l.setReplayOnboardingSub)),
             onTap: () async {
               await ref.read(appPrefsProvider).setOnboarded(false);
               ref.invalidate(onboardedProvider);
@@ -116,7 +117,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),
             title: Text(l.setDiagnostics),
-            subtitle: Text(l.setDiagnosticsSub),
+            subtitle: Text(keepAll(l.setDiagnosticsSub)),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const DiagnosticsScreen()),
             ),
@@ -134,7 +135,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),
             title: Text(l.setPrivacy),
-            subtitle: Text(l.setPrivacySub),
+            subtitle: Text(keepAll(l.setPrivacySub)),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
             ),
@@ -142,7 +143,7 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.description_outlined),
             title: Text(l.setLicenses),
-            subtitle: Text(l.setLicensesSub),
+            subtitle: Text(keepAll(l.setLicensesSub)),
             onTap: () {
               final info = ref.read(packageInfoProvider).valueOrNull;
               showLicensePage(
@@ -329,7 +330,7 @@ class _BackupSectionState extends State<_BackupSection> {
       useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(l.backupPassClear),
-        content: Text(l.backupPassClearConfirm),
+        content: Text(keepAll(l.backupPassClearConfirm)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -408,7 +409,7 @@ class _BackupSectionState extends State<_BackupSection> {
       useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(l.setImportConfirmTitle),
-        content: Text(l.setImportConfirmBody),
+        content: Text(keepAll(l.setImportConfirmBody)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -475,26 +476,28 @@ class _BackupSectionState extends State<_BackupSection> {
           leading: const Icon(Icons.upload_file),
           title: Text(l.setExport),
           subtitle: Text(
-            _hasPassphrase ? l.setExportSubEncrypted : l.setExportSub,
+            keepAll(_hasPassphrase ? l.setExportSubEncrypted : l.setExportSub),
           ),
           onTap: _export,
         ),
         ListTile(
           leading: const Icon(Icons.download),
           title: Text(l.setImport),
-          subtitle: Text(l.setImportSub),
+          subtitle: Text(keepAll(l.setImportSub)),
           onTap: _import,
         ),
         ListTile(
           leading: const Icon(Icons.key_outlined),
           title: Text(l.backupPassTitle),
-          subtitle: Text(_hasPassphrase ? l.backupPassOn : l.backupPassOff),
+          subtitle: Text(
+            keepAll(_hasPassphrase ? l.backupPassOn : l.backupPassOff),
+          ),
           onTap: _hasPassphrase ? _managePassphrase : _setOrChangePassphrase,
         ),
         SwitchListTile(
           secondary: const Icon(Icons.backup_outlined),
           title: Text(l.backupAutoTitle),
-          subtitle: Text(l.backupAutoSub),
+          subtitle: Text(keepAll(l.backupAutoSub)),
           value: _autoBackup ?? false,
           onChanged: _autoBackup == null ? null : _toggleAutoBackup,
         ),
@@ -527,7 +530,7 @@ class _WipeTileState extends State<_WipeTile> {
       useRootNavigator: false,
       builder: (ctx) => AlertDialog(
         title: Text(title),
-        content: SingleChildScrollView(child: Text(body)),
+        content: SingleChildScrollView(child: Text(keepAll(body))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -587,7 +590,7 @@ class _WipeTileState extends State<_WipeTile> {
     return ListTile(
       leading: Icon(Icons.delete_forever_outlined, color: error),
       title: Text(l.setWipe, style: TextStyle(color: error)),
-      subtitle: Text(l.setWipeSub),
+      subtitle: Text(keepAll(l.setWipeSub)),
       trailing: _busy
           ? const SizedBox(
               width: 20,
@@ -667,7 +670,7 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
       useRootNavigator: false,
       builder: (ctx) => AlertDialog(
         title: Text(l.setDemoSeed),
-        content: Text(l.setDemoSeedPrompt),
+        content: Text(keepAll(l.setDemoSeedPrompt)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -701,7 +704,9 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
     return ListTile(
       leading: const Icon(Icons.science_outlined),
       title: Text(l.setDemoSeed),
-      subtitle: Text(_seeded ? l.setDemoSeedSubSeeded : l.setDemoSeedSub),
+      subtitle: Text(
+        keepAll(_seeded ? l.setDemoSeedSubSeeded : l.setDemoSeedSub),
+      ),
       trailing: _busy
           ? const SizedBox(
               width: 20,
@@ -743,7 +748,7 @@ class _DraftPreviewTileState extends State<_DraftPreviewTile> {
     return SwitchListTile(
       secondary: const Icon(Icons.bolt_outlined),
       title: Text(l.setDraftPreview),
-      subtitle: Text(l.setDraftPreviewSub),
+      subtitle: Text(keepAll(l.setDraftPreviewSub)),
       value: _enabled ?? false,
       onChanged: _enabled == null
           ? null
@@ -784,7 +789,7 @@ class _InsightsSyncTileState extends State<_InsightsSyncTile> {
     return SwitchListTile(
       secondary: const Icon(Icons.cloud_sync_outlined),
       title: Text(l.setInsightsSync),
-      subtitle: Text(l.setInsightsSyncSub),
+      subtitle: Text(keepAll(l.setInsightsSyncSub)),
       value: _enabled ?? false,
       onChanged: _enabled == null
           ? null
@@ -840,7 +845,7 @@ class _AppLockTileState extends State<_AppLockTile> {
     return SwitchListTile(
       secondary: const Icon(Icons.fingerprint),
       title: Text(l.setAppLock),
-      subtitle: Text(l.setAppLockSub),
+      subtitle: Text(keepAll(l.setAppLockSub)),
       value: _enabled ?? false,
       onChanged: (_enabled == null || _busy) ? null : _toggle,
     );
@@ -924,7 +929,9 @@ class _OfflineModelTileState extends State<_OfflineModelTile> {
               ),
             )
           : Text(
-              _installed == true ? l.setOfflineModelOn : l.setOfflineModelOff,
+              keepAll(
+                _installed == true ? l.setOfflineModelOn : l.setOfflineModelOff,
+              ),
             ),
       trailing: downloading
           ? Text('${((_progress ?? 0) * 100).round()}%')

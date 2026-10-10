@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/keep_all.dart';
 
 /// 설정 > 개인정보 처리방침. docs/PRIVACY.md 1~5절의 사본(assets/privacy_ko.md)을 보여 준다
 /// — 문서 하나를 고치면 앱도 같이 바뀌게(test/privacy_policy_test.dart 가 두 파일을 비교).
@@ -147,7 +148,8 @@ class _BlockView extends StatelessWidget {
       ),
       PolicyParagraph(:final text) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: t.bodyMedium),
+        // 긴 한글 문단은 어절 단위로 줄을 바꾼다(단어 가운데서 잘리지 않게).
+        child: Text(keepAll(text), style: t.bodyMedium),
       ),
       PolicyBullet(:final text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
@@ -155,7 +157,7 @@ class _BlockView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('•  ', style: t.bodyMedium),
-            Expanded(child: Text(text, style: t.bodyMedium)),
+            Expanded(child: Text(keepAll(text), style: t.bodyMedium)),
           ],
         ),
       ),

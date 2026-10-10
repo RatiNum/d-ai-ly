@@ -5,6 +5,7 @@ import '../../../core/services/error_log.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import 'share_origin.dart';
+import '../../../shared/keep_all.dart';
 
 /// 기기 안에 쌓인 진단 로그 열람·공유·삭제.
 ///
@@ -75,7 +76,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  l.setDiagnosticsEmpty,
+                  keepAll(l.setDiagnosticsEmpty),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),

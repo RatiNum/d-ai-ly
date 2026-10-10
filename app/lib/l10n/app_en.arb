@@ -37,7 +37,7 @@
   "setImportSub": "Restore from backup (replaces current data)",
   "setImportConfirmTitle": "Import data",
   "setImportConfirmBody": "This will replace current data with the backup. Continue?",
-  "setImportDone": "Restored. Please restart the app.",
+  "setImportDone": "Restored.",
   "setImportMissing": "No backup file found.",
   "setExportSubEncrypted": "Save all data to a backup file · Encrypted",
   "backupPassTitle": "Backup password",

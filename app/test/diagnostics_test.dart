@@ -3,6 +3,7 @@ import 'package:daily_app/core/services/error_log.dart';
 import 'package:daily_app/core/settings/install_id.dart';
 import 'package:daily_app/features/settings/presentation/diagnostics_screen.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -117,7 +118,11 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.textContaining('old entry'), findsNothing);
-      expect(find.textContaining('기록된 오류가 없습니다'), findsOneWidget);
+      expect(
+        // 설정의 설명 문구는 어절 단위 줄바꿈(keepAll)을 거쳐 그려진다.
+        find.textContaining(keepAll('기록된 오류가 없어요')),
+        findsOneWidget,
+      );
       expect(File('${dir.path}/diagnostics.log').existsSync(), isFalse);
     });
   });

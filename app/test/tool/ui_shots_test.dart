@@ -34,6 +34,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:daily_app/core/database/database_helper.dart';
 
 final _env = Platform.environment;
 final _on = (_env['UI_SHOTS'] ?? '').isNotEmpty;
@@ -639,6 +641,37 @@ void main() {
       );
       await tester.pumpAndSettle();
       await shot(tester, 'settings_light_390');
+    });
+
+    // 설정 전체(문구·줄바꿈 확인용)와 기기 기록 지우기 확인 대화상자.
+    testWidgets('설정 화면 전체·지우기 대화상자 light 390', (tester) async {
+      // 아래쪽 시연용 데이터 칸이 DB 를 읽는다 — 메모리 DB 로.
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      await tester.runAsync(DatabaseHelper.resetForTest);
+      Widget settings() => _app(const SettingsScreen(), [
+        packageInfoProvider.overrideWith(
+          (ref) async => PackageInfo(
+            appName: 'D-AI-LY',
+            packageName: 'daily_app',
+            version: '1.0.0',
+            buildNumber: '1',
+          ),
+        ),
+      ]);
+      size(tester, 390, 3000);
+      await tester.pumpWidget(settings());
+      await tester.pumpAndSettle();
+      await shot(tester, 'settings_full_light_390');
+
+      size(tester, 390, 844);
+      await tester.pumpWidget(settings());
+      await tester.pumpAndSettle();
+      final wipe = find.text('기기 기록 모두 지우기');
+      await tester.scrollUntilVisible(wipe, 300);
+      await tester.tap(wipe);
+      await tester.pumpAndSettle();
+      await shot(tester, 'settings_wipe_dialog_light_390');
     });
 
     // 목록 견본까지 한 장에 들어가게 세로만 늘린다.

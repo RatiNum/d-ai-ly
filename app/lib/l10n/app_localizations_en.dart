@@ -103,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This will replace current data with the backup. Continue?';
 
   @override
-  String get setImportDone => 'Restored. Please restart the app.';
+  String get setImportDone => 'Restored.';
 
   @override
   String get setImportMissing => 'No backup file found.';

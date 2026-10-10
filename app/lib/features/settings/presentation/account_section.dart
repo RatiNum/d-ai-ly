@@ -51,7 +51,7 @@ class _AccountSectionState extends State<AccountSection> {
       useRootNavigator: false,
       builder: (context) => AlertDialog(
         title: Text(l.acctDelete),
-        content: Text(l.acctDeleteConfirm),
+        content: Text(keepAll(l.acctDeleteConfirm)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

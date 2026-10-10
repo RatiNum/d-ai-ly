@@ -72,51 +72,51 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setReplayOnboarding => '온보딩 다시 보기';
 
   @override
-  String get setReplayOnboardingSub => '다음 실행 시 소개 화면을 표시합니다.';
+  String get setReplayOnboardingSub => '다음에 앱을 열 때 소개 화면을 다시 보여 줘요';
 
   @override
-  String get setReplayOnboardingDone => '다음 실행 시 온보딩이 표시됩니다.';
+  String get setReplayOnboardingDone => '다음에 앱을 열면 소개 화면이 나와요.';
 
   @override
   String get setExport => '데이터 내보내기';
 
   @override
-  String get setExportSub => '전체 데이터를 백업 파일로 저장';
+  String get setExportSub => '모든 데이터를 백업 파일로 저장해요';
 
   @override
   String setExportDone(String path) {
-    return '백업 저장: $path';
+    return '백업을 저장했어요: $path';
   }
 
   @override
   String get setImport => '데이터 가져오기';
 
   @override
-  String get setImportSub => '백업 파일로 복원(기존 데이터 대체)';
+  String get setImportSub => '백업 파일로 복원해요. 지금 데이터는 파일 내용으로 바뀌어요';
 
   @override
   String get setImportConfirmTitle => '데이터 가져오기';
 
   @override
-  String get setImportConfirmBody => '현재 데이터를 백업 파일 내용으로 대체합니다. 계속할까요?';
+  String get setImportConfirmBody => '지금 데이터를 백업 파일 내용으로 바꿔요. 계속할까요?';
 
   @override
-  String get setImportDone => '복원 완료. 앱을 다시 시작해 주세요.';
+  String get setImportDone => '복원했어요.';
 
   @override
   String get setImportMissing => '백업 파일이 없어요.';
 
   @override
-  String get setExportSubEncrypted => '전체 데이터를 백업 파일로 저장 · 암호화됨';
+  String get setExportSubEncrypted => '모든 데이터를 암호화한 백업 파일로 저장해요';
 
   @override
   String get backupPassTitle => '백업 비밀번호';
 
   @override
-  String get backupPassOn => '설정됨 · 내보내기 파일을 암호화';
+  String get backupPassOn => '설정했어요 · 내보내는 파일을 암호화해요';
 
   @override
-  String get backupPassOff => '미설정 · 내보내기 파일을 암호화하지 않음';
+  String get backupPassOff => '설정하지 않았어요 · 내보내는 파일을 암호화하지 않아요';
 
   @override
   String get backupPassSetTitle => '백업 비밀번호 설정';
@@ -161,7 +161,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backupAutoTitle => '자동 백업';
 
   @override
-  String get backupAutoSub => '매일 자동 저장 · 기기 내 보관(최근 7개)';
+  String get backupAutoSub => '매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요';
 
   @override
   String get commonCancel => '취소';
@@ -170,7 +170,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDiagnostics => '진단 로그';
 
   @override
-  String get setDiagnosticsSub => '이 기기에 쌓인 오류 기록 (자동 전송 없음)';
+  String get setDiagnosticsSub => '이 기기에 쌓인 오류 기록이에요. 저절로 보내지 않아요';
 
   @override
   String get setDiagnosticsShare => '내보내기';
@@ -179,7 +179,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDiagnosticsClear => '지우기';
 
   @override
-  String get setDiagnosticsEmpty => '기록된 오류가 없습니다.\n문제가 생기면 여기에 남습니다.';
+  String get setDiagnosticsEmpty => '기록된 오류가 없어요.\n문제가 생기면 여기에 남아요.';
 
   @override
   String get draftBadge => '초안';
@@ -188,7 +188,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDraftPreview => '온디바이스 선행 초안';
 
   @override
-  String get setDraftPreviewSub => '제출 즉시 기기 모델로 먼저 읽어 초안을 보여줍니다 · 저장은 서버 응답으로';
+  String get setDraftPreviewSub =>
+      '보내자마자 기기 모델이 먼저 읽어 초안을 보여 줘요. 저장은 서버 응답으로 해요';
 
   @override
   String get a11ySend => '보내기';
@@ -248,7 +249,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get acctDeleteConfirm =>
-      '서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?';
+      '서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 지우고 로그아웃해요. 이 기기의 일정·가계부 데이터는 지워지지 않아요. 계속할까요?';
 
   @override
   String get acctDeleteDone => '계정을 삭제했어요.';
@@ -273,14 +274,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDemoSeed => '시연용 데이터';
 
   @override
-  String get setDemoSeedSub => '일정·지출·목표·기분 1개월분을 넣거나 지웁니다 (시연 준비)';
+  String get setDemoSeedSub => '시연 준비용으로 일정·지출·목표·기분 한 달 치를 넣거나 지워요';
 
   @override
   String get setDemoSeedSubSeeded => '시연용 데이터가 들어 있어요';
 
   @override
   String get setDemoSeedPrompt =>
-      '이미 있는 시연용 데이터는 지우고 다시 넣습니다. 직접 입력한 기록은 그대로 둡니다.';
+      '이미 있는 시연용 데이터는 지우고 다시 넣어요. 직접 입력한 기록은 그대로 둬요.';
 
   @override
   String get setDemoSeedInsert => '넣기';
@@ -1156,16 +1157,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setOfflineModel => '오프라인 AI 모델';
 
   @override
-  String get setOfflineModelOff => '네트워크 없이 기본 기능 처리 (약 284MB)';
+  String get setOfflineModelOff => '네트워크 없이도 기본 기능을 처리해요 (약 284MB)';
 
   @override
-  String get setOfflineModelOn => '설치됨 · 오프라인 입력 처리 활성';
+  String get setOfflineModelOn => '설치했어요 · 네트워크 없이도 입력을 처리해요';
 
   @override
   String get modelDownloadBtn => '다운로드';
 
   @override
-  String get modelDownloadDone => '오프라인 모델 설치 완료!';
+  String get modelDownloadDone => '오프라인 모델을 설치했어요.';
 
   @override
   String get modelDownloadFail => '다운로드에 실패했어요. 네트워크를 확인해 주세요.';
@@ -1186,7 +1187,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setAppLock => '앱 잠금';
 
   @override
-  String get setAppLockSub => '앱 시작 시 생체인증 또는 기기 잠금으로 확인';
+  String get setAppLockSub => '앱을 열 때 생체 인증이나 기기 잠금으로 확인해요';
 
   @override
   String get appLockReason => 'D-AI-LY 잠금을 해제하려면 본인 확인이 필요해요';
@@ -1475,28 +1476,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setWipe => '기기 기록 모두 지우기';
 
   @override
-  String get setWipeSub => '일정·지출·목표·기분·입력 기록과 기기 안 백업을 지웁니다';
+  String get setWipeSub => '일정·지출·목표·기분·입력 기록과 기기 안 백업을 지워요';
 
   @override
   String get setWipeConfirmTitle => '기기 기록을 모두 지울까요?';
 
   @override
   String get setWipeConfirmBody =>
-      '일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워집니다.\n\n앱 설정과 오프라인 모델은 남습니다. 서버 동기화 사본은 동기화를 끄거나 계정을 지우면 지워집니다.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관하세요.';
+      '일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 지우면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.';
 
   @override
   String get setWipeContinue => '계속';
 
   @override
-  String get setWipeFinalTitle => '되돌릴 수 없습니다';
+  String get setWipeFinalTitle => '되돌릴 수 없어요';
 
   @override
-  String get setWipeFinalBody =>
-      '지운 기록은 기기 밖에 보관한 백업 파일로만 되살릴 수 있습니다. 정말 지울까요?';
+  String get setWipeFinalBody => '지운 기록은 기기 밖에 보관한 백업 파일로만 되살릴 수 있어요. 정말 지울까요?';
 
   @override
   String get setWipeAction => '모두 지우기';
 
   @override
-  String get setWipeDone => '기기 기록을 모두 지웠습니다';
+  String get setWipeDone => '기기 기록을 모두 지웠어요';
 }

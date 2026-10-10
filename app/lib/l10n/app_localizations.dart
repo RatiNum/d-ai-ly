@@ -227,13 +227,13 @@ abstract class AppLocalizations {
   /// No description provided for @setReplayOnboardingSub.
   ///
   /// In ko, this message translates to:
-  /// **'다음 실행 시 소개 화면을 표시합니다.'**
+  /// **'다음에 앱을 열 때 소개 화면을 다시 보여 줘요'**
   String get setReplayOnboardingSub;
 
   /// No description provided for @setReplayOnboardingDone.
   ///
   /// In ko, this message translates to:
-  /// **'다음 실행 시 온보딩이 표시됩니다.'**
+  /// **'다음에 앱을 열면 소개 화면이 나와요.'**
   String get setReplayOnboardingDone;
 
   /// No description provided for @setExport.
@@ -245,13 +245,13 @@ abstract class AppLocalizations {
   /// No description provided for @setExportSub.
   ///
   /// In ko, this message translates to:
-  /// **'전체 데이터를 백업 파일로 저장'**
+  /// **'모든 데이터를 백업 파일로 저장해요'**
   String get setExportSub;
 
   /// No description provided for @setExportDone.
   ///
   /// In ko, this message translates to:
-  /// **'백업 저장: {path}'**
+  /// **'백업을 저장했어요: {path}'**
   String setExportDone(String path);
 
   /// No description provided for @setImport.
@@ -263,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @setImportSub.
   ///
   /// In ko, this message translates to:
-  /// **'백업 파일로 복원(기존 데이터 대체)'**
+  /// **'백업 파일로 복원해요. 지금 데이터는 파일 내용으로 바뀌어요'**
   String get setImportSub;
 
   /// No description provided for @setImportConfirmTitle.
@@ -275,13 +275,13 @@ abstract class AppLocalizations {
   /// No description provided for @setImportConfirmBody.
   ///
   /// In ko, this message translates to:
-  /// **'현재 데이터를 백업 파일 내용으로 대체합니다. 계속할까요?'**
+  /// **'지금 데이터를 백업 파일 내용으로 바꿔요. 계속할까요?'**
   String get setImportConfirmBody;
 
   /// No description provided for @setImportDone.
   ///
   /// In ko, this message translates to:
-  /// **'복원 완료. 앱을 다시 시작해 주세요.'**
+  /// **'복원했어요.'**
   String get setImportDone;
 
   /// No description provided for @setImportMissing.
@@ -293,7 +293,7 @@ abstract class AppLocalizations {
   /// No description provided for @setExportSubEncrypted.
   ///
   /// In ko, this message translates to:
-  /// **'전체 데이터를 백업 파일로 저장 · 암호화됨'**
+  /// **'모든 데이터를 암호화한 백업 파일로 저장해요'**
   String get setExportSubEncrypted;
 
   /// No description provided for @backupPassTitle.
@@ -305,13 +305,13 @@ abstract class AppLocalizations {
   /// No description provided for @backupPassOn.
   ///
   /// In ko, this message translates to:
-  /// **'설정됨 · 내보내기 파일을 암호화'**
+  /// **'설정했어요 · 내보내는 파일을 암호화해요'**
   String get backupPassOn;
 
   /// No description provided for @backupPassOff.
   ///
   /// In ko, this message translates to:
-  /// **'미설정 · 내보내기 파일을 암호화하지 않음'**
+  /// **'설정하지 않았어요 · 내보내는 파일을 암호화하지 않아요'**
   String get backupPassOff;
 
   /// No description provided for @backupPassSetTitle.
@@ -401,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupAutoSub.
   ///
   /// In ko, this message translates to:
-  /// **'매일 자동 저장 · 기기 내 보관(최근 7개)'**
+  /// **'매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요'**
   String get backupAutoSub;
 
   /// No description provided for @commonCancel.
@@ -419,7 +419,7 @@ abstract class AppLocalizations {
   /// No description provided for @setDiagnosticsSub.
   ///
   /// In ko, this message translates to:
-  /// **'이 기기에 쌓인 오류 기록 (자동 전송 없음)'**
+  /// **'이 기기에 쌓인 오류 기록이에요. 저절로 보내지 않아요'**
   String get setDiagnosticsSub;
 
   /// No description provided for @setDiagnosticsShare.
@@ -437,7 +437,7 @@ abstract class AppLocalizations {
   /// No description provided for @setDiagnosticsEmpty.
   ///
   /// In ko, this message translates to:
-  /// **'기록된 오류가 없습니다.\n문제가 생기면 여기에 남습니다.'**
+  /// **'기록된 오류가 없어요.\n문제가 생기면 여기에 남아요.'**
   String get setDiagnosticsEmpty;
 
   /// No description provided for @draftBadge.
@@ -455,7 +455,7 @@ abstract class AppLocalizations {
   /// No description provided for @setDraftPreviewSub.
   ///
   /// In ko, this message translates to:
-  /// **'제출 즉시 기기 모델로 먼저 읽어 초안을 보여줍니다 · 저장은 서버 응답으로'**
+  /// **'보내자마자 기기 모델이 먼저 읽어 초안을 보여 줘요. 저장은 서버 응답으로 해요'**
   String get setDraftPreviewSub;
 
   /// No description provided for @a11ySend.
@@ -569,7 +569,7 @@ abstract class AppLocalizations {
   /// No description provided for @acctDeleteConfirm.
   ///
   /// In ko, this message translates to:
-  /// **'서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 삭제하고 로그아웃합니다. 이 기기의 일정·가계부 데이터는 지워지지 않습니다. 계속할까요?'**
+  /// **'서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 지우고 로그아웃해요. 이 기기의 일정·가계부 데이터는 지워지지 않아요. 계속할까요?'**
   String get acctDeleteConfirm;
 
   /// No description provided for @acctDeleteDone.
@@ -617,7 +617,7 @@ abstract class AppLocalizations {
   /// No description provided for @setDemoSeedSub.
   ///
   /// In ko, this message translates to:
-  /// **'일정·지출·목표·기분 1개월분을 넣거나 지웁니다 (시연 준비)'**
+  /// **'시연 준비용으로 일정·지출·목표·기분 한 달 치를 넣거나 지워요'**
   String get setDemoSeedSub;
 
   /// No description provided for @setDemoSeedSubSeeded.
@@ -629,7 +629,7 @@ abstract class AppLocalizations {
   /// No description provided for @setDemoSeedPrompt.
   ///
   /// In ko, this message translates to:
-  /// **'이미 있는 시연용 데이터는 지우고 다시 넣습니다. 직접 입력한 기록은 그대로 둡니다.'**
+  /// **'이미 있는 시연용 데이터는 지우고 다시 넣어요. 직접 입력한 기록은 그대로 둬요.'**
   String get setDemoSeedPrompt;
 
   /// No description provided for @setDemoSeedInsert.
@@ -2129,13 +2129,13 @@ abstract class AppLocalizations {
   /// No description provided for @setOfflineModelOff.
   ///
   /// In ko, this message translates to:
-  /// **'네트워크 없이 기본 기능 처리 (약 284MB)'**
+  /// **'네트워크 없이도 기본 기능을 처리해요 (약 284MB)'**
   String get setOfflineModelOff;
 
   /// No description provided for @setOfflineModelOn.
   ///
   /// In ko, this message translates to:
-  /// **'설치됨 · 오프라인 입력 처리 활성'**
+  /// **'설치했어요 · 네트워크 없이도 입력을 처리해요'**
   String get setOfflineModelOn;
 
   /// No description provided for @modelDownloadBtn.
@@ -2147,7 +2147,7 @@ abstract class AppLocalizations {
   /// No description provided for @modelDownloadDone.
   ///
   /// In ko, this message translates to:
-  /// **'오프라인 모델 설치 완료!'**
+  /// **'오프라인 모델을 설치했어요.'**
   String get modelDownloadDone;
 
   /// No description provided for @modelDownloadFail.
@@ -2189,7 +2189,7 @@ abstract class AppLocalizations {
   /// No description provided for @setAppLockSub.
   ///
   /// In ko, this message translates to:
-  /// **'앱 시작 시 생체인증 또는 기기 잠금으로 확인'**
+  /// **'앱을 열 때 생체 인증이나 기기 잠금으로 확인해요'**
   String get setAppLockSub;
 
   /// No description provided for @appLockReason.
@@ -2663,7 +2663,7 @@ abstract class AppLocalizations {
   /// No description provided for @setWipeSub.
   ///
   /// In ko, this message translates to:
-  /// **'일정·지출·목표·기분·입력 기록과 기기 안 백업을 지웁니다'**
+  /// **'일정·지출·목표·기분·입력 기록과 기기 안 백업을 지워요'**
   String get setWipeSub;
 
   /// No description provided for @setWipeConfirmTitle.
@@ -2675,7 +2675,7 @@ abstract class AppLocalizations {
   /// No description provided for @setWipeConfirmBody.
   ///
   /// In ko, this message translates to:
-  /// **'일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워집니다.\n\n앱 설정과 오프라인 모델은 남습니다. 서버 동기화 사본은 동기화를 끄거나 계정을 지우면 지워집니다.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관하세요.'**
+  /// **'일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 지우면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.'**
   String get setWipeConfirmBody;
 
   /// No description provided for @setWipeContinue.
@@ -2687,13 +2687,13 @@ abstract class AppLocalizations {
   /// No description provided for @setWipeFinalTitle.
   ///
   /// In ko, this message translates to:
-  /// **'되돌릴 수 없습니다'**
+  /// **'되돌릴 수 없어요'**
   String get setWipeFinalTitle;
 
   /// No description provided for @setWipeFinalBody.
   ///
   /// In ko, this message translates to:
-  /// **'지운 기록은 기기 밖에 보관한 백업 파일로만 되살릴 수 있습니다. 정말 지울까요?'**
+  /// **'지운 기록은 기기 밖에 보관한 백업 파일로만 되살릴 수 있어요. 정말 지울까요?'**
   String get setWipeFinalBody;
 
   /// No description provided for @setWipeAction.
@@ -2705,7 +2705,7 @@ abstract class AppLocalizations {
   /// No description provided for @setWipeDone.
   ///
   /// In ko, this message translates to:
-  /// **'기기 기록을 모두 지웠습니다'**
+  /// **'기기 기록을 모두 지웠어요'**
   String get setWipeDone;
 }
 
