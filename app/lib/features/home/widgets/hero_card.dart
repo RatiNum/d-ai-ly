@@ -165,7 +165,7 @@ class HomeHeroCard extends ConsumerWidget {
                           _greeting(l),
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: scheme.onPrimaryContainer,
                               ),
                         ),

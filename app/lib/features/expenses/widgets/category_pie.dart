@@ -125,7 +125,7 @@ class CategoryPie extends StatelessWidget {
                         l.amountWon(total.round()),
                         style: const TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],

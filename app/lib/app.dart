@@ -176,7 +176,7 @@ class _AppLockGateState extends State<_AppLockGate>
               'D-AI-LY',
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
                 color: scheme.primary,
               ),

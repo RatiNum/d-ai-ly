@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_tokens.dart';
 import 'money_colors.dart';
 
 /// D-AI-LY 전역 테마(Material 3). 라이트/다크 공통 구성.
@@ -21,9 +22,10 @@ class AppTheme {
       brightness: brightness,
     );
     final isLight = brightness == Brightness.light;
-    final bg = isLight ? const Color(0xFFF6F6FB) : scheme.surface;
+    // 라이트 배경은 시드에서 나온 surfaceContainerLow(예전 하드코딩 F6F6FB 와 거의 같은 색).
+    final bg = isLight ? scheme.surfaceContainerLow : scheme.surface;
 
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: font,
@@ -58,7 +60,7 @@ class AppTheme {
         // 다크는 배경(surface)과 동일 색이면 카드가 묻혀서 한 단계 밝은 컨테이너 사용.
         color: isLight ? scheme.surface : scheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: isLight ? 0.5 : 0.9),
           ),
@@ -81,14 +83,14 @@ class AppTheme {
         style: FilledButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
         ),
       ),
@@ -99,7 +101,7 @@ class AppTheme {
           alpha: isLight ? 0.45 : 0.8,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: isLight
               ? BorderSide.none
               : BorderSide(color: scheme.outline.withValues(alpha: 0.5)),
@@ -116,15 +118,43 @@ class AppTheme {
       // 색·시간·닫힘 규칙은 shared/app_snack.dart 가 정한다.
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant.withValues(alpha: 0.5),
         space: 16,
       ),
+    );
+    return base.copyWith(textTheme: _hangulSpacing(base.textTheme));
+  }
+
+  /// M3 기본 자간(본문 0.25·라벨 0.1~0.5)은 라틴 글자 기준이라 한글이 성기게 벌어진다.
+  /// Pretendard 는 자간 0 으로 설계됐다 — 모든 역할의 자간을 0 으로.
+  static TextTheme _hangulSpacing(TextTheme t) {
+    TextStyle? z(TextStyle? s) => s?.copyWith(letterSpacing: 0);
+    return t.copyWith(
+      displayLarge: z(t.displayLarge),
+      displayMedium: z(t.displayMedium),
+      displaySmall: z(t.displaySmall),
+      headlineLarge: z(t.headlineLarge),
+      headlineMedium: z(t.headlineMedium),
+      headlineSmall: z(t.headlineSmall),
+      titleLarge: z(t.titleLarge),
+      titleMedium: z(t.titleMedium),
+      titleSmall: z(t.titleSmall),
+      bodyLarge: z(t.bodyLarge),
+      bodyMedium: z(t.bodyMedium),
+      bodySmall: z(t.bodySmall),
+      labelLarge: z(t.labelLarge),
+      labelMedium: z(t.labelMedium),
+      labelSmall: z(t.labelSmall),
     );
   }
 }

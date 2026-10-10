@@ -127,7 +127,7 @@ class BudgetCard extends ConsumerWidget {
                       text: l.amountWon(spent.round()),
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontFeatures: const [FontFeature.tabularFigures()],
                         color: over ? scheme.error : scheme.onSurface,
                       ),

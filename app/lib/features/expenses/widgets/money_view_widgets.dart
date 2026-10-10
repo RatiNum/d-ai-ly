@@ -492,7 +492,7 @@ class WeeklySummaryList extends StatelessWidget {
                       Text(
                         '${w.expense > 0 ? '-' : ''}${_won(context, w.expense)}${l.wonSuffix}',
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontFeatures: const [FontFeature.tabularFigures()],
                           color: w.expense > 0 ? money.expenseFg : null,
                         ),

@@ -172,10 +172,8 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
                   minLines: 2,
                   maxLines: 4,
                   enabled: !_busy,
-                  decoration: InputDecoration(
-                    hintText: l.diaryHint,
-                    border: const OutlineInputBorder(),
-                  ),
+                  // 다른 입력칸처럼 테마의 채운 모양(inputDecorationTheme)을 따른다.
+                  decoration: InputDecoration(hintText: l.diaryHint),
                 ),
               ),
               if (_error != null)

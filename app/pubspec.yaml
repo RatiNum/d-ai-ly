@@ -79,6 +79,9 @@ flutter:
     - family: Pretendard
       fonts:
         - asset: assets/fonts/Pretendard-Regular.otf
+        # Material 3 의 제목·라벨 기본 굵기(500). 없으면 400 으로 그려져 버튼·탭 라벨이 가늘었다.
+        - asset: assets/fonts/Pretendard-Medium.otf
+          weight: 500
         - asset: assets/fonts/Pretendard-SemiBold.otf
           weight: 600
         - asset: assets/fonts/Pretendard-Bold.otf

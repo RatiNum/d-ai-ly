@@ -343,7 +343,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                             text: nf.format(balance),
                                             style: TextStyle(
                                               fontSize: 28,
-                                              fontWeight: FontWeight.w800,
+                                              fontWeight: FontWeight.w700,
                                               height: 1.1,
                                               fontFeatures: const [
                                                 FontFeature.tabularFigures(),

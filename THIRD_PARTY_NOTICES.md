@@ -20,7 +20,7 @@ Google의 FunctionGemma 270M을 한국어 함수 호출용으로 파인튜닝한
 
 ## Pretendard (앱 번들 폰트)
 
-`app/assets/fonts/Pretendard-{Regular,SemiBold,Bold}.otf`
+`app/assets/fonts/Pretendard-{Regular,Medium,SemiBold,Bold}.otf` (v1.3.9)
 
 Copyright (c) 2021 Kil Hyung-jin, with Reserved Font Name Pretendard.
 <https://github.com/orioncactus/pretendard>

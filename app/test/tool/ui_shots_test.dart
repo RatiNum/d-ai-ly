@@ -177,10 +177,10 @@ void main() {
 
   setUpAll(() async {
     if (!_on) return;
+    // 번들된 굵기를 모두(앱 pubspec 과 같은 파일들) — 굵기가 늘면 저절로 따라온다.
     await _loadFont('Pretendard', [
-      'assets/fonts/Pretendard-Regular.otf',
-      'assets/fonts/Pretendard-SemiBold.otf',
-      'assets/fonts/Pretendard-Bold.otf',
+      for (final f in Directory('assets/fonts').listSync())
+        if (f.path.endsWith('.otf') && f.path.contains('Pretendard-')) f.path,
     ]);
     await _loadFont('MaterialIcons', [_materialIcons]);
     Directory(_dir).createSync(recursive: true);
