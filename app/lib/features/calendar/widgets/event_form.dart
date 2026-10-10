@@ -109,12 +109,14 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     if (picked != null) setState(() => _time = picked);
   }
 
+  /// 입력 검증 오류는 칸 아래에 바로 보인다. 시트 안에는 Scaffold 가 없어 스낵바가
+  /// 시트 뒤(앱 화면)에 떠서 보이지 않았다.
+  String? _error;
+
   Future<void> _save() async {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.enterTitle)),
-      );
+      setState(() => _error = AppLocalizations.of(context)!.enterTitle);
       return;
     }
     final repo = ref.read(calendarRepositoryProvider);
@@ -169,7 +171,11 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
             autofocus: !_editing,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
             decoration: InputDecoration(
+              errorText: _error,
               labelText: l.titleRequired,
               prefixIcon: const Icon(Icons.edit_calendar_outlined),
             ),

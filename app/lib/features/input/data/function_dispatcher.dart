@@ -237,6 +237,10 @@ class FunctionDispatcher {
             id: incomeId,
             title: _nonEmpty(args['category']),
             amount: incomeAmount.round(),
+            recurDay:
+                asInt(args['is_recurring']) == 1 && args['recur_day'] != null
+                ? asInt(args['recur_day'])
+                : null,
             // 저축 목표에 배분된 돈은 수입 행만 지워서는 돌아오지 않는다.
             undoable: !allocated,
           ),
@@ -274,9 +278,15 @@ class FunctionDispatcher {
             targetValue: targetValue,
           );
         }
+        final confirmedBefore = ctrl.confirmedCount;
         await confirmTasks?.call();
-        // 목표는 확정 시트에서 사용자가 이미 한 번 확인했다 — 되돌리기 대상이 아니다.
-        applied.add(AppliedRecord(kind: 'goal', title: title, undoable: false));
+        // 시트를 닫아 만들지 않은 목표는 기록하지 않는다(같이 저장한 지출의 되돌리기를
+        // 막지 않게). 만든 목표는 시트에서 이미 확인했으니 되돌리기 대상이 아니다.
+        if (ctrl.confirmedCount > confirmedBefore) {
+          applied.add(
+            AppliedRecord(kind: 'goal', title: title, undoable: false),
+          );
+        }
         // 확정은 goals 와 tasks 를 함께 만든다 — activeGoals 만 무효화하면
         // 밀림 배너(overdue)·XP·홈 위젯이 스테일해진다.
         invalidateTaskRelated(_ref);
@@ -329,22 +339,25 @@ class FunctionDispatcher {
         final alarmDate = once != null && once.isAfter(DateTime.now())
             ? args['date'] as String
             : null;
-        if (alarmDate != null) {
-          await _scheduleAlarmOnce(id: alarmId, label: alarmLabel, when: once!);
-        } else {
-          await _scheduleAlarm(
-            id: alarmId,
-            label: alarmLabel,
-            time: alarmTime,
-            repeat: alarmRepeat,
-          );
-        }
+        final scheduled = alarmDate != null
+            ? await _scheduleAlarmOnce(
+                id: alarmId,
+                label: alarmLabel,
+                when: once!,
+              )
+            : await _scheduleAlarm(
+                id: alarmId,
+                label: alarmLabel,
+                time: alarmTime,
+                repeat: alarmRepeat,
+              );
+        // 예약하지 못한 알람(알림을 못 쓰는 플랫폼·권한 거부)은 '맞췄어요'라고 말하지 않는다.
+        if (!scheduled) break;
         applied.add(
           AppliedRecord(
             kind: 'alarm',
             id: alarmId,
-            // 기본 라벨('알람')이면 문구에서 '알람 알람'이 되지 않게 비운다.
-            title: alarmLabel == alarmDefaultLabel ? null : alarmLabel,
+            title: alarmTitle(args['label'], alarmDefaultLabel),
             date: alarmDate,
             time: alarmTime,
             repeat: (alarmRepeat == null || alarmRepeat.trim().isEmpty)
@@ -378,6 +391,22 @@ class FunctionDispatcher {
       v is String && RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(v)
       ? v
       : null;
+
+  /// 결과 문구용 알람 이름. 빈 값·기본 라벨·'알람/알림' 자체는 이름이 아니고(문구가
+  /// "'알람' 알람"이 된다), '기상 알람'은 '기상'만 남긴다.
+  static String? alarmTitle(Object? label, String defaultLabel) {
+    var t = _nonEmpty(label);
+    if (t == null) return null;
+    t = t.replaceFirst(RegExp(r'\s*(알람|알림)$'), '').trim();
+    final lower = t.toLowerCase();
+    if (t.isEmpty ||
+        lower == defaultLabel.toLowerCase() ||
+        lower == 'alarm' ||
+        lower == 'reminder') {
+      return null;
+    }
+    return t;
+  }
 
   static String? _nonEmpty(Object? v) =>
       v is String && v.trim().isNotEmpty ? v.trim() : null;

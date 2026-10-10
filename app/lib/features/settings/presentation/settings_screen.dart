@@ -15,6 +15,7 @@ import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../shared/app_snack.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
 import '../../expenses/widgets/budget_card.dart' show budgetsProvider;
@@ -27,17 +28,18 @@ import 'diagnostics_screen.dart';
 import 'privacy_policy_screen.dart';
 
 /// 앱 버전(pubspec version 자동 반영 — 하드코딩 방지).
-final packageInfoProvider =
-    FutureProvider<PackageInfo>((_) => PackageInfo.fromPlatform());
+final packageInfoProvider = FutureProvider<PackageInfo>(
+  (_) => PackageInfo.fromPlatform(),
+);
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   static String _themeLabel(AppLocalizations l, ThemeChoice c) => switch (c) {
-        ThemeChoice.light => l.themeLight,
-        ThemeChoice.dark => l.themeDark,
-        ThemeChoice.auto => l.themeAuto,
-      };
+    ThemeChoice.light => l.themeLight,
+    ThemeChoice.dark => l.themeDark,
+    ThemeChoice.auto => l.themeAuto,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,8 +51,10 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         children: [
           ListTile(
-            title: Text(l.setTheme,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              l.setTheme,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
           for (final c in ThemeChoice.values)
             ListTile(
@@ -60,8 +64,10 @@ class SettingsScreen extends ConsumerWidget {
             ),
           const Divider(),
           ListTile(
-            title: Text(l.setLanguage,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(
+              l.setLanguage,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
           for (final c in LanguageChoice.values)
             ListTile(
@@ -82,9 +88,7 @@ class SettingsScreen extends ConsumerWidget {
               await ref.read(appPrefsProvider).setOnboarded(false);
               ref.invalidate(onboardedProvider);
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l.setReplayOnboardingDone)),
-                );
+                showAppSnackOf(context, l.setReplayOnboardingDone);
               }
             },
           ),
@@ -220,7 +224,8 @@ class _BackupSectionState extends State<_BackupSection> {
                       if (verify) {
                         setDialogState(() => checking = true);
                         final verifier = await _service.passphraseVerifier();
-                        final ok = verifier != null &&
+                        final ok =
+                            verifier != null &&
                             await BackupCrypto.checkVerifier(value, verifier);
                         if (!context.mounted) return;
                         if (!ok) {
@@ -308,9 +313,11 @@ class _BackupSectionState extends State<_BackupSection> {
     final messenger = ScaffoldMessenger.of(context);
     final value = await _promptNewPassphrase();
     if (value == null) return;
-    await _service.setPassphraseVerifier(await BackupCrypto.makeVerifier(value));
+    await _service.setPassphraseVerifier(
+      await BackupCrypto.makeVerifier(value),
+    );
     if (mounted) setState(() => _hasPassphrase = true);
-    messenger.showSnackBar(SnackBar(content: Text(l.backupPassSaved)));
+    showAppSnack(messenger, l.backupPassSaved);
   }
 
   Future<void> _clearPassphrase() async {
@@ -337,7 +344,7 @@ class _BackupSectionState extends State<_BackupSection> {
     if (ok != true) return;
     await _service.setPassphraseVerifier(null);
     if (mounted) setState(() => _hasPassphrase = false);
-    messenger.showSnackBar(SnackBar(content: Text(l.backupPassCleared)));
+    showAppSnack(messenger, l.backupPassCleared);
   }
 
   /// 비밀번호가 이미 있을 때: 변경/해제 중 선택.
@@ -381,7 +388,7 @@ class _BackupSectionState extends State<_BackupSection> {
       if (passphrase == null) return;
     }
     final path = await BackupService().exportToFile(passphrase: passphrase);
-    messenger.showSnackBar(SnackBar(content: Text(l.setExportDone(path))));
+    showAppSnack(messenger, l.setExportDone(path));
     // 앱 전용 저장소는 기기 밖으로 못 나가므로 공유 시트로 내보낸다.
     await Share.shareXFiles(
       [XFile(path, mimeType: 'application/json')],
@@ -438,10 +445,10 @@ class _BackupSectionState extends State<_BackupSection> {
       // DB 전체가 바뀌었다 — 화면마다 무효화하는 대신 앱을 새로 만든다(남는 캐시 없음).
       if (mounted) AppRestart.restart(context, notice: l.setImportDone);
     } on BackupPassphraseException {
-      messenger.showSnackBar(SnackBar(content: Text(l.backupPassWrong)));
+      showAppSnack(messenger, l.backupPassWrong, tone: SnackTone.error);
     } catch (e) {
       debugPrint('backup import failed: $e');
-      messenger.showSnackBar(SnackBar(content: Text(l.setImportMissing)));
+      showAppSnack(messenger, l.setImportMissing, tone: SnackTone.error);
     }
   }
 
@@ -466,7 +473,9 @@ class _BackupSectionState extends State<_BackupSection> {
         ListTile(
           leading: const Icon(Icons.upload_file),
           title: Text(l.setExport),
-          subtitle: Text(_hasPassphrase ? l.setExportSubEncrypted : l.setExportSub),
+          subtitle: Text(
+            _hasPassphrase ? l.setExportSubEncrypted : l.setExportSub,
+          ),
           onTap: _export,
         ),
         ListTile(
@@ -565,9 +574,7 @@ class _WipeTileState extends State<_WipeTile> {
       debugPrint('wipe failed: $e');
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l.errorMsg)));
+        showAppSnackOf(context, l.errorMsg, tone: SnackTone.error);
       }
     }
   }
@@ -622,7 +629,10 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
     final now = DateTime.now();
     invalidateCalendarRelated(ref);
     invalidateMoneyRelated(ref, month: ym(now));
-    invalidateMoneyRelated(ref, month: ym(DateTime(now.year, now.month - 1, 1)));
+    invalidateMoneyRelated(
+      ref,
+      month: ym(DateTime(now.year, now.month - 1, 1)),
+    );
     invalidateTaskRelated(ref);
     // 시드가 예산도 넣는다 — 모두 지우기 뒤 넣으면 예산 카드가 '예산 설정하기'로 남았다
     // (10-06 리허설 결함 7).
@@ -638,11 +648,11 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
       _seeded = await _service.isSeeded();
       if (!mounted) return;
       _refreshAll();
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      showAppSnackOf(context, msg);
     } catch (e) {
       debugPrint('demo seed failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.errorMsg)));
+        showAppSnackOf(context, l.errorMsg, tone: SnackTone.error);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -692,7 +702,11 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
       title: Text(l.setDemoSeed),
       subtitle: Text(_seeded ? l.setDemoSeedSubSeeded : l.setDemoSeedSub),
       trailing: _busy
-          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
           : null,
       onTap: _busy ? null : _ask,
     );
@@ -867,10 +881,10 @@ class _OfflineModelTileState extends State<_OfflineModelTile> {
         },
       );
       await FunctionGemmaLlm.instance.reset();
-      messenger.showSnackBar(SnackBar(content: Text(l.modelDownloadDone)));
+      showAppSnack(messenger, l.modelDownloadDone);
     } catch (e) {
       debugPrint('model download failed: $e');
-      messenger.showSnackBar(SnackBar(content: Text(l.modelDownloadFail)));
+      showAppSnack(messenger, l.modelDownloadFail, tone: SnackTone.error);
     } finally {
       if (mounted) setState(() => _progress = null);
       _refresh();
@@ -885,7 +899,7 @@ class _OfflineModelTileState extends State<_OfflineModelTile> {
       final f = File(path);
       if (await f.exists()) await f.delete();
       await FunctionGemmaLlm.instance.reset();
-      messenger.showSnackBar(SnackBar(content: Text(l.modelDeleted)));
+      showAppSnack(messenger, l.modelDeleted);
     } catch (e) {
       debugPrint('model delete failed: $e');
     }

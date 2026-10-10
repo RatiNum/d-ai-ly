@@ -1,5 +1,6 @@
 import '../../../core/services/notification_service.dart'
     show parseRepeatWeekdays;
+import '../../../core/utils/date_keys.dart' show daysUntil;
 import '../../../l10n/app_localizations.dart';
 import 'applied_record.dart';
 
@@ -67,7 +68,7 @@ class _Fmt {
           l.amountWon(r.amount ?? 0),
         );
       case 'income':
-        return l.resIncome(r.title ?? '', l.amountWon(r.amount ?? 0));
+        return l.resIncome(_incomeLabel(r, ''), l.amountWon(r.amount ?? 0));
       case 'alarm':
         final when = _alarmWhen(r);
         return r.title == null
@@ -88,10 +89,11 @@ class _Fmt {
       case 'calendar':
         return '${_eventWhen(r)} ${r.title ?? ''}';
       case 'expense':
+        // 오늘이 아닌 지출은 목록에서도 날짜를 붙인다('어제 지출 50,000원').
+        final when = _isToday(r.date) ? '' : '${_day(r.date)} ';
+        return '$when${r.title ?? l.expenseLabel} ${l.amountWon(r.amount ?? 0)}';
       case 'income':
-        final label =
-            r.title ?? (r.kind == 'income' ? l.incomeLabel : l.expenseLabel);
-        return '$label ${l.amountWon(r.amount ?? 0)}';
+        return '${_incomeLabel(r, l.incomeLabel)} ${l.amountWon(r.amount ?? 0)}';
       case 'alarm':
         return l.resAlarmShort(_alarmWhen(r));
       case 'mood':
@@ -101,6 +103,14 @@ class _Fmt {
       default:
         return '';
     }
+  }
+
+  /// 매달 들어오는 수입은 날을 함께 말한다(한 번 받은 돈과 구분되게).
+  String _incomeLabel(AppliedRecord r, String fallback) {
+    final label = r.title ?? fallback;
+    final day = r.recurDay;
+    if (day == null) return label;
+    return korean ? '매달 $day일 $label' : '$label (monthly, day $day)';
   }
 
   String _eventWhen(AppliedRecord r) {
@@ -135,6 +145,8 @@ class _Fmt {
         return '${korean ? '평일' : 'weekdays'} $time';
       }
       final names = days.map((d) => (korean ? _koWeek : _enWeek)[d - 1]);
+      // 한 요일이면 일정 반복과 같은 꼴('매주 토요일').
+      if (korean && days.length == 1) return '매주 ${names.first}요일 $time';
       return korean
           ? '매주 ${names.join('·')} $time'
           : 'every ${names.join('/')} $time';
@@ -149,8 +161,8 @@ class _Fmt {
     return d == null || _daysFromToday(d) == 0;
   }
 
-  int _daysFromToday(DateTime d) =>
-      DateTime(d.year, d.month, d.day).difference(today).inDays;
+  /// 서머타임이 있는 시간대에서도 하루가 23시간으로 잘리지 않게 UTC 자정끼리 센다.
+  int _daysFromToday(DateTime d) => daysUntil(d, from: today);
 
   /// 오늘·내일·모레·어제는 말로, 나머지는 '10월 14일(화)'.
   String _day(String? ymd) {

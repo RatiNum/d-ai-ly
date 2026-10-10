@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/today_provider.dart';
+import '../../../shared/app_snack.dart';
 
 /// 기한 지난 미완료 태스크가 있으면 홈 상단에 배너 표시.
 /// Todoist 식 '오늘로 재조정' 원탭 액션을 함께 제공한다.
@@ -22,14 +23,7 @@ class OverdueBanner extends ConsumerWidget {
     // 여러 목표의 scheduled_date 를 일괄 변경했으므로 keep-alive 인
     // tasksProvider family 전체를 무효화(목표 탭 D+n 칩·스트릭 스테일 방지).
     ref.invalidate(tasksProvider);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l.overdueMovedN(n)),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    showAppSnackOf(context, l.overdueMovedN(n), replace: true);
   }
 
   @override

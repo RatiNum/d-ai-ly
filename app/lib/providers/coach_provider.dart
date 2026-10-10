@@ -173,6 +173,10 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     state = state.copyWith(tasks: tasks);
   }
 
+  /// 지금까지 확정한 횟수 — 확정 시트를 닫은 뒤 '정말 만들었는가'를 묻는 쪽(입력바 결과
+  /// 문구)이 쓴다. 확정·취소 모두 상태를 비우므로 상태만으로는 구분되지 않는다.
+  int confirmedCount = 0;
+
   /// 선택된 태스크로 목표+태스크를 비로소 생성한다.
   Future<bool> confirm() async {
     final title = state.title;
@@ -188,6 +192,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
       templateKey: state.templateKey,
       tasks: selected,
     );
+    confirmedCount++;
     state = const GoalPlanState();
     return true;
   }

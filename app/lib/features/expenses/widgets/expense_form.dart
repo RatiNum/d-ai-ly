@@ -95,13 +95,15 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
     if (picked != null) setState(() => _date = picked);
   }
 
+  /// 입력 검증 오류는 칸 아래에 바로 보인다. 시트 안에는 Scaffold 가 없어 스낵바가
+  /// 시트 뒤(앱 화면)에 떠서 보이지 않았다.
+  String? _error;
+
   Future<void> _save() async {
     // 콤마 포맷터가 붙어 있으므로 파싱 전에 구분자 제거.
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.invalidAmount)),
-      );
+      setState(() => _error = AppLocalizations.of(context)!.invalidAmount);
       return;
     }
     final category = _category.text.trim();
@@ -165,7 +167,11 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
             autofocus: !_editing,
             keyboardType: TextInputType.number,
             inputFormatters: [ThousandsInputFormatter()],
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
             decoration: InputDecoration(
+              errorText: _error,
               labelText: l.amountRequired,
               prefixIcon: const Icon(Icons.payments_outlined),
               suffixText: l.wonSuffix,

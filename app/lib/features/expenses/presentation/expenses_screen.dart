@@ -10,6 +10,7 @@ import '../../../core/services/ocr_capture_service.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
+import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../widgets/budget_card.dart';
@@ -55,7 +56,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final l = AppLocalizations.of(context)!; // async 이전에 캡처
     if (!PlatformCaps.receiptOcr) {
-      messenger.showSnackBar(SnackBar(content: Text(l.ocrUnsupported)));
+      showAppSnack(messenger, l.ocrUnsupported);
       return;
     }
     try {
@@ -77,22 +78,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           dateFromToday: true,
         ).applyAll(funcs.map((f) => Map<String, dynamic>.from(f as Map)));
       }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text((result['message'] as String?) ?? l.ocrProcessed),
-        ),
-      );
+      showAppSnack(messenger, (result['message'] as String?) ?? l.ocrProcessed);
     } catch (e) {
       // 게이트 거부는 실패가 아니라 안내 — 사유·초기화 시각을 그대로 보여준다.
       final gate = e is DioException ? GateDenied.tryParse(e) : null;
       if (!context.mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            gate != null ? gateMessage(context, gate) : l.ocrFailed,
-          ),
-        ),
-      );
+      if (gate != null) {
+        showAppSnack(messenger, gateMessage(context, gate));
+      } else {
+        showAppSnack(messenger, l.ocrFailed, tone: SnackTone.error);
+      }
     }
   }
 

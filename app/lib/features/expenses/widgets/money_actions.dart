@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../shared/app_snack.dart';
 
 /// 폼 시트가 닫히며 돌려주는 결과(지출·수입 공용).
 enum MoneyFormResult { saved, delete }
@@ -70,31 +71,25 @@ Future<bool> deleteMoneyWithUndo(
     expense: !isIncome,
   );
 
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(isIncome ? l.incomeDeleted : l.expenseDeleted),
-        duration: const Duration(seconds: 6),
-        // 버튼이 있으면 SDK 기본값이 '안 닫힘'이다 — 6초 뒤 닫는다(10-06 리허설 결함 3).
-        persist: false,
-        action: SnackBarAction(
-          label: l.commonUndo,
-          onPressed: () async {
-            if (isIncome) {
-              await repo.restoreIncome(row);
-            } else {
-              await repo.restoreExpense(row);
-            }
-            invalidateMoneyRelatedIn(
-              container,
-              month: month,
-              income: isIncome,
-              expense: !isIncome,
-            );
-          },
-        ),
-      ),
-    );
+  // 6초 뒤 닫힘·스크린리더 예외는 showAppSnack 이 맡는다(10-06 리허설 결함 3).
+  showAppSnack(
+    messenger,
+    isIncome ? l.incomeDeleted : l.expenseDeleted,
+    replace: true,
+    actionLabel: l.commonUndo,
+    onAction: () async {
+      if (isIncome) {
+        await repo.restoreIncome(row);
+      } else {
+        await repo.restoreExpense(row);
+      }
+      invalidateMoneyRelatedIn(
+        container,
+        month: month,
+        income: isIncome,
+        expense: !isIncome,
+      );
+    },
+  );
   return true;
 }

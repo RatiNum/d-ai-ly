@@ -12,6 +12,7 @@ import '../../../core/services/ocr_capture_service.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../../../core/network/gate_denied.dart';
 import '../../../core/services/ocr_api_service.dart';
+import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../providers/home_refresh.dart';
 import '../../recurrence/recurrence_service.dart';
@@ -103,9 +104,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       );
       if (!mounted) return;
       if (plan.items.isEmpty) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(plan.message ?? l.photoScheduleNotFound)),
-        );
+        showAppSnack(messenger, plan.message ?? l.photoScheduleNotFound);
         return;
       }
       final picked = await SchedulePreviewSheet.show(context, plan);
@@ -121,20 +120,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         await RecurrenceService().run();
         invalidateCalendarRelated(ref);
       }
-      messenger.showSnackBar(
-        SnackBar(content: Text(l.photoScheduleSaved(picked.length))),
-      );
+      showAppSnack(messenger, l.photoScheduleSaved(picked.length));
     } catch (e) {
       debugPrint('schedule photo failed: $e');
       final gate = e is DioException ? GateDenied.tryParse(e) : null;
       if (!mounted) return;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            gate != null ? gateMessage(context, gate) : l.photoScheduleFailed,
-          ),
-        ),
-      );
+      // 한도·권한 안내는 실패가 아니라 정보 — 오류 색은 진짜 실패에만.
+      if (gate != null) {
+        showAppSnack(messenger, gateMessage(context, gate));
+      } else {
+        showAppSnack(messenger, l.photoScheduleFailed, tone: SnackTone.error);
+      }
     }
   }
 

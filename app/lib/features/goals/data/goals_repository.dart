@@ -125,6 +125,19 @@ class GoalsRepository {
     final updates = <String, Object?>{'progress': progress};
     if (total > 0 && done == total) {
       updates['status'] = 'completed';
+    } else if (total > 0) {
+      // 완료를 되돌려 남은 태스크가 생기면 다시 진행 중이다. 이 분기가 없으면 체크 해제·
+      // 입력바 '되돌리기' 뒤에도 목표가 완료로 남아 목록에서 사라지고 XP 에도 계속 잡힌다.
+      final row = await db.query(
+        'goals',
+        columns: ['status'],
+        where: 'id = ?',
+        whereArgs: [goalId],
+        limit: 1,
+      );
+      if (row.isNotEmpty && row.first['status'] == 'completed') {
+        updates['status'] = 'active';
+      }
     }
     await db.update('goals', updates, where: 'id = ?', whereArgs: [goalId]);
     return progress;

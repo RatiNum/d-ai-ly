@@ -120,6 +120,11 @@ void main() {
       findsOneWidget,
       reason: '오프라인과 서버 장애는 사용자에게 다른 상황이다',
     );
+    // 저장한 값의 문장이 먼저, 기기에서 처리했다는 사실은 둘째 줄.
+    expect(
+      find.textContaining('4,500원 지출을 기록했어요\n서버에 닿지 못해 기기에서 처리했어요.'),
+      findsOneWidget,
+    );
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       isEmpty,

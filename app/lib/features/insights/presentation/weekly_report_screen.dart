@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/app_snack.dart';
 import '../../../shared/layout.dart';
 import '../data/weekly_report.dart';
 import '../data/weekly_stats.dart';
@@ -34,7 +35,7 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
           .read(weeklyReportServiceProvider)
           .generate(mondayOf(DateTime.now()));
       if (r == null) {
-        messenger.showSnackBar(SnackBar(content: Text(l.reportNoData)));
+        showAppSnack(messenger, l.reportNoData);
       }
       ref.invalidate(weeklyReportsProvider);
     } finally {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../shared/app_snack.dart';
 
 /// 일정 삭제 — 확인 다이얼로그를 거치고, 지운 뒤 스낵바의 '되돌리기'로 복구한다.
 ///
@@ -49,24 +50,18 @@ Future<bool> deleteEventWithUndo(
   await repo.deleteEvent(event['id'] as int);
   invalidateCalendarRelated(ref);
 
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(l.calDeleted),
-        duration: const Duration(seconds: 6),
-        // 버튼이 있으면 SDK 기본값이 '안 닫힘'이다 — 6초 뒤 닫는다(10-06 리허설 결함 3).
-        persist: false,
-        action: SnackBarAction(
-          label: l.commonUndo,
-          onPressed: () async {
-            await repo.restoreEvent(event);
-            // 이 시점엔 타일이 이미 목록에서 사라져 위젯 ref 를 쓸 수 없다(첫 구현의
-            // 되돌리기가 저장은 하고도 화면을 못 갱신한 이유). 컨테이너로 무효화.
-            invalidateCalendarRelatedIn(container);
-          },
-        ),
-      ),
-    );
+  // 닫힘 시간(6초)·스크린리더 예외는 showAppSnack 이 맡는다.
+  showAppSnack(
+    messenger,
+    l.calDeleted,
+    actionLabel: l.commonUndo,
+    onAction: () async {
+      await repo.restoreEvent(event);
+      // 이 시점엔 타일이 이미 목록에서 사라져 위젯 ref 를 쓸 수 없다(첫 구현의
+      // 되돌리기가 저장은 하고도 화면을 못 갱신한 이유). 컨테이너로 무효화.
+      invalidateCalendarRelatedIn(container);
+    },
+    replace: true,
+  );
   return true;
 }

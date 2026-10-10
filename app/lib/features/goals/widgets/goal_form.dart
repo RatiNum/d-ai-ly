@@ -50,12 +50,14 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
     if (picked != null) setState(() => _deadline = picked);
   }
 
+  /// 입력 검증 오류는 칸 아래에 바로 보인다. 시트 안에는 Scaffold 가 없어 스낵바가
+  /// 시트 뒤(앱 화면)에 떠서 보이지 않았다.
+  String? _error;
+
   Future<void> _save() async {
     final title = _title.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.enterGoalTitle)),
-      );
+      setState(() => _error = AppLocalizations.of(context)!.enterGoalTitle);
       return;
     }
     await ref
@@ -87,7 +89,13 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
           const SizedBox(height: 8),
           TextField(
             controller: _title,
-            decoration: InputDecoration(labelText: l.titleRequired),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: InputDecoration(
+              errorText: _error,
+              labelText: l.titleRequired,
+            ),
           ),
           const SizedBox(height: 12),
           Row(

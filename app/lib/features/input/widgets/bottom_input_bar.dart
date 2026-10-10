@@ -157,10 +157,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         summary == null ? notice : '$summary\n$notice';
     switch (outcome.kind) {
       case SubmitKind.backendDone:
-        return (
-          summary ?? _serverMessage(outcome.message) ?? l.doneMsg,
-          SnackTone.info,
-        );
+        // 저장과 함께 되묻기 질문이 온 경우('커피 4500원 쓰고 8시 알람' → 지출 + "8시는
+        // 오전인가요?") 질문을 둘째 줄로 살린다 — 저장 문장만 보이면 알람이 안 걸린 줄 모른다.
+        final server = _serverMessage(outcome.message);
+        if (summary != null && server != null) {
+          return ('$summary\n$server', SnackTone.info);
+        }
+        return (summary ?? server ?? l.doneMsg, SnackTone.info);
       case SubmitKind.backendRejected:
         return (outcome.message ?? l.failMsg, SnackTone.error);
       case SubmitKind.offlineDone:
@@ -189,6 +192,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   }
 
   /// 결과 스낵바. 방금 저장한 것을 전부 깨끗이 지울 수 있으면 '되돌리기'를 단다.
+  ///
+  /// 떠 있던 스낵바(앞 입력의 정정·되돌리기 포함)는 걷고 바로 띄운다. 줄을 세우면 새
+  /// 결과가 최대 6초 늦게 뜨고 그동안 입력이 처리됐는지 알 수 없다. 앞 입력의 정정은
+  /// 일정 수정 화면에서 할 수 있다(전시 대본은 정정을 누른 뒤 다음 문장을 보낸다).
   void _showResult(
     ScaffoldMessengerState messenger,
     ProviderContainer container,

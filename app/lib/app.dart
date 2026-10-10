@@ -19,6 +19,7 @@ import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
+import 'shared/app_snack.dart';
 import 'shared/widgets/demo_stage.dart';
 import 'app_restart.dart';
 
@@ -92,6 +93,7 @@ class _AppLockGateState extends State<_AppLockGate>
     if (!mounted) return;
     // 잠금이 켜져 있으면 스크린샷·최근 앱 미리보기 노출도 함께 차단.
     AppLockService().setSecureFlag(enabled);
+    if (enabled) _clearSnacks();
     setState(() => _locked = enabled);
     if (enabled) {
       // 첫 프레임 뒤에 자동으로 1회 인증 — 실패해도 버튼으로 재시도 가능.
@@ -124,9 +126,15 @@ class _AppLockGateState extends State<_AppLockGate>
     AppLockService().setSecureFlag(enabled);
     if (!enabled || away < _relockAfter) return;
     if (_locked == true) return; // 이미 잠김(인증 대기 중) — 프롬프트 중복 방지
+    _clearSnacks();
     setState(() => _locked = true);
     WidgetsBinding.instance.addPostFrameCallback((_) => _tryUnlock());
   }
+
+  /// 잠그기 전에 떠 있는 스낵바를 걷는다. 메신저는 잠금 화면보다 위에 있어 그대로 두면
+  /// 결과 문장(저장한 일정·금액)과 되돌리기 버튼이 잠금 화면에 넘어온다 — 스크린리더
+  /// 사용자의 버튼 스낵바는 저절로 닫히지도 않는다.
+  void _clearSnacks() => ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
 
   Future<void> _tryUnlock() async {
     if (_authInFlight || _locked != true || !mounted) return;
@@ -234,9 +242,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (notice != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ScaffoldMessenger.maybeOf(
-          context,
-        )?.showSnackBar(SnackBar(content: Text(notice)));
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        if (messenger != null) showAppSnack(messenger, notice);
       });
     }
   }

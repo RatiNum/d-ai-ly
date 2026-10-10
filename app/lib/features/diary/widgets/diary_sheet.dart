@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/input_provider.dart';
+import '../../../shared/app_snack.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../../input/widgets/ampm_correction_snack.dart';
 import '../data/diary_plan.dart';
@@ -112,16 +113,26 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
               : 'diary_on_device',
         );
     navigator.pop();
-    messenger.showSnackBar(SnackBar(content: Text(l.diarySaved(calls.length))));
     // 일정 시각을 오전/오후 규칙으로 고른 경우 입력바와 같은 원탭 정정('내일 9시').
-    showAmpmCorrection(
-      messenger: messenger,
-      container: container,
-      l: l,
-      korean: korean,
-      ambiguous: dispatcher.ambiguousTimes,
-      inputText: inputText,
-    );
+    // 저장 안내를 띄웠다가 바로 걷지 않게, 그때는 정정 스낵바가 저장 안내를 본문으로 쓴다.
+    if (dispatcher.ambiguousTimes.isEmpty) {
+      showAppSnack(messenger, l.diarySaved(calls.length));
+    } else {
+      // 일기 문장에는 시각이 여럿일 수 있어 어느 시각을 골랐는지 둘째 줄로 밝힌다.
+      final a = dispatcher.ambiguousTimes.first;
+      final which = a.isPm
+          ? l.ampmRegisteredPm(a.hour12)
+          : l.ampmRegisteredAm(a.hour12);
+      showAmpmCorrection(
+        messenger: messenger,
+        container: container,
+        l: l,
+        korean: korean,
+        ambiguous: dispatcher.ambiguousTimes,
+        inputText: inputText,
+        message: '${l.diarySaved(calls.length)}\n$which',
+      );
+    }
   }
 
   (IconData, String) _kind(AppLocalizations l, DiaryKind k) => switch (k) {

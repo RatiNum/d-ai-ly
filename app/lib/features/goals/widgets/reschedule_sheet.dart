@@ -164,7 +164,11 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                // Colors.red 는 흰 배경 대비가 본문 기준에 못 미친다 — 테마 error 색.
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
             if (proposed != null) ...[
               const SizedBox(height: 8),

@@ -32,7 +32,10 @@ void main() {
     showAppSnack(m, '저장했어요', actionLabel: '되돌리기', onAction: () {});
     await tester.pumpAndSettle();
     expect(find.text('되돌리기'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 7));
+    // 버튼을 누를 시간(6초)은 남아 있어야 하고, 그 뒤에는 닫혀야 한다.
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('저장했어요'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(find.text('저장했어요'), findsNothing);
   });
@@ -51,7 +54,13 @@ void main() {
     final m = await pump(tester);
     showAppSnack(m, '실패했어요', tone: SnackTone.error);
     await tester.pumpAndSettle();
-    final error = AppTheme.light().colorScheme.error;
+    final scheme = AppTheme.light().colorScheme;
+    final error = scheme.error;
+    // 글자도 onError — 기본(onInverseSurface)이면 대비가 우연에 맡겨진다.
+    expect(
+      tester.widget<Text>(find.text('실패했어요')).style?.color,
+      scheme.onError,
+    );
     expect(
       tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
       error,

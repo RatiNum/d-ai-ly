@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/dio_factory.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/app_snack.dart';
 
 /// 설정 > 계정 — 소셜 로그인(Google·Apple)·로그아웃·계정 삭제.
 ///
@@ -31,8 +32,10 @@ class _AccountSectionState extends State<AccountSection> {
       // 사용자가 시트를 닫았다 — 실패 스낵을 띄우면 오히려 이상하다.
     } catch (e) {
       debugPrint('account action 실패: $e');
-      messenger.showSnackBar(
-        SnackBar(content: Text(failMsg ?? l.acctSignInFail)),
+      showAppSnack(
+        messenger,
+        failMsg ?? l.acctSignInFail,
+        tone: SnackTone.error,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -74,7 +77,7 @@ class _AccountSectionState extends State<AccountSection> {
         debugPrint('firebase 계정 삭제 보류(${e.code}) — 로그아웃으로 마무리');
       }
       await AuthService.instance.signOut();
-      messenger.showSnackBar(SnackBar(content: Text(l.acctDeleteDone)));
+      showAppSnack(messenger, l.acctDeleteDone);
     });
   }
 

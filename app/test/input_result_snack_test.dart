@@ -1,0 +1,209 @@
+// 입력바 결과 스낵바 — 저장된 값으로 만든 문장과 '되돌리기'.
+//
+// "처리했어요!"만 뜨던 때는 무엇이 저장됐는지 화면을 열어 봐야 알았다(10-06 리허설).
+// 백엔드가 성공한 경로를 끝까지 돌려 문장·버튼·되돌리기까지 본다.
+import 'package:daily_app/core/services/api_service.dart';
+import 'package:daily_app/core/services/connectivity_service.dart';
+import 'package:daily_app/core/services/on_device_llm.dart';
+import 'package:daily_app/features/calendar/data/calendar_repository.dart';
+import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
+import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/providers/calendar_provider.dart';
+import 'package:daily_app/providers/input_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 정해 둔 /parse 응답을 돌려주는 백엔드.
+class _Api extends ApiService {
+  _Api(this.response);
+
+  final Map<String, dynamic> response;
+
+  @override
+  Future<Map<String, dynamic>> parse({
+    required String text,
+    String contextTab = 'home',
+    String mode = 'coach',
+    bool offline = false,
+    String? today,
+  }) async => response;
+}
+
+class _Connected extends ConnectivityService {
+  @override
+  Future<bool> isConnected() async => true;
+}
+
+class _NoModel implements OnDeviceLlm {
+  @override
+  Future<List<Map<String, dynamic>>> parse(
+    String text, {
+    bool basicOnly = true,
+  }) async => const [];
+}
+
+class _FakeCalendar extends CalendarRepository {
+  final events = <int, Map<String, Object?>>{};
+  final deleted = <int>[];
+
+  @override
+  Future<int> insertEvent({
+    required String title,
+    required String date,
+    String? time,
+    int alarmYn = 0,
+    String? memo,
+    String repeat = 'none',
+    String? endTime,
+  }) async {
+    final id = events.length + 1;
+    events[id] = {'title': title, 'date': date, 'time': time};
+    return id;
+  }
+
+  @override
+  Future<void> deleteEvent(int id) async {
+    deleted.add(id);
+    events.remove(id);
+  }
+}
+
+Map<String, dynamic> _done(List<Map<String, dynamic>> calls) => {
+  'success': true,
+  'message': '처리했어요.',
+  'functions_called': calls,
+};
+
+void main() {
+  late _FakeCalendar calendar;
+
+  Future<void> pump(WidgetTester tester, Map<String, dynamic> response) async {
+    SharedPreferences.setMockInitialValues({});
+    calendar = _FakeCalendar();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiServiceProvider.overrideWithValue(_Api(response)),
+          connectivityProvider.overrideWithValue(_Connected()),
+          onDeviceLlmProvider.overrideWithValue(_NoModel()),
+          calendarRepositoryProvider.overrideWithValue(calendar),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('ko'),
+          home: Scaffold(bottomNavigationBar: BottomInputBar()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> submit(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
+    await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('저장한 일정을 문장으로 알리고, 되돌리기를 누르면 그 일정을 지운다', (tester) async {
+    await pump(
+      tester,
+      _done([
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '치과', 'time': '15:00'},
+        },
+      ]),
+    );
+    // 날짜는 문장의 '내일'을 앱 규칙이 계산한다(서버 값과 무관).
+    await submit(tester, '내일 오후 3시 치과');
+
+    expect(calendar.events, hasLength(1));
+    expect(find.text('내일 오후 3:00 치과 일정을 넣었어요'), findsOneWidget);
+    expect(find.text('처리했어요!'), findsNothing);
+    expect(find.text('되돌리기'), findsOneWidget);
+
+    await tester.tap(find.text('되돌리기'));
+    await tester.pumpAndSettle();
+
+    expect(calendar.deleted, [1]);
+    expect(calendar.events, isEmpty);
+    expect(find.text('방금 저장한 것을 되돌렸어요'), findsOneWidget);
+  });
+
+  testWidgets('반복 일정은 문장만 — 되돌리기 버튼이 없다', (tester) async {
+    await pump(
+      tester,
+      _done([
+        {
+          'name': 'add_calendar',
+          // '매주 월요일'은 날짜 표현이 아니라 규칙이 덮지 않는다 — 기준일은 서버 값.
+          'arguments': {
+            'title': '팀 회의',
+            'date': '2026-10-12',
+            'time': '09:00',
+            'repeat': 'weekly',
+          },
+        },
+      ]),
+    );
+    await submit(tester, '매주 월요일 오전 9시 팀 회의');
+
+    expect(calendar.events.values.single['title'], '팀 회의');
+    expect(find.text('매주 월요일 오전 9:00 팀 회의 일정을 넣었어요'), findsOneWidget);
+    // 오전/오후 정정 버튼도 아니어야 한다 — 버튼 자체가 없다.
+    expect(find.byType(SnackBarAction), findsNothing);
+  });
+
+  testWidgets('저장한 것이 없으면 서버의 일반 완료 문구 대신 앱 문구', (tester) async {
+    await pump(tester, _done(const []));
+    await submit(tester, '고마워');
+
+    expect(find.text('처리했어요!'), findsOneWidget);
+    expect(find.text('처리했어요.'), findsNothing);
+    expect(find.text('되돌리기'), findsNothing);
+  });
+
+  testWidgets('저장과 함께 온 되묻기 질문은 둘째 줄로 남는다', (tester) async {
+    await pump(tester, {
+      'success': true,
+      'message': '8시는 오전인가요, 오후인가요?',
+      'needs_clarification': true,
+      'functions_called': [
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '치과', 'time': '15:00'},
+        },
+        {
+          'name': 'request_clarification',
+          'arguments': {'question_ko': '8시는 오전인가요, 오후인가요?'},
+        },
+      ],
+    });
+    await submit(tester, '내일 오후 3시 치과, 8시 알람');
+
+    expect(
+      find.text('내일 오후 3:00 치과 일정을 넣었어요\n8시는 오전인가요, 오후인가요?'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('오전·오후를 규칙이 고른 시각이면 결과 문장에 정정 버튼이 붙고 되돌리기는 없다', (tester) async {
+    await pump(
+      tester,
+      _done([
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '약속', 'time': '20:00', 'ampm_inferred': 1},
+        },
+      ]),
+    );
+    await submit(tester, '내일 8시 약속');
+
+    expect(find.text('내일 오후 8:00 약속 일정을 넣었어요'), findsOneWidget);
+    expect(find.text('오전으로'), findsOneWidget);
+    expect(find.text('되돌리기'), findsNothing);
+  });
+}

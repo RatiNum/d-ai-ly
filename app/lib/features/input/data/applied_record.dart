@@ -16,6 +16,7 @@ class AppliedRecord {
     this.repeat,
     this.month,
     this.goalId,
+    this.recurDay,
     this.undoable = true,
   });
 
@@ -44,6 +45,9 @@ class AppliedRecord {
 
   /// 완료한 태스크의 목표(무효화용).
   final int? goalId;
+
+  /// 매달 들어오는 수입의 날(1~31). 한 번뿐인 수입은 null.
+  final int? recurDay;
 
   /// 같은 내용을 깨끗이 지울 수 있는가. 반복 일정(회차가 펼쳐짐), 저축 목표에
   /// 자동 배분된 수입, 확정 시트를 거친 목표는 한 번에 되돌릴 수 없다.

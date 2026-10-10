@@ -28,10 +28,16 @@ void showAppSnack(
   final screenReader =
       MediaQuery.maybeAccessibleNavigationOf(messenger.context) ?? false;
   final keep = hasAction && screenReader;
-  if (replace) messenger.hideCurrentSnackBar();
+  // 스크린리더 사용자에게는 버튼 스낵바가 닫히지 않으므로, 뒤에 오는 스낵바를 줄 세우면
+  // 닫기 전까지 아무 안내도 들리지 않는다. 그래서 그때는 늘 앞의 것을 걷는다.
+  if (replace || screenReader) messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
-      content: Text(message),
+      // 오류 색 배경에서는 글자도 onError 여야 대비가 맞는다(기본은 onInverseSurface).
+      content: Text(
+        message,
+        style: error ? TextStyle(color: scheme.onError) : null,
+      ),
       backgroundColor: error ? scheme.error : null,
       duration:
           duration ??
