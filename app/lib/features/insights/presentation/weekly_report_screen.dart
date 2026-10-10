@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/layout.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../data/weekly_report.dart';
 import '../data/weekly_stats.dart';
 
@@ -62,41 +63,42 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
             ),
           ),
         ),
-        data: (list) => ListView(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, listBottomPadding(context)),
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _busy ? null : _thisWeek,
-                icon: _busy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_awesome, size: 18),
-                label: Text(l.reportThisWeekSoFar),
-              ),
-            ),
-            if (list.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 40,
-                  horizontal: 12,
-                ),
-                child: Text(
-                  keepAll(l.reportEmpty),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
+        // 비었으면 다른 빈 화면과 같은 꼴(아이콘·제목·안내)로, 위 버튼은 CTA 로 옮긴다.
+        data: (list) => list.isEmpty
+            ? EmptyState(
+                icon: Icons.insights_outlined,
+                title: l.reportEmptyTitle,
+                subtitle: l.reportEmpty,
+                actionLabel: l.reportThisWeekSoFar,
+                actionIcon: Icons.auto_awesome,
+                actionBusy: _busy,
+                onAction: _thisWeek,
               )
-            else
-              for (final r in list) WeeklyReportCard(report: r),
-          ],
-        ),
+            : ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  8,
+                  16,
+                  listBottomPadding(context),
+                ),
+                children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _busy ? null : _thisWeek,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.auto_awesome, size: 18),
+                      label: Text(l.reportThisWeekSoFar),
+                    ),
+                  ),
+                  for (final r in list) WeeklyReportCard(report: r),
+                ],
+              ),
       ),
     );
   }

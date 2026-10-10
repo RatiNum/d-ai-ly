@@ -82,23 +82,35 @@ ThemeData _withEmoji(ThemeData t) => t.copyWith(
   textTheme: t.textTheme.apply(fontFamilyFallback: const ['NotoColorEmoji']),
 );
 
-Widget _app(Widget child, List<Override> overrides, {bool dark = false}) =>
-    ProviderScope(
-      overrides: overrides,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: _withEmoji(dark ? AppTheme.dark() : AppTheme.light()),
-        locale: const Locale('ko'),
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: child,
-      ),
-    );
+Widget _app(
+  Widget child,
+  List<Override> overrides, {
+  bool dark = false,
+  double textScale = 1,
+}) => ProviderScope(
+  overrides: overrides,
+  child: MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: _withEmoji(dark ? AppTheme.dark() : AppTheme.light()),
+    locale: const Locale('ko'),
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: textScale == 1
+        ? null
+        : (context, app) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: app!,
+          ),
+    home: child,
+  ),
+);
 
 /// M3 기본 컴포넌트 견본 — 테마의 글자 굵기·자간이 버튼·칩·입력칸에 어떻게 먹는지 본다.
 class _Components extends StatelessWidget {
@@ -715,16 +727,28 @@ void main() {
       await shot(tester, 'search_empty_light_360');
     });
 
-    testWidgets('무드 추이 기록 부족 light 360', (tester) async {
-      size(tester, 360, 780);
-      await tester.pumpWidget(
-        _app(const MoodTrendScreen(), [
-          recentMoodsProvider.overrideWith((ref) async => []),
-        ]),
-      );
-      await tester.pumpAndSettle();
-      await shot(tester, 'mood_need_more_light_360');
-    });
+    // 빈 상태 — 라이트·다크 360, 그리고 좁은 화면(320)·글자 2배에서 넘치지 않는지.
+    for (final (theme, w, scale) in [
+      ('light', 360.0, 1.0),
+      ('dark', 360.0, 1.0),
+      ('light', 320.0, 2.0),
+    ]) {
+      final tag =
+          '${theme}_${w.toInt()}${scale == 1 ? '' : '_x${scale.toInt()}'}';
+      testWidgets('무드 추이 기록 부족 $tag', (tester) async {
+        size(tester, w, scale == 1 ? 780 : 640);
+        await tester.pumpWidget(
+          _app(
+            const MoodTrendScreen(),
+            [recentMoodsProvider.overrideWith((ref) async => [])],
+            dark: theme == 'dark',
+            textScale: scale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'mood_need_more_$tag');
+      });
+    }
 
     // 코치가 보낸 문장(서버 문장) 목록.
     testWidgets('알림함 코치 문장 light 360', (tester) async {
@@ -810,16 +834,27 @@ void main() {
       await shot(tester, 'weekly_report_light_360');
     });
 
-    testWidgets('주간 회고 빈 화면 light 360', (tester) async {
-      size(tester, 360, 780);
-      await tester.pumpWidget(
-        _app(const WeeklyReportScreen(), [
-          weeklyReportsProvider.overrideWith((ref) async => []),
-        ]),
-      );
-      await tester.pumpAndSettle();
-      await shot(tester, 'weekly_report_empty_light_360');
-    });
+    for (final (theme, w, scale) in [
+      ('light', 360.0, 1.0),
+      ('dark', 360.0, 1.0),
+      ('light', 320.0, 2.0),
+    ]) {
+      final tag =
+          '${theme}_${w.toInt()}${scale == 1 ? '' : '_x${scale.toInt()}'}';
+      testWidgets('주간 회고 빈 화면 $tag', (tester) async {
+        size(tester, w, scale == 1 ? 780 : 640);
+        await tester.pumpWidget(
+          _app(
+            const WeeklyReportScreen(),
+            [weeklyReportsProvider.overrideWith((ref) async => [])],
+            dark: theme == 'dark',
+            textScale: scale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'weekly_report_empty_$tag');
+      });
+    }
 
     // 온보딩 — 문구가 바뀐 3·4쪽.
     testWidgets('온보딩 3·4쪽 light 360', (tester) async {

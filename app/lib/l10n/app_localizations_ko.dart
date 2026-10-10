@@ -879,7 +879,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get moodTrendTitle => '무드 추이';
 
   @override
-  String get moodNeedMore => '기분 기록이 2개 이상 쌓이면 추이를 보여 드려요.';
+  String get moodEmptyTitle => '아직 기분 기록이 부족해요';
+
+  @override
+  String get moodNeedMore => '기분을 2번 이상 기록하면 추이를 보여 드려요.';
 
   @override
   String get archiveTitle => '완료·포기한 목표';
@@ -1425,7 +1428,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportTooltip => '주간 회고';
 
   @override
-  String get reportEmpty => '아직 회고가 없어요.\n기록이 쌓이면 일요일 저녁에\n지난 한 주를 정리해 드려요.';
+  String get reportEmptyTitle => '아직 회고가 없어요';
+
+  @override
+  String get reportEmpty => '기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.';
 
   @override
   String get reportThisWeekSoFar => '이번 주 지금까지 보기';

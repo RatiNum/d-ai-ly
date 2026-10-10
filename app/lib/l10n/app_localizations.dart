@@ -1664,10 +1664,16 @@ abstract class AppLocalizations {
   /// **'무드 추이'**
   String get moodTrendTitle;
 
+  /// No description provided for @moodEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 기분 기록이 부족해요'**
+  String get moodEmptyTitle;
+
   /// No description provided for @moodNeedMore.
   ///
   /// In ko, this message translates to:
-  /// **'기분 기록이 2개 이상 쌓이면 추이를 보여 드려요.'**
+  /// **'기분을 2번 이상 기록하면 추이를 보여 드려요.'**
   String get moodNeedMore;
 
   /// No description provided for @archiveTitle.
@@ -2564,10 +2570,16 @@ abstract class AppLocalizations {
   /// **'주간 회고'**
   String get reportTooltip;
 
+  /// No description provided for @reportEmptyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 회고가 없어요'**
+  String get reportEmptyTitle;
+
   /// No description provided for @reportEmpty.
   ///
   /// In ko, this message translates to:
-  /// **'아직 회고가 없어요.\n기록이 쌓이면 일요일 저녁에\n지난 한 주를 정리해 드려요.'**
+  /// **'기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.'**
   String get reportEmpty;
 
   /// No description provided for @reportThisWeekSoFar.

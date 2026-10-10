@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/mood_provider.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/widgets/empty_state.dart';
 
 /// 최근 무드(1~5) 추이 라인 차트.
 class MoodTrendScreen extends ConsumerWidget {
@@ -31,14 +32,10 @@ class MoodTrendScreen extends ConsumerWidget {
         ),
         data: (list) {
           if (list.length < 2) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  keepAll(l.moodNeedMore),
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            return EmptyState(
+              icon: Icons.show_chart,
+              title: l.moodEmptyTitle,
+              subtitle: l.moodNeedMore,
             );
           }
           final chrono = list.reversed.toList();
