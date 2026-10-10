@@ -221,7 +221,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get acctSection => '계정';
 
   @override
-  String get acctSignedOut => '로그인하지 않음 · 모든 기능은 로그인 없이 사용 가능';
+  String get acctSignedOut => '로그인하지 않았어요';
 
   @override
   String get acctGoogle => 'Google로 로그인';
@@ -264,7 +264,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get acctWhySignIn =>
-      '로그인하면 나중에 제공될 프리미엄 기능과 기기 간 동기화를 쓸 수 있어요. 개인 데이터는 지금처럼 기기 안에만 저장됩니다.';
+      '모든 기능은 로그인 없이 쓸 수 있어요. 로그인하면 나중에 나올 프리미엄 기능과 기기 간 동기화를 쓸 수 있고, 개인 데이터는 지금처럼 이 기기 안에만 저장돼요.';
 
   @override
   String get setBackend => '백엔드 주소';

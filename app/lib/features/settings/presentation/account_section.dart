@@ -5,6 +5,7 @@ import '../../../core/network/dio_factory.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/app_snack.dart';
+import '../../../shared/keep_all.dart';
 
 /// 설정 > 계정 — 소셜 로그인(Google·Apple)·로그아웃·계정 삭제.
 ///
@@ -101,8 +102,10 @@ class _AccountSectionState extends State<AccountSection> {
             if (user == null) ...[
               ListTile(
                 leading: const Icon(Icons.account_circle_outlined),
+                // 제목은 짧은 상태 한마디, 설명은 부제로(예전엔 제목이 길어 '가능' 한 단어만
+                // 둘째 줄로 넘어갔다). 부제는 어절 단위로 줄을 바꾼다.
                 title: Text(l.acctSignedOut),
-                subtitle: Text(l.acctWhySignIn),
+                subtitle: Text(keepAll(l.acctWhySignIn)),
               ),
               ListTile(
                 leading: const Icon(Icons.login),
@@ -131,7 +134,7 @@ class _AccountSectionState extends State<AccountSection> {
                 leading: const Icon(Icons.logout),
                 title: Text(l.acctSignOut),
                 // 요청 시점 install→계정 승격(백엔드)의 프라이버시 트레이드오프를 숨기지 않는다.
-                subtitle: Text(l.acctLinkedNote),
+                subtitle: Text(keepAll(l.acctLinkedNote)),
                 enabled: !_busy,
                 onTap: () => _run(() => AuthService.instance.signOut()),
               ),

@@ -229,8 +229,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acctSection => 'Account';
 
   @override
-  String get acctSignedOut =>
-      'Not signed in · everything works without an account';
+  String get acctSignedOut => 'Not signed in';
 
   @override
   String get acctGoogle => 'Sign in with Google';
@@ -273,7 +272,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acctWhySignIn =>
-      'Signing in unlocks upcoming premium features and cross-device sync. Personal data stays on this device, as it does now.';
+      'Everything works without an account. Signing in unlocks upcoming premium features and cross-device sync. Personal data stays on this device, as it does now.';
 
   @override
   String get setBackend => 'Backend URL';
