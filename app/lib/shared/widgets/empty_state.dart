@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../keep_all.dart';
@@ -75,7 +77,8 @@ class EmptyState extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Icon(actionIcon, size: 18),
-                label: Text(actionLabel!),
+                // 라벨도 어절 단위로, 두 줄이 되면 가운데 정렬(글자 2배에서 '보/기'로 갈라졌다).
+                label: Text(keepAll(actionLabel!), textAlign: TextAlign.center),
                 onPressed: actionBusy ? null : onAction,
               ),
             ],
@@ -84,12 +87,19 @@ class EmptyState extends StatelessWidget {
       ),
     );
     // 평소에는 가운데, 좁은 화면·큰 글자로 높이가 모자라면 넘치지 않고 스크롤한다.
+    // 아래 여백(MediaQuery.padding.bottom)은 탭 화면에서는 독(입력바+탭바) 높이, 푸시한
+    // 화면에서는 기기 안전 영역이다 — 그만큼 빼고 가운데를 잡고, 스크롤 끝에서도 CTA 가
+    // 독 뒤에 남지 않게 그만큼 더 스크롤되게 한다.
+    final inset = MediaQuery.paddingOf(context).bottom;
     return LayoutBuilder(
       builder: (context, box) {
         if (!box.hasBoundedHeight) return content;
         return SingleChildScrollView(
+          padding: EdgeInsets.only(bottom: inset),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: box.maxHeight),
+            constraints: BoxConstraints(
+              minHeight: math.max(0, box.maxHeight - inset),
+            ),
             child: content,
           ),
         );

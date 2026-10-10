@@ -32,15 +32,18 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
   Future<void> _thisWeek() async {
     final messenger = ScaffoldMessenger.of(context);
     final l = AppLocalizations.of(context)!;
+    // 만드는 동안 화면을 나가도 목록은 새로 읽어야 한다(다시 열면 방금 만든 회고가 보이게).
+    // 그때 ref 는 이미 버려져 쓸 수 없으니 컨테이너를 먼저 잡아 둔다.
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _busy = true);
     try {
-      final r = await ref
+      final r = await container
           .read(weeklyReportServiceProvider)
           .generate(mondayOf(DateTime.now()));
-      if (r == null) {
-        showAppSnack(messenger, l.reportNoData);
-      }
-      ref.invalidate(weeklyReportsProvider);
+      if (r == null) showAppSnack(messenger, l.reportNoData);
+      container.invalidate(weeklyReportsProvider);
+    } catch (e) {
+      showAppSnack(messenger, l.loadFailed('$e'), tone: SnackTone.error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

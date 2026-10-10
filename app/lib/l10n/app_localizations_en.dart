@@ -894,7 +894,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moodEmptyTitle => 'Not enough mood logs yet';
 
   @override
-  String get moodNeedMore => 'Log your mood twice or more to see the trend.';
+  String get moodNeedMore => 'Log your mood at least twice to see the trend.';
 
   @override
   String get archiveTitle => 'Completed & abandoned';
@@ -1459,10 +1459,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportEmpty =>
-      'Once you have records, you\'ll get a review every Sunday evening.';
+      'Once you have records, you\'ll get a review of the past week from Sunday evening on.';
 
   @override
-  String get reportThisWeekSoFar => 'This week so far';
+  String get reportThisWeekSoFar => 'See this week so far';
 
   @override
   String get reportInProgress => 'In progress';

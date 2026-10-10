@@ -1670,7 +1670,7 @@ abstract class AppLocalizations {
   /// **'아직 기분 기록이 부족해요'**
   String get moodEmptyTitle;
 
-  /// No description provided for @moodNeedMore.
+  /// 무드 추이 빈 화면의 부제(제목은 moodEmptyTitle).
   ///
   /// In ko, this message translates to:
   /// **'기분을 2번 이상 기록하면 추이를 보여 드려요.'**
@@ -2576,16 +2576,16 @@ abstract class AppLocalizations {
   /// **'아직 회고가 없어요'**
   String get reportEmptyTitle;
 
-  /// No description provided for @reportEmpty.
+  /// 주간 회고 빈 화면의 부제(제목은 reportEmptyTitle). 회고는 일요일 18시 이후 첫 하루 작업 때 만들어진다.
   ///
   /// In ko, this message translates to:
-  /// **'기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.'**
+  /// **'기록이 쌓이면 일요일 저녁부터\n지난 한 주를 정리해 드려요.'**
   String get reportEmpty;
 
   /// No description provided for @reportThisWeekSoFar.
   ///
   /// In ko, this message translates to:
-  /// **'이번 주 지금까지 보기'**
+  /// **'이번 주 지금까지 보기'**
   String get reportThisWeekSoFar;
 
   /// No description provided for @reportInProgress.

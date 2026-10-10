@@ -1431,10 +1431,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportEmptyTitle => '아직 회고가 없어요';
 
   @override
-  String get reportEmpty => '기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.';
+  String get reportEmpty => '기록이 쌓이면 일요일 저녁부터\n지난 한 주를 정리해 드려요.';
 
   @override
-  String get reportThisWeekSoFar => '이번 주 지금까지 보기';
+  String get reportThisWeekSoFar => '이번 주 지금까지 보기';
 
   @override
   String get reportInProgress => '진행 중';
