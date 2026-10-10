@@ -1,0 +1,55 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/services/notification_service.dart';
+import '../../../providers/calendar_provider.dart';
+import '../../../providers/expenses_provider.dart';
+import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
+import '../../../providers/mood_provider.dart';
+import 'applied_record.dart';
+
+/// 알람 알림 취소(기본값 NotificationService.cancel) — 테스트에서 교체 가능.
+typedef NotificationCanceller = Future<void> Function(int id);
+
+/// 입력바가 방금 저장한 것을 되돌린다 — 결과 스낵바의 '되돌리기'.
+///
+/// 지우는 순서는 저장의 역순이다. 스낵바 콜백은 입력바가 다시 그려진 뒤에 돌 수
+/// 있어 위젯 ref 대신 [container] 를 쓴다(일정·가계부 삭제 되돌리기와 같은 구조).
+/// 호출부는 [canUndoAll] 로 전부 지울 수 있을 때만 버튼을 띄운다.
+Future<void> undoApplied(
+  ProviderContainer container,
+  List<AppliedRecord> records, {
+  NotificationCanceller? cancelNotification,
+}) async {
+  final cancel = cancelNotification ?? NotificationService.cancel;
+  for (final r in records.reversed) {
+    final id = r.id;
+    if (id == null || !r.undoable) continue;
+    switch (r.kind) {
+      case 'calendar':
+        // 일정 알림(alarm_yn)도 deleteEvent 가 함께 취소한다.
+        await container.read(calendarRepositoryProvider).deleteEvent(id);
+        invalidateCalendarRelatedIn(container);
+      case 'expense':
+        await container.read(expensesRepositoryProvider).deleteExpense(id);
+        invalidateMoneyRelatedIn(container, month: r.month, income: false);
+      case 'income':
+        await container.read(expensesRepositoryProvider).deleteIncome(id);
+        invalidateMoneyRelatedIn(container, expense: false);
+      case 'alarm':
+        // 요일 반복 알람은 요일마다 id*10+요일로 예약된다 — 있을 수 있는 id 를 모두 취소.
+        await cancel(id);
+        for (var d = 1; d <= 7; d++) {
+          await cancel(id * 10 + d);
+        }
+      case 'mood':
+        await container.read(moodRepositoryProvider).deleteMood(id);
+        container
+          ..invalidate(latestMoodProvider)
+          ..invalidate(recentMoodsProvider);
+      case 'task':
+        await container.read(tasksRepositoryProvider).uncompleteTask(id);
+        invalidateTaskRelatedIn(container, goalId: r.goalId);
+    }
+  }
+}

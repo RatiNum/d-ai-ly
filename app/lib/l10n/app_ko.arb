@@ -544,6 +544,107 @@
   "offlineFail": "오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.",
   "offlineFallbackDone": "서버에 닿지 못해 기기에서 처리했어요.",
   "gateFallbackDone": "서버 사용 한도를 넘어 기기에서 처리했어요.",
+  "resCalendar": "{when} {title} 일정을 넣었어요",
+  "@resCalendar": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resExpense": "{when} {label} {amount} 지출을 기록했어요",
+  "@resExpense": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resIncome": "{label} {amount} 수입을 기록했어요",
+  "@resIncome": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resAlarm": "{when} 알람을 맞췄어요",
+  "@resAlarm": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "resAlarmLabeled": "{when} '{label}' 알람을 맞췄어요",
+  "@resAlarmLabeled": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "resMood": "오늘 기분을 기록했어요",
+  "resTask": "'{title}' 할 일을 완료로 표시했어요",
+  "@resTask": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resMany": "{n}건을 저장했어요 · {list}",
+  "@resMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "resMore": "외 {n}건",
+  "@resMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resAlarmShort": "{when} 알람",
+  "@resAlarmShort": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "resMoodShort": "기분",
+  "resTaskShort": "{title} 완료",
+  "@resTaskShort": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resUndone": "방금 저장한 것을 되돌렸어요",
   "gateLimitDaily": "오늘 사용 한도를 넘었어요. {time}에 다시 열려요.",
   "@gateLimitDaily": {
     "placeholders": {

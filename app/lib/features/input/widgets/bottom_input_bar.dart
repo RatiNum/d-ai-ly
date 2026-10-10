@@ -7,10 +7,14 @@ import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/input_provider.dart';
+import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
+import '../data/applied_record.dart';
 import '../data/function_dispatcher.dart';
+import '../data/input_result_summary.dart';
 import '../data/input_submission_controller.dart';
+import '../data/input_undo.dart';
 import 'ampm_correction_snack.dart';
 
 /// 모든 탭 하단 고정 자연어 입력바.
@@ -71,7 +75,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (_isLoading) return; // IME send 연타로 인한 중복 제출 방지
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    final l = AppLocalizations.of(context)!; // async 이전에 캡처
+    // async 이전에 캡처 — 스낵바 콜백(되돌리기·정정)은 이 위젯보다 오래 살 수 있다.
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final korean = Localizations.localeOf(context).languageCode == 'ko';
     setState(() => _isLoading = true);
     _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
 
@@ -100,20 +108,27 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           if (mounted && _isLoading) setState(() => _draft = calls);
         },
       );
-      _showOutcome(l, outcome);
-      if (mounted) {
+      // 화면이 떠났으면 알리지 않는다(예전 _snack 과 같은 규칙). gateMessage 가 context 를 쓴다.
+      if (!mounted) return;
+      final (msg, tone) = _outcomeText(l, outcome, dispatcher.applied, korean);
+      if (dispatcher.ambiguousTimes.isNotEmpty) {
+        // 오전/오후를 규칙이 고른 시각이 있으면 정정 버튼이 되돌리기보다 먼저다 —
+        // 스낵바 버튼은 하나이고, 이 경우 틀렸을 가능성이 가장 큰 것이 그 시각이다.
         showAmpmCorrection(
-          messenger: ScaffoldMessenger.of(context),
-          container: ProviderScope.containerOf(context, listen: false),
+          messenger: messenger,
+          container: container,
           l: l,
-          korean: Localizations.localeOf(context).languageCode == 'ko',
+          korean: korean,
           ambiguous: dispatcher.ambiguousTimes,
           inputText: text,
+          message: msg,
         );
+      } else {
+        _showResult(messenger, container, l, msg, tone, dispatcher.applied);
       }
     } catch (e) {
       debugPrint('parse error: $e');
-      _snack(l.errorMsg, error: true);
+      showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
     } finally {
       if (mounted) {
         _sparkleCtrl
@@ -127,27 +142,86 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     }
   }
 
-  /// 제출 결과 → l10n 문구. 흐름의 의미는 컨트롤러가, 문구는 위젯이 안다.
-  void _showOutcome(AppLocalizations l, SubmitOutcome outcome) {
+  /// 제출 결과 → 문구와 성격. 흐름의 의미는 컨트롤러가, 문구는 위젯이 안다.
+  ///
+  /// 저장한 것이 있으면 저장된 값으로 만든 문장("내일 오후 3:00 치과 일정을 넣었어요")이
+  /// 먼저다. 기기에서 처리한 경우는 그 사실을 둘째 줄로 덧붙인다(시연 코스 B 의 확인점).
+  (String, SnackTone) _outcomeText(
+    AppLocalizations l,
+    SubmitOutcome outcome,
+    List<AppliedRecord> applied,
+    bool korean,
+  ) {
+    final summary = summarizeApplied(applied, l, korean: korean);
+    String done(String notice) =>
+        summary == null ? notice : '$summary\n$notice';
     switch (outcome.kind) {
       case SubmitKind.backendDone:
-        _snack(outcome.message ?? l.doneMsg);
+        return (
+          summary ?? _serverMessage(outcome.message) ?? l.doneMsg,
+          SnackTone.info,
+        );
       case SubmitKind.backendRejected:
-        _snack(outcome.message ?? l.failMsg, error: true);
+        return (outcome.message ?? l.failMsg, SnackTone.error);
       case SubmitKind.offlineDone:
-        _snack(l.offlineDone);
+        return (done(l.offlineDone), SnackTone.info);
       case SubmitKind.offlineFallback:
-        _snack(l.offlineFallbackDone);
+        return (done(l.offlineFallbackDone), SnackTone.info);
       case SubmitKind.offlineUnavailable:
-        _snack(l.offlineFail, error: true);
+        return (l.offlineFail, SnackTone.error);
       case SubmitKind.offlineFallbackFailed:
-        _snack(l.errorMsg, error: true);
+        return (l.errorMsg, SnackTone.error);
       case SubmitKind.gateFallback:
-        _snack(l.gateFallbackDone);
+        return (done(l.gateFallbackDone), SnackTone.info);
       case SubmitKind.gateDenied:
-        // 에러가 아니라 안내 — 붉은 배경을 쓰지 않는다.
-        if (mounted) _snack(gateMessage(context, outcome.gate!));
+        // 에러가 아니라 안내 — 오류 색을 쓰지 않는다.
+        return (gateMessage(context, outcome.gate!), SnackTone.info);
     }
+  }
+
+  /// 서버의 일반 완료 문구는 앱 말투(해요체)의 [AppLocalizations.doneMsg] 로 바꾼다.
+  /// 되묻기 질문처럼 내용이 있는 문구만 그대로 보여 준다.
+  static String? _serverMessage(String? m) {
+    final t = m?.trim();
+    if (t == null || t.isEmpty) return null;
+    if (t == '처리를 완료했습니다.' || t == '처리했어요.') return null;
+    return t;
+  }
+
+  /// 결과 스낵바. 방금 저장한 것을 전부 깨끗이 지울 수 있으면 '되돌리기'를 단다.
+  void _showResult(
+    ScaffoldMessengerState messenger,
+    ProviderContainer container,
+    AppLocalizations l,
+    String msg,
+    SnackTone tone,
+    List<AppliedRecord> applied,
+  ) {
+    final records = List<AppliedRecord>.unmodifiable(applied);
+    final undo = tone == SnackTone.info && canUndoAll(records);
+    showAppSnack(
+      messenger,
+      msg,
+      tone: tone,
+      replace: true,
+      actionLabel: undo ? l.commonUndo : null,
+      onAction: undo
+          ? () async {
+              try {
+                await undoApplied(container, records);
+                showAppSnack(messenger, l.resUndone, replace: true);
+              } catch (e) {
+                debugPrint('input undo error: $e');
+                showAppSnack(
+                  messenger,
+                  l.errorMsg,
+                  tone: SnackTone.error,
+                  replace: true,
+                );
+              }
+            }
+          : null,
+    );
   }
 
   /// 함수 실행 규칙은 [FunctionDispatcher] 가 갖는다. 위젯은 UI 조각만 주입한다.
@@ -161,13 +235,6 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       confirmTasks: () async {
         if (mounted) await TaskConfirmSheet.show(context);
       },
-    );
-  }
-
-  void _snack(String msg, {bool error = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: error ? Colors.red : null),
     );
   }
 

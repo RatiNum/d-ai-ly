@@ -17,6 +17,9 @@ import functions
 from services.llm_call import call_llm
 from services.llm_common import extract_function_calls, function_calling_config, make_client
 
+# 함수를 불렀을 때의 일반 완료 문구. 앱은 저장된 값으로 결과 문장을 만들어 이 문구를 대신한다.
+DONE_MESSAGE = "처리했어요."
+
 SYSTEM_PROMPT = """You are D-AI-LY, a personal daily-management assistant.
 Analyze the user's Korean input and call the appropriate function(s).
 Today's date is {today} ({weekday}). The current local time is {now}.
@@ -302,14 +305,15 @@ class LLMService:
                 "needs_clarification": True,
             }
 
+        # 앱은 저장된 값으로 결과 문장을 만들고 이 일반 문구는 쓰지 않는다(앱 말투 해요체에 맞춤).
         if functions_called:
-            message = "처리를 완료했습니다."
+            message = DONE_MESSAGE
         else:
             # 텍스트 파트가 없으면 response.text 접근이 예외를 던질 수 있어 방어.
             try:
-                message = (response.text or "처리를 완료했습니다.") if response.candidates else "처리를 완료했습니다."
+                message = (response.text or DONE_MESSAGE) if response.candidates else DONE_MESSAGE
             except Exception:  # noqa: BLE001
-                message = "처리를 완료했습니다."
+                message = DONE_MESSAGE
 
         return {
             "functions_called": functions_called,

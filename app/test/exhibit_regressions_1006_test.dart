@@ -88,6 +88,8 @@ void main() {
     final offenders = <String>[];
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
+      // 공용 헬퍼는 스크린리더가 켜졌을 때만 남긴다 — 그 규칙은 app_snack_test 가 본다.
+      if (f.path.endsWith('app_snack.dart')) continue;
       final s = f.readAsStringSync();
       final actions = 'SnackBarAction('.allMatches(s).length;
       final persists = 'persist: false'.allMatches(s).length;

@@ -25,6 +25,18 @@ void invalidateTaskRelated(WidgetRef ref, {int? goalId}) {
   unawaited(WidgetService.update());
 }
 
+/// [invalidateTaskRelated] 의 컨테이너 판 — 입력바 '되돌리기'처럼 스낵바 콜백에서 쓴다.
+void invalidateTaskRelatedIn(ProviderContainer container, {int? goalId}) {
+  if (goalId != null) {
+    container.invalidate(tasksProvider(goalId));
+    container.invalidate(goalProgressProvider(goalId));
+  }
+  container.invalidate(activeGoalsProvider);
+  container.invalidate(overdueTasksProvider);
+  container.invalidate(rewardStatsProvider);
+  unawaited(WidgetService.update());
+}
+
 /// 가계부(지출·수입) 변경 후: 대상 월 프로바이더 무효화 + 홈스크린 위젯 최신화.
 ///
 /// [month] 는 'YYYY-MM' — 반드시 **저장한 레코드의 날짜**가 속한 월을 넘긴다.

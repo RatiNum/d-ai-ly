@@ -1,0 +1,189 @@
+import '../../../core/services/notification_service.dart'
+    show parseRepeatWeekdays;
+import '../../../l10n/app_localizations.dart';
+import 'applied_record.dart';
+
+/// 저장한 것을 한 줄로 알린다 — "내일 오후 3:00 치과 일정을 넣었어요".
+///
+/// 예전 문구는 "처리했어요!"(서버는 "처리를 완료했습니다.")뿐이라 알람 시각처럼
+/// 무엇이 저장됐는지 화면을 열어 봐야 알았다(10-06 리허설 관찰). 문구는 모델이 아니라
+/// 실제로 저장된 값에서 만든다 — 모델의 말과 저장된 값이 다를 수 있기 때문이다.
+/// 저장된 것이 없으면 null(호출부가 예전 문구를 쓴다).
+String? summarizeApplied(
+  List<AppliedRecord> records,
+  AppLocalizations l, {
+  required bool korean,
+  DateTime? now,
+}) {
+  // 목표는 확정 시트가 이미 보여 줬다 — 결과 문구에서는 뺀다.
+  final shown = records.where((r) => r.kind != 'goal').toList();
+  if (shown.isEmpty) return null;
+  final f = _Fmt(l, korean: korean, now: now ?? DateTime.now());
+  if (shown.length == 1) return _tidy(f.sentence(shown.first));
+  final items = shown.take(3).map((r) => _tidy(f.short(r))).toList();
+  var list = items.join(', ');
+  if (shown.length > 3) list = '$list ${l.resMore(shown.length - 3)}';
+  return _tidy(l.resMany(shown.length, list));
+}
+
+/// 빈 자리(날짜 없음 등)가 남긴 겹친 공백을 하나로.
+String _tidy(String s) => s.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+
+class _Fmt {
+  _Fmt(this.l, {required this.korean, required DateTime now})
+    : today = DateTime(now.year, now.month, now.day);
+
+  final AppLocalizations l;
+  final bool korean;
+  final DateTime today;
+
+  static const _koWeek = ['월', '화', '수', '목', '금', '토', '일'];
+  static const _enWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _enMonth = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  String sentence(AppliedRecord r) {
+    switch (r.kind) {
+      case 'calendar':
+        return l.resCalendar(_eventWhen(r), r.title ?? '');
+      case 'expense':
+        // 오늘 쓴 돈은 날짜를 말하지 않는다(대부분이 오늘이다).
+        // 사용처·분류가 없으면 '지출 4,000원 지출'이 되지 않게 이름 자리를 비운다.
+        return l.resExpense(
+          _isToday(r.date) ? '' : _day(r.date),
+          r.title ?? '',
+          l.amountWon(r.amount ?? 0),
+        );
+      case 'income':
+        return l.resIncome(r.title ?? '', l.amountWon(r.amount ?? 0));
+      case 'alarm':
+        final when = _alarmWhen(r);
+        return r.title == null
+            ? l.resAlarm(when)
+            : l.resAlarmLabeled(when, r.title!);
+      case 'mood':
+        return l.resMood;
+      case 'task':
+        return l.resTask(r.title ?? '');
+      default:
+        return l.doneMsg;
+    }
+  }
+
+  /// 여러 건일 때 목록에 들어갈 짧은 꼴.
+  String short(AppliedRecord r) {
+    switch (r.kind) {
+      case 'calendar':
+        return '${_eventWhen(r)} ${r.title ?? ''}';
+      case 'expense':
+      case 'income':
+        final label =
+            r.title ?? (r.kind == 'income' ? l.incomeLabel : l.expenseLabel);
+        return '$label ${l.amountWon(r.amount ?? 0)}';
+      case 'alarm':
+        return l.resAlarmShort(_alarmWhen(r));
+      case 'mood':
+        return l.resMoodShort;
+      case 'task':
+        return l.resTaskShort(r.title ?? '');
+      default:
+        return '';
+    }
+  }
+
+  String _eventWhen(AppliedRecord r) {
+    final time = _time(r.time);
+    final date = DateTime.tryParse(r.date ?? '');
+    switch (r.repeat) {
+      case 'daily':
+        return '${korean ? '매일' : 'every day'} $time';
+      case 'weekly':
+        if (date == null) return time;
+        final w = date.weekday - 1;
+        return korean
+            ? '매주 ${_koWeek[w]}요일 $time'
+            : 'every ${_enWeek[w]} $time';
+      case 'monthly':
+        if (date == null) return time;
+        return korean
+            ? '매달 ${date.day}일 $time'
+            : 'monthly on day ${date.day} $time';
+      default:
+        return '${_day(r.date)} $time';
+    }
+  }
+
+  String _alarmWhen(AppliedRecord r) {
+    final time = _time(r.time);
+    final repeat = r.repeat;
+    if (repeat != null) {
+      final days = parseRepeatWeekdays(repeat);
+      if (days == null) return '${korean ? '매일' : 'every day'} $time';
+      if (days.length == 5 && days.every((d) => d <= 5)) {
+        return '${korean ? '평일' : 'weekdays'} $time';
+      }
+      final names = days.map((d) => (korean ? _koWeek : _enWeek)[d - 1]);
+      return korean
+          ? '매주 ${names.join('·')} $time'
+          : 'every ${names.join('/')} $time';
+    }
+    if (r.date != null) return '${_day(r.date)} $time';
+    return time;
+  }
+
+  bool _isToday(String? ymd) {
+    if (ymd == null) return true;
+    final d = DateTime.tryParse(ymd);
+    return d == null || _daysFromToday(d) == 0;
+  }
+
+  int _daysFromToday(DateTime d) =>
+      DateTime(d.year, d.month, d.day).difference(today).inDays;
+
+  /// 오늘·내일·모레·어제는 말로, 나머지는 '10월 14일(화)'.
+  String _day(String? ymd) {
+    final d = DateTime.tryParse(ymd ?? '');
+    if (d == null) return '';
+    switch (_daysFromToday(d)) {
+      case 0:
+        return korean ? '오늘' : 'today';
+      case 1:
+        return korean ? '내일' : 'tomorrow';
+      case 2:
+        return korean ? '모레' : 'the day after tomorrow';
+      case -1:
+        return korean ? '어제' : 'yesterday';
+    }
+    final w = d.weekday - 1;
+    final sameYear = d.year == today.year;
+    if (korean) {
+      final md = '${d.month}월 ${d.day}일(${_koWeek[w]})';
+      return sameYear ? md : '${d.year}년 $md';
+    }
+    final md = '${_enMonth[d.month - 1]} ${d.day} (${_enWeek[w]})';
+    return sameYear ? md : '$md, ${d.year}';
+  }
+
+  /// 'HH:MM' → '오후 3:00' / '3:00 PM'(Flutter 한국어 시각 형식 'a h:mm' 과 같은 순서).
+  String _time(String? hhmm) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm ?? '');
+    if (m == null) return '';
+    final h = int.parse(m.group(1)!);
+    final mm = m.group(2)!;
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    if (korean) return '${h < 12 ? '오전' : '오후'} $h12:$mm';
+    return '$h12:$mm ${h < 12 ? 'AM' : 'PM'}';
+  }
+}

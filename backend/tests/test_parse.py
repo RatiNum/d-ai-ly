@@ -115,7 +115,7 @@ def test_no_candidates_defensive_fallback(monkeypatch):
     out = asyncio.run(svc.call_function(text="아무 말"))
     assert out["functions_called"] == []
     assert out["needs_clarification"] is False
-    assert out["message"] == "처리를 완료했습니다."
+    assert out["message"] == "처리했어요."
 
 
 # ── call_llm 폴백 ─────────────────────────────────────────────────────────

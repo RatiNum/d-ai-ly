@@ -10,9 +10,19 @@ class MoodRepository {
     });
   }
 
+  /// 방금 넣은 기분 기록을 지운다(입력바 '되돌리기').
+  Future<void> deleteMood(int id) async {
+    final db = await DatabaseHelper.database;
+    await db.delete('mood_log', where: 'id = ?', whereArgs: [id]);
+  }
+
   Future<Map<String, dynamic>?> latest() async {
     final db = await DatabaseHelper.database;
-    final rows = await db.query('mood_log', orderBy: 'recorded_at DESC', limit: 1);
+    final rows = await db.query(
+      'mood_log',
+      orderBy: 'recorded_at DESC',
+      limit: 1,
+    );
     return rows.isEmpty ? null : rows.first;
   }
 

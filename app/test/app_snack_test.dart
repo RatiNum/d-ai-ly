@@ -1,0 +1,80 @@
+import 'package:daily_app/core/theme/app_theme.dart';
+import 'package:daily_app/shared/app_snack.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// 공용 스낵바 규칙: 버튼이 있으면 저절로 닫히고(10-06 리허설 결함 3), 스크린리더
+/// 사용자에게는 닫지 않고 닫기 아이콘을 단다. 오류는 테마의 error 색이다.
+void main() {
+  Future<ScaffoldMessengerState> pump(
+    WidgetTester tester, {
+    bool screenReader = false,
+  }) async {
+    // 스크린리더 여부는 앱 맨 위 MediaQuery(플랫폼 값)에서 온다 — 메신저가 그 아래에 있다.
+    if (screenReader) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(body: SizedBox.expand()),
+      ),
+    );
+    return tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger));
+  }
+
+  testWidgets('버튼이 있어도 6초 뒤 닫힌다', (tester) async {
+    final m = await pump(tester);
+    showAppSnack(m, '저장했어요', actionLabel: '되돌리기', onAction: () {});
+    await tester.pumpAndSettle();
+    expect(find.text('되돌리기'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+    expect(find.text('저장했어요'), findsNothing);
+  });
+
+  testWidgets('스크린리더가 켜져 있으면 버튼 스낵바를 닫지 않고 닫기 아이콘을 단다', (tester) async {
+    final m = await pump(tester, screenReader: true);
+    showAppSnack(m, '저장했어요', actionLabel: '되돌리기', onAction: () {});
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+    expect(find.text('저장했어요'), findsOneWidget);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+  });
+
+  testWidgets('오류는 colorScheme.error 배경, 안내는 테마 기본색', (tester) async {
+    final m = await pump(tester);
+    showAppSnack(m, '실패했어요', tone: SnackTone.error);
+    await tester.pumpAndSettle();
+    final error = AppTheme.light().colorScheme.error;
+    expect(
+      tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
+      error,
+    );
+
+    showAppSnack(m, '안내', replace: true);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SnackBar>(find.byType(SnackBar)).backgroundColor,
+      isNull,
+    );
+    // 테마가 floating 이라 독(bottomNavigationBar) 위에 뜬다.
+    final theme = AppTheme.light().snackBarTheme;
+    expect(theme.behavior, SnackBarBehavior.floating);
+  });
+
+  testWidgets('replace 는 떠 있던 것을 걷고 바로 띄운다', (tester) async {
+    final m = await pump(tester);
+    showAppSnack(m, '첫째');
+    await tester.pumpAndSettle();
+    showAppSnack(m, '둘째', replace: true);
+    await tester.pumpAndSettle();
+    expect(find.text('첫째'), findsNothing);
+    expect(find.text('둘째'), findsOneWidget);
+  });
+}

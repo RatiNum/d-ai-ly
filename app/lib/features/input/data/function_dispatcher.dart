@@ -12,6 +12,7 @@ import '../../../providers/mood_provider.dart';
 import '../../goals/data/template_service.dart';
 import '../../recurrence/recurrence_service.dart';
 import 'ampm_correction.dart';
+import 'applied_record.dart';
 
 /// 알람 예약(기본값 NotificationService.scheduleAlarm) — 테스트에서 교체 가능.
 typedef AlarmScheduler =
@@ -85,6 +86,9 @@ class FunctionDispatcher {
   /// 원탭 정정 대상. 명시 시각은 들어오지 않는다.
   final List<AmbiguousTime> ambiguousTimes = [];
 
+  /// 이번 applyAll 에서 실제로 저장한 것 — 입력바의 결과 문구와 '되돌리기' 재료.
+  final List<AppliedRecord> applied = [];
+
   final WidgetRef _ref;
 
   /// set_alarm 이 label 을 빠뜨렸을 때 쓸 l10n 문구(호출부가 캡처해 넘긴다).
@@ -128,25 +132,37 @@ class FunctionDispatcher {
       case 'add_calendar':
         final calTime = _personalizedTime(args);
         final calTitle = (args['title'] as String?) ?? '';
+        // 시간표 사진은 매주 반복으로 들어온다. 모르는 값은 반복 없음.
+        final calRepeat = _calendarRepeats.contains(args['repeat'])
+            ? args['repeat'] as String
+            : 'none';
+        final calDate = (args['date'] as String?) ?? todayYmd();
         final calId = await _ref
             .read(calendarRepositoryProvider)
             .insertEvent(
               title: calTitle,
-              date: (args['date'] as String?) ?? todayYmd(),
+              date: calDate,
               time: calTime,
               alarmYn: asInt(args['alarm_yn']),
               memo: args['memo'] as String?,
               endTime: _validHhmm(args['end_time']),
-              // 시간표 사진은 매주 반복으로 들어온다. 모르는 값은 반복 없음.
-              repeat: _calendarRepeats.contains(args['repeat'])
-                  ? args['repeat'] as String
-                  : 'none',
+              repeat: calRepeat,
             );
         // 반복 일정('매주 월요일 9시 팀 회의')은 저장한 자리에서 다음 회차까지 펼친다 —
         // 앱 시작 때만 펼치면 다음 주가 비어 보인다(시간표 사진과 같은 이유).
-        if (args['repeat'] is String && args['repeat'] != 'none') {
-          await RecurrenceService().run();
-        }
+        if (calRepeat != 'none') await RecurrenceService().run();
+        applied.add(
+          AppliedRecord(
+            kind: 'calendar',
+            id: calId,
+            title: calTitle,
+            date: calDate,
+            time: calTime,
+            repeat: calRepeat == 'none' ? null : calRepeat,
+            // 반복 일정은 저장 직후 회차가 펼쳐져 한 행만 지워서는 되돌릴 수 없다.
+            undoable: calRepeat == 'none',
+          ),
+        );
         if (calTime != null && _isInferred(args)) {
           ambiguousTimes.add(
             AmbiguousTime(
@@ -166,7 +182,7 @@ class FunctionDispatcher {
         // 0원 행이 저장돼 파이차트·예산이 오염된다(수동 폼·OCR 과 동일 불변식).
         if (expenseAmount <= 0) break;
         final expenseDate = dateFromToday ? null : args['date'] as String?;
-        await _ref
+        final expenseId = await _ref
             .read(expensesRepositoryProvider)
             .insertExpense(
               amount: expenseAmount,
@@ -175,6 +191,16 @@ class FunctionDispatcher {
               date: expenseDate,
               source: expenseSource,
             );
+        applied.add(
+          AppliedRecord(
+            kind: 'expense',
+            id: expenseId,
+            title: _nonEmpty(args['merchant']) ?? _nonEmpty(args['category']),
+            date: expenseDate,
+            amount: expenseAmount.round(),
+            month: monthOf(expenseDate),
+          ),
+        );
         // 저장한 레코드의 월을 무효화한다 — 지금 기준으로 잡으면 월초에 '어제 5만원
         // 썼어' 를 넣었을 때 지난달 provider 가 갱신되지 않는다.
         invalidateMoneyRelated(
@@ -188,7 +214,7 @@ class FunctionDispatcher {
         final incomeAmount = asDouble(args['amount']);
         // 지출과 동일 — LLM 이 amount 를 빠뜨린 0원 수입 행을 만들지 않는다.
         if (incomeAmount <= 0) break;
-        await _ref
+        final incomeId = await _ref
             .read(expensesRepositoryProvider)
             .insertIncome(
               amount: incomeAmount,
@@ -201,11 +227,20 @@ class FunctionDispatcher {
         // 수입은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 → 이번 달 무효화.
         invalidateMoneyRelated(_ref, expense: false);
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
-        if (await _ref
+        final allocated = await _ref
             .read(savingServiceProvider)
-            .allocateIncome(incomeAmount)) {
-          invalidateTaskRelated(_ref);
-        }
+            .allocateIncome(incomeAmount);
+        if (allocated) invalidateTaskRelated(_ref);
+        applied.add(
+          AppliedRecord(
+            kind: 'income',
+            id: incomeId,
+            title: _nonEmpty(args['category']),
+            amount: incomeAmount.round(),
+            // 저축 목표에 배분된 돈은 수입 행만 지워서는 돌아오지 않는다.
+            undoable: !allocated,
+          ),
+        );
         break;
 
       case 'create_goal':
@@ -240,6 +275,8 @@ class FunctionDispatcher {
           );
         }
         await confirmTasks?.call();
+        // 목표는 확정 시트에서 사용자가 이미 한 번 확인했다 — 되돌리기 대상이 아니다.
+        applied.add(AppliedRecord(kind: 'goal', title: title, undoable: false));
         // 확정은 goals 와 tasks 를 함께 만든다 — activeGoals 만 무효화하면
         // 밀림 배너(overdue)·XP·홈 위젯이 스테일해진다.
         invalidateTaskRelated(_ref);
@@ -251,6 +288,14 @@ class FunctionDispatcher {
             .completeTaskByHint((args['task_hint'] as String?) ?? '');
         if (task != null) {
           invalidateTaskRelated(_ref, goalId: task['goal_id'] as int?);
+          applied.add(
+            AppliedRecord(
+              kind: 'task',
+              id: task['id'] as int?,
+              title: task['title'] as String?,
+              goalId: task['goal_id'] as int?,
+            ),
+          );
         }
         break;
 
@@ -259,7 +304,7 @@ class FunctionDispatcher {
         final level = asInt(args['level']);
         if (level < 1 || level > 5) break;
         final note = (args['note'] as String?)?.trim();
-        await _ref
+        final moodId = await _ref
             .read(moodRepositoryProvider)
             .insertMood(
               level,
@@ -267,6 +312,7 @@ class FunctionDispatcher {
             );
         _ref.invalidate(latestMoodProvider);
         _ref.invalidate(recentMoodsProvider);
+        applied.add(AppliedRecord(kind: 'mood', id: moodId));
         break;
 
       case 'set_alarm':
@@ -293,6 +339,19 @@ class FunctionDispatcher {
             repeat: alarmRepeat,
           );
         }
+        applied.add(
+          AppliedRecord(
+            kind: 'alarm',
+            id: alarmId,
+            // 기본 라벨('알람')이면 문구에서 '알람 알람'이 되지 않게 비운다.
+            title: alarmLabel == alarmDefaultLabel ? null : alarmLabel,
+            date: alarmDate,
+            time: alarmTime,
+            repeat: (alarmRepeat == null || alarmRepeat.trim().isEmpty)
+                ? null
+                : alarmRepeat,
+          ),
+        );
         if (_isInferred(args)) {
           ambiguousTimes.add(
             AmbiguousTime(
@@ -319,6 +378,9 @@ class FunctionDispatcher {
       v is String && RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(v)
       ? v
       : null;
+
+  static String? _nonEmpty(Object? v) =>
+      v is String && v.trim().isNotEmpty ? v.trim() : null;
 
   static bool _isInferred(Map<String, dynamic> args) =>
       asInt(args['ampm_inferred']) == 1;

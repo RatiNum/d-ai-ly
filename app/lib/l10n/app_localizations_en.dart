@@ -1000,6 +1000,65 @@ class AppLocalizationsEn extends AppLocalizations {
       'Server limit reached — handled on your device.';
 
   @override
+  String resCalendar(String when, String title) {
+    return 'Added $title $when';
+  }
+
+  @override
+  String resExpense(String when, String label, String amount) {
+    return 'Logged $label $amount expense $when';
+  }
+
+  @override
+  String resIncome(String label, String amount) {
+    return 'Logged $label $amount income';
+  }
+
+  @override
+  String resAlarm(String when) {
+    return 'Alarm set for $when';
+  }
+
+  @override
+  String resAlarmLabeled(String when, String label) {
+    return 'Alarm \'$label\' set for $when';
+  }
+
+  @override
+  String get resMood => 'Logged today\'s mood';
+
+  @override
+  String resTask(String title) {
+    return 'Marked \'$title\' as done';
+  }
+
+  @override
+  String resMany(int n, String list) {
+    return 'Saved $n items · $list';
+  }
+
+  @override
+  String resMore(int n) {
+    return '+$n more';
+  }
+
+  @override
+  String resAlarmShort(String when) {
+    return 'alarm $when';
+  }
+
+  @override
+  String get resMoodShort => 'mood';
+
+  @override
+  String resTaskShort(String title) {
+    return '$title done';
+  }
+
+  @override
+  String get resUndone => 'Undid what was just saved';
+
+  @override
   String gateLimitDaily(String time) {
     return 'Daily limit reached. Resets at $time.';
   }

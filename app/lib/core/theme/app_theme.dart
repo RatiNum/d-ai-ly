@@ -100,6 +100,14 @@ class AppTheme {
           vertical: 12,
         ),
       ),
+      // 스낵바는 전부 독(입력바+탭바) 위에 뜨는 둥근 카드 하나의 모양으로 맞춘다.
+      // floating 이어도 Scaffold 가 bottomNavigationBar(독) 위에 놓으므로 따로 띄우는
+      // 여백을 주지 않는다. 색은 M3 기본(inverseSurface) — 라이트·다크 대비가 보장된다.
+      // 색·시간·닫힘 규칙은 shared/app_snack.dart 가 정한다.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),

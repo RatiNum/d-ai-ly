@@ -544,6 +544,107 @@
   "offlineFail": "Offline - couldn't parse. Include an amount or time, or use the + buttons in each tab.",
   "offlineFallbackDone": "Couldn't reach the server — handled on your device.",
   "gateFallbackDone": "Server limit reached — handled on your device.",
+  "resCalendar": "Added {title} {when}",
+  "@resCalendar": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resExpense": "Logged {label} {amount} expense {when}",
+  "@resExpense": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resIncome": "Logged {label} {amount} income",
+  "@resIncome": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "resAlarm": "Alarm set for {when}",
+  "@resAlarm": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "resAlarmLabeled": "Alarm '{label}' set for {when}",
+  "@resAlarmLabeled": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "resMood": "Logged today's mood",
+  "resTask": "Marked '{title}' as done",
+  "@resTask": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resMany": "Saved {n} items · {list}",
+  "@resMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "resMore": "+{n} more",
+  "@resMore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resAlarmShort": "alarm {when}",
+  "@resAlarmShort": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "resMoodShort": "mood",
+  "resTaskShort": "{title} done",
+  "@resTaskShort": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resUndone": "Undid what was just saved",
   "gateLimitDaily": "Daily limit reached. Resets at {time}.",
   "@gateLimitDaily": {
     "placeholders": {

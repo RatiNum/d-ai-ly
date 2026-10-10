@@ -983,6 +983,65 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gateFallbackDone => '서버 사용 한도를 넘어 기기에서 처리했어요.';
 
   @override
+  String resCalendar(String when, String title) {
+    return '$when $title 일정을 넣었어요';
+  }
+
+  @override
+  String resExpense(String when, String label, String amount) {
+    return '$when $label $amount 지출을 기록했어요';
+  }
+
+  @override
+  String resIncome(String label, String amount) {
+    return '$label $amount 수입을 기록했어요';
+  }
+
+  @override
+  String resAlarm(String when) {
+    return '$when 알람을 맞췄어요';
+  }
+
+  @override
+  String resAlarmLabeled(String when, String label) {
+    return '$when \'$label\' 알람을 맞췄어요';
+  }
+
+  @override
+  String get resMood => '오늘 기분을 기록했어요';
+
+  @override
+  String resTask(String title) {
+    return '\'$title\' 할 일을 완료로 표시했어요';
+  }
+
+  @override
+  String resMany(int n, String list) {
+    return '$n건을 저장했어요 · $list';
+  }
+
+  @override
+  String resMore(int n) {
+    return '외 $n건';
+  }
+
+  @override
+  String resAlarmShort(String when) {
+    return '$when 알람';
+  }
+
+  @override
+  String get resMoodShort => '기분';
+
+  @override
+  String resTaskShort(String title) {
+    return '$title 완료';
+  }
+
+  @override
+  String get resUndone => '방금 저장한 것을 되돌렸어요';
+
+  @override
   String gateLimitDaily(String time) {
     return '오늘 사용 한도를 넘었어요. $time에 다시 열려요.';
   }

@@ -1856,6 +1856,84 @@ abstract class AppLocalizations {
   /// **'서버 사용 한도를 넘어 기기에서 처리했어요.'**
   String get gateFallbackDone;
 
+  /// No description provided for @resCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {title} 일정을 넣었어요'**
+  String resCalendar(String when, String title);
+
+  /// No description provided for @resExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {label} {amount} 지출을 기록했어요'**
+  String resExpense(String when, String label, String amount);
+
+  /// No description provided for @resIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} {amount} 수입을 기록했어요'**
+  String resIncome(String label, String amount);
+
+  /// No description provided for @resAlarm.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} 알람을 맞췄어요'**
+  String resAlarm(String when);
+
+  /// No description provided for @resAlarmLabeled.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} \'{label}\' 알람을 맞췄어요'**
+  String resAlarmLabeled(String when, String label);
+
+  /// No description provided for @resMood.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 기분을 기록했어요'**
+  String get resMood;
+
+  /// No description provided for @resTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{title}\' 할 일을 완료로 표시했어요'**
+  String resTask(String title);
+
+  /// No description provided for @resMany.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}건을 저장했어요 · {list}'**
+  String resMany(int n, String list);
+
+  /// No description provided for @resMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'외 {n}건'**
+  String resMore(int n);
+
+  /// No description provided for @resAlarmShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} 알람'**
+  String resAlarmShort(String when);
+
+  /// No description provided for @resMoodShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'기분'**
+  String get resMoodShort;
+
+  /// No description provided for @resTaskShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 완료'**
+  String resTaskShort(String title);
+
+  /// No description provided for @resUndone.
+  ///
+  /// In ko, this message translates to:
+  /// **'방금 저장한 것을 되돌렸어요'**
+  String get resUndone;
+
   /// No description provided for @gateLimitDaily.
   ///
   /// In ko, this message translates to:
