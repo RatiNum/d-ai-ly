@@ -1,32 +1,16 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/money_colors.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// 월별 지출의 카테고리 구성 도넛 차트.
-/// 팔레트는 CVD 인접쌍 검증을 통과한 고정 순서(라이트/다크 별도 스텝) — 순환 금지,
+/// 팔레트는 [MoneyColors.categories] — CVD 인접쌍 검증을 통과한 고정 순서(라이트/다크 별도 스텝), 순환 금지,
 /// 상위 5개 초과 카테고리는 '기타'로 접는다.
 class CategoryPie extends StatelessWidget {
   const CategoryPie({super.key, required this.expenses});
 
   final List<Map<String, dynamic>> expenses;
-
-  static const _paletteLight = [
-    Color(0xFF2A78D6), // blue
-    Color(0xFFEB6834), // orange
-    Color(0xFF1BAF7A), // aqua
-    Color(0xFFEDA100), // yellow
-    Color(0xFFE87BA4), // magenta
-    Color(0xFF008300), // green (기타 폴드 슬롯)
-  ];
-  static const _paletteDark = [
-    Color(0xFF3987E5),
-    Color(0xFFD95926),
-    Color(0xFF199E70),
-    Color(0xFFC98500),
-    Color(0xFFD55181),
-    Color(0xFF008300),
-  ];
 
   /// 카테고리 합계를 내림차순 정렬하고 팔레트 초과분을 otherLabel 로 폴드.
   /// 파이 본체와 리스트 칩 색 매핑이 같은 순서를 공유하기 위한 단일 진입점.
@@ -61,10 +45,9 @@ class CategoryPie extends StatelessWidget {
   /// otherLabel(기타 폴드·미분류)은 매핑에서 제외 — 호출부가 폴백 칩 유지.
   static Map<String, Color> colorMap(
     List<Map<String, dynamic>> expenses, {
-    required bool isDark,
+    required List<Color> palette,
     required String otherLabel,
   }) {
-    final palette = isDark ? _paletteDark : _paletteLight;
     final entries = _aggregate(expenses, otherLabel, palette.length);
     return {
       for (var i = 0; i < entries.length; i++)
@@ -76,8 +59,7 @@ class CategoryPie extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final palette = isDark ? _paletteDark : _paletteLight;
+    final palette = MoneyColors.of(context).categories;
 
     if (expenses.isEmpty) return const SizedBox.shrink();
     final entries = _aggregate(expenses, l.otherCategory, palette.length);

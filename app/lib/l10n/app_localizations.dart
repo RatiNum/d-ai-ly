@@ -1856,6 +1856,18 @@ abstract class AppLocalizations {
   /// **'서버 사용 한도를 넘어 기기에서 처리했어요.'**
   String get gateFallbackDone;
 
+  /// No description provided for @spendLegendLess.
+  ///
+  /// In ko, this message translates to:
+  /// **'적게'**
+  String get spendLegendLess;
+
+  /// No description provided for @spendLegendMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'많이'**
+  String get spendLegendMore;
+
   /// No description provided for @resCalendar.
   ///
   /// In ko, this message translates to:

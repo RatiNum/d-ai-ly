@@ -99,7 +99,19 @@ void main() {
                 ]
               : <Map<String, dynamic>>[],
         ),
-        incomesProvider.overrideWith((ref, m) async => []),
+        incomesProvider.overrideWith(
+          (ref, m) async => m == month
+              ? [
+                  {
+                    'id': 1,
+                    'amount': 3000000,
+                    'category': '월급',
+                    'date': todayKey,
+                    'created_at': '$todayKey 08:00:00',
+                  },
+                ]
+              : <Map<String, dynamic>>[],
+        ),
         budgetsProvider.overrideWith((ref) async => []),
       ]),
     );
@@ -108,9 +120,12 @@ void main() {
     await tester.tap(find.text('달력'));
     await tester.pumpAndSettle();
     expect(find.byType(SpendingCalendar), findsOneWidget);
-    expect(find.text('4.5천'), findsOneWidget);
+    // 지출은 부호(-)와 함께 — 색만으로 수입·지출을 가르지 않는다.
+    expect(find.text('-4.5천'), findsOneWidget);
     expect(find.text('스타벅스'), findsNothing, reason: '날짜를 고르기 전');
-    await tester.tap(find.text('4.5천'));
+    // 수입도 같은 칸에 + 로 보인다(예전에는 빠져 있었다).
+    expect(find.text('+300만'), findsOneWidget);
+    await tester.tap(find.text('-4.5천'));
     await tester.pumpAndSettle();
     expect(find.text('스타벅스'), findsOneWidget);
 

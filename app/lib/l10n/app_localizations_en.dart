@@ -1000,6 +1000,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Server limit reached — handled on your device.';
 
   @override
+  String get spendLegendLess => 'Less';
+
+  @override
+  String get spendLegendMore => 'More';
+
+  @override
   String resCalendar(String when, String title) {
     return 'Added $title $when';
   }

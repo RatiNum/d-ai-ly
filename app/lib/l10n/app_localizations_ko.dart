@@ -983,6 +983,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gateFallbackDone => '서버 사용 한도를 넘어 기기에서 처리했어요.';
 
   @override
+  String get spendLegendLess => '적게';
+
+  @override
+  String get spendLegendMore => '많이';
+
+  @override
   String resCalendar(String when, String title) {
     return '$when $title 일정을 넣었어요';
   }

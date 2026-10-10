@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/theme/money_colors.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/money_views.dart';
@@ -25,12 +26,16 @@ String compactWon(double v, {bool korean = true}) {
   return '$n';
 }
 
-/// 지출 달력 — 달의 날짜 칸마다 그날 지출 합계, 많이 쓴 날일수록 진한 칸.
+/// 지출 달력 — 달의 날짜 칸마다 그날 지출(-)과 수입(+), 많이 쓴 날일수록 진한 칸.
+///
+/// 칸 색(지출 농도)만으로 읽게 하지 않는다: 금액에 부호를 붙이고, 아래 범례가 농도와
+/// 부호의 뜻을 말한다. 예전에는 수입이 칸에 보이지 않았다(10-06 리허설 관찰).
 class SpendingCalendar extends StatelessWidget {
   const SpendingCalendar({
     super.key,
     required this.month,
     required this.expenses,
+    this.incomes = const [],
     required this.selected,
     required this.onSelect,
   });
@@ -38,6 +43,7 @@ class SpendingCalendar extends StatelessWidget {
   /// 'YYYY-MM'.
   final String month;
   final List<Map<String, dynamic>> expenses;
+  final List<Map<String, dynamic>> incomes;
   final String? selected;
   final ValueChanged<String?> onSelect;
 
@@ -45,7 +51,10 @@ class SpendingCalendar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final money = MoneyColors.of(context);
+    final korean = Localizations.localeOf(context).languageCode == 'ko';
     final totals = dailyTotals(expenses);
+    final incomeTotals = dailyTotals(incomes);
     final maxDay = totals.values.fold<double>(0, (a, b) => a > b ? a : b);
     final parts = month.split('-').map(int.parse).toList();
     final first = DateTime(parts[0], parts[1], 1);
@@ -94,15 +103,14 @@ class SpendingCalendar extends StatelessWidget {
                           }
                           final key = ymd(DateTime(parts[0], parts[1], day));
                           final total = totals[key] ?? 0;
+                          final income = incomeTotals[key] ?? 0;
                           final strength = maxDay == 0 ? 0.0 : total / maxDay;
                           final isSel = key == selected;
                           return Padding(
                             padding: const EdgeInsets.all(1.5),
                             child: Material(
                               color: total > 0
-                                  ? scheme.error.withValues(
-                                      alpha: 0.08 + 0.32 * strength,
-                                    )
+                                  ? _heat(money, strength)
                                   : scheme.surfaceContainerLow,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
@@ -120,40 +128,52 @@ class SpendingCalendar extends StatelessWidget {
                                 onTap: () => onSelect(isSel ? null : key),
                                 child: SizedBox(
                                   height: 46,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        '$day',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color:
-                                              c == 0 || holidayName(key) != null
-                                              ? scheme.error
-                                              : scheme.onSurface,
-                                        ),
-                                      ),
-                                      if (total > 0)
+                                  // 글자를 키워도 칸을 넘치지 않게 줄여 넣는다.
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
                                         Text(
-                                          compactWon(
-                                            total,
-                                            korean:
-                                                Localizations.localeOf(
-                                                  context,
-                                                ).languageCode ==
-                                                'ko',
-                                          ),
-                                          maxLines: 1,
+                                          '$day',
                                           style: TextStyle(
-                                            fontSize: 10,
-                                            fontFeatures: const [
-                                              FontFeature.tabularFigures(),
-                                            ],
-                                            color: scheme.onSurface,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color:
+                                                c == 0 ||
+                                                    holidayName(key) != null
+                                                ? scheme.error
+                                                : scheme.onSurface,
                                           ),
                                         ),
-                                    ],
+                                        if (total > 0)
+                                          Text(
+                                            '-${compactWon(total, korean: korean)}',
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                              color: scheme.onSurface,
+                                            ),
+                                          ),
+                                        if (income > 0)
+                                          Text(
+                                            '+${compactWon(income, korean: korean)}',
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                              color: money.incomeFg,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -164,9 +184,65 @@ class SpendingCalendar extends StatelessWidget {
                     ),
                 ],
               ),
+            const SizedBox(height: 8),
+            _SpendLegend(money: money, l: l),
           ],
         ),
       ),
+    );
+  }
+
+  /// 지출 농도 칸 색 — 지출 색을 4단계로 끊어 범례와 같은 색만 쓴다(연속값이면 범례와
+  /// 칸을 맞춰 볼 수 없다).
+  static Color _heat(MoneyColors money, double strength) =>
+      money.expenseFg.withValues(alpha: _heatSteps[_heatStep(strength)]);
+
+  static const _heatSteps = [0.10, 0.20, 0.30, 0.42];
+
+  static int _heatStep(double strength) =>
+      (strength * _heatSteps.length).ceil().clamp(1, _heatSteps.length) - 1;
+}
+
+/// 지출 달력 범례: 적게 ▢▢▢▢ 많이 · - 지출 + 수입.
+class _SpendLegend extends StatelessWidget {
+  const _SpendLegend({required this.money, required this.l});
+
+  final MoneyColors money;
+  final AppLocalizations l;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(
+      context,
+    ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 4,
+      children: [
+        Text(l.spendLegendLess, style: style),
+        for (final a in SpendingCalendar._heatSteps)
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: money.expenseFg.withValues(alpha: a),
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        Text(l.spendLegendMore, style: style),
+        const SizedBox(width: 8),
+        Text('- ${l.expenseLabel}', style: style),
+        Text(
+          '+ ${l.incomeLabel}',
+          style: style?.copyWith(
+            color: money.incomeFg,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -342,7 +418,8 @@ class WeeklySummaryList extends StatelessWidget {
                       value: maxWeek == 0 ? 0 : w.expense / maxWeek,
                       minHeight: 6,
                       backgroundColor: scheme.surfaceContainerHighest,
-                      color: scheme.error.withValues(alpha: 0.7),
+                      // 지출 막대는 오류 색이 아니라 가계부의 지출 색.
+                      color: MoneyColors.of(context).expenseFg,
                     ),
                   ),
                   const SizedBox(height: 8),

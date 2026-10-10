@@ -544,6 +544,8 @@
   "offlineFail": "오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.",
   "offlineFallbackDone": "서버에 닿지 못해 기기에서 처리했어요.",
   "gateFallbackDone": "서버 사용 한도를 넘어 기기에서 처리했어요.",
+  "spendLegendLess": "적게",
+  "spendLegendMore": "많이",
   "resCalendar": "{when} {title} 일정을 넣었어요",
   "@resCalendar": {
     "placeholders": {

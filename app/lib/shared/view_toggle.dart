@@ -28,9 +28,10 @@ class ViewToggle<T> extends StatelessWidget {
           width: double.infinity,
           child: SegmentedButton<T>(
             showSelectedIcon: false,
+            // 누르는 자리는 48dp 를 지킨다(Material·접근성 기준). 예전에는 compact +
+            // shrinkWrap 으로 32dp 안팎까지 줄어 있었다. 보이는 높이는 기본 40dp.
             style: const ButtonStyle(
-              visualDensity: VisualDensity.compact,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              tapTargetSize: MaterialTapTargetSize.padded,
             ),
             segments: [
               for (final (v, icon, label) in options)

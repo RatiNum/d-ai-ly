@@ -50,4 +50,13 @@ void main() {
     await tester.tap(find.byTooltip('카테고리'));
     expect(picked, 2);
   });
+
+  testWidgets('누르는 자리는 48dp 이상(접근성 기준)', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final w in [200.0, 328.0, 398.0]) {
+      await tester.pumpWidget(_toggle(w));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    }
+    handle.dispose();
+  });
 }
