@@ -15,7 +15,13 @@ from google.genai import types
 
 import functions
 from services.llm_call import call_llm
-from services.llm_common import extract_function_calls, function_calling_config, make_client
+from services.llm_common import (
+    KOREAN_EXTRACTED_VALUES_NOTE,
+    KOREAN_POLITE_RULE,
+    extract_function_calls,
+    function_calling_config,
+    make_client,
+)
 
 # 함수를 불렀을 때의 일반 완료 문구. 앱은 저장된 값으로 결과 문장을 만들어 이 문구를 대신한다.
 DONE_MESSAGE = "처리했어요."
@@ -78,7 +84,9 @@ Rules:
   today's part is already finished ("오늘 분량은 다 했어", "완료 처리도 같이"), call
   create_goal first and then complete_task with task_hint = the activity noun
   ("영어 단어"). The app runs the calls in order, so the new goal's task exists by then.
-- Any natural-language reply to the user MUST be written in Korean.
+- Any natural-language reply to the user, including question_ko, MUST be written in Korean.
+- """ + KOREAN_POLITE_RULE + """
+  """ + KOREAN_EXTRACTED_VALUES_NOTE + """
 """
 
 

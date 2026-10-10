@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
+import '../../../shared/keep_all.dart';
 import '../data/saving_service.dart';
 
 /// 최상위 저축 그룹의 분배 방식 설정. 방식 선택 + (워터폴: 순서 / 비율: 가중치).
@@ -106,7 +107,9 @@ class _SavingAllocationScreenState
 
   Widget _body(String strategy, List<Map<String, dynamic>> goals) {
     if (goals.isEmpty) {
-      return Center(child: Text(AppLocalizations.of(context)!.allocNoGoals));
+      return Center(
+        child: Text(keepAll(AppLocalizations.of(context)!.allocNoGoals)),
+      );
     }
     switch (strategy) {
       case AllocStrategy.waterfall:
@@ -146,10 +149,12 @@ class _SavingAllocationScreenState
           ],
         );
       case AllocStrategy.even:
-        return Center(child: Text(AppLocalizations.of(context)!.allocEvenDesc));
+        return Center(
+          child: Text(keepAll(AppLocalizations.of(context)!.allocEvenDesc)),
+        );
       default:
         return Center(
-          child: Text(AppLocalizations.of(context)!.allocManualDesc),
+          child: Text(keepAll(AppLocalizations.of(context)!.allocManualDesc)),
         );
     }
   }

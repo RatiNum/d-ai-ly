@@ -45,13 +45,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onbTitle3 => '놓치면 살짝 알림';
 
   @override
-  String get onbBody3 => '이탈을 감지해 부드럽게 다시 시작하도록 도와요.';
+  String get onbBody3 => '목표를 한동안 미뤄 두면 코치가 알아채고 부드럽게 다시 시작하도록 도와요.';
 
   @override
   String get onbTitle4 => '내 데이터는 내 기기에';
 
   @override
-  String get onbBody4 => '개인 정보는 기기 안에만 저장하고 PII는 마스킹해요.';
+  String get onbBody4 => '기록은 이 기기 안에만 저장하고, AI가 읽기 전에 이름·전화번호 같은 개인 정보를 가려요.';
 
   @override
   String get setTitle => '설정';
@@ -366,7 +366,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get inputHint => '무엇이든 자연어로 입력해보세요';
+  String get inputHint => '무엇이든 자연어로 입력해 보세요';
 
   @override
   String get inputHintGoals => '예: 토익 900점 목표 만들어줘';
@@ -416,7 +416,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String loadFailed(String e) {
-    return '불러오기 실패: $e';
+    return '불러오지 못했어요: $e';
   }
 
   @override
@@ -427,7 +427,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get goalsEmptySub =>
-      '아래 입력창에 말해보세요.\n예: \"3개월 안에 자격증 따기\", \"12월까지 300만원 모으기\"';
+      '아래 입력창에 입력해 보세요.\n예: \"3개월 안에 자격증 따기\"\n\"12월까지 300만원 모으기\"';
 
   @override
   String get emptyCtaAddGoal => '첫 목표 만들기';
@@ -491,7 +491,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String taskLoadError(String e) {
-    return '태스크 오류: $e';
+    return '태스크를 불러오지 못했어요: $e';
   }
 
   @override
@@ -666,7 +666,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get merchantLabel => '사용처';
 
   @override
-  String get ocrUnsupported => '영수증 스캔은 이 플랫폼에서 지원되지 않아요 (Android/iOS/macOS).';
+  String get ocrUnsupported => '이 기기에서는 영수증 스캔을 쓸 수 없어요.';
 
   @override
   String get ocrFailed => '영수증 인식에 실패했어요.';
@@ -823,7 +823,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get searchHint => '일정·지출·목표 검색';
 
   @override
-  String get searchEmptySub => '일정·지출·목표·태스크를 부분 단어로 찾아보세요.';
+  String get searchEmptySub => '일정·지출·목표·태스크를 단어 일부로 찾아보세요.';
 
   @override
   String get kindEvent => '일정';
@@ -873,13 +873,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get nudgeEmptyTitle => '받은 알림이 없어요';
 
   @override
-  String get nudgeEmptySub => '목표를 며칠 미뤄두면 코치가 살짝 알려줘요.';
+  String get nudgeEmptySub => '목표를 며칠 미뤄 두면 코치가 살짝 알려 줘요.';
 
   @override
   String get moodTrendTitle => '무드 추이';
 
   @override
-  String get moodNeedMore => '기록이 2개 이상 쌓이면 추이를 보여드려요.';
+  String get moodNeedMore => '기분 기록이 2개 이상 쌓이면 추이를 보여 드려요.';
 
   @override
   String get archiveTitle => '완료·포기한 목표';
@@ -915,10 +915,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get allocNoGoals => '최상위 저축 목표가 없어요.';
 
   @override
-  String get allocEvenDesc => '수입을 활성 저축 목표에 균등하게 나눕니다.';
+  String get allocEvenDesc => '수입을 진행 중인 저축 목표에 똑같이 나눠요.';
 
   @override
-  String get allocManualDesc => '자동 배분 없이 목표 상세에서 수동 입금합니다.';
+  String get allocManualDesc => '자동으로 나누지 않고, 목표 상세에서 직접 입금해요.';
 
   @override
   String get weightLabel => '가중치';
@@ -975,7 +975,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get offlineFail =>
-      '오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.';
+      '오프라인이라 이해하지 못했어요. 금액·시간을 넣어 다시 입력하거나, 각 탭의 + 버튼을 이용해 주세요.';
 
   @override
   String get offlineFallbackDone => '서버에 닿지 못해 기기에서 처리했어요.';
@@ -1172,7 +1172,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modelDownloadFail => '다운로드에 실패했어요. 네트워크를 확인해 주세요.';
 
   @override
-  String get modelDeleted => '오프라인 모델을 삭제했어요.';
+  String get modelDeleted => '오프라인 모델을 지웠어요.';
 
   @override
   String get setLicenses => '오픈소스 라이선스';
@@ -1208,7 +1208,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get photoScheduleTitle => '시간표에서 찾은 수업';
 
   @override
-  String get photoScheduleHint => '저장할 수업을 고르세요. 매주 같은 요일·시각에 반복됩니다.';
+  String get photoScheduleHint => '저장할 수업을 고르세요. 매주 같은 요일·시각에 반복돼요.';
 
   @override
   String photoScheduleSave(int count) {
@@ -1274,10 +1274,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get diaryFoundOnline => '일기에서 찾은 것 — 기록할 것만 남기세요.';
+  String get diaryFoundOnline => '일기에서 찾은 항목이에요. 기록할 것만 남기세요.';
 
   @override
-  String get diaryFoundOffline => '오프라인이라 기기에서 찾았어요 — 기록할 것만 남기세요.';
+  String get diaryFoundOffline => '오프라인이라 기기에서 찾았어요. 기록할 것만 남기세요.';
 
   @override
   String get diaryNothingFound => '기록할 만한 지출·할 일·일정·기분을 찾지 못했어요.';
@@ -1384,7 +1384,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String reportTopCategory(String category) {
-    return '가장 많이 쓴 분류는 \'$category\'.';
+    return '\'$category\' 지출이 가장 많았어요.';
   }
 
   @override
@@ -1425,7 +1425,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportTooltip => '주간 회고';
 
   @override
-  String get reportEmpty => '아직 회고가 없어요. 기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.';
+  String get reportEmpty => '아직 회고가 없어요.\n기록이 쌓이면 일요일 저녁에\n지난 한 주를 정리해 드려요.';
 
   @override
   String get reportThisWeekSoFar => '이번 주 지금까지 보기';
@@ -1456,7 +1456,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String calReminderSoon(String time, int minutes) {
-    return '$time 시작 · $minutes분 전 알림';
+    return '$time에 시작해요 · $minutes분 전 알림';
   }
 
   @override
@@ -1483,7 +1483,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setWipeConfirmBody =>
-      '일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 지우면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.';
+      '일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 삭제하면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.';
 
   @override
   String get setWipeContinue => '계속';

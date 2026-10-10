@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'keep_all.dart';
+
 /// 스낵바의 성격. 오류만 색을 바꾸고 나머지는 테마 기본(inverseSurface)이다.
 enum SnackTone { info, error }
 
@@ -34,8 +36,9 @@ void showAppSnack(
   messenger.showSnackBar(
     SnackBar(
       // 오류 색 배경에서는 글자도 onError 여야 대비가 맞는다(기본은 onInverseSurface).
+      // 문장형 안내라 어절 단위로 줄을 바꾼다(두 줄로 넘칠 때 단어 가운데가 잘리지 않게).
       content: Text(
-        message,
+        keepAll(message),
         style: error ? TextStyle(color: scheme.onError) : null,
       ),
       backgroundColor: error ? scheme.error : null,

@@ -9,6 +9,7 @@ import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
 import 'package:daily_app/providers/mood_provider.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -136,6 +137,6 @@ void main() {
     expect(tasks.completed, isNull, reason: '해제한 할 일은 완료 처리하지 않는다');
     expect(log.text, '저녁엔 헬스 다녀왔고 회의 준비 좀 힘들다');
     expect(log.source, 'diary');
-    expect(find.text('일기에서 1개를 기록했어요.'), findsOneWidget);
+    expect(find.text(keepAll('일기에서 1개를 기록했어요.')), findsOneWidget);
   });
 }

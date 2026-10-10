@@ -47,4 +47,18 @@ void main() {
       }
     }
   });
+
+  test('이모지는 보이는 글자 단위로 — 이체자 선택자·ZWJ·피부색이 쪼개지지 않는다', () {
+    for (final e in ['❤️', '👨‍👩‍👧', '👍🏽', '🇰🇷']) {
+      final out = keepAll('좋아요$e 고마워요');
+      // 이모지 한 글자 안에는 결합자가 없다.
+      expect(out, contains(e), reason: e);
+    }
+    expect(keepAll('❤️❤️'), '❤️\u2060❤️');
+  });
+
+  test('두 번 적용해도 같다', () {
+    const s = '기기 간 동기화를 쓸 수 있어요';
+    expect(keepAll(keepAll(s)), keepAll(s));
+  });
 }

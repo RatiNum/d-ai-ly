@@ -46,6 +46,6 @@
 	</array>
 	<!-- 앱 잠금(Touch ID). macOS 는 문구 없이도 동작하지만 시스템 시트에 사유가 실린다. -->
 	<key>NSFaceIDUsageDescription</key>
-	<string>앱 잠금을 해제할 때 본인 확인을 위해 Touch ID를 사용합니다. 생체 정보는 기기를 벗어나지 않습니다.</string>
+	<string>앱 잠금을 해제할 때 본인 확인을 위해 Touch ID를 사용해요. 생체 정보는 기기 밖으로 나가지 않아요.</string>
 </dict>
 </plist>

@@ -1,5 +1,6 @@
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/shared/app_snack.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,10 +35,10 @@ void main() {
     expect(find.text('되돌리기'), findsOneWidget);
     // 버튼을 누를 시간(6초)은 남아 있어야 하고, 그 뒤에는 닫혀야 한다.
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('저장했어요'), findsOneWidget);
+    expect(find.text(keepAll('저장했어요')), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.text('저장했어요'), findsNothing);
+    expect(find.text(keepAll('저장했어요')), findsNothing);
   });
 
   testWidgets('스크린리더가 켜져 있으면 버튼 스낵바를 닫지 않고 닫기 아이콘을 단다', (tester) async {
@@ -46,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
-    expect(find.text('저장했어요'), findsOneWidget);
+    expect(find.text(keepAll('저장했어요')), findsOneWidget);
     expect(find.byIcon(Icons.close), findsOneWidget);
   });
 
@@ -58,7 +59,7 @@ void main() {
     final error = scheme.error;
     // 글자도 onError — 기본(onInverseSurface)이면 대비가 우연에 맡겨진다.
     expect(
-      tester.widget<Text>(find.text('실패했어요')).style?.color,
+      tester.widget<Text>(find.text(keepAll('실패했어요'))).style?.color,
       scheme.onError,
     );
     expect(
@@ -83,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     showAppSnack(m, '둘째', replace: true);
     await tester.pumpAndSettle();
-    expect(find.text('첫째'), findsNothing);
-    expect(find.text('둘째'), findsOneWidget);
+    expect(find.text(keepAll('첫째')), findsNothing);
+    expect(find.text(keepAll('둘째')), findsOneWidget);
   });
 }

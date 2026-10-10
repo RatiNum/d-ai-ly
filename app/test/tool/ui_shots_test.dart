@@ -7,6 +7,7 @@
 //
 // 같은 파일을 이전 커밋 워크트리에 복사해 돌리면 전후 비교 이미지가 나온다 — 그래서 앱의
 // 새 API(테마 확장·토큰 등)는 쓰지 않고 화면·프로바이더만 쓴다.
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -14,10 +15,18 @@ import 'package:daily_app/core/services/rewards_service.dart';
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/presentation/calendar_screen.dart';
+import 'package:daily_app/features/calendar/widgets/event_actions.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
 import 'package:daily_app/features/expenses/widgets/budget_card.dart';
 import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
+import 'package:daily_app/features/insights/data/weekly_report.dart';
+import 'package:daily_app/features/insights/data/weekly_stats.dart';
+import 'package:daily_app/features/insights/presentation/weekly_report_screen.dart';
+import 'package:daily_app/features/mood/presentation/mood_trend_screen.dart';
+import 'package:daily_app/features/nudge/presentation/nudge_inbox_screen.dart';
+import 'package:daily_app/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:daily_app/features/search/presentation/search_screen.dart';
 import 'package:daily_app/features/settings/presentation/settings_screen.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
@@ -27,6 +36,7 @@ import 'package:daily_app/providers/mood_provider.dart';
 import 'package:daily_app/providers/nudge_provider.dart';
 import 'package:daily_app/providers/rewards_provider.dart';
 import 'package:daily_app/providers/today_provider.dart';
+import 'package:daily_app/shared/app_snack.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -672,6 +682,198 @@ void main() {
       await tester.tap(wipe);
       await tester.pumpAndSettle();
       await shot(tester, 'settings_wipe_dialog_light_390');
+    });
+
+    // 아래는 문장 말투·어절 줄바꿈 확인용 — 줄이 잘 넘어가는 360 폭으로 찍는다.
+    // 빈 상태 넷(목표·알림·검색·무드).
+    testWidgets('목표 탭 빈 상태 light 360', (tester) async {
+      size(tester, 360, 780);
+      await tester.pumpWidget(
+        _app(const GoalsScreen(), [
+          activeGoalsProvider.overrideWith((ref) async => []),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'goals_empty_light_360');
+    });
+
+    testWidgets('알림함 빈 상태 light 360', (tester) async {
+      size(tester, 360, 780);
+      await tester.pumpWidget(
+        _app(const NudgeInboxScreen(), [
+          nudgeLogProvider.overrideWith((ref) async => []),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'nudge_empty_light_360');
+    });
+
+    testWidgets('검색 빈 상태 light 360', (tester) async {
+      size(tester, 360, 780);
+      await tester.pumpWidget(_app(const SearchScreen(), const []));
+      await tester.pumpAndSettle();
+      await shot(tester, 'search_empty_light_360');
+    });
+
+    testWidgets('무드 추이 기록 부족 light 360', (tester) async {
+      size(tester, 360, 780);
+      await tester.pumpWidget(
+        _app(const MoodTrendScreen(), [
+          recentMoodsProvider.overrideWith((ref) async => []),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'mood_need_more_light_360');
+    });
+
+    // 코치가 보낸 문장(서버 문장) 목록.
+    testWidgets('알림함 코치 문장 light 360', (tester) async {
+      size(tester, 360, 780);
+      final nudges = [
+        {
+          'id': 1,
+          'message':
+              '졸업 프로젝트 앱 출시 목표를 사흘째 쉬고 있어요. 오늘은 사용자 인터뷰 정리 '
+              '하나만 15분 해 볼까요?',
+          'sent_at': '${ymd(today)}T09:00:00',
+          'is_read': 0,
+        },
+        {
+          'id': 2,
+          'message': '매일 30분 운동, 나흘 연속 이어 가고 있어요. 오늘도 가볍게 걷기부터 시작해 봐요.',
+          'sent_at': '${rel(-1)}T20:00:00.123',
+          'is_read': 1,
+        },
+        {
+          'id': 3,
+          'message':
+              '여름 여행 자금이 35%까지 모였어요. 이번 달 20만 원 저축은 월급날에 미리 '
+              '옮겨 두면 잊지 않아요.',
+          'sent_at': '${rel(-2)}T08:30:00',
+          'is_read': 1,
+        },
+      ];
+      await tester.pumpWidget(
+        _app(const NudgeInboxScreen(), [
+          nudgeLogProvider.overrideWith((ref) async => nudges),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'nudge_list_light_360');
+    });
+
+    // 주간 회고 — 서버 문장 카드 + 기기 기본 문장 카드, 그리고 빈 화면.
+    testWidgets('주간 회고 light 360', (tester) async {
+      size(tester, 360, 1000);
+      final monday = mondayOf(today);
+      final reports = [
+        WeeklyReport(
+          stats: WeeklyStats(
+            weekStart: monday.subtract(const Duration(days: 7)),
+            expenseTotal: 146500,
+            expensePrev: 182400,
+            tasksPlanned: 5,
+            tasksDone: 3,
+            eventsCount: 6,
+            moodAvg: 3.6,
+            moodCount: 5,
+          ),
+          summary:
+              '수요일과 목요일에 일정이 몰려서 할 일 다섯 개 중 두 개를 미뤘어요. 지출은 '
+              '지난주보다 줄었고, 기분은 주말로 갈수록 나아졌어요.',
+          suggestion: '다음 주에는 수요일 오후를 비워 두고, 미룬 일 하나를 월요일 아침에 먼저 끝내 보세요.',
+          source: 'llm',
+          createdAt: monday,
+        ),
+        WeeklyReport(
+          stats: WeeklyStats(
+            weekStart: monday.subtract(const Duration(days: 14)),
+            expenseTotal: 182400,
+            expensePrev: 151000,
+            topCategories: const [('식비', 72000)],
+            tasksPlanned: 6,
+            tasksDone: 4,
+            eventsCount: 5,
+            busiestWeekday: 3,
+            moodAvg: 3.4,
+            moodCount: 4,
+          ),
+          createdAt: monday.subtract(const Duration(days: 7)),
+        ),
+      ];
+      await tester.pumpWidget(
+        _app(const WeeklyReportScreen(), [
+          weeklyReportsProvider.overrideWith((ref) async => reports),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'weekly_report_light_360');
+    });
+
+    testWidgets('주간 회고 빈 화면 light 360', (tester) async {
+      size(tester, 360, 780);
+      await tester.pumpWidget(
+        _app(const WeeklyReportScreen(), [
+          weeklyReportsProvider.overrideWith((ref) async => []),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'weekly_report_empty_light_360');
+    });
+
+    // 온보딩 — 문구가 바뀐 3·4쪽.
+    testWidgets('온보딩 3·4쪽 light 360', (tester) async {
+      size(tester, 360, 780);
+      await tester.pumpWidget(_app(const OnboardingScreen(), const []));
+      await tester.pumpAndSettle();
+      for (final page in [2, 3]) {
+        tester
+            .widget<PageView>(find.byType(PageView))
+            .controller!
+            .jumpToPage(page);
+        await tester.pumpAndSettle();
+        await shot(tester, 'onboarding_p${page + 1}_light_360');
+      }
+    });
+
+    // 캘린더 일정 삭제 확인 대화상자(제목이 길어 본문이 두 줄로 넘어가게).
+    testWidgets('일정 삭제 대화상자 light 360', (tester) async {
+      size(tester, 360, 780);
+      await tester.pumpWidget(
+        _app(const CalendarScreen(), [
+          calendarEventsProvider.overrideWith((ref) async => events),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      final screen = tester.element(find.byType(CalendarScreen));
+      unawaited(
+        deleteEventWithUndo(screen, screen as WidgetRef, {
+          'id': 99,
+          'date': ymd(today),
+          'title': '졸업 프로젝트 중간 발표 최종 리허설',
+        }),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'calendar_delete_dialog_light_360');
+    });
+
+    // 오류 스낵바 — 두 줄로 넘어가는 긴 안내(오프라인 해석 실패).
+    testWidgets('오류 스낵바 light 360', (tester) async {
+      size(tester, 360, 780);
+      await ledger(tester);
+      final l = AppLocalizations.of(
+        tester.element(find.byType(ExpensesScreen)),
+      )!;
+      // 스낵바는 뜰 때 그린 그림이 그대로 찍혀, 그때부터 그림자를 실제처럼 그린다
+      // (꺼 두면 그림자 대신 굵은 검은 테두리가 남는다 — shot 이 끝에 되돌린다).
+      debugDisableShadows = false;
+      showAppSnack(
+        tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)),
+        l.offlineFail,
+        tone: SnackTone.error,
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, 'snack_offline_fail_light_360');
     });
 
     // 목록 견본까지 한 장에 들어가게 세로만 늘린다.

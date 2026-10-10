@@ -21,6 +21,7 @@ import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
 import 'shared/app_snack.dart';
+import 'shared/keep_all.dart';
 import 'shared/widgets/demo_stage.dart';
 import 'app_restart.dart';
 
@@ -184,7 +185,7 @@ class _AppLockGateState extends State<_AppLockGate>
             ),
             const SizedBox(height: 8),
             Text(
-              l.appLockLockedMsg,
+              keepAll(l.appLockLockedMsg),
               style: Theme.of(
                 context,
               ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),

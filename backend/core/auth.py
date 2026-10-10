@@ -285,7 +285,7 @@ async def require_user(
     if user is None:
         raise HTTPException(
             status_code=401,
-            detail={"error_code": "AUTH_REQUIRED", "message": "로그인이 필요합니다."},
+            detail={"error_code": "AUTH_REQUIRED", "message": "로그인이 필요해요."},
         )
     return user
 

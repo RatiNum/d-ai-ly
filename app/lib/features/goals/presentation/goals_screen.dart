@@ -7,6 +7,7 @@ import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/streak_provider.dart';
 import '../../../shared/goal_labels.dart';
+import '../../../shared/keep_all.dart';
 import '../../../shared/round_check.dart';
 import '../../../shared/widgets/due_chip.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -52,7 +53,7 @@ class GoalsScreen extends ConsumerWidget {
       ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+        error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
         data: (list) {
           if (list.isEmpty) {
             return EmptyState(

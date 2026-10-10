@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/app_snack.dart';
+import '../../../shared/keep_all.dart';
 import '../../../shared/layout.dart';
 import '../data/weekly_report.dart';
 import '../data/weekly_stats.dart';
@@ -52,7 +53,15 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
       appBar: AppBar(title: Text(l.reportTitle)),
       body: reports.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+        error: (e, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              keepAll(l.loadFailed('$e')),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
         data: (list) => ListView(
           padding: EdgeInsets.fromLTRB(16, 8, 16, listBottomPadding(context)),
           children: [
@@ -77,7 +86,7 @@ class _WeeklyReportScreenState extends ConsumerState<WeeklyReportScreen> {
                   horizontal: 12,
                 ),
                 child: Text(
-                  l.reportEmpty,
+                  keepAll(l.reportEmpty),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -159,7 +168,8 @@ class WeeklyReportCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Text(summary, style: const TextStyle(height: 1.5)),
+            // 회고 문단은 어절 단위로 줄을 바꾼다(단어 가운데서 잘리지 않게).
+            Text(keepAll(summary), style: const TextStyle(height: 1.5)),
             const SizedBox(height: 12),
             Container(
               width: double.infinity,
@@ -180,7 +190,7 @@ class WeeklyReportCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    suggestion,
+                    keepAll(suggestion),
                     style: TextStyle(color: scheme.onPrimaryContainer),
                   ),
                 ],
@@ -189,7 +199,7 @@ class WeeklyReportCard extends StatelessWidget {
             if (report.summary == null) ...[
               const SizedBox(height: 8),
               Text(
-                l.reportFromTemplate,
+                keepAll(l.reportFromTemplate),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),

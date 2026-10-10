@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
+import '../../../shared/keep_all.dart';
 
 /// 일정 삭제 — 확인 다이얼로그를 거치고, 지운 뒤 스낵바의 '되돌리기'로 복구한다.
 ///
@@ -27,7 +28,7 @@ Future<bool> deleteEventWithUndo(
     builder: (dialogContext) => AlertDialog(
       icon: const Icon(Icons.delete_outline),
       title: Text(l.calDeleteConfirmTitle),
-      content: Text(l.calDeleteConfirmBody(title)),
+      content: Text(keepAll(l.calDeleteConfirmBody(title))),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),

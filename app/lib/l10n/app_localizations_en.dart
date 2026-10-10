@@ -46,13 +46,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbTitle3 => 'A gentle nudge when you slip';
 
   @override
-  String get onbBody3 => 'We detect inactivity and help you restart softly.';
+  String get onbBody3 =>
+      'If you put a goal off for a while, the coach notices and helps you restart gently.';
 
   @override
   String get onbTitle4 => 'Your data stays on your device';
 
   @override
-  String get onbBody4 => 'Personal data is stored locally and PII is masked.';
+  String get onbBody4 =>
+      'Records stay on this device, and personal info like names and phone numbers is masked before the AI reads it.';
 
   @override
   String get setTitle => 'Settings';
@@ -436,7 +438,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalsEmptySub =>
-      'Try the input bar below.\ne.g. \"Get a certificate in 3 months\", \"Save 3 million won by December\"';
+      'Try the input bar below.\ne.g. \"Get a certificate in 3 months\"\n\"Save 3 million won by December\"';
 
   @override
   String get emptyCtaAddGoal => 'Create your first goal';
@@ -500,7 +502,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String taskLoadError(String e) {
-    return 'Task error: $e';
+    return 'Couldn\'t load tasks: $e';
   }
 
   @override
@@ -675,8 +677,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get merchantLabel => 'Merchant';
 
   @override
-  String get ocrUnsupported =>
-      'Receipt scan is not available on this platform (Android/iOS/macOS only).';
+  String get ocrUnsupported => 'Receipt scan isn\'t available on this device.';
 
   @override
   String get ocrFailed => 'Couldn\'t read the receipt.';
@@ -1452,7 +1453,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportEmpty =>
-      'No reviews yet. Once you have records, you\'ll get a review every Sunday evening.';
+      'No reviews yet.\nOnce you have records, you\'ll get a review every Sunday evening.';
 
   @override
   String get reportThisWeekSoFar => 'This week so far';

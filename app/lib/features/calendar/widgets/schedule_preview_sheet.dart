@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/keep_all.dart';
 import '../data/schedule_photo.dart';
 
 /// 사진에서 찾은 일정 — 저장할 것을 고른다(기본 전부 선택).
@@ -69,7 +70,7 @@ class _SchedulePreviewSheetState extends State<SchedulePreviewSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                grid ? l.photoScheduleHint : l.photoScheduleHintEvents,
+                keepAll(grid ? l.photoScheduleHint : l.photoScheduleHintEvents),
                 style: text.bodySmall,
               ),
             ),
@@ -98,7 +99,9 @@ class _SchedulePreviewSheetState extends State<SchedulePreviewSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
                 child: Text(
-                  l.photoScheduleUntimed(widget.plan.untimed.join(', ')),
+                  keepAll(
+                    l.photoScheduleUntimed(widget.plan.untimed.join(', ')),
+                  ),
                   style: text.bodySmall,
                 ),
               ),

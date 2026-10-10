@@ -97,7 +97,7 @@ OcrOutcome RunOcr(const std::wstring& path, bool grayscale) {
     if (!engine) {
       out.error_code = "OCR_LANGUAGE_MISSING";
       out.error_message =
-          "한국어 OCR 언어팩이 없습니다. 설정 > 시간 및 언어 > 언어에서 한국어를 추가하세요.";
+          "한국어 OCR 언어 팩이 없어요. 설정 > 시간 및 언어 > 언어 및 지역에서 한국어를 추가해 주세요.";
       return out;
     }
 

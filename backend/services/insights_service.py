@@ -16,7 +16,7 @@ from typing import Any, Dict, Optional, Set
 from google.genai import types
 
 from services.llm_call import call_llm
-from services.llm_common import make_client, thinking_off
+from services.llm_common import KOREAN_POLITE_RULE, make_client, thinking_off
 from services.pii_masking import PIIMasking
 
 logger = logging.getLogger(__name__)
@@ -26,6 +26,7 @@ _WD = ["월", "화", "수", "목", "금", "토", "일"]
 INSIGHTS_SYSTEM = """You are the weekly-review writer of D-AI-LY, a Korean daily-management app.
 You receive ONE week's numbers that the app aggregated on the user's device.
 Write in Korean, warm and concrete, never preachy.
+""" + KOREAN_POLITE_RULE + """
 Return JSON: {"summary": "...", "suggestion": "..."}
 - summary: ONE paragraph, 2-4 sentences, at most 220 characters. Interpret the
   RELATIONSHIPS between the numbers (e.g. low-mood day vs busy day, spending change

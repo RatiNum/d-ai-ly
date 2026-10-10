@@ -105,7 +105,7 @@ enum DailyChannels {
       guard let image = NSImage(contentsOfFile: path),
             let original = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
       else {
-        result(FlutterError(code: "IMAGE_LOAD_FAILED", message: "이미지를 열 수 없습니다", details: path))
+        result(FlutterError(code: "IMAGE_LOAD_FAILED", message: "이미지를 열 수 없어요", details: path))
         return
       }
       // 시간표는 흑백으로 바꿔 읽는다. 앱 캡처형 시간표의 요일 머리글·시간 눈금은

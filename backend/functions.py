@@ -337,7 +337,7 @@ REQUEST_CLARIFICATION = types.FunctionDeclaration(
             ),
             "question_ko": types.Schema(
                 type=_Type.STRING,
-                description="사용자에게 한국어로 물어볼 한 문장 질문 (필수).",
+                description="사용자에게 한국어 해요체로 물어볼 한 문장 질문 (필수). 예: '몇 시로 할까요?'",
             ),
         },
         required=["intent", "missing_fields", "question_ko"],

@@ -3,6 +3,7 @@ import 'package:daily_app/features/insights/data/weekly_report.dart';
 import 'package:daily_app/features/insights/data/weekly_stats.dart';
 import 'package:daily_app/features/insights/presentation/weekly_report_screen.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,10 +52,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('수요일에 일정이 몰렸어요.'), findsOneWidget);
+    expect(find.text(keepAll('수요일에 일정이 몰렸어요.')), findsOneWidget);
     expect(find.text('1/4'), findsOneWidget);
     expect(find.text('3.3/5'), findsOneWidget);
-    expect(find.text('이번 주 지출은 30,000원이에요.'), findsOneWidget);
-    expect(find.text('기기에서 만든 기본 회고예요.'), findsOneWidget);
+    expect(find.text(keepAll('이번 주 지출은 30,000원이에요.')), findsOneWidget);
+    expect(find.text(keepAll('기기에서 만든 기본 회고예요.')), findsOneWidget);
   });
 }

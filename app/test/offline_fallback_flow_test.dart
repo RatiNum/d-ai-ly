@@ -12,6 +12,7 @@ import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,13 +117,13 @@ void main() {
     expect(expenses.expenses, hasLength(1), reason: '강등 경로가 실제로 저장까지 갔어야 한다');
     expect(expenses.expenses.single['amount'], 4500);
     expect(
-      find.textContaining('서버에 닿지 못해 기기에서 처리했어요.'),
+      find.textContaining(keepAll('서버에 닿지 못해 기기에서 처리했어요.')),
       findsOneWidget,
       reason: '오프라인과 서버 장애는 사용자에게 다른 상황이다',
     );
     // 저장한 값의 문장이 먼저, 기기에서 처리했다는 사실은 둘째 줄.
     expect(
-      find.textContaining('4,500원 지출을 기록했어요\n서버에 닿지 못해 기기에서 처리했어요.'),
+      find.textContaining(keepAll('4,500원 지출을 기록했어요\n서버에 닿지 못해 기기에서 처리했어요.')),
       findsOneWidget,
     );
     expect(
@@ -154,7 +155,7 @@ void main() {
     await submit(tester, '스타벅스에서 4500원 썼어');
 
     expect(expenses.expenses, isEmpty, reason: '설정 오류인데 조용히 처리하면 안 된다');
-    expect(find.textContaining('서버에 닿지 못해 기기에서 처리했어요.'), findsNothing);
+    expect(find.textContaining(keepAll('서버에 닿지 못해 기기에서 처리했어요.')), findsNothing);
     expect(
       tester.widget<TextField>(find.byType(TextField)).controller!.text,
       '스타벅스에서 4500원 썼어',

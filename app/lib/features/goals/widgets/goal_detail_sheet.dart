@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/goal_labels.dart';
+import '../../../shared/keep_all.dart';
 import '../../../shared/round_check.dart';
 import '../../../shared/widgets/due_chip.dart';
 import '../../../shared/widgets/type_badge.dart';
@@ -179,10 +180,10 @@ class GoalDetailSheet extends ConsumerWidget {
             Flexible(
               child: tasks.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Text(l.taskLoadError('$e')),
+                error: (e, _) => Text(keepAll(l.taskLoadError('$e'))),
                 data: (taskList) {
                   if (taskList.isEmpty) {
-                    return Text(l.taskEmpty);
+                    return Text(keepAll(l.taskEmpty));
                   }
                   final done = taskList.where((t) => t['is_done'] == 1).length;
                   return Column(

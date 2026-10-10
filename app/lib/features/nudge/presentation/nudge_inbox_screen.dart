@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/nudge_provider.dart';
+import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 /// 넛지 알림 이력(인박스). 읽음 처리 지원.
@@ -30,7 +31,7 @@ class NudgeInboxScreen extends ConsumerWidget {
       ),
       body: nudges.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+        error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
         data: (list) {
           if (list.isEmpty) {
             return EmptyState(
@@ -47,14 +48,24 @@ class NudgeInboxScreen extends ConsumerWidget {
               return ListTile(
                 leading: Icon(
                   read ? Icons.notifications_none : Icons.notifications_active,
-                  color: read ? Colors.grey : Theme.of(context).colorScheme.primary,
+                  color: read
+                      ? Colors.grey
+                      : Theme.of(context).colorScheme.primary,
                 ),
-                title: Text(n['message'] as String? ?? ''),
-                subtitle: Text((n['sent_at'] as String? ?? '').replaceFirst('T', ' ').split('.').first),
+                // 코치가 보낸 문장 — 어절 단위로 줄을 바꾼다.
+                title: Text(keepAll(n['message'] as String? ?? '')),
+                subtitle: Text(
+                  (n['sent_at'] as String? ?? '')
+                      .replaceFirst('T', ' ')
+                      .split('.')
+                      .first,
+                ),
                 onTap: read
                     ? null
                     : () async {
-                        await ref.read(nudgeRepositoryProvider).markRead(n['id'] as int);
+                        await ref
+                            .read(nudgeRepositoryProvider)
+                            .markRead(n['id'] as int);
                         ref.invalidate(nudgeLogProvider);
                         ref.invalidate(unreadNudgeCountProvider);
                       },

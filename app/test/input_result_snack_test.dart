@@ -10,6 +10,7 @@ import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,8 +122,8 @@ void main() {
     await submit(tester, '내일 오후 3시 치과');
 
     expect(calendar.events, hasLength(1));
-    expect(find.text('내일 오후 3:00 치과 일정을 넣었어요'), findsOneWidget);
-    expect(find.text('처리했어요!'), findsNothing);
+    expect(find.text(keepAll('내일 오후 3:00 치과 일정을 넣었어요')), findsOneWidget);
+    expect(find.text(keepAll('처리했어요!')), findsNothing);
     expect(find.text('되돌리기'), findsOneWidget);
 
     await tester.tap(find.text('되돌리기'));
@@ -130,7 +131,7 @@ void main() {
 
     expect(calendar.deleted, [1]);
     expect(calendar.events, isEmpty);
-    expect(find.text('방금 저장한 것을 되돌렸어요'), findsOneWidget);
+    expect(find.text(keepAll('방금 저장한 것을 되돌렸어요')), findsOneWidget);
   });
 
   testWidgets('반복 일정은 문장만 — 되돌리기 버튼이 없다', (tester) async {
@@ -152,7 +153,7 @@ void main() {
     await submit(tester, '매주 월요일 오전 9시 팀 회의');
 
     expect(calendar.events.values.single['title'], '팀 회의');
-    expect(find.text('매주 월요일 오전 9:00 팀 회의 일정을 넣었어요'), findsOneWidget);
+    expect(find.text(keepAll('매주 월요일 오전 9:00 팀 회의 일정을 넣었어요')), findsOneWidget);
     // 오전/오후 정정 버튼도 아니어야 한다 — 버튼 자체가 없다.
     expect(find.byType(SnackBarAction), findsNothing);
   });
@@ -161,8 +162,8 @@ void main() {
     await pump(tester, _done(const []));
     await submit(tester, '고마워');
 
-    expect(find.text('처리했어요!'), findsOneWidget);
-    expect(find.text('처리했어요.'), findsNothing);
+    expect(find.text(keepAll('처리했어요!')), findsOneWidget);
+    expect(find.text(keepAll('처리했어요.')), findsNothing);
     expect(find.text('되돌리기'), findsNothing);
   });
 
@@ -185,7 +186,7 @@ void main() {
     await submit(tester, '내일 오후 3시 치과, 8시 알람');
 
     expect(
-      find.text('내일 오후 3:00 치과 일정을 넣었어요\n8시는 오전인가요, 오후인가요?'),
+      find.text(keepAll('내일 오후 3:00 치과 일정을 넣었어요\n8시는 오전인가요, 오후인가요?')),
       findsOneWidget,
     );
   });
@@ -202,7 +203,7 @@ void main() {
     );
     await submit(tester, '내일 8시 약속');
 
-    expect(find.text('내일 오후 8:00 약속 일정을 넣었어요'), findsOneWidget);
+    expect(find.text(keepAll('내일 오후 8:00 약속 일정을 넣었어요')), findsOneWidget);
     expect(find.text('오전으로'), findsOneWidget);
     expect(find.text('되돌리기'), findsNothing);
   });

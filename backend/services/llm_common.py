@@ -19,6 +19,22 @@ from google.genai import types
 
 load_dotenv()
 
+# 사용자가 읽는 한국어 문장의 말투. 앱 문구가 해요체라 서버 문장(되묻기·넛지·회고·OCR 답)도
+# 맞춘다. 프롬프트는 서비스마다 다르지만 이 한 줄은 달라질 이유가 없어 여기 두고,
+# 문장을 쓰게 하는 프롬프트마다 그대로 이어 붙인다(tests/test_speech_level.py 가 확인).
+KOREAN_POLITE_RULE = (
+    "Write every Korean sentence the user will read in polite 해요체: end statements "
+    "in -어요/-아요/-해요/-이에요/-예요/-세요 and questions in -까요?/-나요?/-가요?. "
+    "Never end a sentence with -습니다/-ㅂ니다/-습니까/-ㅂ니까 or plain -다 "
+    "(connectives inside a sentence, like -니까 or -는데, are fine)."
+)
+
+# 추출 프롬프트용 단서 — 말투 규칙은 문장에만. 제목·메모처럼 뽑아 낸 값은 사용자 표현 그대로.
+KOREAN_EXTRACTED_VALUES_NOTE = (
+    "This is about sentences only: titles, notes, hints and other extracted values "
+    "keep the user's own words."
+)
+
 
 @lru_cache(maxsize=256)
 def _cached_client(api_key: str) -> genai.Client:

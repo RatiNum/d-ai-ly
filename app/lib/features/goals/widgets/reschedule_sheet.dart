@@ -5,6 +5,7 @@ import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/coach_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../shared/keep_all.dart';
 import '../data/coach_models.dart';
 
 /// 목표의 남은 미완료 태스크를 mode(재분배/집중/연장)로 재조정하는 Bottom Sheet.
@@ -166,7 +167,7 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 // Colors.red 는 흰 배경 대비가 본문 기준에 못 미친다 — 테마 error 색.
                 child: Text(
-                  _error!,
+                  keepAll(_error!),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),

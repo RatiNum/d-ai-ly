@@ -14,7 +14,13 @@ from google.genai import types
 
 import functions
 from services.llm_call import call_llm
-from services.llm_common import extract_function_calls, function_calling_config, make_client
+from services.llm_common import (
+    KOREAN_EXTRACTED_VALUES_NOTE,
+    KOREAN_POLITE_RULE,
+    extract_function_calls,
+    function_calling_config,
+    make_client,
+)
 
 OCR_SYSTEM = """You are D-AI-LY's receipt parser.
 Given raw OCR text from a receipt or a bank/card notification, extract the spending
@@ -22,7 +28,8 @@ Given raw OCR text from a receipt or a bank/card notification, extract the spend
 - amount: the FINAL total actually paid/received (digits only, no currency symbol).
 - merchant: the store/vendor name.
 - category: infer a concise Korean category (예: 식비, 카페, 교통, 쇼핑, 생활).
-Any natural-language reply MUST be in Korean. If no amount can be found, call nothing."""
+Any natural-language reply MUST be in Korean. If no amount can be found, call nothing.
+""" + KOREAN_POLITE_RULE + "\n" + KOREAN_EXTRACTED_VALUES_NOTE
 
 # 영수증은 가계부 입력만 필요 → add_expense / add_income 만 노출
 OCR_TOOL = types.Tool(
@@ -42,7 +49,8 @@ Call add_calendar once for EVERY distinct event in the text, in reading order.
   "오후 2시" → 14:00. Never invent a time.
 - Ignore phone numbers, URLs, prices, organizer names, and decorative text.
 If the text contains no datable event, call nothing.
-Any natural-language reply MUST be in Korean."""
+Any natural-language reply MUST be in Korean.
+""" + KOREAN_POLITE_RULE + "\n" + KOREAN_EXTRACTED_VALUES_NOTE
 
 SCHEDULE_TOOL = types.Tool(function_declarations=[functions.ADD_CALENDAR])
 

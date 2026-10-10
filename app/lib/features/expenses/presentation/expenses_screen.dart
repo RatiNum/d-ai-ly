@@ -14,6 +14,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
+import '../../../shared/keep_all.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
@@ -225,7 +226,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       ),
       body: expenses.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+        error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
         data: (expList) {
           final incList = incomes.asData?.value ?? const [];
           double sumOf(List<Map<String, dynamic>> list) => list.fold<double>(
@@ -560,7 +561,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         if (!merged.any((e) => e['date'] == _pickedDay))
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 20),
-                            child: Center(child: Text(l.moneyDayEmpty)),
+                            child: Center(
+                              child: Text(keepAll(l.moneyDayEmpty)),
+                            ),
                           )
                         else
                           ..._historyWithHeaders(
@@ -695,7 +698,7 @@ class _EmptyHistory extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            text,
+            keepAll(text),
             textAlign: TextAlign.center,
             style: Theme.of(
               context,

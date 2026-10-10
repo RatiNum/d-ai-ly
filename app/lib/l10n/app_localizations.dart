@@ -173,7 +173,7 @@ abstract class AppLocalizations {
   /// No description provided for @onbBody3.
   ///
   /// In ko, this message translates to:
-  /// **'이탈을 감지해 부드럽게 다시 시작하도록 도와요.'**
+  /// **'목표를 한동안 미뤄 두면 코치가 알아채고 부드럽게 다시 시작하도록 도와요.'**
   String get onbBody3;
 
   /// No description provided for @onbTitle4.
@@ -185,7 +185,7 @@ abstract class AppLocalizations {
   /// No description provided for @onbBody4.
   ///
   /// In ko, this message translates to:
-  /// **'개인 정보는 기기 안에만 저장하고 PII는 마스킹해요.'**
+  /// **'기록은 이 기기 안에만 저장하고, AI가 읽기 전에 이름·전화번호 같은 개인 정보를 가려요.'**
   String get onbBody4;
 
   /// No description provided for @setTitle.
@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @inputHint.
   ///
   /// In ko, this message translates to:
-  /// **'무엇이든 자연어로 입력해보세요'**
+  /// **'무엇이든 자연어로 입력해 보세요'**
   String get inputHint;
 
   /// No description provided for @inputHintGoals.
@@ -851,7 +851,7 @@ abstract class AppLocalizations {
   /// No description provided for @loadFailed.
   ///
   /// In ko, this message translates to:
-  /// **'불러오기 실패: {e}'**
+  /// **'불러오지 못했어요: {e}'**
   String loadFailed(String e);
 
   /// No description provided for @goalsTitle.
@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @goalsEmptySub.
   ///
   /// In ko, this message translates to:
-  /// **'아래 입력창에 말해보세요.\n예: \"3개월 안에 자격증 따기\", \"12월까지 300만원 모으기\"'**
+  /// **'아래 입력창에 입력해 보세요.\n예: \"3개월 안에 자격증 따기\"\n\"12월까지 300만원 모으기\"'**
   String get goalsEmptySub;
 
   /// No description provided for @emptyCtaAddGoal.
@@ -995,7 +995,7 @@ abstract class AppLocalizations {
   /// No description provided for @taskLoadError.
   ///
   /// In ko, this message translates to:
-  /// **'태스크 오류: {e}'**
+  /// **'태스크를 불러오지 못했어요: {e}'**
   String taskLoadError(String e);
 
   /// No description provided for @recommendedTasks.
@@ -1307,7 +1307,7 @@ abstract class AppLocalizations {
   /// No description provided for @ocrUnsupported.
   ///
   /// In ko, this message translates to:
-  /// **'영수증 스캔은 이 플랫폼에서 지원되지 않아요 (Android/iOS/macOS).'**
+  /// **'이 기기에서는 영수증 스캔을 쓸 수 없어요.'**
   String get ocrUnsupported;
 
   /// No description provided for @ocrFailed.
@@ -1559,7 +1559,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchEmptySub.
   ///
   /// In ko, this message translates to:
-  /// **'일정·지출·목표·태스크를 부분 단어로 찾아보세요.'**
+  /// **'일정·지출·목표·태스크를 단어 일부로 찾아보세요.'**
   String get searchEmptySub;
 
   /// No description provided for @kindEvent.
@@ -1655,7 +1655,7 @@ abstract class AppLocalizations {
   /// No description provided for @nudgeEmptySub.
   ///
   /// In ko, this message translates to:
-  /// **'목표를 며칠 미뤄두면 코치가 살짝 알려줘요.'**
+  /// **'목표를 며칠 미뤄 두면 코치가 살짝 알려 줘요.'**
   String get nudgeEmptySub;
 
   /// No description provided for @moodTrendTitle.
@@ -1667,7 +1667,7 @@ abstract class AppLocalizations {
   /// No description provided for @moodNeedMore.
   ///
   /// In ko, this message translates to:
-  /// **'기록이 2개 이상 쌓이면 추이를 보여드려요.'**
+  /// **'기분 기록이 2개 이상 쌓이면 추이를 보여 드려요.'**
   String get moodNeedMore;
 
   /// No description provided for @archiveTitle.
@@ -1739,13 +1739,13 @@ abstract class AppLocalizations {
   /// No description provided for @allocEvenDesc.
   ///
   /// In ko, this message translates to:
-  /// **'수입을 활성 저축 목표에 균등하게 나눕니다.'**
+  /// **'수입을 진행 중인 저축 목표에 똑같이 나눠요.'**
   String get allocEvenDesc;
 
   /// No description provided for @allocManualDesc.
   ///
   /// In ko, this message translates to:
-  /// **'자동 배분 없이 목표 상세에서 수동 입금합니다.'**
+  /// **'자동으로 나누지 않고, 목표 상세에서 직접 입금해요.'**
   String get allocManualDesc;
 
   /// No description provided for @weightLabel.
@@ -1841,7 +1841,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineFail.
   ///
   /// In ko, this message translates to:
-  /// **'오프라인이라 이해하지 못했어요. 금액·시간을 포함해 다시 써보거나, 각 탭의 + 버튼을 이용해 주세요.'**
+  /// **'오프라인이라 이해하지 못했어요. 금액·시간을 넣어 다시 입력하거나, 각 탭의 + 버튼을 이용해 주세요.'**
   String get offlineFail;
 
   /// No description provided for @offlineFallbackDone.
@@ -2159,7 +2159,7 @@ abstract class AppLocalizations {
   /// No description provided for @modelDeleted.
   ///
   /// In ko, this message translates to:
-  /// **'오프라인 모델을 삭제했어요.'**
+  /// **'오프라인 모델을 지웠어요.'**
   String get modelDeleted;
 
   /// No description provided for @setLicenses.
@@ -2231,7 +2231,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoScheduleHint.
   ///
   /// In ko, this message translates to:
-  /// **'저장할 수업을 고르세요. 매주 같은 요일·시각에 반복됩니다.'**
+  /// **'저장할 수업을 고르세요. 매주 같은 요일·시각에 반복돼요.'**
   String get photoScheduleHint;
 
   /// No description provided for @photoScheduleSave.
@@ -2321,13 +2321,13 @@ abstract class AppLocalizations {
   /// No description provided for @diaryFoundOnline.
   ///
   /// In ko, this message translates to:
-  /// **'일기에서 찾은 것 — 기록할 것만 남기세요.'**
+  /// **'일기에서 찾은 항목이에요. 기록할 것만 남기세요.'**
   String get diaryFoundOnline;
 
   /// No description provided for @diaryFoundOffline.
   ///
   /// In ko, this message translates to:
-  /// **'오프라인이라 기기에서 찾았어요 — 기록할 것만 남기세요.'**
+  /// **'오프라인이라 기기에서 찾았어요. 기록할 것만 남기세요.'**
   String get diaryFoundOffline;
 
   /// No description provided for @diaryNothingFound.
@@ -2507,7 +2507,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportTopCategory.
   ///
   /// In ko, this message translates to:
-  /// **'가장 많이 쓴 분류는 \'{category}\'.'**
+  /// **'\'{category}\' 지출이 가장 많았어요.'**
   String reportTopCategory(String category);
 
   /// No description provided for @reportTasks.
@@ -2567,7 +2567,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportEmpty.
   ///
   /// In ko, this message translates to:
-  /// **'아직 회고가 없어요. 기록이 쌓이면 일요일 저녁에 지난 한 주를 정리해 드려요.'**
+  /// **'아직 회고가 없어요.\n기록이 쌓이면 일요일 저녁에\n지난 한 주를 정리해 드려요.'**
   String get reportEmpty;
 
   /// No description provided for @reportThisWeekSoFar.
@@ -2627,7 +2627,7 @@ abstract class AppLocalizations {
   /// No description provided for @calReminderSoon.
   ///
   /// In ko, this message translates to:
-  /// **'{time} 시작 · {minutes}분 전 알림'**
+  /// **'{time}에 시작해요 · {minutes}분 전 알림'**
   String calReminderSoon(String time, int minutes);
 
   /// No description provided for @calReminderAllDay.
@@ -2675,7 +2675,7 @@ abstract class AppLocalizations {
   /// No description provided for @setWipeConfirmBody.
   ///
   /// In ko, this message translates to:
-  /// **'일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 지우면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.'**
+  /// **'일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 삭제하면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.'**
   String get setWipeConfirmBody;
 
   /// No description provided for @setWipeContinue.

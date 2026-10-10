@@ -11,6 +11,7 @@ import '../../insights/presentation/weekly_report_screen.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
@@ -72,7 +73,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+        error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
         data: (list) {
           return ListView(
             padding: EdgeInsets.fromLTRB(
@@ -99,7 +100,7 @@ class HomeScreen extends ConsumerWidget {
               if (list.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(AppLocalizations.of(context)!.homeEmpty),
+                  child: Text(keepAll(AppLocalizations.of(context)!.homeEmpty)),
                 )
               else
                 for (final g in list) _HomeGoalCard(goal: g),

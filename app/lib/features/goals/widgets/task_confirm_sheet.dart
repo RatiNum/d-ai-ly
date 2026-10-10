@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/coach_provider.dart';
 import '../../../shared/gate_message.dart';
+import '../../../shared/keep_all.dart';
 
 /// AI가 분해한 주차별 태스크를 사용자가 체크해서 확정하는 Bottom Sheet.
 ///
@@ -39,9 +40,11 @@ class TaskConfirmSheet extends ConsumerWidget {
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          gate != null
-              ? gateMessage(context, gate)
-              : AppLocalizations.of(context)!.decomposeFailedGeneric,
+          keepAll(
+            gate != null
+                ? gateMessage(context, gate)
+                : AppLocalizations.of(context)!.decomposeFailedGeneric,
+          ),
         ),
       );
     }
@@ -62,9 +65,11 @@ class TaskConfirmSheet extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  state.message == '@templateLoaded'
-                      ? AppLocalizations.of(context)!.templateLoadedMsg
-                      : state.message,
+                  keepAll(
+                    state.message == '@templateLoaded'
+                        ? AppLocalizations.of(context)!.templateLoadedMsg
+                        : state.message,
+                  ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -82,7 +87,7 @@ class TaskConfirmSheet extends ConsumerWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        note,
+                        keepAll(note),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),

@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/input_provider.dart';
 import '../../../shared/app_snack.dart';
+import '../../../shared/keep_all.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../../input/widgets/ampm_correction_snack.dart';
 import '../data/diary_plan.dart';
@@ -180,7 +181,7 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
-                    _error!,
+                    keepAll(_error!),
                     style: text.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.error,
                     ),
@@ -190,9 +191,11 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                   child: Text(
-                    plan.source == DiarySource.online
-                        ? l.diaryFoundOnline
-                        : l.diaryFoundOffline,
+                    keepAll(
+                      plan.source == DiarySource.online
+                          ? l.diaryFoundOnline
+                          : l.diaryFoundOffline,
+                    ),
                     style: text.bodySmall,
                   ),
                 ),

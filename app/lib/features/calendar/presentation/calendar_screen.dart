@@ -15,6 +15,7 @@ import '../../../core/network/gate_denied.dart';
 import '../../../core/services/ocr_api_service.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
+import '../../../shared/keep_all.dart';
 import '../../../providers/home_refresh.dart';
 import '../../recurrence/recurrence_service.dart';
 import '../data/schedule_photo.dart';
@@ -185,7 +186,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           Expanded(
             child: events.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+              error: (e, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    keepAll(l.loadFailed('$e')),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
               data: (list) {
                 if (view == CalendarView.week ||
                     view == CalendarView.threeDay) {
@@ -334,7 +343,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              l.calDayEmpty,
+                              keepAll(l.calDayEmpty),
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: Theme.of(
@@ -382,7 +391,7 @@ class _Agenda extends StatelessWidget {
     if (days.isEmpty) {
       return Center(
         child: Text(
-          l.agendaEmpty,
+          keepAll(l.agendaEmpty),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),

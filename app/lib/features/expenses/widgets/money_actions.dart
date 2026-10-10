@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
+import '../../../shared/keep_all.dart';
 
 /// 폼 시트가 닫히며 돌려주는 결과(지출·수입 공용).
 enum MoneyFormResult { saved, delete }
@@ -38,7 +39,9 @@ Future<bool> deleteMoneyWithUndo(
     builder: (dialogContext) => AlertDialog(
       icon: const Icon(Icons.delete_outline),
       title: Text(l.moneyDeleteConfirmTitle),
-      content: Text(l.moneyDeleteConfirmBody(label, l.amountWon(amount))),
+      content: Text(
+        keepAll(l.moneyDeleteConfirmBody(label, l.amountWon(amount))),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),

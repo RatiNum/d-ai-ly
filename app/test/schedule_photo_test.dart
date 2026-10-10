@@ -3,6 +3,7 @@ import 'package:daily_app/features/calendar/data/schedule_photo.dart';
 import 'package:daily_app/features/calendar/data/timetable_grid.dart';
 import 'package:daily_app/features/calendar/widgets/schedule_preview_sheet.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -143,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('월 10:00~12:00 · T0801'), findsOneWidget);
     expect(find.text('금 14:00'), findsOneWidget);
-    expect(find.textContaining('협상의기술'), findsOneWidget);
+    expect(find.textContaining(keepAll('협상의기술')), findsOneWidget);
     await tester.tap(find.text('정보보안'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('1개 저장'));

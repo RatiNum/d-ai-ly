@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../keep_all.dart';
+
 /// 화면이 비었을 때 아이콘 + 안내문을 보여주는 공용 위젯.
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -45,8 +47,9 @@ class EmptyState extends StatelessWidget {
             ),
             if (subtitle != null) ...[
               const SizedBox(height: 6),
+              // 안내 문장은 어절 단위로 줄을 바꾼다(제목은 짧은 이름이라 그대로).
               Text(
-                subtitle!,
+                keepAll(subtitle!),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,

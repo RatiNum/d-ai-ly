@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 from google.genai import types
 
 from services.llm_call import call_llm
-from services.llm_common import make_client, thinking_off
+from services.llm_common import KOREAN_POLITE_RULE, make_client, thinking_off
 
 # 넛지는 매번 똑같으면 안 되므로 약간의 다양성을 준다(함수호출의 temperature 0 과 별개).
 NUDGE_TEMPERATURE = float(os.getenv("NUDGE_TEMPERATURE", "0.8"))
@@ -64,7 +64,8 @@ NUDGE_SYSTEM = """You are the COACH of D-AI-LY, a supportive daily-goal coach.
 Write exactly ONE short nudge message in Korean (1-2 sentences) that gently
 re-engages the user with a goal they have been neglecting.
 Tone: warm, specific, encouraging — never guilt-tripping or preachy.
-Reference the goal concretely. Do not use markdown. Output only the message text."""
+Reference the goal concretely. Do not use markdown. Output only the message text.
+""" + KOREAN_POLITE_RULE
 
 
 def build_nudge_prompt(

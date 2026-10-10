@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
+import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/empty_state.dart';
 
 /// 완료·포기 목표 아카이브.
@@ -17,7 +18,7 @@ class ArchivedGoalsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l.archiveTitle)),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(l.loadFailed('$e'))),
+        error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
         data: (list) {
           if (list.isEmpty) {
             return EmptyState(

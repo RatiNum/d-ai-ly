@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../shared/keep_all.dart';
 
 /// 4단계 온보딩(최초 1회). 완료 시 prefs 저장 후 메인으로.
 /// 디자인: 배경 장식 원 + 페이지별 액센트 이중 원 히어로 + 애니메이션 점 인디케이터.
@@ -150,7 +151,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             ),
                             const SizedBox(height: 14),
                             Text(
-                              p.body,
+                              keepAll(p.body),
                               textAlign: TextAlign.center,
                               style: Theme.of(context).textTheme.bodyLarge
                                   ?.copyWith(

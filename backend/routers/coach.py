@@ -47,7 +47,7 @@ async def decompose_goal(req: DecomposeRequest) -> DecomposeResponse:
             success=True,
             total_weeks=result["total_weeks"],
             tasks=tasks,
-            message=f"{len(tasks)}개 태스크를 {result['total_weeks']}주로 분해했어요.",
+            message=f"태스크 {len(tasks)}개를 {result['total_weeks']}주로 나눴어요.",
             context_note=result.get("context_note", ""),
         )
     except Exception as e:  # noqa: BLE001

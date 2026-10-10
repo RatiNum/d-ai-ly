@@ -72,7 +72,7 @@ void main() {
     expect(fake.scheduled.keys, [reminderIdFor(id)]);
     final (title, body, at) = fake.scheduled[reminderIdFor(id)]!;
     expect(title, '팀 회의');
-    expect(body, '14:00 시작 · 30분 전 알림');
+    expect(body, '14:00에 시작해요 · 30분 전 알림');
     expect(at, DateTime(2099, 10, 4, 13, 30));
   });
 

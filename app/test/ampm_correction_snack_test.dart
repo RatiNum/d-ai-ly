@@ -9,6 +9,7 @@ import 'package:daily_app/features/input/widgets/ampm_correction_snack.dart';
 import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/input_provider.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,11 +106,11 @@ void main() {
     await tester.tap(find.text('save'));
     await tester.pumpAndSettle();
     expect(find.text('save'), findsNothing, reason: '시트는 닫혔다');
-    expect(find.text('9시를 오후로 등록했어요'), findsOneWidget);
+    expect(find.text(keepAll('9시를 오후로 등록했어요')), findsOneWidget);
 
     await tester.tap(find.text('오전으로'));
     await tester.pumpAndSettle();
     expect(calendar.updates, [(7, '09:00')]);
-    expect(find.textContaining('09:00'), findsOneWidget);
+    expect(find.textContaining(keepAll('09:00')), findsOneWidget);
   });
 }
