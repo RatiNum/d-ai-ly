@@ -7,6 +7,7 @@ import '../../../core/theme/money_colors.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../data/money_views.dart';
+import '../../../shared/widgets/holiday_dot.dart';
 
 String _won(BuildContext context, double v) => NumberFormat.decimalPattern(
   Localizations.localeOf(context).toString(),
@@ -161,11 +162,12 @@ class SpendingCalendar extends StatelessWidget {
     final income = incomeTotals[key] ?? 0;
     final shaded = total > 0;
     final isSel = key == selected;
+    final holiday = holidayName(key);
     // 일요일·공휴일 빨강, 토요일 파랑은 칠하지 않은 칸에서만. 지출 농도 위에서는 대비가
     // 모자라(2.96:1) 기본 글자색으로 둔다 — 요일 머리글이 이미 색으로 알려 준다.
     final dayColor = shaded
         ? scheme.onSurface
-        : (column == 0 || holidayName(key) != null)
+        : (column == 0 || holiday != null)
         ? scheme.error
         : column == 6
         ? scheme.primary
@@ -186,76 +188,94 @@ class SpendingCalendar extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.sm),
           onTap: () => onSelect(isSel ? null : key),
-          child: SizedBox(
-            height: _cellHeight,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(3, 4, 3, 3),
-              child: Column(
-                children: [
-                  // 날짜는 늘 같은 자리·같은 크기 — 금액 줄 수와 무관하게 한 줄로 맞는다.
-                  Text(
-                    '$day',
-                    style: AppType.size(Theme.of(context).textTheme.bodySmall)
-                        .copyWith(
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
-                          color: dayColor,
-                        ),
+          // 공휴일은 칸 오른쪽 위 점 — 지출 농도를 칠한 칸에서는 날짜가 빨간색이 아니어서
+          // 점만이 공휴일을 알린다(달력 탭과 같은 표시).
+          child: Stack(
+            children: [
+              if (holiday != null)
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: HolidayDot(
+                    key: ValueKey('holiday-dot-$key'),
+                    name: holiday,
+                    color: shaded ? scheme.onSurface : null,
                   ),
-                  // 금액만 칸에 맞춰 줄인다.
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (shaded)
-                            Text(
-                              '-${compactWon(total, korean: korean)}',
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: AppType.micro,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                                color: scheme.onSurface,
-                              ),
+                ),
+              SizedBox(
+                height: _cellHeight,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(3, 4, 3, 3),
+                  child: Column(
+                    children: [
+                      // 날짜는 늘 같은 자리·같은 크기 — 금액 줄 수와 무관하게 한 줄로 맞는다.
+                      Text(
+                        '$day',
+                        style:
+                            AppType.size(
+                              Theme.of(context).textTheme.bodySmall,
+                            ).copyWith(
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                              color: dayColor,
                             ),
-                          if (income > 0)
-                            // 수입은 제 배경(수입 칩 색) 위에 — 지출 농도 위의 초록 글자는
-                            // 대비가 2.5:1 까지 떨어졌다.
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: money.incomeBg,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.xs,
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 3,
-                                ),
-                                child: Text(
-                                  '+${compactWon(income, korean: korean)}',
+                      ),
+                      // 금액만 칸에 맞춰 줄인다.
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (shaded)
+                                Text(
+                                  '-${compactWon(total, korean: korean)}',
                                   maxLines: 1,
                                   style: TextStyle(
                                     fontSize: AppType.micro,
-                                    fontWeight: FontWeight.w700,
                                     fontFeatures: const [
                                       FontFeature.tabularFigures(),
                                     ],
-                                    color: money.incomeFg,
+                                    color: scheme.onSurface,
                                   ),
                                 ),
-                              ),
-                            ),
-                        ],
+                              if (income > 0)
+                                // 수입은 제 배경(수입 칩 색) 위에 — 지출 농도 위의 초록 글자는
+                                // 대비가 2.5:1 까지 떨어졌다.
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: money.incomeBg,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.xs,
+                                    ),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    child: Text(
+                                      '+${compactWon(income, korean: korean)}',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontSize: AppType.micro,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                        color: money.incomeFg,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),

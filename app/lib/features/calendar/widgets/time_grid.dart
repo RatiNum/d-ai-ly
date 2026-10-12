@@ -7,6 +7,7 @@ import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/layout.dart';
 import '../data/calendar_views.dart';
+import '../../../shared/widgets/holiday_dot.dart';
 
 /// 주·3일 뷰 — 날짜 열마다 시간 칸을 두고 일정을 시각 위치에 놓는다.
 /// 시각 없는 일정은 위쪽 종일 줄. 열 머리를 탭하면 그 날을 고른다.
@@ -113,16 +114,32 @@ class _TimeGridState extends State<TimeGrid> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Column(
                         children: [
-                          Text(
-                            DateFormat.E(locale).format(d),
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color:
-                                      d.weekday == DateTime.sunday ||
-                                          holidayName(ymd(d)) != null
-                                      ? scheme.error
-                                      : scheme.onSurfaceVariant,
+                          // 공휴일은 요일 글자 오른쪽에 점(색만으로 알리지 않는다). 글자는
+                          // 가운데에 둔 채 점만 옆에 붙인다.
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Text(
+                                DateFormat.E(locale).format(d),
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color:
+                                          d.weekday == DateTime.sunday ||
+                                              holidayName(ymd(d)) != null
+                                          ? scheme.error
+                                          : scheme.onSurfaceVariant,
+                                    ),
+                              ),
+                              if (holidayName(ymd(d)) case final name?)
+                                Positioned(
+                                  top: 1,
+                                  right: -HolidayDot.size - 2,
+                                  child: HolidayDot(
+                                    key: ValueKey('holiday-dot-${ymd(d)}'),
+                                    name: name,
+                                  ),
                                 ),
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Container(

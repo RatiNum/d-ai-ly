@@ -378,6 +378,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 }
 
 /// 목록 뷰 — 오늘부터 30일 안의 일정을 날짜별로.
+/// 목록 뷰의 날짜 머리: '오늘 · 10월 9일 (금) · 한글날'. 공휴일은 이름까지 적는다.
+@visibleForTesting
+String agendaDayTitle(
+  String date, {
+  required String today,
+  required String locale,
+  required String todayLabel,
+}) => [
+  if (date == today) todayLabel,
+  DateFormat.MMMEd(locale).format(DateTime.parse(date)),
+  ?holidayName(date),
+].join(' · ');
+
 class _Agenda extends StatelessWidget {
   const _Agenda({required this.events});
 
@@ -405,10 +418,14 @@ class _Agenda extends StatelessWidget {
         for (final d in days) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+            // 공휴일은 빨간 글자에 이름을 붙인다 — 색만으로 알리지 않는다.
             child: Text(
-              d.date == today
-                  ? '${l.calTodayLabel} · ${DateFormat.MMMEd(locale).format(DateTime.parse(d.date))}'
-                  : DateFormat.MMMEd(locale).format(DateTime.parse(d.date)),
+              agendaDayTitle(
+                d.date,
+                today: today,
+                locale: locale,
+                todayLabel: l.calTodayLabel,
+              ),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: holidayName(d.date) != null

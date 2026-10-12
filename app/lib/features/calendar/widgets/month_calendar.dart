@@ -5,6 +5,7 @@ import '../../../core/constants/korean_holidays.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/utils/date_keys.dart';
+import '../../../shared/widgets/holiday_dot.dart';
 
 /// 월간 달력 그리드(일요일 시작). 날짜별 라운드 타일(테두리) + 오늘/선택/이벤트 상태.
 class MonthCalendar extends StatelessWidget {
@@ -53,9 +54,11 @@ class MonthCalendar extends StatelessWidget {
         today.year == date.year &&
         today.month == date.month &&
         today.day == date.day;
-    // 공휴일은 요일과 무관하게 일요일과 같은 빨간 숫자(네이버·구글 캘린더 관례).
-    // 숫자 색만으로 충분히 구분되므로 별도 표식 점은 두지 않아 이벤트 점과의 혼동을 피함.
-    final isHoliday = holidayName(dateKey) != null;
+    // 공휴일은 요일과 무관하게 일요일과 같은 빨간 숫자(네이버·구글 캘린더 관례)에 더해
+    // 칸 오른쪽 위에 점을 둔다 — 색만으로는 청황색약에서 토요일과 구별되지 않는다.
+    // 일정 점(숫자 아래 가운데)과는 자리가 달라 섞이지 않는다.
+    final holiday = holidayName(dateKey);
+    final isHoliday = holiday != null;
     final weekend = _weekendColor(scheme, date.weekday % 7);
     final restColor = isHoliday ? scheme.error : weekend;
 
@@ -97,43 +100,60 @@ class MonthCalendar extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () => onSelect(date),
-            // 글자를 키워(200%) 칸을 넘칠 때만 숫자와 점을 함께 줄여 넣는다.
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 150),
-                      curve: Curves.easeOut,
-                      // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
-                      // 날짜 숫자는 본문 크기(14) — 12 로 줄였더니 칸 안에서 작게 떠 보였다.
-                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        fontWeight: (isToday || isSelected)
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: textColor,
-                      ),
-                      child: Text('$day'),
+            child: Stack(
+              children: [
+                if (isHoliday)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: HolidayDot(
+                      key: ValueKey('holiday-dot-$dateKey'),
+                      name: holiday,
+                      color: isSelected ? scheme.onPrimary : null,
                     ),
-                    const SizedBox(height: 3),
-                    // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      curve: Curves.easeOut,
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: !hasEvent
-                            ? Colors.transparent
-                            : (isSelected ? scheme.onPrimary : scheme.primary),
-                      ),
+                  ),
+                // 글자를 키워(200%) 칸을 넘칠 때만 숫자와 점을 함께 줄여 넣는다.
+                Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 150),
+                          curve: Curves.easeOut,
+                          // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
+                          // 날짜 숫자는 본문 크기(14) — 12 로 줄였더니 칸 안에서 작게 떠 보였다.
+                          style: Theme.of(context).textTheme.bodyMedium!
+                              .copyWith(
+                                fontWeight: (isToday || isSelected)
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: textColor,
+                              ),
+                          child: Text('$day'),
+                        ),
+                        const SizedBox(height: 3),
+                        // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          curve: Curves.easeOut,
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: !hasEvent
+                                ? Colors.transparent
+                                : (isSelected
+                                      ? scheme.onPrimary
+                                      : scheme.primary),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
