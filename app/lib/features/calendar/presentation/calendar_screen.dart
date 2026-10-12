@@ -377,7 +377,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 }
 
-/// 목록 뷰 — 오늘부터 30일 안의 일정을 날짜별로.
 /// 목록 뷰의 날짜 머리: '오늘 · 10월 9일 (금) · 한글날'. 공휴일은 이름까지 적는다.
 @visibleForTesting
 String agendaDayTitle(
@@ -391,6 +390,7 @@ String agendaDayTitle(
   ?holidayName(date),
 ].join(' · ');
 
+/// 목록 뷰 — 오늘부터 30일 안의 일정을 날짜별로.
 class _Agenda extends StatelessWidget {
   const _Agenda({required this.events});
 

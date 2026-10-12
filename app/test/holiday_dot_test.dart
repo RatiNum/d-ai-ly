@@ -55,7 +55,8 @@ void main() {
     }
     expect(find.byType(HolidayDot), findsNWidgets(3));
     // 화면 낭독기는 공휴일 이름을 읽는다.
-    expect(find.bySemanticsLabel(RegExp('한글날')), findsOneWidget);
+    // 날짜를 먼저, 공휴일 이름을 뒤에 읽는다.
+    expect(find.bySemanticsLabel(RegExp(r'^9\n한글날')), findsOneWidget);
     // 선택한 칸(9일)의 점은 채운 배경 위 글자색.
     final scheme = Theme.of(tester.element(_dot('2026-10-09'))).colorScheme;
     expect(
@@ -88,6 +89,8 @@ void main() {
     expect(_dot('2026-10-09'), findsOneWidget);
     expect(_dot('2026-10-04'), findsNothing, reason: '일요일이지만 공휴일 아님');
     expect(_dot('2026-10-10'), findsNothing);
+    // 요일 → 날짜 → 공휴일 이름 순서로 읽는다(점 자체는 낭독에서 뺐다).
+    expect(find.bySemanticsLabel(RegExp(r'^금\n9\n한글날')), findsOneWidget);
   });
 
   testWidgets('지출 달력: 공휴일 칸에 점, 지출을 칠한 칸은 점이 글자색', (tester) async {
@@ -116,6 +119,49 @@ void main() {
       scheme.onSurface,
     );
     expect(tester.widget<HolidayDot>(_dot('2026-10-09')).color, isNull);
+    // 날짜·금액은 칸 가운데(점 때문에 왼쪽으로 붙지 않는다).
+    for (final day in ['9', '13', '20']) {
+      final text = tester.getRect(find.text(day));
+      final cell = tester.getRect(
+        find.ancestor(of: find.text(day), matching: find.byType(InkWell)).first,
+      );
+      expect((text.center.dx - cell.center.dx).abs(), lessThan(1), reason: day);
+    }
+    expect(find.bySemanticsLabel(RegExp(r'^3\n[\s\S]*개천절$')), findsOneWidget);
+  });
+
+  testWidgets('두 자리 공휴일(12/25)도 좁은 화면·큰 글자에서 점이 숫자와 겹치지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(320, 900),
+          textScaler: TextScaler.linear(2),
+        ),
+        child: _wrap(
+          MonthCalendar(
+            month: DateTime(2026, 12),
+            selected: null,
+            weekdayLabels: const ['일', '월', '화', '수', '목', '금', '토'],
+            eventDates: const {},
+            onSelect: (_) {},
+            onPrev: () {},
+            onNext: () {},
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    final dot = tester.getRect(_dot('2026-12-25'));
+    final number = tester.getRect(find.text('25'));
+    expect(dot.overlaps(number), isFalse, reason: 'dot $dot number $number');
+    final cell = tester.getRect(
+      find.ancestor(of: find.text('25'), matching: find.byType(InkWell)).first,
+    );
+    // 점이 칸 안에 온전히 그려진다(Rect.contains 는 오른쪽·아래 끝을 빼므로 교집합으로 본다).
+    expect(cell.intersect(dot), dot, reason: 'cell $cell dot $dot');
   });
 
   test('목록 머리: 공휴일은 이름을 붙인다', () {

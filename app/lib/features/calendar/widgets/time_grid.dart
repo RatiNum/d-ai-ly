@@ -134,9 +134,12 @@ class _TimeGridState extends State<TimeGrid> {
                                 Positioned(
                                   top: 1,
                                   right: -HolidayDot.size - 2,
-                                  child: HolidayDot(
-                                    key: ValueKey('holiday-dot-${ymd(d)}'),
-                                    name: name,
+                                  // 보이기만 — 낭독은 날짜 숫자 뒤(아래)에서 이름을 읽는다.
+                                  child: ExcludeSemantics(
+                                    child: HolidayDot(
+                                      key: ValueKey('holiday-dot-${ymd(d)}'),
+                                      name: name,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -162,6 +165,11 @@ class _TimeGridState extends State<TimeGrid> {
                               ),
                             ),
                           ),
+                          if (holidayName(ymd(d)) case final name?)
+                            Semantics(
+                              label: name,
+                              child: const SizedBox.shrink(),
+                            ),
                         ],
                       ),
                     ),

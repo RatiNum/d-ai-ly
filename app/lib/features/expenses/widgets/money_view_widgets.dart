@@ -190,18 +190,11 @@ class SpendingCalendar extends StatelessWidget {
           onTap: () => onSelect(isSel ? null : key),
           // 공휴일은 칸 오른쪽 위 점 — 지출 농도를 칠한 칸에서는 날짜가 빨간색이 아니어서
           // 점만이 공휴일을 알린다(달력 탭과 같은 표시).
+          // passthrough: 내용이 칸 폭을 그대로 받아 가운데 정렬을 지킨다(기본 loose 면
+          // 날짜·금액이 왼쪽으로 붙었다).
           child: Stack(
+            fit: StackFit.passthrough,
             children: [
-              if (holiday != null)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: HolidayDot(
-                    key: ValueKey('holiday-dot-$key'),
-                    name: holiday,
-                    color: shaded ? scheme.onSurface : null,
-                  ),
-                ),
               SizedBox(
                 height: _cellHeight,
                 child: Padding(
@@ -275,6 +268,17 @@ class SpendingCalendar extends StatelessWidget {
                   ),
                 ),
               ),
+              // 점은 내용 뒤에 둔다 — 낭독이 '3, 개천절' 순서가 된다.
+              if (holiday != null)
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: HolidayDot(
+                    key: ValueKey('holiday-dot-$key'),
+                    name: holiday,
+                    color: shaded ? scheme.onSurface : null,
+                  ),
+                ),
             ],
           ),
         ),

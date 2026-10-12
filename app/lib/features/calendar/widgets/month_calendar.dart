@@ -32,6 +32,9 @@ class MonthCalendar extends StatelessWidget {
   final VoidCallback? onTitleTap; // 월 타이틀 탭(연/월 점프). null 이면 기존 정적 표기.
   final int slideDirection; // 월 전환 슬라이드 방향(+1 다음 달, -1 이전 달)
 
+  /// 공휴일 점과 숫자 사이(양옆 대칭).
+  static const double _dotGap = 2;
+
   /// 주말 강조색(일=빨강 계열, 토=파랑 계열). 평일은 null.
   Color? _weekendColor(ColorScheme scheme, int weekdayIdx) {
     if (weekdayIdx == 0) return scheme.error;
@@ -100,60 +103,68 @@ class MonthCalendar extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.md),
             onTap: () => onSelect(date),
-            child: Stack(
-              children: [
-                if (isHoliday)
-                  Positioned(
-                    top: 5,
-                    right: 5,
-                    child: HolidayDot(
-                      key: ValueKey('holiday-dot-$dateKey'),
-                      name: holiday,
-                      color: isSelected ? scheme.onPrimary : null,
+            // 글자를 키워(200%) 칸을 넘칠 때만 숫자와 점을 함께 줄여 넣는다.
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 150),
+                      curve: Curves.easeOut,
+                      // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
+                      // 날짜 숫자는 본문 크기(14) — 12 로 줄였더니 칸 안에서 작게 떠 보였다.
+                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                        fontWeight: (isToday || isSelected)
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: textColor,
+                      ),
+                      // 공휴일 점은 숫자 오른쪽 위 — 숫자와 함께 줄어들어 두 자리
+                      // 숫자·큰 글자에서도 겹치지 않는다. 왼쪽에 같은 폭을 비워
+                      // 숫자는 가운데 그대로. 낭독은 '9, 한글날' 순서.
+                      child: isHoliday
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(
+                                  width: HolidayDot.size + _dotGap,
+                                ),
+                                Text('$day'),
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: _dotGap,
+                                    top: 2,
+                                  ),
+                                  child: HolidayDot(
+                                    key: ValueKey('holiday-dot-$dateKey'),
+                                    name: holiday,
+                                    color: isSelected ? scheme.onPrimary : null,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text('$day'),
                     ),
-                  ),
-                // 글자를 키워(200%) 칸을 넘칠 때만 숫자와 점을 함께 줄여 넣는다.
-                Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 150),
-                          curve: Curves.easeOut,
-                          // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
-                          // 날짜 숫자는 본문 크기(14) — 12 로 줄였더니 칸 안에서 작게 떠 보였다.
-                          style: Theme.of(context).textTheme.bodyMedium!
-                              .copyWith(
-                                fontWeight: (isToday || isSelected)
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: textColor,
-                              ),
-                          child: Text('$day'),
-                        ),
-                        const SizedBox(height: 3),
-                        // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          curve: Curves.easeOut,
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: !hasEvent
-                                ? Colors.transparent
-                                : (isSelected
-                                      ? scheme.onPrimary
-                                      : scheme.primary),
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 3),
+                    // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      curve: Curves.easeOut,
+                      width: 5,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: !hasEvent
+                            ? Colors.transparent
+                            : (isSelected ? scheme.onPrimary : scheme.primary),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -195,48 +206,54 @@ class MonthCalendar extends StatelessWidget {
                   padding: EdgeInsets.zero,
                 ),
               ),
-              Builder(
-                builder: (context) {
-                  final title = Text(
-                    DateFormat.yMMM(
-                      Localizations.localeOf(context).toString(),
-                    ).format(month),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  );
-                  if (onTitleTap == null) return title;
-                  // 타이틀 탭 → 연/월 점프(구글 캘린더식). 드롭다운 화살표로 탭
-                  // 가능성을 암시하고, 스크린리더에는 Semantics 로 버튼임을 알린다.
-                  return Semantics(
-                    button: true,
-                    label: l.a11yPickMonth,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      onTap: onTitleTap,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            title,
-                            // 순수 장식 — 스크린리더가 '화살표'를 읽을 이유가 없다.
-                            ExcludeSemantics(
-                              child: Icon(
-                                Icons.arrow_drop_down,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
-                              ),
+              // 좁은 화면·큰 글자(320dp·200%)에서는 제목이 양옆 버튼을 밀어내 넘쳤다 —
+              // 남는 폭 안에서만 그리고 넘치면 줄인다.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Builder(
+                    builder: (context) {
+                      final title = Text(
+                        DateFormat.yMMM(
+                          Localizations.localeOf(context).toString(),
+                        ).format(month),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      );
+                      if (onTitleTap == null) return title;
+                      // 타이틀 탭 → 연/월 점프(구글 캘린더식). 드롭다운 화살표로 탭
+                      // 가능성을 암시하고, 스크린리더에는 Semantics 로 버튼임을 알린다.
+                      return Semantics(
+                        button: true,
+                        label: l.a11yPickMonth,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          onTap: onTitleTap,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                          ],
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                title,
+                                // 순수 장식 — 스크린리더가 '화살표'를 읽을 이유가 없다.
+                                ExcludeSemantics(
+                                  child: Icon(
+                                    Icons.arrow_drop_down,
+                                    size: 18,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                },
+                      );
+                    },
+                  ),
+                ),
               ),
               IconButton.filledTonal(
                 tooltip: l.a11yNextMonth,
