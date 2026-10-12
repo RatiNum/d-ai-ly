@@ -218,6 +218,24 @@ abstract class AppLocalizations {
   /// **'시간 자동'**
   String get themeAuto;
 
+  /// No description provided for @setPalette.
+  ///
+  /// In ko, this message translates to:
+  /// **'테마 색'**
+  String get setPalette;
+
+  /// No description provided for @paletteClassic.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본'**
+  String get paletteClassic;
+
+  /// No description provided for @paletteCoral.
+  ///
+  /// In ko, this message translates to:
+  /// **'코랄·모카'**
+  String get paletteCoral;
+
   /// No description provided for @setReplayOnboarding.
   ///
   /// In ko, this message translates to:

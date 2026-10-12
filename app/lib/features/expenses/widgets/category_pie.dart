@@ -61,7 +61,8 @@ class CategoryPie extends StatelessWidget {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final palette = MoneyColors.of(context).categories;
+    final money = MoneyColors.of(context);
+    final palette = money.categories;
 
     if (expenses.isEmpty) return const SizedBox.shrink();
     final entries = _aggregate(expenses, l.otherCategory, palette.length);
@@ -103,7 +104,7 @@ class CategoryPie extends StatelessWidget {
                             title:
                                 '${(entries[i].value / total * 100).round()}%',
                             titleStyle: AppType.size(tt.labelSmall).copyWith(
-                              color: Colors.white,
+                              color: money.labelOn(i),
                               fontWeight: FontWeight.w700,
                             ),
                           ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
@@ -14,6 +15,8 @@ import 'core/services/error_log.dart';
 import 'core/services/function_gemma_llm.dart';
 import 'core/services/push_service.dart';
 import 'core/services/widget_service.dart';
+import 'core/settings/app_prefs.dart';
+import 'providers/settings_provider.dart';
 
 void main() {
   // 프레임워크가 잡는 오류와 못 잡는 비동기 오류를 같은 로컬 로그로 모은다.
@@ -25,7 +28,7 @@ void main() {
   });
 }
 
-void _bootstrap() {
+Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 번들 자산(Pretendard 폰트·Gemma 파생 모델) 고지를 라이선스 화면에 등록.
   registerAppLicenses();
@@ -49,5 +52,23 @@ void _bootstrap() {
   // 온디바이스 LLM 스모크/도전 세트 평가(FG_SMOKE·FG_EVAL define 시에만 동작).
   unawaited(FunctionGemmaLlm.maybeRunSmokeTest());
   unawaited(FunctionGemmaLlm.maybeRunChallengeEval());
-  runApp(const AppRestart(child: ProviderScope(child: DailyApp())));
+  // 저장된 밝기·테마 색으로 첫 프레임부터 그린다(기본값으로 그렸다가 넘어가는 깜빡임 방지).
+  // 인스턴스는 메모리에 값을 들고 있어, 다시 만들기(AppRestart)로 생긴 새 스코프는 그때의
+  // 저장값을 읽는다.
+  final prefs = await SharedPreferences.getInstance();
+  runApp(
+    AppRestart(
+      child: ProviderScope(
+        overrides: [
+          initialThemeChoiceProvider.overrideWith(
+            (ref) => themeChoiceFromName(AppPrefs.themeChoiceOf(prefs)),
+          ),
+          initialPaletteProvider.overrideWith(
+            (ref) => paletteFromName(AppPrefs.themePaletteOf(prefs)),
+          ),
+        ],
+        child: const DailyApp(),
+      ),
+    ),
+  );
 }

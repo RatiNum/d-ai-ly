@@ -72,6 +72,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeAuto => 'Auto (time)';
 
   @override
+  String get setPalette => 'Color theme';
+
+  @override
+  String get paletteClassic => 'Classic';
+
+  @override
+  String get paletteCoral => 'Coral & Mocha';
+
+  @override
   String get setReplayOnboarding => 'Replay onboarding';
 
   @override

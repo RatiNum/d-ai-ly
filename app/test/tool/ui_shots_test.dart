@@ -6,7 +6,9 @@
 //     flutter test test/tool/ui_shots_test.dart --update-goldens
 //
 // 같은 파일을 이전 커밋 워크트리에 복사해 돌리면 전후 비교 이미지가 나온다 — 그래서 앱의
-// 새 API(테마 확장·토큰 등)는 쓰지 않고 화면·프로바이더만 쓴다.
+// 새 API(테마 확장·토큰 등)는 쓰지 않고 화면·프로바이더만 쓴다. 예외는 _app 의 palette
+// 인자(코랄·모카 팔레트 캡처) — 팔레트가 없던 커밋에서 돌릴 때는 그 인자와 '코랄·모카'
+// 그룹만 지우면 된다.
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -35,6 +37,7 @@ import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/providers/mood_provider.dart';
 import 'package:daily_app/providers/nudge_provider.dart';
 import 'package:daily_app/providers/rewards_provider.dart';
+import 'package:daily_app/providers/settings_provider.dart';
 import 'package:daily_app/providers/today_provider.dart';
 import 'package:daily_app/shared/app_snack.dart';
 import 'package:flutter/services.dart';
@@ -87,11 +90,14 @@ Widget _app(
   List<Override> overrides, {
   bool dark = false,
   double textScale = 1,
+  ThemePalette palette = ThemePalette.classic,
 }) => ProviderScope(
   overrides: overrides,
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: _withEmoji(dark ? AppTheme.dark() : AppTheme.light()),
+    theme: _withEmoji(
+      dark ? AppTheme.dark(palette: palette) : AppTheme.light(palette: palette),
+    ),
     locale: const Locale('ko'),
     localizationsDelegates: const [
       AppLocalizations.delegate,
@@ -569,9 +575,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> ledger(WidgetTester tester, {bool dark = false}) async {
+  Future<void> ledger(
+    WidgetTester tester, {
+    bool dark = false,
+    ThemePalette palette = ThemePalette.classic,
+  }) async {
     await tester.pumpWidget(
-      _app(const ExpensesScreen(), ledgerOverrides, dark: dark),
+      _app(
+        const ExpensesScreen(),
+        ledgerOverrides,
+        dark: dark,
+        palette: palette,
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -924,6 +939,136 @@ void main() {
       await tester.pumpWidget(_app(const _TypeScale(), const []));
       await tester.pumpAndSettle();
       await shot(tester, 'type_scale_light_390');
+    });
+
+    // 코랄·모카 팔레트 — 위와 같은 화면을 팔레트만 바꿔 찍는다. 파일명은
+    // <화면>_coral_<밝기>_<폭>. 디자인 검수 시트(sheet_coral_*.png)의 재료다.
+    group('코랄·모카', () {
+      const coral = ThemePalette.coralMocha;
+
+      for (final dark in [false, true]) {
+        final theme = dark ? 'dark' : 'light';
+        testWidgets('홈 탭 coral $theme 390', (tester) async {
+          size(tester, 390, 844);
+          await tester.pumpWidget(
+            _app(const HomeScreen(), homeOverrides, dark: dark, palette: coral),
+          );
+          await tester.pumpAndSettle();
+          await shot(tester, 'home_coral_${theme}_390');
+        });
+
+        testWidgets('가계부 첫 화면 coral $theme 390', (tester) async {
+          size(tester, 390, 844);
+          await ledger(tester, dark: dark, palette: coral);
+          await shot(tester, 'ledger_top_coral_${theme}_390');
+        });
+      }
+
+      testWidgets('가계부 달력 뷰 coral light 390', (tester) async {
+        size(tester, 390, 844);
+        await ledger(tester, palette: coral);
+        await pickView(tester, '달력', Icons.calendar_month_outlined);
+        await shot(tester, 'ledger_calendar_view_coral_light_390');
+      });
+
+      testWidgets('가계부 주간 뷰 coral light 390', (tester) async {
+        size(tester, 390, 844);
+        await ledger(tester, palette: coral);
+        await pickView(tester, '주간', Icons.bar_chart_outlined);
+        await shot(tester, 'ledger_weekly_coral_light_390');
+      });
+
+      testWidgets('캘린더 탭 coral light 390', (tester) async {
+        size(tester, 390, 844);
+        await tester.pumpWidget(
+          _app(const CalendarScreen(), [
+            calendarEventsProvider.overrideWith((ref) async => events),
+          ], palette: coral),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'calendar_tab_coral_light_390');
+      });
+
+      testWidgets('목표 탭 coral light 390', (tester) async {
+        size(tester, 390, 844);
+        await tester.pumpWidget(
+          _app(const GoalsScreen(), homeOverrides, palette: coral),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'goals_coral_light_390');
+      });
+
+      // 저장값을 코랄로 두어 '테마 색' 줄의 선택 표시가 코랄·모카에 오게 한다.
+      testWidgets('설정 화면 위쪽 coral light 390', (tester) async {
+        SharedPreferences.setMockInitialValues({'theme_palette': 'coralMocha'});
+        size(tester, 390, 844);
+        await tester.pumpWidget(
+          _app(const SettingsScreen(), [
+            packageInfoProvider.overrideWith(
+              (ref) async => PackageInfo(
+                appName: 'D-AI-LY',
+                packageName: 'daily_app',
+                version: '1.0.0',
+                buildNumber: '1',
+              ),
+            ),
+          ], palette: coral),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'settings_coral_light_390');
+      });
+
+      testWidgets('온보딩 3쪽 coral light 360', (tester) async {
+        size(tester, 360, 780);
+        await tester.pumpWidget(
+          _app(const OnboardingScreen(), const [], palette: coral),
+        );
+        await tester.pumpAndSettle();
+        tester
+            .widget<PageView>(find.byType(PageView))
+            .controller!
+            .jumpToPage(2);
+        await tester.pumpAndSettle();
+        await shot(tester, 'onboarding_p3_coral_light_360');
+      });
+
+      testWidgets('M3 컴포넌트 견본 coral light 390', (tester) async {
+        size(tester, 390, 1080);
+        await tester.pumpWidget(
+          _app(const _Components(), const [], palette: coral),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'components_coral_light_390');
+      });
+
+      testWidgets('글자 역할 coral light 390', (tester) async {
+        size(tester, 390, 844);
+        await tester.pumpWidget(
+          _app(const _TypeScale(), const [], palette: coral),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'type_scale_coral_light_390');
+      });
+
+      testWidgets('일정 삭제 대화상자 coral light 360', (tester) async {
+        size(tester, 360, 780);
+        await tester.pumpWidget(
+          _app(const CalendarScreen(), [
+            calendarEventsProvider.overrideWith((ref) async => events),
+          ], palette: coral),
+        );
+        await tester.pumpAndSettle();
+        final screen = tester.element(find.byType(CalendarScreen));
+        unawaited(
+          deleteEventWithUndo(screen, screen as WidgetRef, {
+            'id': 99,
+            'date': ymd(today),
+            'title': '졸업 프로젝트 중간 발표 최종 리허설',
+          }),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'calendar_delete_dialog_coral_light_360');
+      });
     });
   }, skip: _on ? false : _skip);
 }

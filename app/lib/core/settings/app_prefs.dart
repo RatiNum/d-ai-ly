@@ -3,11 +3,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// SharedPreferences 래퍼: 테마 선택·온보딩 완료 여부 등 경량 설정.
 class AppPrefs {
   static const _kTheme = 'theme_choice';
+  static const _kPalette = 'theme_palette';
   static const _kOnboarded = 'onboarded';
   static const _kLanguage = 'language_choice';
   static const _kDraftPreview = 'draft_preview';
   static const _kInsightsSync = 'insights_server_sync';
   static const _kInsightsSince = 'insights_server_sync_since';
+
+  /// 앱 시작 전 한 번 받아 둔 인스턴스에서 바로 읽는다 — 첫 프레임 색을 맞추려고.
+  static String? themeChoiceOf(SharedPreferences p) => p.getString(_kTheme);
+  static String? themePaletteOf(SharedPreferences p) => p.getString(_kPalette);
 
   Future<String> themeChoice() async {
     final p = await SharedPreferences.getInstance();
@@ -17,6 +22,17 @@ class AppPrefs {
   Future<void> setThemeChoice(String value) async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_kTheme, value);
+  }
+
+  /// 색 팔레트(ThemePalette.name). 저장한 적 없으면 기본 팔레트 'classic'.
+  Future<String> themePalette() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString(_kPalette) ?? 'classic';
+  }
+
+  Future<void> setThemePalette(String value) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_kPalette, value);
   }
 
   Future<bool> isOnboarded() async {

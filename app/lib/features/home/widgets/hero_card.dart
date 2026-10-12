@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/palette_style.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
@@ -111,6 +112,8 @@ class HomeHeroCard extends ConsumerWidget {
     // 전 habit 목표 최대 스트릭 — 2일 이상일 때만 칩으로 보여 준다.
     final maxStreak = ref.watch(maxHabitStreakProvider).asData?.value ?? 0;
     final mood = _todayMood(ref.watch(latestMoodProvider).asData?.value);
+    // 그라데이션 조리법은 팔레트마다 다르다(PaletteStyle) — 확장이 없으면 기본 조리법.
+    final style = PaletteStyle.of(context);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -119,15 +122,8 @@ class HomeHeroCard extends ConsumerWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              scheme.primaryContainer,
-              Color.lerp(
-                scheme.primaryContainer,
-                scheme.tertiaryContainer,
-                0.45,
-              )!,
-              scheme.primaryContainer.withValues(alpha: 0.55),
-            ],
+            stops: style.heroGradientStops,
+            colors: style.heroGradientColors,
           ),
         ),
         child: Stack(

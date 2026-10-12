@@ -16,6 +16,7 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
     required this.expenseBg,
     required this.expenseFg,
     required this.categories,
+    this.categoryLabels,
   });
 
   /// 수입 칩·버튼 배경과 그 위 글자·아이콘.
@@ -28,6 +29,16 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
 
   /// 카테고리 팔레트 — 색약 인접쌍 검증을 통과한 고정 순서(순환 금지). 마지막은 '기타'.
   final List<Color> categories;
+
+  /// 파이 조각 위 % 글자색(조각 순서대로). 없으면 모두 흰색 — 기본 팔레트는 예전 그대로다.
+  /// 코랄·모카는 밝은 조각이 많아 조각마다 흰색과 먹색 중 대비가 큰 쪽을 쓴다.
+  final List<Color>? categoryLabels;
+
+  /// [i]번째 조각 위 글자색.
+  Color labelOn(int i) {
+    final labels = categoryLabels;
+    return labels != null && i < labels.length ? labels[i] : Colors.white;
+  }
 
   static const light = MoneyColors(
     incomeBg: Color(0xFFE3F4E6),
@@ -59,7 +70,61 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
     ],
   );
 
-  /// 테마에 확장이 없으면(테스트의 기본 테마 등) 밝기에 맞는 기본값.
+  // '코랄·모카' 팔레트에 맞춘 값. 수입은 깊은 세이지 그린(올리브는 적록색약에서 녹빛
+  // 지출과 같아 보여 청록 쪽으로), 지출은 벽돌·녹빛 — 코랄 primary 보다 어둡고 갈색이
+  // 돈다. 카테고리는 코랄 → 청록 → 꿀 → 자두 → 올리브 → 코코아('기타') 순. 청록은
+  // 디자인 초안(#2E8B88·#3FA9A5)이 채도가 낮아 회색빛이 돌아 한 단계 또렷하게 올렸다
+  // (Lab 채도 28→31·32→34, 인접쌍 ΔE 는 그대로). 인접쌍은 적록·청황 색각(Machado 2009
+  // 모의) 모두에서 ΔE76 ≥ 20 — money_colors_test 가 잰다. '기타' 코코아는 일부러 탁하다.
+  static const coralLight = MoneyColors(
+    incomeBg: Color(0xFFD9EEE2),
+    incomeFg: Color(0xFF2B6E55),
+    expenseBg: Color(0xFFFDE2DA),
+    expenseFg: Color(0xFFA43A1F),
+    categories: [
+      Color(0xFFD9704A), // coral
+      Color(0xFF1F8F8A), // teal
+      Color(0xFFE0A52B), // honey
+      Color(0xFF9C4E7C), // plum
+      Color(0xFF6E9B3A), // olive
+      Color(0xFF6B4A3C), // cocoa (기타 폴드 슬롯)
+    ],
+    // 먹색(onSurface)·흰색 중 대비가 큰 쪽: 4.9 · 4.1 · 7.3 · 5.5 · 4.9 · 7.9 : 1.
+    categoryLabels: [
+      Color(0xFF2B1F19),
+      Color(0xFF2B1F19),
+      Color(0xFF2B1F19),
+      Color(0xFFFFFFFF),
+      Color(0xFF2B1F19),
+      Color(0xFFFFFFFF),
+    ],
+  );
+
+  static const coralDark = MoneyColors(
+    incomeBg: Color(0xFF27392C),
+    incomeFg: Color(0xFF9ED6AE),
+    expenseBg: Color(0xFF482923),
+    expenseFg: Color(0xFFEF8C76),
+    categories: [
+      Color(0xFFE3835C),
+      Color(0xFF35ADA8),
+      Color(0xFFE8B347),
+      Color(0xFFC06AA0),
+      Color(0xFF8DB553),
+      Color(0xFF8C6A5A),
+    ],
+    // 다크 조각은 밝아 흰 글자가 1.9~2.7:1 로 흐렸다 — 숯색으로 6.6 · 6.6 · 9.4 · 5.0 · 7.6, '기타'만 흰색 4.9.
+    categoryLabels: [
+      Color(0xFF1C1512),
+      Color(0xFF1C1512),
+      Color(0xFF1C1512),
+      Color(0xFF1C1512),
+      Color(0xFF1C1512),
+      Color(0xFFFFFFFF),
+    ],
+  );
+
+  /// 테마에 확장이 없으면(테스트의 기본 테마 등) 밝기에 맞는 기본 팔레트 값.
   static MoneyColors of(BuildContext context) {
     final theme = Theme.of(context);
     return theme.extension<MoneyColors>() ??
@@ -73,12 +138,14 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
     Color? expenseBg,
     Color? expenseFg,
     List<Color>? categories,
+    List<Color>? categoryLabels,
   }) => MoneyColors(
     incomeBg: incomeBg ?? this.incomeBg,
     incomeFg: incomeFg ?? this.incomeFg,
     expenseBg: expenseBg ?? this.expenseBg,
     expenseFg: expenseFg ?? this.expenseFg,
     categories: categories ?? this.categories,
+    categoryLabels: categoryLabels ?? this.categoryLabels,
   );
 
   @override
@@ -96,6 +163,12 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
               ? c(categories[i], other.categories[i])
               : categories[i],
       ],
+      categoryLabels: categoryLabels == null && other.categoryLabels == null
+          ? null
+          : [
+              for (var i = 0; i < categories.length; i++)
+                c(labelOn(i), other.labelOn(i)),
+            ],
     );
   }
 }

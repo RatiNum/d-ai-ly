@@ -11,6 +11,7 @@ import '../../../core/constants/api_constants.dart';
 import '../../../core/services/app_lock_service.dart';
 import '../../../core/services/function_gemma_llm.dart';
 import '../../../core/settings/app_prefs.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
@@ -43,9 +44,16 @@ class SettingsScreen extends ConsumerWidget {
     ThemeChoice.auto => l.themeAuto,
   };
 
+  static String _paletteLabel(AppLocalizations l, ThemePalette p) =>
+      switch (p) {
+        ThemePalette.classic => l.paletteClassic,
+        ThemePalette.coralMocha => l.paletteCoral,
+      };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeControllerProvider);
+    final palette = ref.watch(paletteControllerProvider);
     final language = ref.watch(languageControllerProvider);
     final l = AppLocalizations.of(context)!;
     return Scaffold(
@@ -63,6 +71,29 @@ class SettingsScreen extends ConsumerWidget {
               title: Text(_themeLabel(l, c)),
               trailing: c == theme ? const Icon(Icons.check) : null,
               onTap: () => ref.read(themeControllerProvider.notifier).set(c),
+            ),
+          // 색 팔레트 — 밝기와 별개로 고른다. 견본 원은 그 팔레트의 primary·primaryContainer.
+          ListTile(
+            title: Text(
+              l.setPalette,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          for (final p in ThemePalette.values)
+            // 체크 아이콘만으로는 화면 낭독기가 고른 줄을 모른다 — 선택 상태를 알린다.
+            // MergeSemantics 로 이름·누르기·선택됨을 한 노드로 읽게 한다.
+            MergeSemantics(
+              child: Semantics(
+                selected: p == palette,
+                inMutuallyExclusiveGroup: true,
+                child: ListTile(
+                  leading: _PaletteSwatch(palette: p),
+                  title: Text(_paletteLabel(l, p)),
+                  trailing: p == palette ? const Icon(Icons.check) : null,
+                  onTap: () =>
+                      ref.read(paletteControllerProvider.notifier).set(p),
+                ),
+              ),
             ),
           const Divider(),
           ListTile(
@@ -154,6 +185,44 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 팔레트 견본(24dp) — 원을 반으로 갈라 왼쪽은 primary, 오른쪽은 primaryContainer.
+/// 현재 밝기의 값이라 다크에서는 다크 쌍이 보인다.
+class _PaletteSwatch extends StatelessWidget {
+  const _PaletteSwatch({required this.palette});
+
+  final ThemePalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = AppTheme.scheme(theme.brightness, palette);
+    // 이름이 바로 옆에 있으니 견본은 장식 — 낭독에서 뺀다.
+    return ExcludeSemantics(child: _swatch(theme, scheme));
+  }
+
+  Widget _swatch(ThemeData theme, ColorScheme scheme) {
+    // 반원 둘을 끊긴 그라데이션 하나로 그린다. Row 에 빈 ColoredBox 를 넣으면 높이가 0 이
+    // 되어 견본이 빈 원으로 보였다.
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        gradient: LinearGradient(
+          colors: [
+            scheme.primary,
+            scheme.primary,
+            scheme.primaryContainer,
+            scheme.primaryContainer,
+          ],
+          stops: const [0, 0.5, 0.5, 1],
+        ),
       ),
     );
   }

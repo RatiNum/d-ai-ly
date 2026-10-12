@@ -31,6 +31,7 @@ class DailyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeChoice = ref.watch(themeControllerProvider);
+    final palette = ref.watch(paletteControllerProvider);
     final language = ref.watch(languageControllerProvider);
     final onboarded = ref.watch(onboardedProvider);
 
@@ -40,8 +41,8 @@ class DailyApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: resolveLocale(language),
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(palette: palette),
+      darkTheme: AppTheme.dark(palette: palette),
       themeMode: resolveThemeMode(themeChoice),
       home: _AppLockGate(
         child: onboarded.when(

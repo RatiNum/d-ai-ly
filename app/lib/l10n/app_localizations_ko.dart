@@ -69,6 +69,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeAuto => '시간 자동';
 
   @override
+  String get setPalette => '테마 색';
+
+  @override
+  String get paletteClassic => '기본';
+
+  @override
+  String get paletteCoral => '코랄·모카';
+
+  @override
   String get setReplayOnboarding => '온보딩 다시 보기';
 
   @override
