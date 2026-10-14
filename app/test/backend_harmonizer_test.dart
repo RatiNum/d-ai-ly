@@ -48,6 +48,26 @@ void main() {
       expect(two.single['arguments']['date'], '2026-09-28');
     });
 
+    test("'지난 금요일'은 서버의 지난 날짜를 다음 금요일로 덮지 않는다", () {
+      final wednesday = DateTime(2026, 9, 23);
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': '회의', 'date': '2026-09-18'}),
+        ],
+        '지난 금요일 회의 기록해줘',
+        now: wednesday,
+      );
+      expect(out.single['arguments']['date'], '2026-09-18');
+      final spent = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 4500, 'date': '2026-09-16'}),
+        ],
+        '저번 수요일 커피 4500원 썼어',
+        now: wednesday,
+      );
+      expect(spent.single['arguments']['date'], '2026-09-16');
+    });
+
     test("13번: 'N일 뒤'도 코드가 계산한다", () {
       final out = harmonizeBackendCalls(
         [

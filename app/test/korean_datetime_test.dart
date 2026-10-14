@@ -67,6 +67,41 @@ void main() {
       expect(extractKoreanDate('수요일 저녁 약속', now: wednesday), '2026-09-23');
     });
 
+    test("'주' 없는 지난·저번 요일은 가장 최근에 지나간 그 요일", () {
+      final wednesday = DateTime(2026, 9, 23);
+      expect(extractKoreanDate('지난 금요일 회의', now: wednesday), '2026-09-18');
+      expect(extractKoreanDate('지난 월요일 회의', now: wednesday), '2026-09-21');
+      expect(
+        extractKoreanDate('저번 수요일 커피값', now: wednesday),
+        '2026-09-16',
+        reason: '오늘이 그 요일이면 7일 전',
+      );
+      expect(extractKoreanDate('지난 금욜 회식', now: sunday), '2026-09-25');
+    });
+
+    test("'주' 없는 다음 요일은 오늘을 뺀 가장 가까운 그 요일", () {
+      final wednesday = DateTime(2026, 9, 23);
+      expect(extractKoreanDate('다음 금요일 회의', now: wednesday), '2026-09-25');
+      expect(
+        extractKoreanDate('다음 수요일 회의', now: wednesday),
+        '2026-09-30',
+        reason: '오늘이 그 요일이면 일주일 뒤',
+      );
+      expect(extractKoreanDate('다다음 금요일 회의', now: wednesday), '2026-10-02');
+      expect(
+        extractKoreanDate('이번 금요일 회의', now: wednesday),
+        '2026-09-25',
+        reason: '이번은 접두어 없는 요일과 같다',
+      );
+    });
+
+    test("'주' 없는 접두어 요일도 날짜 하나로 세고 제목에서 벗긴다", () {
+      expect(countKoreanDateExprs('지난 금요일 회의'), 1);
+      expect(countKoreanDateExprs('다음 수요일 회의하고 목요일 회식'), 2);
+      expect(koreanTitleFallback('지난 금요일 회의 기록해줘'), '회의');
+      expect(koreanTitleFallback('다음 수요일 저녁 7시 동창회'), '동창회');
+    });
+
     test('매주 X요일은 반복 규칙이라 날짜가 아니다', () {
       expect(extractKoreanDate('매주 월요일 아침 9시 팀 회의', now: sunday), isNull);
       expect(countKoreanDateExprs('매주 월요일 아침 9시 팀 회의'), 0);
@@ -134,6 +169,22 @@ void main() {
         extractKoreanDate('주말에 등산', now: DateTime(2026, 10, 4)),
         '2026-10-04',
       );
+    });
+
+    test('지난 주말·다음 주말은 월요일 시작 주의 지난주·다음 주 토요일', () {
+      expect(extractKoreanDate('지난 주말에 등산', now: wed), '2026-09-26');
+      expect(extractKoreanDate('저번 주말 영화', now: wed), '2026-09-26');
+      expect(extractKoreanDate('다음 주말에 등산', now: wed), '2026-10-10');
+      expect(extractKoreanDate('다음주 주말 캠핑', now: wed), '2026-10-10');
+      expect(extractKoreanDate('이번 주말 등산', now: wed), '2026-10-03');
+      final saturday = DateTime(2026, 10, 3);
+      expect(extractKoreanDate('다음 주말 등산', now: saturday), '2026-10-10');
+      expect(extractKoreanDate('지난 주말 등산', now: saturday), '2026-09-26');
+      final sunday = DateTime(2026, 10, 4);
+      expect(extractKoreanDate('지난 주말 등산', now: sunday), '2026-09-26');
+      expect(extractKoreanDate('다음 주말 등산', now: sunday), '2026-10-10');
+      expect(countKoreanDateExprs('다음 주말에 등산'), 1);
+      expect(koreanTitleFallback('다음 주말에 등산'), '등산');
     });
 
     test('금욜·담주·낼·낼모레', () {

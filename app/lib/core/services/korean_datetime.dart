@@ -14,6 +14,10 @@ final _weekRelativeExpr = RegExp(
   r'(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)(요일|욜)',
 );
 
+/// '주' 없이 '지난·저번·다음·다다음 + 요일'('지난 금요일', '다음 수요일').
+/// '이번 금요일'은 접두어 없는 요일과 같게 둔다.
+final _prefixedWeekdayExpr = RegExp(r'(다다음|다음|지난|저번)\s*(월|화|수|목|금|토|일)(요일|욜)');
+
 /// 접두어 없는 요일('목요일에 회의'). '매주 월요일' 같은 반복 규칙은 날짜가 아니다.
 final _bareWeekdayExpr = RegExp(r'(월|화|수|목|금|토|일)(요일|욜)');
 final _weeklyRepeatExpr = RegExp(r'매주|격주|매\s*(월|화|수|목|금|토|일)(요일|욜)');
@@ -53,6 +57,8 @@ final _naelExpr = RegExp(r'(^|\s)낼(?![가-힣])');
 /// 일요일은 아직 이번 주이므로 바로 돌아오는 목요일이 된다(일요일 시작 달력으로
 /// 계산하면 한 주가 더 밀린다 — 시연 리허설에서 실제로 난 오류). 접두어 없는
 /// 요일은 오늘 이후 가장 가까운 그 요일(오늘이 그 요일이면 오늘).
+/// '주' 없는 '지난 금요일'은 가장 최근에 지나간 금요일(오늘이 금요일이면 7일 전),
+/// '다음 금요일'은 오늘을 뺀 가장 가까운 금요일, '다다음 금요일'은 그 일주일 뒤.
 String? _weekRelativeDate(String text, DateTime base) {
   final today = DateTime(base.year, base.month, base.day);
   final m = _weekRelativeExpr.firstMatch(text);
@@ -65,6 +71,17 @@ String? _weekRelativeDate(String text, DateTime base) {
     );
     return ymd(d);
   }
+  final p = _prefixedWeekdayExpr.firstMatch(text);
+  if (p != null) {
+    final target = _weekdayIndex[p.group(2)]!;
+    if (p.group(1) == '지난' || p.group(1) == '저번') {
+      final back = (today.weekday - target) % 7;
+      return ymd(today.subtract(Duration(days: back == 0 ? 7 : back)));
+    }
+    final ahead = (target - today.weekday) % 7;
+    final next = ahead == 0 ? 7 : ahead;
+    return ymd(today.add(Duration(days: next + (p.group(1) == '다다음' ? 7 : 0))));
+  }
   if (_weeklyRepeatExpr.hasMatch(text)) return null;
   final b = _bareWeekdayExpr.firstMatch(text);
   if (b == null) return null;
@@ -76,15 +93,28 @@ String? _weekRelativeDate(String text, DateTime base) {
 int _countWeekdayExprs(String text) {
   // '이번 주 금요일 … 토요일' 은 둘이다 — 접두어 요일을 지운 나머지에서 맨 요일을 센다
   // (접두어가 하나라도 있으면 1 로 치던 옛 계산이 복합 문장의 둘째 날짜를 덮어썼다).
-  final rel = _weekRelativeExpr.allMatches(text).length;
-  final rest = text.replaceAll(_weekRelativeExpr, ' ');
+  var rest = text.replaceAll(_weekRelativeExpr, ' ');
+  final rel =
+      _weekRelativeExpr.allMatches(text).length +
+      _prefixedWeekdayExpr.allMatches(rest).length;
+  rest = rest.replaceAll(_prefixedWeekdayExpr, ' ');
   if (_weeklyRepeatExpr.hasMatch(rest)) return rel;
   return rel + _bareWeekdayExpr.allMatches(rest).length;
 }
 
+/// '주말'·'이번 주말'·'다음 주말'·'지난주 주말'.
+final _weekendExpr = RegExp(r'(?:(다다음|다담|이번|다음|담|지난|저번)\s*(?:주\s*)?)?주말');
+
 /// '주말' — 돌아오는 토요일. 일요일에 말하면 오늘(아직 주말이다).
+/// '지난 주말'·'다음 주말'은 월요일 시작 주 기준 지난주·다음 주의 토요일.
 String? _weekendDate(String text, DateTime today) {
-  if (!text.contains('주말')) return null;
+  final m = _weekendExpr.firstMatch(text);
+  if (m == null) return null;
+  final offset = _weekOffset[m.group(1)] ?? 0;
+  if (offset != 0) {
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    return ymd(monday.add(Duration(days: offset * 7 + 5)));
+  }
   if (today.weekday == DateTime.sunday) return ymd(today);
   return ymd(today.add(Duration(days: (6 - today.weekday) % 7)));
 }
@@ -450,7 +480,7 @@ bool looksLikeChatter(String text) => RegExp(
 
 final _titleDateWords = RegExp(
   r'오늘|내일|낼모레|모레|그저께|그제|어제|주말|(하루|이틀|사흘|\d+\s*일)\s*전|같은\s*날|그날|'
-  r'(다다음|다담|이번|다음|담|지난|저번)\s*(주|달)|이달|내달|말일|월말',
+  r'(다다음|다담|이번|다음|담|지난|저번)\s*(주\s*말|주|달)|이달|내달|말일|월말',
 );
 final _titleTimeWords = RegExp(
   r'(오전|오후|아침|저녁|밤|낮|새벽|점심)?\s*\d{1,2}\s*시\s*(반|\d{1,2}\s*분)?|'
@@ -468,6 +498,7 @@ final _titleTailChat = RegExp(r'\s*(있음|있어|있다|임|ㄱㄱ|ㅇㅇ|ㅇ�
 String? koreanTitleFallback(String text) {
   var t = normalizeKoreanHours(text);
   t = t.replaceAll(_weekRelativeExpr, ' ');
+  t = t.replaceAll(_prefixedWeekdayExpr, ' ');
   t = t.replaceAll(_bareWeekdayExpr, ' ');
   t = t.replaceAll(_monthDayExpr, ' ');
   t = t.replaceAll(_monthEndExpr, ' ');
