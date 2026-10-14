@@ -93,15 +93,17 @@ final inputSuggestionStoreProvider = Provider<InputSuggestionStore>(
 final inputSuggestionsProvider = FutureProvider<List<InputSuggestion>>((
   ref,
 ) async {
-  if (!await ref.watch(inputSuggestionsEnabledProvider.future)) return const [];
   try {
+    if (!await ref.watch(inputSuggestionsEnabledProvider.future)) {
+      return const [];
+    }
     final rows = await ref
         .read(interactionRepositoryProvider)
         .recent(limit: 300);
     final hidden = await ref.read(inputSuggestionStoreProvider).hidden();
     return rankSuggestions(rows, now: DateTime.now(), hidden: hidden);
   } catch (e) {
-    // 제안은 덤이다 — 기록을 못 읽어도 입력바는 그대로 쓴다.
+    // 제안은 덤이다 — 설정·기록을 못 읽어도 입력바는 그대로 쓴다.
     debugPrint('input suggestions unavailable: $e');
     return const [];
   }
