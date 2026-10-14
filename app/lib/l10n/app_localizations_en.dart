@@ -398,6 +398,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inputHintExpenses => 'e.g. Spent 12,000 won on lunch';
 
   @override
+  String get clarifyDismiss => 'Close question';
+
+  @override
+  String get clarifyAnswerHint => 'Pick an answer or type it';
+
+  @override
+  String clarifyAm(int hour) {
+    return '$hour AM';
+  }
+
+  @override
+  String clarifyPm(int hour) {
+    return '$hour PM';
+  }
+
+  @override
+  String get clarifyToday => 'Today';
+
+  @override
+  String get clarifyTomorrow => 'Tomorrow';
+
+  @override
+  String get clarifyDayAfter => 'Day after tomorrow';
+
+  @override
+  String get clarifyPickDate => 'Pick a date';
+
+  @override
+  String get clarifyPickTime => 'Pick a time';
+
+  @override
   String get moodDialogTitle => 'How do you feel today?';
 
   @override

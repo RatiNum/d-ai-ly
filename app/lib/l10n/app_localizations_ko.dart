@@ -388,6 +388,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get inputHintExpenses => '예: 점심 12,000원 썼어';
 
   @override
+  String get clarifyDismiss => '질문 닫기';
+
+  @override
+  String get clarifyAnswerHint => '답을 고르거나 직접 입력해 주세요';
+
+  @override
+  String clarifyAm(int hour) {
+    return '오전 $hour시';
+  }
+
+  @override
+  String clarifyPm(int hour) {
+    return '오후 $hour시';
+  }
+
+  @override
+  String get clarifyToday => '오늘';
+
+  @override
+  String get clarifyTomorrow => '내일';
+
+  @override
+  String get clarifyDayAfter => '모레';
+
+  @override
+  String get clarifyPickDate => '날짜 고르기';
+
+  @override
+  String get clarifyPickTime => '시간 고르기';
+
+  @override
   String get moodDialogTitle => '오늘 기분은 어때요?';
 
   @override

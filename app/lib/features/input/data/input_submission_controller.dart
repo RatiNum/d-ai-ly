@@ -13,6 +13,7 @@ import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../core/services/relative_time.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
+import 'clarification.dart';
 
 /// 제출 한 건이 어떻게 끝났는가. 위젯은 이 값을 l10n 문구로 바꿔 보여줄 뿐이다.
 enum SubmitKind {
@@ -45,7 +46,7 @@ enum SubmitKind {
 
 @immutable
 class SubmitOutcome {
-  const SubmitOutcome(this.kind, {this.message, this.gate});
+  const SubmitOutcome(this.kind, {this.message, this.gate, this.clarification});
 
   final SubmitKind kind;
 
@@ -54,6 +55,10 @@ class SubmitOutcome {
 
   /// 게이트 거부 상세(gateFallback·gateDenied 일 때만).
   final GateDenied? gate;
+
+  /// 서버가 되물었으면 그 내용(backendDone 일 때만). 같은 응답의 다른 호출은 이미
+  /// 반영됐다 — 위젯은 질문과 답 칩을 띄우고 원문을 붙들어 둔다.
+  final ClarificationRequest? clarification;
 }
 
 /// 자연어 입력 한 건의 제출 흐름 — 온라인 /parse ↔ 온디바이스 강등의 단일 소유자.
@@ -178,6 +183,7 @@ class InputSubmissionController {
       return SubmitOutcome(
         SubmitKind.backendDone,
         message: result['message'] as String?,
+        clarification: ClarificationRequest.fromResponse(result, calls),
       );
     } finally {
       _settled = true;

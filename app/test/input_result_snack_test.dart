@@ -168,7 +168,7 @@ void main() {
     expect(find.text('되돌리기'), findsNothing);
   });
 
-  testWidgets('저장과 함께 온 되묻기 질문은 둘째 줄로 남는다', (tester) async {
+  testWidgets('저장과 함께 온 되묻기 — 결과 문장은 스낵바, 질문은 답 칩과 함께 입력바 위', (tester) async {
     await pump(tester, {
       'success': true,
       'message': '8시는 오전인가요, 오후인가요?',
@@ -186,8 +186,32 @@ void main() {
     });
     await submit(tester, '내일 오후 3시 치과, 8시 알람');
 
+    expect(find.text(keepAll('내일 오후 3:00 치과 일정을 넣었어요')), findsOneWidget);
+    expect(find.text(keepAll('8시는 오전인가요, 오후인가요?')), findsOneWidget);
+    expect(find.text('오전 8시'), findsOneWidget);
+    expect(find.text('오후 8시'), findsOneWidget);
+  });
+
+  testWidgets('저장과 함께 온 되묻기가 어느 조각인지 모르면 질문을 둘째 줄로 남긴다', (tester) async {
+    await pump(tester, {
+      'success': true,
+      'message': '어떤 일정을 넣을까요?',
+      'needs_clarification': true,
+      'functions_called': [
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '치과', 'time': '15:00'},
+        },
+        {
+          'name': 'request_clarification',
+          'arguments': {'question_ko': '어떤 일정을 넣을까요?'},
+        },
+      ],
+    });
+    await submit(tester, '내일 오후 3시 치과, 그리고 일정 하나 더');
+
     expect(
-      find.text(keepAll('내일 오후 3:00 치과 일정을 넣었어요\n8시는 오전인가요, 오후인가요?')),
+      find.text(keepAll('내일 오후 3:00 치과 일정을 넣었어요\n어떤 일정을 넣을까요?')),
       findsOneWidget,
     );
   });

@@ -181,6 +181,29 @@
   "inputHintGoals": "e.g. Create a goal for TOEIC 900",
   "inputHintCalendar": "e.g. Add a meeting tomorrow at 3pm",
   "inputHintExpenses": "e.g. Spent 12,000 won on lunch",
+  "clarifyDismiss": "Close question",
+  "clarifyAnswerHint": "Pick an answer or type it",
+  "clarifyAm": "{hour} AM",
+  "@clarifyAm": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "clarifyPm": "{hour} PM",
+  "@clarifyPm": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "clarifyToday": "Today",
+  "clarifyTomorrow": "Tomorrow",
+  "clarifyDayAfter": "Day after tomorrow",
+  "clarifyPickDate": "Pick a date",
+  "clarifyPickTime": "Pick a time",
   "moodDialogTitle": "How do you feel today?",
   "moodLogButton": "Log today's mood",
   "moodTrend": "View trend",

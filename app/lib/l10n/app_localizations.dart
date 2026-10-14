@@ -806,6 +806,60 @@ abstract class AppLocalizations {
   /// **'예: 점심 12,000원 썼어'**
   String get inputHintExpenses;
 
+  /// No description provided for @clarifyDismiss.
+  ///
+  /// In ko, this message translates to:
+  /// **'질문 닫기'**
+  String get clarifyDismiss;
+
+  /// No description provided for @clarifyAnswerHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'답을 고르거나 직접 입력해 주세요'**
+  String get clarifyAnswerHint;
+
+  /// No description provided for @clarifyAm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전 {hour}시'**
+  String clarifyAm(int hour);
+
+  /// No description provided for @clarifyPm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후 {hour}시'**
+  String clarifyPm(int hour);
+
+  /// No description provided for @clarifyToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘'**
+  String get clarifyToday;
+
+  /// No description provided for @clarifyTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일'**
+  String get clarifyTomorrow;
+
+  /// No description provided for @clarifyDayAfter.
+  ///
+  /// In ko, this message translates to:
+  /// **'모레'**
+  String get clarifyDayAfter;
+
+  /// No description provided for @clarifyPickDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 고르기'**
+  String get clarifyPickDate;
+
+  /// No description provided for @clarifyPickTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간 고르기'**
+  String get clarifyPickTime;
+
   /// No description provided for @moodDialogTitle.
   ///
   /// In ko, this message translates to:

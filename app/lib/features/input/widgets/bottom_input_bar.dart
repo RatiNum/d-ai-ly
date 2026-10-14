@@ -1,22 +1,29 @@
+import 'dart:async' show Timer;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/clock_provider.dart';
+import '../../../providers/goals_provider.dart';
 import '../../../providers/input_provider.dart';
+import '../../../providers/today_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../data/applied_record.dart';
+import '../data/clarification.dart';
 import '../data/function_dispatcher.dart';
 import '../data/input_result_summary.dart';
 import '../data/input_submission_controller.dart';
 import '../data/input_undo.dart';
 import 'ampm_correction_snack.dart';
+import 'input_assist_row.dart';
 
 /// 모든 탭 하단 고정 자연어 입력바.
 ///
@@ -38,8 +45,12 @@ class BottomInputBar extends ConsumerStatefulWidget {
 class _BottomInputBarState extends ConsumerState<BottomInputBar>
     with SingleTickerProviderStateMixin {
   final TextEditingController _controller = TextEditingController();
-  final FocusNode _focusNode = FocusNode();
+  late final FocusNode _focusNode = FocusNode(onKeyEvent: _onFieldKey);
   bool _isLoading = false;
+
+  /// 서버가 되물어 답을 기다리는 원문. 답(칩·직접 친 말)이 오면 합쳐서 다시 보낸다.
+  PendingClarification? _pending;
+  Timer? _pendingExpiry;
 
   // 로딩 중 스파클 아이콘 펄스용(왕복 반복). 평상시에는 정지 상태.
   late final AnimationController _sparkleCtrl = AnimationController(
@@ -63,21 +74,106 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
   @override
   void dispose() {
+    _pendingExpiry?.cancel();
     _sparkleCtrl.dispose();
     _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
 
+  /// 입력창의 문장을 보낸다. 되묻기에 답하는 중이고 친 말이 답처럼 보이면 원문과
+  /// 합친 문장을, 아니면 친 말 그대로(새 문장 — 되묻기는 내려놓는다)를 보낸다.
   Future<void> _onSubmit() async {
     if (_isLoading) return; // IME send 연타로 인한 중복 제출 방지
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    final typed = _controller.text.trim();
+    if (typed.isEmpty) return;
+    final pending = _livePending();
+    final text = pending != null && pending.looksLikeAnswer(typed)
+        ? pending.compose(typed)
+        : typed;
+    await _submit(text, fromField: true);
+  }
+
+  /// 되묻기 답 칩. 날짜·시간 고르기는 고른 값이 답이다.
+  Future<void> _answer(ClarifyOption option) async {
+    final pending = _livePending();
+    if (pending == null || _isLoading) return;
+    final String? answer = switch (option.action) {
+      ClarifyAction.answer => option.answer,
+      ClarifyAction.pickDate => await _pickDate(),
+      ClarifyAction.pickTime => await _pickTime(),
+    };
+    if (answer == null || !mounted || !identical(_pending, pending)) return;
+    await _submit(pending.compose(answer), fromField: false);
+  }
+
+  Future<String?> _pickDate() async {
+    final today = ref.read(currentDayProvider);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: today,
+      firstDate: DateTime(today.year - 1, today.month, today.day),
+      lastDate: DateTime(today.year + 2, today.month, today.day),
+    );
+    return picked == null ? null : koreanDateAnswer(picked, today: today);
+  }
+
+  Future<String?> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 9, minute: 0),
+    );
+    return picked == null ? null : koreanTimeAnswer(picked.hour, picked.minute);
+  }
+
+  /// 아직 유효한 되묻기. 시간이 지났으면 내려놓는다.
+  PendingClarification? _livePending() {
+    final p = _pending;
+    if (p != null && p.expiredAt(DateTime.now())) {
+      _setPending(null);
+      return null;
+    }
+    return p;
+  }
+
+  void _setPending(PendingClarification? p) {
+    _pendingExpiry?.cancel();
+    _pendingExpiry = p == null
+        ? null
+        : Timer(PendingClarification.ttl, () {
+            if (mounted) setState(() => _pending = null);
+          });
+    if (mounted) setState(() => _pending = p);
+  }
+
+  /// 입력창의 키 — 되묻기 내려놓기(Esc).
+  ///
+  /// 한글 조합 중에는 어떤 키도 가로채지 않는다 — 조합을 끝내거나 취소하는 키를 앱이
+  /// 먹으면 IME 가 글자를 마무리하지 못한다.
+  KeyEventResult _onFieldKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final composing = _controller.value.composing;
+    if (composing.isValid && !composing.isCollapsed) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape && _pending != null) {
+      _setPending(null);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// 문장 한 건을 평소 경로로 보낸다. [fromField] 면 입력창이 그 문장의 출처라 소비되면
+  /// 비운다. 칩에서 온 문장은 입력창을 건드리지 않되, 처리하지 못하면 그 문장을 입력창에
+  /// 남긴다(고쳐서 다시 보낼 수 있게).
+  Future<void> _submit(String text, {required bool fromField}) async {
     // async 이전에 캡처 — 스낵바 콜백(되돌리기·정정)은 이 위젯보다 오래 살 수 있다.
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final korean = Localizations.localeOf(context).languageCode == 'ko';
+    // 답을 보냈으니 앞의 되묻기는 끝났다 — 다시 물으면 결과로 새로 든다.
+    _setPending(null);
     setState(() => _isLoading = true);
     _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
 
@@ -97,6 +193,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     );
     // 제출 한 건에 디스패처 하나 — 이번 제출이 규칙으로 고른 시각(정정 대상)을 모은다.
     final dispatcher = _dispatcher(ampm);
+    var consumed = false;
     try {
       final outcome = await logic.submit(
         text: text,
@@ -105,7 +202,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         apply: dispatcher.applyAll,
         // dispose 뒤 clear 는 debug 빌드에서 던져 백엔드 결과 반영을 막는다.
         onInputConsumed: () {
-          if (mounted) _controller.clear();
+          consumed = true;
+          if (mounted && fromField) _controller.clear();
         },
         onDraft: (calls) {
           // 표시 여부는 위젯 판단 — 화면이 떠나 있으면 버린다.
@@ -114,7 +212,28 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       );
       // 화면이 떠났으면 알리지 않는다(예전 _snack 과 같은 규칙). gateMessage 가 context 를 쓴다.
       if (!mounted) return;
-      final (msg, tone) = _outcomeText(l, outcome, dispatcher.applied, korean);
+      final clarification = outcome.clarification;
+      final pending = clarification == null
+          ? null
+          : PendingClarification.from(
+              text: text,
+              request: clarification,
+              savedOthers: dispatcher.applied.isNotEmpty,
+            );
+      _setPending(pending);
+      if (pending != null && dispatcher.applied.isEmpty) {
+        // 질문은 입력바 위에 뜬다 — 같은 질문을 스낵바로 겹쳐 띄우지 않고, 앞 입력의
+        // 결과 스낵바도 걷는다(질문과 다른 결과가 같이 보이면 헷갈린다).
+        messenger.hideCurrentSnackBar();
+        return;
+      }
+      final (msg, tone) = _outcomeText(
+        l,
+        outcome,
+        dispatcher.applied,
+        korean,
+        questionShown: pending != null,
+      );
       if (dispatcher.ambiguousTimes.isNotEmpty) {
         // 오전/오후를 규칙이 고른 시각이 있으면 정정 버튼이 되돌리기보다 먼저다 —
         // 스낵바 버튼은 하나이고, 이 경우 틀렸을 가능성이 가장 큰 것이 그 시각이다.
@@ -135,6 +254,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
     } finally {
       if (mounted) {
+        // 처리하지 못한 합친 문장(칩 답·되묻기 답)은 입력창에 남긴다 — 친 말만 남으면
+        // 되묻기 맥락 없이 다시 보내게 된다.
+        if (!consumed && _controller.text.trim() != text) {
+          _controller.text = text;
+        }
         _sparkleCtrl
           ..stop()
           ..reset();
@@ -150,12 +274,15 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   ///
   /// 저장한 것이 있으면 저장된 값으로 만든 문장("내일 오후 3:00 치과 일정을 넣었어요")이
   /// 먼저다. 기기에서 처리한 경우는 그 사실을 둘째 줄로 덧붙인다(시연 코스 B 의 확인점).
+  ///
+  /// [questionShown] 이면 되묻기 질문이 입력바 위에 떠 있어 둘째 줄로 덧붙이지 않는다.
   (String, SnackTone) _outcomeText(
     AppLocalizations l,
     SubmitOutcome outcome,
     List<AppliedRecord> applied,
-    bool korean,
-  ) {
+    bool korean, {
+    bool questionShown = false,
+  }) {
     final summary = summarizeApplied(applied, l, korean: korean);
     String done(String notice) =>
         summary == null ? notice : '$summary\n$notice';
@@ -163,7 +290,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       case SubmitKind.backendDone:
         // 저장과 함께 되묻기 질문이 온 경우('커피 4500원 쓰고 8시 알람' → 지출 + "8시는
         // 오전인가요?") 질문을 둘째 줄로 살린다 — 저장 문장만 보이면 알람이 안 걸린 줄 모른다.
-        final server = _serverMessage(outcome.message);
+        final server = questionShown ? null : _serverMessage(outcome.message);
         if (summary != null && server != null) {
           return ('$summary\n$server', SnackTone.info);
         }
@@ -326,6 +453,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (_pending != null) _clarifyPanel(_pending!),
                 if (_draft != null) _draftStrip(scheme),
                 Row(
                   children: [
@@ -337,7 +465,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                         controller: _controller,
                         focusNode: _focusNode,
                         decoration: InputDecoration(
-                          hintText: _hintFor(AppLocalizations.of(context)!),
+                          hintText: _pending != null
+                              ? AppLocalizations.of(context)!.clarifyAnswerHint
+                              : _hintFor(AppLocalizations.of(context)!),
                           border: InputBorder.none,
                           filled: false,
                           contentPadding: const EdgeInsets.symmetric(
@@ -370,6 +500,89 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         ),
       ),
     );
+  }
+
+  /// 되묻기 질문과 답 칩. 칩을 누르면 원문과 합친 문장을 바로 보낸다.
+  Widget _clarifyPanel(PendingClarification pending) {
+    final l = AppLocalizations.of(context)!;
+    final options = pending.options(
+      goalTitles: pending.kind == ClarifyKind.goal ? _goalTitles() : const [],
+      taskTitles: pending.kind == ClarifyKind.task ? _taskTitles() : const [],
+    );
+    // Esc 는 칩에 포커스가 있을 때도 되묻기를 내려놓는다(입력창의 Esc 는 _onFieldKey).
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            _setPending(null),
+      },
+      child: ClarifyPanel(
+        question: pending.request.question,
+        cancelTooltip: l.clarifyDismiss,
+        onCancel: () => _setPending(null),
+        chips: [
+          for (final o in options)
+            AssistChip(
+              label: _optionLabel(l, pending, o),
+              icon: switch (o.action) {
+                ClarifyAction.pickDate => Icons.event_outlined,
+                ClarifyAction.pickTime => Icons.schedule_outlined,
+                ClarifyAction.answer => null,
+              },
+              onPressed: _isLoading ? null : () => _answer(o),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _optionLabel(
+    AppLocalizations l,
+    PendingClarification pending,
+    ClarifyOption o,
+  ) {
+    switch (o.action) {
+      case ClarifyAction.pickDate:
+        return l.clarifyPickDate;
+      case ClarifyAction.pickTime:
+        return l.clarifyPickTime;
+      case ClarifyAction.answer:
+        final hour = pending.hour;
+        if (o.pm != null && hour != null) {
+          return o.pm! ? l.clarifyPm(hour) : l.clarifyAm(hour);
+        }
+        if (o.dayOffset != null) {
+          return switch (o.dayOffset) {
+            0 => l.clarifyToday,
+            1 => l.clarifyTomorrow,
+            _ => l.clarifyDayAfter,
+          };
+        }
+        if (o.hour != null) {
+          return MaterialLocalizations.of(
+            context,
+          ).formatTimeOfDay(TimeOfDay(hour: o.hour!, minute: o.minute));
+        }
+        return o.answer; // 목표·할 일 제목
+    }
+  }
+
+  /// 진행 중인 목표 제목(최근 만든 것부터).
+  List<String> _goalTitles() => [
+    for (final g in ref.watch(activeGoalsProvider).asData?.value ?? const [])
+      if (g['title'] is String) g['title'] as String,
+  ];
+
+  /// 오늘의 열린 할 일, 그다음 밀린 할 일(최근 것부터).
+  List<String> _taskTitles() {
+    final today = ref.watch(todayTasksProvider).asData?.value ?? const [];
+    final overdue = [...?ref.watch(overdueTasksProvider).asData?.value]
+      ..sort(
+        (a, b) => '${b['scheduled_date']}'.compareTo('${a['scheduled_date']}'),
+      );
+    return [
+      for (final t in [...today, ...overdue])
+        if (t['title'] is String) t['title'] as String,
+    ];
   }
 
   /// 온디바이스가 먼저 읽어낸 초안 표시(확정 전 — 저장되지 않았다).
