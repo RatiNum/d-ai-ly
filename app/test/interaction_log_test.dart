@@ -8,9 +8,12 @@
 import 'dart:convert';
 
 import 'package:daily_app/core/database/database_helper.dart';
+import 'package:daily_app/features/backup/backup_service.dart';
 import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:daily_app/features/insights/data/meta_extraction_pipeline.dart';
+import 'package:daily_app/features/settings/data/device_data_wiper.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// 매번 실패하는 추출기 — 원문 보존을 확인하기 위한 것.
@@ -46,6 +49,12 @@ class _FailsOn implements MetaExtractor {
     if (interaction['input_text'] == text) throw StateError('추출 실패');
     return const RuleBasedMetaExtractor().extract(interaction);
   }
+}
+
+/// 기기 밖 파일은 건드리지 않는 백업 서비스.
+class _NoBackups extends BackupService {
+  @override
+  Future<int> deleteLocalBackups() async => 0;
 }
 
 void main() {
@@ -239,10 +248,11 @@ void main() {
     });
   });
 
-  test('전체 삭제는 원문과 메타데이터를 함께 지운다', () async {
+  test('기기 기록 지우기는 원문과 메타데이터를 함께 지운다', () async {
+    SharedPreferences.setMockInitialValues({});
     final id = await repo.logInteraction(inputText: 'x', functions: const []);
     await repo.saveMeta(interactionId: id!, emotion: 'positive');
-    await repo.deleteAll();
+    await DeviceDataWiper(backups: _NoBackups()).wipeAll();
     expect(await repo.recent(), isEmpty);
     final db = await DatabaseHelper.database;
     expect(
