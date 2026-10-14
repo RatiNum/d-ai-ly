@@ -177,6 +177,26 @@ def test_sync_stores_and_dedupes_then_withdraw_deletes(monkeypatch):
     assert insights_store.count_subject("install", "inst-sync") == 0
 
 
+def test_withdraw_after_login_also_deletes_rows_uploaded_before_login(monkeypatch):
+    """로그인 전에는 설치 주체로, 로그인 뒤에는 계정 주체로 쌓인다. 철회는 둘 다 지운다."""
+    from core import auth, insights_store, sqlite_store
+
+    monkeypatch.setattr(
+        auth, "_verify_id_token",
+        lambda t: {"uid": "u-w", "firebase": {"sign_in_provider": "google.com"}},
+    )
+    c = _client(monkeypatch)
+    device = {"x-install-id": "inst-w"}
+    signed_in = {**device, "Authorization": "Bearer good"}
+    c.post("/insights/sync", json={"events": [EVENT]}, headers=device)
+    c.post("/insights/sync", json={"events": [{**EVENT, "client_id": 9}]}, headers=signed_in)
+
+    r = c.delete("/insights/sync", headers=signed_in)
+    assert r.json() == {"success": True, "stored": 0, "deleted": 2}
+    with sqlite_store.open_db(insights_store.db_path(), insights_store._SCHEMA) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM insight_events").fetchone()[0] == 0
+
+
 def test_sync_rejects_free_text(monkeypatch):
     c = _client(monkeypatch)
     for bad in (

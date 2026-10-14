@@ -3,7 +3,7 @@ routers/insights.py — 주간 회고 리포트.
 
   POST /insights/report — 앱이 집계한 한 주의 숫자 → 해석 한 문단 + 다음 주 제안
   POST /insights/sync   — 동의 후 기록의 추출 메타데이터 업로드(원문 없음)
-  DELETE /insights/sync — 동의 철회: 이 주체의 서버 사본 전부 삭제
+  DELETE /insights/sync — 동의 철회: 이 주체의 서버 사본 전부 삭제(로그인 전 설치 주체 포함)
 
 집계(지출·완료율·무드)는 앱이 기기에서 끝낸다. 원본 기록은 오지 않는다.
 insights_report 게이트(요금제 기능 게이트)가 걸려 있다 — 잠긴 플랜이면 402 이고,
@@ -11,9 +11,11 @@ insights_report 게이트(요금제 기능 게이트)가 걸려 있다 — 잠�
 """
 import asyncio
 import json
+from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 
+from core.auth import owned_subjects
 from core.errors import log_router_error
 from core.feature_gate import enforce_gate
 from core import insights_store
@@ -76,12 +78,21 @@ async def sync_insights(req: InsightSyncRequest) -> InsightSyncResponse:
     return InsightSyncResponse(success=True, stored=stored)
 
 
+def _withdraw(subject_type: str, subject_id: str, install_id: Optional[str]) -> int:
+    # 로그인 뒤 철회해도 로그인 전 설치 주체로 올린 행까지 지운다(범위는 auth 가 정한다).
+    return insights_store.delete_subjects(
+        owned_subjects(subject_type, subject_id, install_id)
+    )
+
+
 @router.delete("/sync", response_model=InsightSyncResponse)
-async def withdraw_insights() -> InsightSyncResponse:
+async def withdraw_insights(
+    x_install_id: Optional[str] = Header(default=None),
+) -> InsightSyncResponse:
     caller = current_caller()
     try:
         deleted = await asyncio.to_thread(
-            insights_store.delete_subject, caller.subject_type, caller.subject_id
+            _withdraw, caller.subject_type, caller.subject_id, x_install_id
         )
     except Exception as e:  # noqa: BLE001
         log_router_error("DELETE /insights/sync", e)

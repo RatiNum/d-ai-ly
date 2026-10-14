@@ -234,6 +234,51 @@ def uid_for_install(install_id: str) -> Optional[str]:
     return uid
 
 
+def owned_subjects(
+    subject_type: str, subject_id: str, install_id: Optional[str]
+) -> list[tuple[str, str]]:
+    """요청자 본인의 데이터 주체 전부 — 동의 철회·계정 삭제가 지울 범위.
+
+    로그인 전에 올린 기록은 install 주체로 남는다. 계정 주체만 지우면 그 행들이 서버에
+    영원히 남는다. 그래서 계정이면 연결된 설치 전부를, 그리고 요청 기기의 설치를 함께
+    넣는다. 요청 기기의 설치가 다른 계정 소유(먼저 연결한 쪽)면 남의 것이라 넣지 않는다.
+    캐시를 거치지 않는다 — 삭제 범위는 지금 DB 기준이어야 한다.
+    """
+    subjects = {(subject_type, subject_id)}
+    install = (install_id or "")[:64]
+    with connect() as conn:
+        if subject_type == "user":
+            for row in conn.execute(
+                "SELECT install_id FROM user_installs WHERE uid = ?", (subject_id,)
+            ):
+                subjects.add(("install", row["install_id"]))
+        if install and install != "anonymous":
+            owner = conn.execute(
+                "SELECT uid FROM user_installs WHERE install_id = ?", (install,)
+            ).fetchone()
+            if owner is None or (subject_type == "user" and owner["uid"] == subject_id):
+                subjects.add(("install", install))
+    subjects.discard(("install", "anonymous"))
+    return sorted(subjects)
+
+
+def forget_uid(uid: str) -> None:
+    """계정 삭제 직후 그 uid 를 가리키는 인메모리 캐시를 비운다.
+
+    남겨 두면 설치→uid 캐시(60초) 동안 로그아웃 요청이 지워진 계정 앞으로 귀속돼,
+    다시는 지울 수 없는 계정 주체 행을 새로 만든다.
+    """
+    for token, (_, decoded) in list(_TOKEN_CACHE.items()):
+        if decoded.get("uid") == uid:
+            _TOKEN_CACHE.pop(token, None)
+    for token, (_, user) in list(_USER_CACHE.items()):
+        if user.uid == uid:
+            _USER_CACHE.pop(token, None)
+    for install, (_, linked) in list(_INSTALL_UID_CACHE.items()):
+        if linked == uid:
+            _INSTALL_UID_CACHE.pop(install, None)
+
+
 # ── FastAPI 의존성 ──────────────────────────────────────────────────────
 
 
