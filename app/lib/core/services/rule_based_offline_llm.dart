@@ -169,7 +169,8 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     // 은 지출이다 — 금액이 든 문장을 제목 삼아 일정을 만들던 것(10-05 범위 E #4·#21).
     // 동사 없는 짧은 메모('커피 4500', '점심 9000원')도 지출이다.
     if (amount != null && !unspent && (verb || memo != null)) {
-      final merchant = _extractMerchant(t) ?? memo;
+      final merchant =
+          _extractMerchant(t) ?? ((memo?.isNotEmpty ?? false) ? memo : null);
       final spentOn = clampPastSpendDate(
         memo != null ? ownDate : date,
         t,
@@ -250,7 +251,7 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
   /// '커피 4500' '점심 9000원' '어제 택시 15000' — 낱말 한두 개 뒤에 금액으로 끝나는
   /// 짧은 지출 메모의 품목(마지막 낱말, 일기 규칙과 같다 — '점심에 김밥 4천원'은 김밥).
   /// [ownDate] 는 조각 자신의 날짜 — 미래면('내일 헬스장 30000') 아직 쓴 돈이 아니다.
-  /// 메모가 아니면 null.
+  /// 메모가 아니면 null, 품목 없는 메모('점심에 4천원')면 빈 문자열.
   String? _shortSpendItem(String t, String? ownDate) {
     final tail = trailingKoreanAmount(t);
     if (tail == null) return null;
@@ -265,7 +266,12 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     }
     final today = ymd(now ?? DateTime.now());
     if (ownDate != null && ownDate.compareTo(today) > 0) return null;
-    return item.split(RegExp(r'\s+')).last;
+    final last = item.split(RegExp(r'\s+')).last;
+    // '점심에 4천원' — 때 말은 품목이 아니다. 메모이긴 하니 빈 문자열(품목 없음).
+    if (RegExp(r'^(아침|점심|저녁|밤|새벽|오전|오후)(에|엔|에는)$').hasMatch(last)) {
+      return '';
+    }
+    return last;
   }
 
   /// 'OO에서 ... 썼어' 의 사용처.

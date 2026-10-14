@@ -157,6 +157,10 @@ void main() {
       final lunch = await wed.parse('점심 9000원');
       expect(lunch.single['name'], 'add_expense');
       expect(lunch.single['arguments']['amount'], 9000);
+      // '점심에'는 때 말 — 지출이지만 사용처는 비운다.
+      final atLunch = await wed.parse('점심에 4천원');
+      expect(atLunch.single['name'], 'add_expense');
+      expect(atLunch.single['arguments'].containsKey('merchant'), isFalse);
     });
 
     test("'택시비 15000 썼어'는 단위 없는 금액의 지출, 어제면 어제 날짜", () async {
