@@ -307,6 +307,7 @@ void main() {
       expect(moodFromText('너무 좋지는 않았다')?.level, 2);
       expect(moodFromText('최고는 아니었다')?.level, 2);
       expect(moodFromText('하나도 안 피곤했다')?.level, 3);
+      expect(moodFromText('피곤했지만 못 쉬었다')?.level, 2, reason: "'~지만'은 부정이 아니다");
       expect(moodFromText('행복했다')?.level, 5, reason: '부정 없는 기분은 그대로');
       expect(moodFromText('보고서 끝내서 뿌듯했다')?.level, 4);
     });

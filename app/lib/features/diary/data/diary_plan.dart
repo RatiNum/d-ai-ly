@@ -151,7 +151,8 @@ final _moodLead = RegExp(
 );
 
 /// 기분 단어 뒤의 부정 — '행복하지 않았다'·'좋지는 못했다'·'최고는 아니었다'.
-final _moodNegTail = RegExp(r'\S*?(?:지|진)\s*(?:는|도|만)?\s*(?:않|못)|\S*\s+아니');
+/// '피곤했지만 못 갔다'의 '~지만'은 부정이 아니다.
+final _moodNegTail = RegExp(r'\S*?(?:지|진)\s*(?:는|도)?\s*(?:않|못)|\S*\s+아니');
 
 /// 기분 단어 [m] 이 든 표현의 범위 — 어절 전체와 앞의 '기분이·좀·안', 뒤의 '않았다'까지.
 ({int start, int end, bool negated}) _moodSpan(String text, RegExpMatch m) {
@@ -237,7 +238,8 @@ String? completedActivity(String segment) {
 /// 기기만으로 일기 → 호출(서버에 닿지 못할 때). 조각마다 규칙 파서와 완료 표현을 보고,
 /// 문장 전체에서 기분을 한 번 본다. 과거 일이 일정이 되지 않게, 날짜·시각이 있어도
 /// 완료·지출 표현이 있는 조각은 일정으로 만들지 않고, 오늘 이전 날짜의 일정도 버린다
-/// ('어제 영화 보고' 조각은 동사가 없어 규칙 파서가 어제 일정으로 읽는다).
+/// ('어제 영화 보고' 조각은 동사가 없어 규칙 파서가 어제 일정으로 읽는다). 지출 날짜는
+/// 서버 응답과 같은 조각 규칙([harmonizeDiaryCalls])을 따른다.
 Future<List<Map<String, dynamic>>> offlineDiaryCalls(
   String text, {
   RuleBasedOfflineLlm rules = const RuleBasedOfflineLlm(),
