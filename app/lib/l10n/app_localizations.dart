@@ -602,18 +602,6 @@ abstract class AppLocalizations {
   /// **'로그인에 실패했어요. 잠시 후 다시 시도해 주세요.'**
   String get acctSignInFail;
 
-  /// No description provided for @acctPlanFree.
-  ///
-  /// In ko, this message translates to:
-  /// **'무료 플랜'**
-  String get acctPlanFree;
-
-  /// No description provided for @acctPlanPremium.
-  ///
-  /// In ko, this message translates to:
-  /// **'프리미엄'**
-  String get acctPlanPremium;
-
   /// No description provided for @acctWhySignIn.
   ///
   /// In ko, this message translates to:
@@ -1040,12 +1028,6 @@ abstract class AppLocalizations {
   /// **'{n}주차'**
   String weekN(String n);
 
-  /// No description provided for @decomposeFailed.
-  ///
-  /// In ko, this message translates to:
-  /// **'목표 분해에 실패했어요: {e}'**
-  String decomposeFailed(String e);
-
   /// No description provided for @rescheduleTitle.
   ///
   /// In ko, this message translates to:
@@ -1160,12 +1142,6 @@ abstract class AppLocalizations {
   /// **'제목'**
   String get titleLabel;
 
-  /// No description provided for @timeHHMM.
-  ///
-  /// In ko, this message translates to:
-  /// **'시각 (HH:MM)'**
-  String get timeHHMM;
-
   /// No description provided for @weekdaysNarrow.
   ///
   /// In ko, this message translates to:
@@ -1183,18 +1159,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'제목 (필수)'**
   String get titleRequired;
-
-  /// No description provided for @timeLabel.
-  ///
-  /// In ko, this message translates to:
-  /// **'시간'**
-  String get timeLabel;
-
-  /// No description provided for @repeatPrefix.
-  ///
-  /// In ko, this message translates to:
-  /// **'반복: '**
-  String get repeatPrefix;
 
   /// No description provided for @repeatNone.
   ///

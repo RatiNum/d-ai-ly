@@ -276,12 +276,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get acctSignInFail => 'Sign-in failed. Please try again.';
 
   @override
-  String get acctPlanFree => 'Free plan';
-
-  @override
-  String get acctPlanPremium => 'Premium';
-
-  @override
   String get acctWhySignIn =>
       'Everything works without an account. Signing in unlocks upcoming premium features and cross-device sync. Personal data stays on this device, as it does now.';
 
@@ -533,11 +527,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String decomposeFailed(String e) {
-    return 'Couldn\'t plan the goal: $e';
-  }
-
-  @override
   String get rescheduleTitle => 'Reschedule goal';
 
   @override
@@ -601,9 +590,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get titleLabel => 'Title';
 
   @override
-  String get timeHHMM => 'Time (HH:MM)';
-
-  @override
   String get weekdaysNarrow => 'S,M,T,W,T,F,S';
 
   @override
@@ -611,12 +597,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get titleRequired => 'Title (required)';
-
-  @override
-  String get timeLabel => 'Time';
-
-  @override
-  String get repeatPrefix => 'Repeat: ';
 
   @override
   String get repeatNone => 'None';

@@ -91,8 +91,6 @@
   "acctDeleteConfirm": "서버의 계정 정보(요금제·연결)와 인사이트 동기화 사본을 지우고 로그아웃해요. 이 기기의 일정·가계부 데이터는 지워지지 않아요. 계속할까요?",
   "acctDeleteDone": "계정을 삭제했어요.",
   "acctSignInFail": "로그인에 실패했어요. 잠시 후 다시 시도해 주세요.",
-  "acctPlanFree": "무료 플랜",
-  "acctPlanPremium": "프리미엄",
   "acctWhySignIn": "모든 기능은 로그인 없이 쓸 수 있어요. 로그인하면 나중에 나올 프리미엄 기능과 기기 간 동기화를 쓸 수 있고, 개인 데이터는 지금처럼 이 기기 안에만 저장돼요.",
   "setBackend": "백엔드 주소",
   "setDemoSeed": "시연용 데이터",
@@ -263,14 +261,6 @@
       }
     }
   },
-  "decomposeFailed": "목표 분해에 실패했어요: {e}",
-  "@decomposeFailed": {
-    "placeholders": {
-      "e": {
-        "type": "String"
-      }
-    }
-  },
   "rescheduleTitle": "목표 재조정",
   "modeRedistribute": "재분배",
   "modeSprint": "집중",
@@ -311,12 +301,9 @@
   "calAddForDay": "이 날에 일정 추가",
   "editEvent": "일정 수정",
   "titleLabel": "제목",
-  "timeHHMM": "시각 (HH:MM)",
   "weekdaysNarrow": "일,월,화,수,목,금,토",
   "addEventTitle": "일정 추가",
   "titleRequired": "제목 (필수)",
-  "timeLabel": "시간",
-  "repeatPrefix": "반복: ",
   "repeatNone": "반복 없음",
   "repeatDaily": "매일",
   "repeatWeekly": "매주",
