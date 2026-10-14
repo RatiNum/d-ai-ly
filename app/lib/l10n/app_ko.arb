@@ -182,6 +182,7 @@
   "inputHintCalendar": "예: 내일 3시 회의 추가해줘",
   "inputHintExpenses": "예: 점심 12,000원 썼어",
   "moodDialogTitle": "오늘 기분은 어때요?",
+  "moodLogButton": "오늘 기분 기록",
   "moodTrend": "추이 보기",
   "commonEdit": "수정",
   "commonDelete": "삭제",

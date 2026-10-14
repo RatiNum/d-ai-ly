@@ -390,6 +390,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get moodDialogTitle => '오늘 기분은 어때요?';
 
   @override
+  String get moodLogButton => '오늘 기분 기록';
+
+  @override
   String get moodTrend => '추이 보기';
 
   @override

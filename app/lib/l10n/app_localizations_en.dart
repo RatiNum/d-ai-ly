@@ -401,6 +401,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moodDialogTitle => 'How do you feel today?';
 
   @override
+  String get moodLogButton => 'Log today\'s mood';
+
+  @override
   String get moodTrend => 'View trend';
 
   @override

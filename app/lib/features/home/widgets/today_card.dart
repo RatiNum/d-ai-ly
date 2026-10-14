@@ -77,7 +77,10 @@ class TodayCard extends ConsumerWidget {
                 _TodayTaskRow(key: ValueKey(t['id']), task: t),
               if (rest > 0)
                 Padding(
-                  padding: const EdgeInsets.only(left: 36, top: 2),
+                  padding: const EdgeInsets.only(
+                    left: RoundCheck.tapTarget,
+                    top: 2,
+                  ),
                   child: Text(
                     l.moreTasksN(rest),
                     style: AppType.size(
@@ -131,30 +134,33 @@ class _TodayTaskRowState extends ConsumerState<_TodayTaskRow> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        RoundCheck(checked: _checked, size: 20, onTap: _complete),
-        Expanded(
-          child: Text(
-            widget.task['title'] as String? ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodyMedium,
+    // 행 하나가 '제목 · 목표' 체크박스 하나로 읽힌다(카드 전체가 한 노드로 뭉치지 않게).
+    return MergeSemantics(
+      child: Row(
+        children: [
+          RoundCheck(checked: _checked, size: 20, onTap: _complete),
+          Expanded(
+            child: Text(
+              widget.task['title'] as String? ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 110),
-          child: Text(
-            widget.task['goal_title'] as String? ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.size(
-              Theme.of(context).textTheme.labelSmall,
-            ).copyWith(color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 110),
+            child: Text(
+              widget.task['goal_title'] as String? ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.size(
+                Theme.of(context).textTheme.labelSmall,
+              ).copyWith(color: scheme.onSurfaceVariant),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

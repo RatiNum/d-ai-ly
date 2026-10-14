@@ -4,6 +4,7 @@
 // 스크린리더가 읽을 것이 없어 **버튼의 용도를 알 수 없다**. 아래 두 가지를 고정한다.
 //   ① 인터랙티브 아이콘에 접근성 라벨이 붙어 있는가
 //   ② 큰 글씨(시스템 텍스트 크기 200%)·좁은 화면에서 레이아웃이 넘치지 않는가
+//   ③ 그림뿐인 버튼·체크가 이름·상태를 가진 제 노드로 읽히는가
 //
 // ②는 저시력 사용자가 실제로 쓰는 설정이다. 오버플로는 예외로 잡히므로
 // pumpWidget 이후 takeException 으로 검출한다.
@@ -15,8 +16,15 @@ import 'package:daily_app/features/expenses/widgets/money_view_widgets.dart';
 import 'package:daily_app/features/goals/data/goals_repository.dart';
 import 'package:daily_app/features/goals/widgets/goal_detail_sheet.dart';
 import 'package:daily_app/features/goals/widgets/goal_form.dart';
+import 'package:daily_app/features/home/widgets/hero_card.dart';
+import 'package:daily_app/features/home/widgets/today_card.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
+import 'package:daily_app/providers/mood_provider.dart';
+import 'package:daily_app/providers/streak_provider.dart';
+import 'package:daily_app/providers/today_provider.dart';
+import 'package:daily_app/shared/round_check.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -360,4 +368,82 @@ void main() {
       );
     });
   }
+
+  group('홈 카드 낭독', () {
+    final todayTasks = [
+      for (var i = 1; i <= 2; i++)
+        {'id': i, 'goal_id': 1, 'title': '단어 $i회독', 'goal_title': '토익 900'},
+    ];
+    final homeOverrides = <Override>[
+      todayEventsProvider.overrideWith((ref) async => []),
+      overdueTasksProvider.overrideWith((ref) async => []),
+      activeGoalsProvider.overrideWith((ref) async => []),
+      maxHabitStreakProvider.overrideWith((ref) async => 0),
+      latestMoodProvider.overrideWith((ref) async => null),
+      todayTasksProvider.overrideWith((ref) async => todayTasks),
+      todayDoneCountProvider.overrideWith((ref) async => 1),
+    ];
+
+    testWidgets('히어로 카드의 기분 버튼은 이름 붙은 버튼이다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _wrap(const HomeHeroCard(), overrides: homeOverrides),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('오늘 기분 기록')),
+        isSemantics(label: '오늘 기분 기록', isButton: true, hasTapAction: true),
+      );
+      // 마우스로 가리키면 같은 이름이 툴팁으로 보인다(데스크톱).
+      expect(find.byTooltip('오늘 기분 기록'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('오늘 할 일 — 행마다 체크박스 노드, 카드는 탭으로 완료되지 않는다', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _wrap(const TodayCard(), overrides: homeOverrides),
+      );
+      await tester.pumpAndSettle();
+      for (final t in todayTasks) {
+        final title = t['title'] as String;
+        expect(
+          tester.getSemantics(find.text(title)),
+          isSemantics(
+            hasCheckedState: true,
+            isChecked: false,
+            hasTapAction: true,
+          ),
+          reason: title,
+        );
+        expect(
+          tester.getSemantics(find.text(title)).label,
+          allOf(contains(title), contains('토익 900')),
+          reason: '행 하나가 제목·목표를 함께 읽는다',
+        );
+      }
+      // 카드 제목 노드에는 탭 동작이 없다 — 예전에는 카드를 두 번 탭하면 할 일이 완료됐다.
+      expect(
+        tester.getSemantics(find.text('오늘 할 일')),
+        isSemantics(hasTapAction: false),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('라운드 체크는 보이는 원은 그대로, 탭 영역은 48 이다', (tester) async {
+      await tester.pumpWidget(
+        _wrap(const TodayCard(), overrides: homeOverrides),
+      );
+      await tester.pumpAndSettle();
+      for (final box in tester.widgetList(find.byType(RoundCheck))) {
+        final check = find.byWidget(box);
+        expect(tester.getSize(check), const Size(48, 48));
+        final circle = find.descendant(
+          of: check,
+          matching: find.byType(AnimatedContainer),
+        );
+        expect(tester.getSize(circle), const Size(20, 20));
+      }
+    });
+  });
 }

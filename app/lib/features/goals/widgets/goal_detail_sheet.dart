@@ -321,48 +321,63 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: _toggle,
+      // 스크린리더의 탭은 아래 체크박스 노드가 맡는다(행 탭이 시트 노드로 새지 않게).
+      excludeFromSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
         child: Row(
           children: [
-            RoundCheck(checked: done, size: 20, onTap: _toggle),
-            const SizedBox(width: 4),
+            // 체크 + 제목·주차가 체크박스 하나로 읽힌다. 삭제 버튼은 따로.
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 완료 전환 시 취소선·색이 뚝 바뀌지 않고 페이드되게.
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOut,
-                    // 물려받은 글꼴을 덮어쓰지 않게 테마 글자에서 시작한다.
-                    style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                      fontWeight: FontWeight.w500,
-                      decoration: done
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
-                      color: done ? scheme.onSurfaceVariant : scheme.onSurface,
-                    ),
-                    child: Text(t['title'] as String? ?? ''),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        )!.weekN('${t['week_number'] ?? '-'}'),
-                        style: AppType.size(
-                          Theme.of(context).textTheme.labelSmall,
-                        ).copyWith(color: scheme.onSurfaceVariant),
+              child: MergeSemantics(
+                child: Row(
+                  children: [
+                    RoundCheck(checked: done, size: 20, onTap: _toggle),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 완료 전환 시 취소선·색이 뚝 바뀌지 않고 페이드되게.
+                          AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOut,
+                            // 물려받은 글꼴을 덮어쓰지 않게 테마 글자에서 시작한다.
+                            style: Theme.of(context).textTheme.bodyMedium!
+                                .copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  decoration: done
+                                      ? TextDecoration.lineThrough
+                                      : TextDecoration.none,
+                                  color: done
+                                      ? scheme.onSurfaceVariant
+                                      : scheme.onSurface,
+                                ),
+                            child: Text(t['title'] as String? ?? ''),
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.weekN('${t['week_number'] ?? '-'}'),
+                                style: AppType.size(
+                                  Theme.of(context).textTheme.labelSmall,
+                                ).copyWith(color: scheme.onSurfaceVariant),
+                              ),
+                              if (t['scheduled_date'] != null) ...[
+                                const SizedBox(width: 6),
+                                DueChip(
+                                  scheduledDate: t['scheduled_date'] as String?,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
                       ),
-                      if (t['scheduled_date'] != null) ...[
-                        const SizedBox(width: 6),
-                        DueChip(scheduledDate: t['scheduled_date'] as String?),
-                      ],
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
             IconButton(

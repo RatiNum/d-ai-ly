@@ -812,6 +812,12 @@ abstract class AppLocalizations {
   /// **'오늘 기분은 어때요?'**
   String get moodDialogTitle;
 
+  /// No description provided for @moodLogButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 기분 기록'**
+  String get moodLogButton;
+
   /// No description provided for @moodTrend.
   ///
   /// In ko, this message translates to:

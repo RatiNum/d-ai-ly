@@ -182,6 +182,7 @@
   "inputHintCalendar": "e.g. Add a meeting tomorrow at 3pm",
   "inputHintExpenses": "e.g. Spent 12,000 won on lunch",
   "moodDialogTitle": "How do you feel today?",
+  "moodLogButton": "Log today's mood",
   "moodTrend": "View trend",
   "commonEdit": "Edit",
   "commonDelete": "Delete",
