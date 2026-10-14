@@ -33,6 +33,7 @@ class _FakeCalendar extends CalendarRepository {
     String? endTime,
   }) async {
     events.add({
+      'id': events.length + 1,
       'end_time': endTime,
       'title': title,
       'date': date,
@@ -43,6 +44,12 @@ class _FakeCalendar extends CalendarRepository {
     });
     return events.length;
   }
+
+  @override
+  Future<List<Map<String, dynamic>>> getRecurringTemplates() async => [
+    for (final e in events)
+      if (e['repeat'] != 'none') Map<String, dynamic>.from(e),
+  ];
 }
 
 class _FakeExpenses extends ExpensesRepository {
@@ -160,11 +167,15 @@ void main() {
     OneShotAlarmScheduler? scheduleAlarmOnce,
     TemplateMatcher? matchTemplate,
     Map<int, String> ampmPreference = const {},
+    bool skipExistingSeries = false,
+    Future<void> Function()? expandRecurrence,
   }) => FunctionDispatcher(
     ref,
     alarmDefaultLabel: '알람',
     ampmPreference: ampmPreference,
     confirmTasks: confirmTasks,
+    skipExistingSeries: skipExistingSeries,
+    expandRecurrence: expandRecurrence,
     scheduleAlarm:
         scheduleAlarm ??
         ({required id, required label, required time, repeat}) async => true,
@@ -351,6 +362,88 @@ void main() {
       ).apply('set_alarm', const {});
       expect(seenLabel, '알람');
       expect(seenTime, '08:00');
+    });
+  });
+
+  group('시간표 저장 — 반복 수업 여러 건', () {
+    Map<String, dynamic> cls(String title, String date, String time) => {
+      'name': 'add_calendar',
+      'arguments': {
+        'title': title,
+        'date': date,
+        'time': time,
+        'repeat': 'weekly',
+      },
+    };
+
+    testWidgets('반복 회차 펼치기는 묶음 끝에 한 번, 낱개 저장은 그 자리에서', (tester) async {
+      await boot(tester);
+      var expanded = 0;
+      final d = make(expandRecurrence: () async => expanded++);
+      await d.applyAll([
+        cls('자료구조', '2026-10-12', '09:00'),
+        cls('운영체제', '2026-10-13', '10:30'),
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '치과', 'date': '2026-10-14'},
+        },
+        cls('캡스톤', '2026-10-16', '16:00'),
+      ]);
+      expect(calendar.events, hasLength(4));
+      expect(expanded, 1);
+
+      await d.applyAll([
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '미용실', 'date': '2026-10-15'},
+        },
+      ]);
+      expect(expanded, 1, reason: '반복 일정이 없으면 펼치지 않는다');
+
+      await d.apply(
+        'add_calendar',
+        cls('팀 회의', '2026-10-12', '11:00')['arguments'],
+      );
+      expect(expanded, 2);
+    });
+
+    testWidgets('같은 시간표를 다시 저장하면 이미 있는 반복 수업은 건너뛴다', (tester) async {
+      await boot(tester);
+      await make(
+        skipExistingSeries: true,
+        expandRecurrence: () async {},
+      ).applyAll([
+        cls('자료구조', '2026-10-12', '09:00'),
+        cls('운영체제', '2026-10-13', '10:30'),
+      ]);
+      // 일주일 뒤 다시 찍음 — 첫 날짜는 달라도 요일·시각·제목·반복이 같다.
+      final again = make(
+        skipExistingSeries: true,
+        expandRecurrence: () async {},
+      );
+      await again.applyAll([
+        cls('자료구조', '2026-10-19', '09:00'),
+        cls('운영체제', '2026-10-20', '10:30'),
+        cls('운영체제', '2026-10-22', '10:30'), // 요일이 다르면 다른 수업
+        cls('자료구조', '2026-10-19', '13:00'), // 시각이 다르면 다른 수업
+      ]);
+      expect(again.skippedExisting, 2);
+      expect(again.applied.map((r) => '${r.title} ${r.date} ${r.time}'), [
+        '운영체제 2026-10-22 10:30',
+        '자료구조 2026-10-19 13:00',
+      ]);
+      expect(calendar.events, hasLength(4));
+    });
+
+    testWidgets('옵션이 없으면(입력바 경로) 그대로 저장한다', (tester) async {
+      await boot(tester);
+      final d = make(expandRecurrence: () async {});
+      await d.applyAll([
+        cls('자료구조', '2026-10-12', '09:00'),
+        cls('자료구조', '2026-10-19', '09:00'),
+      ]);
+      expect(calendar.events, hasLength(2));
+      expect(d.skippedExisting, 0);
     });
   });
 

@@ -108,6 +108,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       if (!context.mounted) return;
       if (gate != null) {
         showAppSnack(messenger, gateMessage(context, gate));
+      } else if (OcrCaptureService.isLanguagePackMissing(e)) {
+        // 고칠 방법이 있는 실패 — '인식 실패' 대신 언어 팩 추가 경로를 알린다.
+        showAppSnack(
+          messenger,
+          l.ocrLanguagePackMissing,
+          tone: SnackTone.error,
+          duration: const Duration(seconds: 8),
+        );
       } else {
         showAppSnack(messenger, l.ocrFailed, tone: SnackTone.error);
       }

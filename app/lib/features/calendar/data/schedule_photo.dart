@@ -109,7 +109,7 @@ Future<SchedulePhotoPlan> planSchedulePhoto({
 }) async {
   final grid = parseTimetable(
     boxes,
-    cellBottom: pixels == null ? null : cellBottomFrom(pixels),
+    cellSpan: pixels == null ? null : cellSpanFrom(pixels),
   );
   if (grid.isGrid && grid.entries.isNotEmpty) {
     return SchedulePhotoPlan(

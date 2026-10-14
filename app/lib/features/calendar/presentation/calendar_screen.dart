@@ -16,8 +16,6 @@ import '../../../core/services/ocr_api_service.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
-import '../../../providers/home_refresh.dart';
-import '../../recurrence/recurrence_service.dart';
 import '../data/schedule_photo.dart';
 import '../widgets/schedule_preview_sheet.dart';
 import '../widgets/event_actions.dart';
@@ -111,18 +109,25 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       }
       final picked = await SchedulePreviewSheet.show(context, plan);
       if (picked == null || picked.isEmpty || !mounted) return;
-      await FunctionDispatcher(
+      // 매주 반복 수업은 디스패처가 저장 끝에 한 번 펼친다(앱 시작 때만 펼치면 다음
+      // 주가 비어 보였다). 같은 시간표를 다시 찍어도 이미 있는 수업은 다시 넣지 않는다.
+      final dispatcher = FunctionDispatcher(
         ref,
         alarmDefaultLabel: l.inputAlarmDefaultLabel,
         allowedFunctions: const {'add_calendar'},
-      ).applyAll(plan.pick(picked));
-      // 매주 반복 수업은 앱 시작 때만 펼치던 탓에 저장 직후 다음 주가 비어 보였다(5주차
-      // 실측). 저장한 자리에서 바로 펼친다.
-      if (plan.source == SchedulePhotoSource.grid) {
-        await RecurrenceService().run();
-        invalidateCalendarRelated(ref);
-      }
-      showAppSnack(messenger, l.photoScheduleSaved(picked.length));
+        skipExistingSeries: true,
+      );
+      await dispatcher.applyAll(plan.pick(picked));
+      final saved = dispatcher.applied.length;
+      final skipped = dispatcher.skippedExisting;
+      showAppSnack(
+        messenger,
+        skipped == 0
+            ? l.photoScheduleSaved(saved)
+            : saved == 0
+            ? l.photoScheduleAllExisting
+            : l.photoScheduleSavedSkipped(saved, skipped),
+      );
     } catch (e) {
       debugPrint('schedule photo failed: $e');
       final gate = e is DioException ? GateDenied.tryParse(e) : null;
@@ -130,6 +135,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // 한도·권한 안내는 실패가 아니라 정보 — 오류 색은 진짜 실패에만.
       if (gate != null) {
         showAppSnack(messenger, gateMessage(context, gate));
+      } else if (OcrCaptureService.isLanguagePackMissing(e)) {
+        showAppSnack(
+          messenger,
+          l.ocrLanguagePackMissing,
+          tone: SnackTone.error,
+          duration: const Duration(seconds: 8),
+        );
       } else {
         showAppSnack(messenger, l.photoScheduleFailed, tone: SnackTone.error);
       }

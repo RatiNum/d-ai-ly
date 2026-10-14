@@ -28,8 +28,170 @@ List<OcrBox> _everytime({List<String> days = const ['월', '화', '수', '목', 
   return boxes;
 }
 
+/// 색칠한 시간표 그림 — 요일 열 5개(왼쪽 경계 x = 60 + 160*i), 9시 가로선 y = 50,
+/// 1시간 = 120px(1분 = 2px). 눈금 숫자는 가로선보다 24px(12분) 아래에 찍힌다(실제
+/// 캡처처럼). 칸 글자는 칸 위 6px·왼쪽 8px 안쪽부터.
+class _Sheet {
+  _Sheet({required this.bg, required this.line, required this.ink});
+
+  static const w = 880, h = 1400;
+  final (int, int, int) bg, line, ink;
+  final bytes = Uint8List(w * h * 4);
+  final boxes = <OcrBox>[];
+
+  static double colLeft(int col) => 60.0 + 160 * col;
+  static double yAt(int minutes) => 50 + (minutes - 540) * 2.0;
+
+  void fill(int x0, int y0, int x1, int y1, (int, int, int) c) {
+    for (var y = y0; y < y1; y++) {
+      for (var x = x0; x < x1; x++) {
+        final i = (y * w + x) * 4;
+        bytes[i] = c.$1;
+        bytes[i + 1] = c.$2;
+        bytes[i + 2] = c.$3;
+        bytes[i + 3] = 255;
+      }
+    }
+  }
+
+  /// 바탕·격자선·머리글·눈금. [labels] 는 9시 줄부터 한 시간씩의 눈금 표기.
+  void grid(List<String> labels) {
+    fill(0, 0, w, h, bg);
+    for (var k = 0; k <= labels.length; k++) {
+      fill(
+        0,
+        yAt(540 + 60 * k).round(),
+        w,
+        yAt(540 + 60 * k).round() + 1,
+        line,
+      );
+    }
+    for (var i = 0; i <= 5; i++) {
+      fill(colLeft(i).round(), 0, colLeft(i).round() + 1, h, line);
+    }
+    for (final (i, d) in ['월', '화', '수', '목', '금'].indexed) {
+      boxes.add(OcrBox(d, colLeft(i) + 70, 12, 20, 20));
+    }
+    for (final (k, t) in labels.indexed) {
+      boxes.add(OcrBox(t, 24, yAt(540 + 60 * k) + 14, 8.0 * t.length, 20));
+    }
+  }
+
+  /// [col] 열의 [start]~[end](분) 칸. 제목·강의실 두 줄을 글자 덩어리로 그린다.
+  void cell(
+    int col,
+    int start,
+    int end,
+    (int, int, int) color,
+    String title, {
+    String? room,
+  }) {
+    final x = colLeft(col).round() + 1, y0 = yAt(start).round();
+    fill(x, y0, x + 159, yAt(end).round(), color);
+    fill(x + 8, y0 + 8, x + 100, y0 + 22, ink);
+    boxes.add(OcrBox(title, x + 8.0, y0 + 6.0, 92, 18));
+    if (room != null) {
+      fill(x + 8, y0 + 32, x + 60, y0 + 44, ink);
+      boxes.add(OcrBox(room, x + 8.0, y0 + 30.0, 52, 16));
+    }
+  }
+
+  RgbaPixels get pixels => RgbaPixels(w, h, bytes);
+}
+
+const _hourLabels = ['9', '10', '11', '12', '1', '2', '3', '4', '5', '6'];
+
+String _key(TimetableEntry e) => '${e.weekday} ${e.start}~${e.end} ${e.title}';
+
 void main() {
   fixtureTests();
+
+  group('칸 색으로 끝 시각', () {
+    test('50분·75분 수업은 5분 단위로 — 눈금이 가로선보다 아래 찍혀도', () {
+      final s =
+          _Sheet(bg: (255, 255, 255), line: (235, 235, 235), ink: (60, 60, 60))
+            ..grid(_hourLabels)
+            ..cell(0, 540, 590, (250, 215, 220), '자료구조', room: 'T0801')
+            ..cell(1, 630, 705, (205, 240, 215), '운영체제', room: 'T0101')
+            ..cell(4, 840, 1020, (250, 240, 200), '정보보안');
+      final r = parseTimetable(s.boxes, cellSpan: cellSpanFrom(s.pixels));
+      expect(r.entries.map(_key), [
+        '1 09:00~09:50 자료구조',
+        '2 10:30~11:45 운영체제',
+        '5 14:00~17:00 정보보안',
+      ]);
+    });
+
+    test('다크 모드 캡처 — 어두운 바탕을 칸으로 삼키지 않는다', () {
+      final s =
+          _Sheet(bg: (28, 28, 30), line: (58, 58, 60), ink: (235, 235, 235))
+            ..grid(_hourLabels)
+            ..cell(0, 540, 590, (88, 56, 120), '자료구조', room: 'T0801')
+            ..cell(0, 660, 780, (40, 92, 84), '선형대수')
+            ..cell(2, 780, 855, (120, 70, 50), '데이터베이스');
+      final r = parseTimetable(s.boxes, cellSpan: cellSpanFrom(s.pixels));
+      expect(r.entries.map(_key), [
+        '1 09:00~09:50 자료구조',
+        '1 11:00~13:00 선형대수',
+        '3 13:00~14:15 데이터베이스',
+      ]);
+    });
+
+    test('바로 아래 붙은 진한 칸은 다른 수업이다', () {
+      final s =
+          _Sheet(bg: (255, 255, 255), line: (235, 235, 235), ink: (60, 60, 60))
+            ..grid(_hourLabels)
+            ..cell(2, 780, 870, (250, 240, 200), '캡스톤디자인')
+            ..cell(2, 870, 920, (40, 70, 140), '세미나');
+      final r = parseTimetable(s.boxes, cellSpan: cellSpanFrom(s.pixels));
+      expect(r.entries.map(_key), [
+        '3 13:00~14:30 캡스톤디자인',
+        '3 14:30~15:20 세미나',
+      ]);
+    });
+  });
+
+  group('시간 눈금', () {
+    test('숫자 하나를 잘못 읽어도(11 → 1) 나머지 눈금으로 시각을 맞춘다', () {
+      for (final misread in [('11', '1'), ('12', '2'), ('10', '0')]) {
+        final boxes = _everytime()
+            .map(
+              (b) => b.text == misread.$1 && b.cx < 60
+                  ? OcrBox(misread.$2, b.left, b.top, b.width, b.height)
+                  : b,
+            )
+            .toList();
+        expect(
+          parseTimetable(boxes).entries.map((e) => '${e.weekday} ${e.start}'),
+          ['1 09:00', '2 10:30', '3 13:00', '5 16:00'],
+          reason: '${misread.$1} → ${misread.$2}',
+        );
+      }
+    });
+
+    test('저녁만 있는 12시간 표기(6 7 8 9 10)는 오후다', () {
+      final s =
+          _Sheet(bg: (255, 255, 255), line: (235, 235, 235), ink: (60, 60, 60))
+            ..grid(const ['6', '7', '8', '9', '10'])
+            ..cell(0, 540, 660, (250, 215, 220), '경영전략')
+            ..cell(3, 630, 720, (205, 240, 215), '회계원리');
+      final r = parseTimetable(s.boxes, cellSpan: cellSpanFrom(s.pixels));
+      expect(r.entries.map(_key), ['1 18:00~20:00 경영전략', '4 19:30~21:00 회계원리']);
+    });
+
+    test('오후만 있는 시간표(1 2 3 4)도 오후, 오전 9시 시작은 그대로', () {
+      final pm =
+          _Sheet(bg: (255, 255, 255), line: (235, 235, 235), ink: (60, 60, 60))
+            ..grid(const ['1', '2', '3', '4'])
+            ..cell(1, 600, 660, (250, 215, 220), '체육');
+      expect(parseTimetable(pm.boxes).entries.single.start, '14:00');
+      final am =
+          _Sheet(bg: (255, 255, 255), line: (235, 235, 235), ink: (60, 60, 60))
+            ..grid(const ['9', '10', '11'])
+            ..cell(1, 600, 660, (250, 215, 220), '체육');
+      expect(parseTimetable(am.boxes).entries.single.start, '10:00');
+    });
+  });
   group('weekdayOfHeader', () {
     test('한글·영문·괄호 표기', () {
       expect(weekdayOfHeader('월'), 1);
@@ -307,7 +469,7 @@ void fixtureTests() {
       expect(decoded.pixels.height, 1600, reason: '긴 변 1600 으로 줄여 디코드');
       final r = parseTimetable(
         scaleBoxes(_fixtureBoxes(), decoded.scale),
-        cellBottom: cellBottomFrom(decoded.pixels),
+        cellSpan: cellSpanFrom(decoded.pixels),
       );
       expect(r.entries, _fixtureExpected);
       expect(r.untimed, ['협상의기술']);
@@ -320,7 +482,7 @@ void fixtureTests() {
       final decoded = (await tester.runAsync(() => decodeRgba(bytes)))!;
       final r = parseTimetable(
         _visionBoxes(),
-        cellBottom: cellBottomFrom(decoded.pixels),
+        cellSpan: cellSpanFrom(decoded.pixels),
       );
       String key(TimetableEntry e) =>
           '${e.weekday} ${e.start}~${e.end} ${e.title}';
@@ -334,7 +496,7 @@ void fixtureTests() {
         10,
         Uint8List.fromList(List.filled(400, 255)),
       );
-      expect(cellBottomFrom(white)(2, 2), isNull);
+      expect(cellSpanFrom(white)(2, 2), isNull);
     });
   });
 

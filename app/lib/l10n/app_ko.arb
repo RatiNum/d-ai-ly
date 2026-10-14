@@ -354,6 +354,7 @@
   "merchantLabel": "사용처",
   "ocrUnsupported": "이 기기에서는 영수증 스캔을 쓸 수 없어요.",
   "ocrFailed": "영수증 인식에 실패했어요.",
+  "ocrLanguagePackMissing": "한국어 OCR 언어 팩이 없어요. 설정 > 시간 및 언어 > 언어 및 지역에서 한국어를 추가해 주세요.",
   "ocrProcessed": "영수증을 처리했어요.",
   "expenseSourceOcr": "영수증 인식",
   "addExpenseTitle": "지출 추가",
@@ -779,6 +780,18 @@
       }
     }
   },
+  "photoScheduleSavedSkipped": "일정 {count}개를 저장했어요. 이미 있는 {skipped}개는 건너뛰었어요.",
+  "@photoScheduleSavedSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "photoScheduleAllExisting": "고른 수업은 이미 캘린더에 있어요.",
   "photoScheduleFailed": "사진을 읽지 못했어요.",
   "weekdayShort": "{weekday, select, 1{월} 2{화} 3{수} 4{목} 5{금} 6{토} other{일}}",
   "@weekdayShort": {

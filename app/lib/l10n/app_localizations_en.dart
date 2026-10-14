@@ -692,6 +692,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrFailed => 'Couldn\'t read the receipt.';
 
   @override
+  String get ocrLanguagePackMissing =>
+      'The Korean OCR language pack is missing. Add Korean in Settings > Time & language > Language & region.';
+
+  @override
   String get ocrProcessed => 'Receipt processed.';
 
   @override
@@ -1253,6 +1257,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String photoScheduleSaved(int count) {
     return 'Saved $count events.';
   }
+
+  @override
+  String photoScheduleSavedSkipped(int count, int skipped) {
+    return 'Saved $count events. Skipped $skipped already in your calendar.';
+  }
+
+  @override
+  String get photoScheduleAllExisting =>
+      'The selected classes are already in your calendar.';
 
   @override
   String get photoScheduleFailed => 'Couldn\'t read the photo.';

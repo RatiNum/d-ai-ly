@@ -51,7 +51,7 @@ void main() {
       px.width.toDouble(),
       px.height.toDouble(),
     );
-    final r = parseTimetable(boxes, cellBottom: cellBottomFrom(px));
+    final r = parseTimetable(boxes, cellSpan: cellSpanFrom(px));
     final got = [
       for (final e in r.entries) '${e.weekday} ${e.start}~${e.end} ${e.title}',
     ];
