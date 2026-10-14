@@ -9,13 +9,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../core/services/expense_category.dart';
 import '../../../providers/clock_provider.dart';
+import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
 import '../../../providers/input_provider.dart';
 import '../../../providers/today_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
+import '../../../shared/korean_josa.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../data/applied_record.dart';
 import '../data/clarification.dart';
@@ -24,6 +29,7 @@ import '../data/input_result_summary.dart';
 import '../data/input_suggestions.dart';
 import '../data/input_submission_controller.dart';
 import '../data/input_undo.dart';
+import '../data/record_correction.dart';
 import 'ampm_correction_snack.dart';
 import 'input_assist_row.dart';
 
@@ -63,6 +69,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// Esc 로 닫은 이어 쓰기 제안의 글자. 입력창이 이 글자 그대로인 동안은 다시 띄우지 않는다.
   String? _dismissedFor;
 
+  /// 방금 저장한 것의 고치기 칩(날짜·분류). 잠깐 떠 있다가 내려간다.
+  QuickFix? _fix;
+  Timer? _fixTimer;
+  static const _fixShown = Duration(seconds: 8);
+
   /// 서버가 되물어 답을 기다리는 원문. 답(칩·직접 친 말)이 오면 합쳐서 다시 보낸다.
   PendingClarification? _pending;
   Timer? _pendingExpiry;
@@ -85,15 +96,22 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       if (_focusNode.hasFocus) PrewarmService.ping();
       if (mounted) setState(() {});
     });
-    // 이어 쓰기 제안은 친 글자에 따라 바뀐다.
+    // 이어 쓰기 제안은 친 글자에 따라 바뀐다. 새 문장을 치기 시작하면 앞 저장의 고치기
+    // 칩은 내려놓는다.
     _controller.addListener(() {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      if (_fix != null && _controller.text.trim().isNotEmpty) {
+        _setFix(null);
+      } else {
+        setState(() {});
+      }
     });
   }
 
   @override
   void dispose() {
     _pendingExpiry?.cancel();
+    _fixTimer?.cancel();
     _sparkleCtrl.dispose();
     _firstChipFocus.dispose();
     _barFocus.dispose();
@@ -276,6 +294,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     final korean = Localizations.localeOf(context).languageCode == 'ko';
     // 답을 보냈으니 앞의 되묻기는 끝났다 — 다시 물으면 결과로 새로 든다.
     _setPending(null);
+    _setFix(null);
     setState(() => _isLoading = true);
     _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
 
@@ -339,6 +358,15 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         korean,
         questionShown: pending != null,
       );
+      if (pending == null && tone == SnackTone.info) {
+        _setFix(
+          QuickFix.from(
+            dispatcher.applied,
+            text,
+            today: ref.read(currentDayProvider),
+          ),
+        );
+      }
       if (dispatcher.ambiguousTimes.isNotEmpty) {
         // 오전/오후를 규칙이 고른 시각이 있으면 정정 버튼이 되돌리기보다 먼저다 —
         // 스낵바 버튼은 하나이고, 이 경우 틀렸을 가능성이 가장 큰 것이 그 시각이다.
@@ -461,6 +489,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           ? () async {
               try {
                 await undoApplied(container, records);
+                // 지운 것의 고치기 칩은 내린다.
+                if (mounted) _setFix(null);
                 showAppSnack(messenger, l.resUndone, replace: true);
               } catch (e) {
                 debugPrint('input undo error: $e');
@@ -636,7 +666,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     );
   }
 
-  /// 입력창 위 한 줄 — 되묻기 > 이어 쓰기 제안 > 최근 입력 순으로 하나만 띄운다.
+  /// 입력창 위 한 줄 — 되묻기 > 이어 쓰기 제안 > 방금 저장한 것 고치기 > 최근 입력 순으로
+  /// 하나만 띄운다.
   Widget? _assistArea(ColorScheme scheme) {
     final pending = _pending;
     if (pending != null) return _clarifyPanel(pending);
@@ -644,9 +675,168 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (completion != null) {
       return _completionRow(scheme, completion.completion);
     }
+    final fix = _fix;
+    if (fix != null && !_isLoading) return _fixRow(scheme, fix);
     final recent = _recent();
     if (recent.isNotEmpty) return _recentRow(scheme, recent);
     return null;
+  }
+
+  void _setFix(QuickFix? fix) {
+    _fixTimer?.cancel();
+    _fixTimer = fix == null ? null : Timer(_fixShown, () => _setFix(null));
+    if (mounted) setState(() => _fix = fix);
+  }
+
+  /// 방금 저장한 것의 고치기 칩. 마우스가 올라가 있는 동안은 내려가지 않는다.
+  Widget _fixRow(ColorScheme scheme, QuickFix fix) {
+    final l = AppLocalizations.of(context)!;
+    final r = fix.record;
+    final today = ref.read(currentDayProvider);
+    final other = fix.otherDay(today);
+    final otherLabel = other == ymd(today)
+        ? l.fixToToday
+        : (r.kind == 'expense' ? l.fixToYesterday : l.fixToTomorrow);
+    return MouseRegion(
+      onEnter: (_) => _fixTimer?.cancel(),
+      onExit: (_) {
+        if (_fix != null) _setFix(_fix);
+      },
+      child: AssistChipRow(
+        leading: Tooltip(
+          message: l.fixHint,
+          child: Icon(
+            Icons.edit_outlined,
+            size: 16,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        children: [
+          if (fix.moveDay)
+            AssistChip(
+              icon: Icons.event_outlined,
+              label: otherLabel,
+              onPressed: () => _moveDay(fix, other),
+            ),
+          if (fix.recategorize)
+            Builder(
+              builder: (chip) => AssistChip(
+                icon: Icons.sell_outlined,
+                label: l.fixCategory(r.category ?? l.otherCategory),
+                onPressed: () => _pickCategory(chip, fix),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 날짜 칩 — 저장한 행의 날짜를 그 자리에서 옮긴다(일정은 알림도 새 날짜로).
+  Future<void> _moveDay(QuickFix fix, String day) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final today = ymd(ref.read(currentDayProvider));
+    final r = fix.record;
+    try {
+      final next = await container
+          .read(recordCorrectionServiceProvider)
+          .moveTo(r, day);
+      _refreshAfterFix(container, r, next);
+      if (mounted) _setFix(fix.withRecord(next));
+      // 결과 스낵바를 걷고 바로 알린다(줄 세우면 6초 뒤에야 뜬다). 고친 것을 되돌리는
+      // 길은 바뀐 칩('오늘로')이다.
+      showAppSnack(
+        messenger,
+        day == today
+            ? l.fixMovedToday
+            : (r.kind == 'expense' ? l.fixMovedYesterday : l.fixMovedTomorrow),
+        replace: true,
+      );
+    } catch (e) {
+      debugPrint('quick fix (day) error: $e');
+      showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
+    }
+  }
+
+  /// 분류 칩 — 아는 분류와 이번 달에 쓴 분류, 기타 중에서 고른다.
+  Future<void> _pickCategory(BuildContext chip, QuickFix fix) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final korean = Localizations.localeOf(context).languageCode == 'ko';
+    final r = fix.record;
+    final box = chip.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (box == null || overlay == null) return;
+    _fixTimer?.cancel(); // 메뉴를 보는 동안 칩 줄이 내려가지 않게
+    final used = <String>[];
+    try {
+      final month = r.month ?? ym(ref.read(currentDayProvider));
+      for (final e in await container.read(expensesProvider(month).future)) {
+        final c = e['category'];
+        if (c is String && c.trim().isNotEmpty) used.add(c.trim());
+      }
+    } catch (e) {
+      debugPrint('quick fix categories unavailable: $e');
+    }
+    final names = {...knownExpenseCategories, ...used}.toList();
+    if (!mounted) return;
+    const other = '';
+    final choice = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (final c in [...names, other])
+          CheckedPopupMenuItem(
+            value: c,
+            checked: (r.category ?? other) == c,
+            child: Text(c == other ? l.otherCategory : c),
+          ),
+      ],
+    );
+    if (!mounted) return;
+    if (choice == null || choice == (r.category ?? other)) {
+      _setFix(_fix); // 타이머를 다시 건다
+      return;
+    }
+    final category = choice == other ? null : choice;
+    try {
+      final next = await container
+          .read(recordCorrectionServiceProvider)
+          .recategorize(r, category);
+      _refreshAfterFix(container, r, next);
+      if (mounted) _setFix(fix.withRecord(next));
+      final label = category ?? l.otherCategory;
+      showAppSnack(
+        messenger,
+        l.fixCategoryChanged(label, korean ? josaRo(label) : ''),
+        replace: true,
+      );
+    } catch (e) {
+      debugPrint('quick fix (category) error: $e');
+      showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
+    }
+  }
+
+  /// 고친 행을 화면에 반영한다(지출은 옮기기 전·후의 달 모두).
+  void _refreshAfterFix(
+    ProviderContainer container,
+    AppliedRecord before,
+    AppliedRecord after,
+  ) {
+    if (before.kind == 'expense') {
+      invalidateMoneyRelatedIn(container, month: before.month, income: false);
+      if (after.month != before.month) {
+        invalidateMoneyRelatedIn(container, month: after.month, income: false);
+      }
+    } else {
+      invalidateCalendarRelatedIn(container);
+    }
   }
 
   /// 치는 중인 말의 이어 쓰기 제안. 누르거나 Tab·→ 로 입력창을 채운다(보내지는 않는다).

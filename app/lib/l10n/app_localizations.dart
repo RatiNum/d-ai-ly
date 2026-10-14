@@ -1952,6 +1952,60 @@ abstract class AppLocalizations {
   /// **'오후로'**
   String get ampmToPm;
 
+  /// No description provided for @fixHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'방금 저장한 것 고치기'**
+  String get fixHint;
+
+  /// No description provided for @fixToToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘로'**
+  String get fixToToday;
+
+  /// No description provided for @fixToYesterday.
+  ///
+  /// In ko, this message translates to:
+  /// **'어제로'**
+  String get fixToYesterday;
+
+  /// No description provided for @fixToTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일로'**
+  String get fixToTomorrow;
+
+  /// No description provided for @fixMovedToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘로 옮겼어요'**
+  String get fixMovedToday;
+
+  /// No description provided for @fixMovedYesterday.
+  ///
+  /// In ko, this message translates to:
+  /// **'어제로 옮겼어요'**
+  String get fixMovedYesterday;
+
+  /// No description provided for @fixMovedTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일로 옮겼어요'**
+  String get fixMovedTomorrow;
+
+  /// No description provided for @fixCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류: {category}'**
+  String fixCategory(String category);
+
+  /// No description provided for @fixCategoryChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류를 {category}{particle} 바꿨어요'**
+  String fixCategoryChanged(String category, String particle);
+
   /// No description provided for @ampmChanged.
   ///
   /// In ko, this message translates to:

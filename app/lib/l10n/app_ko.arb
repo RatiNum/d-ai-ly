@@ -558,6 +558,32 @@
   },
   "ampmToAm": "오전으로",
   "ampmToPm": "오후로",
+  "fixHint": "방금 저장한 것 고치기",
+  "fixToToday": "오늘로",
+  "fixToYesterday": "어제로",
+  "fixToTomorrow": "내일로",
+  "fixMovedToday": "오늘로 옮겼어요",
+  "fixMovedYesterday": "어제로 옮겼어요",
+  "fixMovedTomorrow": "내일로 옮겼어요",
+  "fixCategory": "분류: {category}",
+  "@fixCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "fixCategoryChanged": "분류를 {category}{particle} 바꿨어요",
+  "@fixCategoryChanged": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "particle": {
+        "type": "String"
+      }
+    }
+  },
   "ampmChanged": "{time}{particle} 바꿨어요",
   "@ampmChanged": {
     "placeholders": {

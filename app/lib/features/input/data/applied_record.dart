@@ -17,6 +17,7 @@ class AppliedRecord {
     this.month,
     this.goalId,
     this.recurDay,
+    this.category,
     this.undoable = true,
   });
 
@@ -49,9 +50,33 @@ class AppliedRecord {
   /// 매달 들어오는 수입의 날(1~31). 한 번뿐인 수입은 null.
   final int? recurDay;
 
+  /// 지출의 저장된 분류(미분류면 null) — 저장 직후 분류 고치기 칩이 보여 준다.
+  final String? category;
+
   /// 같은 내용을 깨끗이 지울 수 있는가. 반복 일정(회차가 펼쳐짐), 저축 목표에
   /// 자동 배분된 수입, 확정 시트를 거친 목표는 한 번에 되돌릴 수 없다.
   final bool undoable;
+
+  /// 저장 직후 고친 값(날짜·분류)으로 바꾼 사본. [clearCategory] 면 분류를 비운다.
+  AppliedRecord copyWith({
+    String? date,
+    String? month,
+    String? category,
+    bool clearCategory = false,
+  }) => AppliedRecord(
+    kind: kind,
+    id: id,
+    title: title,
+    date: date ?? this.date,
+    time: time,
+    amount: amount,
+    repeat: repeat,
+    month: month ?? this.month,
+    goalId: goalId,
+    recurDay: recurDay,
+    category: clearCategory ? null : (category ?? this.category),
+    undoable: undoable,
+  );
 }
 
 /// 되돌리기를 보여 줄 수 있는가 — 전부 깨끗이 지울 수 있을 때만. 일부만 지우면

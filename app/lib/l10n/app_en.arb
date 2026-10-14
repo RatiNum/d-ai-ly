@@ -557,6 +557,32 @@
   },
   "ampmToAm": "Make it AM",
   "ampmToPm": "Make it PM",
+  "fixHint": "Fix what was just saved",
+  "fixToToday": "To today",
+  "fixToYesterday": "To yesterday",
+  "fixToTomorrow": "To tomorrow",
+  "fixMovedToday": "Moved to today",
+  "fixMovedYesterday": "Moved to yesterday",
+  "fixMovedTomorrow": "Moved to tomorrow",
+  "fixCategory": "Category: {category}",
+  "@fixCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "fixCategoryChanged": "Category changed to {category}{particle}",
+  "@fixCategoryChanged": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "particle": {
+        "type": "String"
+      }
+    }
+  },
   "ampmChanged": "Changed to {time}{particle}",
   "@ampmChanged": {
     "placeholders": {

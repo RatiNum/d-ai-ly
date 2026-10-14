@@ -1048,6 +1048,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ampmToPm => 'Make it PM';
 
   @override
+  String get fixHint => 'Fix what was just saved';
+
+  @override
+  String get fixToToday => 'To today';
+
+  @override
+  String get fixToYesterday => 'To yesterday';
+
+  @override
+  String get fixToTomorrow => 'To tomorrow';
+
+  @override
+  String get fixMovedToday => 'Moved to today';
+
+  @override
+  String get fixMovedYesterday => 'Moved to yesterday';
+
+  @override
+  String get fixMovedTomorrow => 'Moved to tomorrow';
+
+  @override
+  String fixCategory(String category) {
+    return 'Category: $category';
+  }
+
+  @override
+  String fixCategoryChanged(String category, String particle) {
+    return 'Category changed to $category$particle';
+  }
+
+  @override
   String ampmChanged(String time, String particle) {
     return 'Changed to $time$particle';
   }

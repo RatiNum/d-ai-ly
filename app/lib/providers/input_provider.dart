@@ -9,8 +9,10 @@ import '../core/services/on_device_llm.dart';
 import '../core/services/rule_based_offline_llm.dart';
 import '../features/input/data/ampm_correction.dart';
 import '../features/input/data/input_suggestions.dart';
+import '../features/input/data/record_correction.dart';
 import '../features/insights/data/interaction_repository.dart';
 import 'calendar_provider.dart';
+import 'expenses_provider.dart';
 
 /// 입력 경로(온라인 /parse ↔ 온디바이스 강등)의 협력자 주입점.
 ///
@@ -48,6 +50,14 @@ final ampmCorrectionServiceProvider = Provider<AmpmCorrectionService>(
   (ref) => AmpmCorrectionService(
     calendar: ref.read(calendarRepositoryProvider),
     interactions: ref.read(interactionRepositoryProvider),
+  ),
+);
+
+/// 저장 직후 고치기(지출 날짜·분류, 일정 날짜).
+final recordCorrectionServiceProvider = Provider<RecordCorrectionService>(
+  (ref) => RecordCorrectionService(
+    calendar: ref.read(calendarRepositoryProvider),
+    expenses: ref.read(expensesRepositoryProvider),
   ),
 );
 

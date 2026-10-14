@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/utils/category.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../providers/alarm_provider.dart';
 import '../../../providers/calendar_provider.dart';
@@ -245,6 +246,7 @@ class FunctionDispatcher {
             date: expenseDate,
             amount: expenseAmount.round(),
             month: monthOf(expenseDate),
+            category: normalizeCategory(args['category'] as String?),
           ),
         );
         // 저장한 레코드의 월을 무효화한다 — 지금 기준으로 잡으면 월초에 '어제 5만원

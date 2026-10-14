@@ -1034,6 +1034,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ampmToPm => '오후로';
 
   @override
+  String get fixHint => '방금 저장한 것 고치기';
+
+  @override
+  String get fixToToday => '오늘로';
+
+  @override
+  String get fixToYesterday => '어제로';
+
+  @override
+  String get fixToTomorrow => '내일로';
+
+  @override
+  String get fixMovedToday => '오늘로 옮겼어요';
+
+  @override
+  String get fixMovedYesterday => '어제로 옮겼어요';
+
+  @override
+  String get fixMovedTomorrow => '내일로 옮겼어요';
+
+  @override
+  String fixCategory(String category) {
+    return '분류: $category';
+  }
+
+  @override
+  String fixCategoryChanged(String category, String particle) {
+    return '분류를 $category$particle 바꿨어요';
+  }
+
+  @override
   String ampmChanged(String time, String particle) {
     return '$time$particle 바꿨어요';
   }

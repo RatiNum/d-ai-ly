@@ -13,6 +13,11 @@ const _rules = <(String, String)>[
   ('식비', r'점심|저녁|아침|밥|식사|김밥|치킨|피자|라면|분식|배달|식당|도시락|햄버거|떡볶이|국밥|찌개'),
 ];
 
+/// 앱이 아는 지출 분류 이름(서버가 쓰는 이름과 같다) — 저장 직후 분류 고치기 메뉴.
+List<String> get knownExpenseCategories => [
+  for (final (category, _) in _rules) category,
+];
+
 String? guessExpenseCategory(String text) {
   for (final (category, pattern) in _rules) {
     if (RegExp(pattern).hasMatch(text)) return category;
