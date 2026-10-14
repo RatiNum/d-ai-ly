@@ -16,7 +16,7 @@ uvicorn main:app --reload --port 8000
 배포: Railway(Root Directory=backend) — `d-ai-ly-production-826a.up.railway.app`.
 환경변수(전체 목록·설명은 `.env.example`): `GEMINI_API_KEY`(필수) ·
 `BACKEND_API_KEY`(x-api-key 인증) · `ADMIN_TOKEN`(/ops) · `RATE_LIMIT_RPM` ·
-`FIREBASE_CREDENTIALS_JSON`(FCM) · `PUSH_ADMIN_KEY`(/push/send, 미설정이면 발송 꺼짐) · `GEMINI_MODEL`/`GEMINI_FALLBACK_MODEL`(라우팅 오버라이드) ·
+`FIREBASE_CREDENTIALS_JSON`(FCM) · `PUSH_ADMIN_KEY`(/push/send, 미설정이면 발송 꺼짐) · `GEMINI_MODEL`/`GEMINI_FALLBACK_MODEL`(라우팅 오버라이드) · `LLM_ATTEMPT_TIMEOUT_SECONDS`(시도별 상한, 기본 15초) ·
 `FEATURE_GATES_DISABLED`(게이트 킬스위치) · SQLite 3종 `USAGE_DB_PATH`/`AUTH_DB_PATH`/
 `PUSH_DB_PATH`(미설정 시 Railway 볼륨 자동 감지 — auth.db 도 볼륨 대상).
 

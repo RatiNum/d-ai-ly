@@ -150,6 +150,73 @@ def test_config_without_thinking_config_is_passed_through_untouched():
 
 
 
+# ── 시도별 타임아웃: 멎은 연결이 요청을 붙잡지 않는다 ──────────────────────
+
+
+class _HangingClient:
+    """앞의 hang_times 회는 응답이 영원히 안 온다(멎은 업스트림 연결)."""
+
+    def __init__(self, hang_times=1):
+        self.hang_times = hang_times
+        self.calls = []
+        self.aio = SimpleNamespace(models=SimpleNamespace(generate_content=self._gen))
+
+    async def _gen(self, model, contents, config):
+        self.calls.append(model)
+        if len(self.calls) <= self.hang_times:
+            await asyncio.Event().wait()  # 끝나지 않는다
+        return SimpleNamespace(ok=True, usage_metadata=None)
+
+
+def test_hung_attempt_times_out_and_falls_through_the_chain(monkeypatch):
+    import time
+
+    from core import usage_metering
+
+    monkeypatch.setenv("LLM_ATTEMPT_TIMEOUT_SECONDS", "0.05")
+
+    async def _no_sleep(_seconds):  # 재시도 백오프 제거(테스트 속도)
+        return None
+
+    monkeypatch.setattr(llm_call.asyncio, "sleep", _no_sleep)
+    client = _HangingClient(hang_times=1)
+    started = time.perf_counter()
+    response = asyncio.run(call_llm(feature="parse", contents="p", config=None, client=client))
+    assert response.ok is True
+    assert time.perf_counter() - started < 2, "멎은 시도가 요청을 붙잡았다"
+    chain = model_routing.chain_for("parse")
+    assert client.calls == chain[:2], "첫 시도가 멎으면 다음 모델로 넘어가야 한다"
+    with usage_metering.connect() as conn:
+        rows = conn.execute(
+            "SELECT success, error_code FROM llm_usage ORDER BY id"
+        ).fetchall()
+    assert [(r["success"], r["error_code"]) for r in rows] == [
+        (0, "TimeoutError"), (1, "fallback_1"),
+    ]
+
+
+def test_every_attempt_hanging_raises_instead_of_waiting_forever(monkeypatch):
+    monkeypatch.setenv("LLM_ATTEMPT_TIMEOUT_SECONDS", "0.02")
+
+    async def _no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(llm_call.asyncio, "sleep", _no_sleep)
+    client = _HangingClient(hang_times=99)
+    with pytest.raises(TimeoutError):
+        asyncio.run(call_llm(feature="parse", contents="p", config=None, client=client))
+    assert len(client.calls) == len(model_routing.chain_for("parse"))
+
+
+@pytest.mark.parametrize("raw,expected", [(None, 15.0), ("8", 8.0), ("0", 15.0), ("abc", 15.0)])
+def test_attempt_timeout_is_configurable_with_safe_default(monkeypatch, raw, expected):
+    if raw is None:
+        monkeypatch.delenv("LLM_ATTEMPT_TIMEOUT_SECONDS", raising=False)
+    else:
+        monkeypatch.setenv("LLM_ATTEMPT_TIMEOUT_SECONDS", raw)
+    assert llm_call.attempt_timeout() == expected
+
+
 # ── BYOK: 유저 키 > 주입 client > 서버 키 ────────────────────────────────
 
 
