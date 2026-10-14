@@ -230,11 +230,13 @@ class NotificationService {
   );
 
   /// 한 번만 울리는 알림(일정 시작 전). 실패·미지원은 조용히 넘긴다.
+  /// [payload] 는 [pendingPayloads] 로 다시 읽힌다(예약 내용 비교용).
   static Future<void> scheduleOnce({
     required int id,
     required String title,
     required String body,
     required DateTime when,
+    String? payload,
   }) async {
     await init();
     if (!_supported) return;
@@ -246,9 +248,23 @@ class NotificationService {
         tz.TZDateTime.from(when, tz.local),
         _reminderDetails,
         androidScheduleMode: await _timedMode(),
+        payload: payload,
       );
     } catch (e) {
       debugPrint('scheduleOnce skipped: $e');
+    }
+  }
+
+  /// 아직 울리지 않은 예약 알림 id → payload. 알 수 없으면(미지원·실패) null.
+  static Future<Map<int, String?>?> pendingPayloads() async {
+    await init();
+    if (!_supported) return null;
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      return {for (final p in pending) p.id: p.payload};
+    } catch (e) {
+      debugPrint('pendingNotificationRequests skipped: $e');
+      return null;
     }
   }
 

@@ -30,7 +30,7 @@ class CalendarRepository {
         'date': date,
         'time': time,
         'alarm_yn': 1,
-      });
+      }, allowLate: true);
     }
     return id;
   }
@@ -107,8 +107,14 @@ class CalendarRepository {
     if (values.isEmpty) return;
     await db.update('calendar', values, where: 'id = ?', whereArgs: [id]);
     // 날짜·시각·알람 여부가 바뀌었을 수 있다 — 저장된 행 기준으로 알림을 다시 맞춘다.
+    // 그 셋이 바뀐 경우에만 놓친 알림 시각을 곧 알림으로 메운다(제목만 고치면 그대로).
     final row = await db.query('calendar', where: 'id = ?', whereArgs: [id]);
-    if (row.isNotEmpty) await CalendarReminders.sync(row.first);
+    if (row.isNotEmpty) {
+      await CalendarReminders.sync(
+        row.first,
+        allowLate: date != null || time != null || clearTime || alarmYn != null,
+      );
+    }
   }
 
   Future<void> deleteEvent(int id) async {
@@ -117,8 +123,10 @@ class CalendarRepository {
     await CalendarReminders.cancel(id);
   }
 
-  /// 앞으로 올 알람 일정의 알림을 전부 다시 건다(앱 시작 시). ID 가 일정마다 고정이라
-  /// 여러 번 불러도 같은 알림 하나만 남는다. 다른 기기에서 복원한 백업도 이걸로 살아난다.
+  /// 앞으로 올 알람 일정의 알림을 지금 DB 에 맞춘다(앱 시작 시). 걸려 있는 알림과
+  /// 비교해 바뀐 것만 다시 걸고, 지운 일정·복원 전 기록의 알림은 취소한다. ID 가 일정마다
+  /// 고정이라 여러 번 불러도 같은 알림 하나만 남는다. 다른 기기에서 복원한 백업도
+  /// 이걸로 살아난다.
   Future<void> resyncReminders({DateTime? now}) async {
     final db = await DatabaseHelper.database;
     final today = ymd(now ?? DateTime.now());
@@ -127,8 +135,6 @@ class CalendarRepository {
       where: 'alarm_yn = 1 AND date >= ?',
       whereArgs: [today],
     );
-    for (final r in rows) {
-      await CalendarReminders.sync(r, now: now);
-    }
+    await CalendarReminders.resync(rows, now: now);
   }
 }
