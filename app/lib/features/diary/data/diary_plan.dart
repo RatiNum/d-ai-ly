@@ -11,6 +11,7 @@ library;
 import 'package:dio/dio.dart';
 
 import '../../../core/network/backend_failure.dart';
+import '../../../core/network/gate_denied.dart';
 import '../../../core/services/expense_category.dart';
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
@@ -456,7 +457,8 @@ List<Map<String, dynamic>> harmonizeDiaryCalls(
   return out;
 }
 
-/// 일기 → 계획. [serverParse] 가 닿지 못함(isBackendUnreachable)으로 실패하면 기기 경로.
+/// 일기 → 계획. [serverParse] 가 닿지 못함(isBackendUnreachable)이나 게이트 거부(402)로
+/// 실패하면 기기 경로.
 Future<DiaryPlan> analyzeDiary(
   String text, {
   required Future<Map<String, dynamic>> Function(String text) serverParse,
@@ -480,7 +482,8 @@ Future<DiaryPlan> analyzeDiary(
         );
       }
     } on DioException catch (e) {
-      if (!isBackendUnreachable(e)) rethrow;
+      // 한도·요금제 거부(402)도 기기 경로로 — 입력바와 같다(강등 판정은 402 를 모른다).
+      if (GateDenied.tryParse(e) == null && !isBackendUnreachable(e)) rethrow;
     }
   }
   return planFromCalls(

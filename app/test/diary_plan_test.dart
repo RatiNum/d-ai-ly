@@ -145,6 +145,52 @@ void main() {
       expect(plan.source, DiarySource.offline);
       expect(plan.items, isNotEmpty);
     });
+
+    test('한도 초과(402 게이트 거부)도 기기 경로로', () async {
+      final plan = await analyzeDiary(
+        _diary,
+        online: true,
+        now: _fri,
+        matchTask: _tasks,
+        serverParse: (_) async => throw DioException(
+          requestOptions: RequestOptions(path: '/parse'),
+          type: DioExceptionType.badResponse,
+          response: Response(
+            requestOptions: RequestOptions(path: '/parse'),
+            statusCode: 402,
+            data: {
+              'detail': {
+                'error_code': 'GATE_DENIED',
+                'reason': 'limit_daily',
+                'remaining': 0,
+              },
+            },
+          ),
+        ),
+      );
+      expect(plan.source, DiarySource.offline);
+      expect(plan.items, isNotEmpty);
+    });
+
+    test('다른 서버 오류(401)는 기기 경로로 감추지 않는다', () async {
+      await expectLater(
+        analyzeDiary(
+          _diary,
+          online: true,
+          now: _fri,
+          matchTask: _tasks,
+          serverParse: (_) async => throw DioException(
+            requestOptions: RequestOptions(path: '/parse'),
+            type: DioExceptionType.badResponse,
+            response: Response(
+              requestOptions: RequestOptions(path: '/parse'),
+              statusCode: 401,
+            ),
+          ),
+        ),
+        throwsA(isA<DioException>()),
+      );
+    });
   });
 
   group('기기 경로', () {
