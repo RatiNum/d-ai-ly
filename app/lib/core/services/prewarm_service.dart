@@ -21,12 +21,12 @@ class PrewarmService {
     if (_last != null && now.difference(_last!) < _cooldown) return;
     _last = now;
     unawaited(
-      buildDio()
+      sharedDio
           .get<void>('/health')
           .then((_) => debugPrint('prewarm: /health ok'))
           .catchError((Object e) {
-        debugPrint('prewarm skipped: $e');
-      }),
+            debugPrint('prewarm skipped: $e');
+          }),
     );
   }
 }

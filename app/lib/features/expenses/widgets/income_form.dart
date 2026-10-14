@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -94,12 +95,20 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
   /// 입력 검증 오류는 칸 아래에 바로 보인다. 시트 안에는 Scaffold 가 없어 스낵바가
   /// 시트 뒤(앱 화면)에 떠서 보이지 않았다.
   String? _error;
+  String? _recurError;
 
   Future<void> _save() async {
     // 콤마 포맷터가 붙어 있으므로 파싱 전에 구분자 제거.
     final amount = double.tryParse(_amount.text.replaceAll(',', '').trim());
     if (amount == null || amount <= 0) {
       setState(() => _error = AppLocalizations.of(context)!.invalidAmount);
+      return;
+    }
+    final recurDay = _recurring ? parseRecurDay(_recurDay.text) : null;
+    if (_recurring && recurDay == null) {
+      setState(
+        () => _recurError = AppLocalizations.of(context)!.invalidRecurDay,
+      );
       return;
     }
     final category = _category.text.trim();
@@ -124,7 +133,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
         category: category.isEmpty ? null : category,
         date: date,
         isRecurring: _recurring ? 1 : 0,
-        recurDay: _recurring ? int.tryParse(_recurDay.text.trim()) : null,
+        recurDay: recurDay,
       );
       invalidateMoneyRelated(ref, month: date.substring(0, 7), expense: false);
       if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
@@ -139,122 +148,129 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
+    // 키보드만큼 비우고, 남은 높이에 안 들어가면 굴린다 — 저장 버튼이 키보드 뒤로
+    // 밀려 닿을 수 없었다.
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        4,
-        20,
-        16 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _editing ? l.editIncome : l.addIncomeTitle,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _amount,
-            autofocus: !_editing,
-            keyboardType: TextInputType.number,
-            inputFormatters: [ThousandsInputFormatter()],
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: InputDecoration(
-              errorText: _error,
-              labelText: l.amountRequired,
-              prefixIcon: const Icon(Icons.payments_outlined),
-              suffixText: l.wonSuffix,
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _editing ? l.editIncome : l.addIncomeTitle,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
-          ),
-          // 만원 단위 퀵 가산 칩 — 큰 금액 입력 축약.
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Wrap(
-              spacing: 6,
-              children: [
-                ActionChip(
-                  label: Text(l.quickAdd10k),
-                  onPressed: () => _bump(10000),
-                ),
-                ActionChip(
-                  label: Text(l.quickAdd50k),
-                  onPressed: () => _bump(50000),
-                ),
-                ActionChip(
-                  label: Text(l.quickAdd100k),
-                  onPressed: () => _bump(100000),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _category,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-            decoration: InputDecoration(
-              labelText: l.categoryHintIncome,
-              prefixIcon: const Icon(Icons.label_outline),
-            ),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.calendar_today, size: 18),
-            label: Text(DateFormat.MMMEd(locale).format(_date)),
-            onPressed: _pickDate,
-          ),
-          if (!_editing) ...[
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.recurringMonthlyIncome),
-              value: _recurring,
-              onChanged: (v) => setState(() => _recurring = v),
-            ),
-            if (_recurring)
-              TextField(
-                controller: _recurDay,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l.recurDayLabel),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _amount,
+              autofocus: !_editing,
+              keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsInputFormatter()],
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                errorText: _error,
+                labelText: l.amountRequired,
+                prefixIcon: const Icon(Icons.payments_outlined),
+                suffixText: l.wonSuffix,
               ),
-          ],
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              if (_editing) ...[
-                TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: scheme.error),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: Text(l.commonDelete),
-                  onPressed: () =>
-                      Navigator.of(context).pop(MoneyFormResult.delete),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l.commonCancel),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  icon: const Icon(Icons.check, size: 18),
-                  label: Text(l.commonSave),
-                  onPressed: _save,
-                ),
-              ] else
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _save,
-                    child: Text(l.commonSave),
+            ),
+            // 만원 단위 퀵 가산 칩 — 큰 금액 입력 축약.
+            Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: Wrap(
+                spacing: 6,
+                children: [
+                  ActionChip(
+                    label: Text(l.quickAdd10k),
+                    onPressed: () => _bump(10000),
+                  ),
+                  ActionChip(
+                    label: Text(l.quickAdd50k),
+                    onPressed: () => _bump(50000),
+                  ),
+                  ActionChip(
+                    label: Text(l.quickAdd100k),
+                    onPressed: () => _bump(100000),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _category,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(
+                labelText: l.categoryHintIncome,
+                prefixIcon: const Icon(Icons.label_outline),
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.calendar_today, size: 18),
+              label: Text(DateFormat.MMMEd(locale).format(_date)),
+              onPressed: _pickDate,
+            ),
+            if (!_editing) ...[
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.recurringMonthlyIncome),
+                value: _recurring,
+                onChanged: (v) => setState(() => _recurring = v),
+              ),
+              if (_recurring)
+                TextField(
+                  controller: _recurDay,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (_) {
+                    if (_recurError != null) setState(() => _recurError = null);
+                  },
+                  decoration: InputDecoration(
+                    labelText: l.recurDayLabel,
+                    errorText: _recurError,
                   ),
                 ),
             ],
-          ),
-        ],
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                if (_editing) ...[
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: scheme.error),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(l.commonDelete),
+                    onPressed: () =>
+                        Navigator.of(context).pop(MoneyFormResult.delete),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l.commonCancel),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.check, size: 18),
+                    label: Text(l.commonSave),
+                    onPressed: _save,
+                  ),
+                ] else
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _save,
+                      child: Text(l.commonSave),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

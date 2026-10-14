@@ -50,6 +50,7 @@ class MonthlyTrend extends ConsumerWidget {
     final maxSum = sums.reduce((a, b) => a > b ? a : b);
     // 만원 축약('12만'/'120K')은 로케일 compact 포맷이 담당 — 별도 번역 키 불필요.
     final compact = NumberFormat.compact(locale: locale);
+    final monthLabel = DateFormat.MMM(locale); // 축 글자마다 만들지 않는다
     final dimmed = scheme.primary.withValues(alpha: 0.35);
 
     return Card(
@@ -99,7 +100,7 @@ class MonthlyTrend extends ConsumerWidget {
                             axisSide: meta.axisSide,
                             space: 6,
                             child: Text(
-                              DateFormat.MMM(locale).format(months[i]),
+                              monthLabel.format(months[i]),
                               style: AppType.size(tt.labelSmall).copyWith(
                                 fontWeight: isAnchor
                                     ? FontWeight.w700

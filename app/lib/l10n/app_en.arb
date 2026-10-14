@@ -91,8 +91,6 @@
   "acctDeleteConfirm": "Deletes your server-side account info (plan · links) and synced insights, and signs you out. Calendar and money data on this device are not affected. Continue?",
   "acctDeleteDone": "Account deleted.",
   "acctSignInFail": "Sign-in failed. Please try again.",
-  "acctPlanFree": "Free plan",
-  "acctPlanPremium": "Premium",
   "acctWhySignIn": "Everything works without an account. Signing in unlocks upcoming premium features and cross-device sync. Personal data stays on this device, as it does now.",
   "setBackend": "Backend URL",
   "setDemoSeed": "Demo data",
@@ -182,6 +180,7 @@
   "inputHintCalendar": "e.g. Add a meeting tomorrow at 3pm",
   "inputHintExpenses": "e.g. Spent 12,000 won on lunch",
   "moodDialogTitle": "How do you feel today?",
+  "moodLogButton": "Log today's mood",
   "moodTrend": "View trend",
   "commonEdit": "Edit",
   "commonDelete": "Delete",
@@ -264,14 +263,6 @@
       }
     }
   },
-  "decomposeFailed": "Couldn't plan the goal: {e}",
-  "@decomposeFailed": {
-    "placeholders": {
-      "e": {
-        "type": "String"
-      }
-    }
-  },
   "rescheduleTitle": "Reschedule goal",
   "modeRedistribute": "Redistribute",
   "modeSprint": "Sprint",
@@ -312,12 +303,9 @@
   "calAddForDay": "Add event on this day",
   "editEvent": "Edit event",
   "titleLabel": "Title",
-  "timeHHMM": "Time (HH:MM)",
   "weekdaysNarrow": "S,M,T,W,T,F,S",
   "addEventTitle": "Add event",
   "titleRequired": "Title (required)",
-  "timeLabel": "Time",
-  "repeatPrefix": "Repeat: ",
   "repeatNone": "None",
   "repeatDaily": "Daily",
   "repeatWeekly": "Weekly",
@@ -364,6 +352,7 @@
   "categoryHintExpense": "Category (e.g. Food)",
   "recurringMonthlyExpense": "Monthly recurring",
   "recurDayLabel": "Day of month (1-31)",
+  "invalidRecurDay": "Enter a day from 1 to 31.",
   "invalidAmount": "Please enter a valid amount.",
   "addIncomeTitle": "Add income",
   "categoryHintIncome": "Category (e.g. Salary)",

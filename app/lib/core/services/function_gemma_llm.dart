@@ -253,7 +253,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       var announced = -1;
       watch();
       // 외부 CDN(GitHub Release)이라 백엔드 헤더가 필요 없고 대용량이라 타임아웃
-      // 정책도 다르다 — buildDio() 대신 생 Dio(architecture_test 허용 목록).
+      // 정책도 다르다 — sharedDio 대신 생 Dio(architecture_test 허용 목록).
       await (_dio ?? Dio()).download(
         _modelUrl,
         part.path,

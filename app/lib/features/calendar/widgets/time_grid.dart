@@ -65,9 +65,11 @@ class _TimeGridState extends State<TimeGrid> {
     final today = ymd(DateTime.now());
     final first = widget.days.first;
     final last = widget.days.last;
+    final md = DateFormat.MMMd(locale);
+    final weekday = DateFormat.E(locale); // 날짜 칸마다 만들지 않는다
     final range = first.month == last.month
-        ? '${DateFormat.MMMd(locale).format(first)} – ${last.day}'
-        : '${DateFormat.MMMd(locale).format(first)} – ${DateFormat.MMMd(locale).format(last)}';
+        ? '${md.format(first)} – ${last.day}'
+        : '${md.format(first)} – ${md.format(last)}';
 
     return GestureDetector(
       // 좌우 스와이프로 앞뒤 기간(월 뷰와 같은 제스처).
@@ -120,7 +122,7 @@ class _TimeGridState extends State<TimeGrid> {
                             clipBehavior: Clip.none,
                             children: [
                               Text(
-                                DateFormat.E(locale).format(d),
+                                weekday.format(d),
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(
                                       color:

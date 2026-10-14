@@ -23,7 +23,8 @@ class InteractionRepository {
   ///
   /// 이 기록은 사용자가 요청한 일(일정 등록·지출 기록)의 부산물이다. 로그를
   /// 남기지 못했다고 해서 사용자가 방금 한 작업이 실패로 보이면 안 된다.
-  /// 반환값은 새 행의 id — 메타데이터 추출이 이 값을 참조한다(실패 시 null).
+  /// 반환값은 새 행의 id(실패 시 null). 메타데이터 추출은 이 값을 받지 않고
+  /// [pendingExtraction] 으로 아직 메타가 없는 행을 찾는다.
   Future<int?> logInteraction({
     required String inputText,
     required List<Map<String, dynamic>> functions,
@@ -137,10 +138,6 @@ class InteractionRepository {
     );
   }
 
-  /// 사용자가 기록을 지우는 경로 — 로컬 전용 원칙에서 삭제는 반드시 있어야 한다.
-  Future<void> deleteAll() async {
-    final db = await DatabaseHelper.database;
-    await db.delete('interaction_meta');
-    await db.delete('interaction_log');
-  }
+  // 사용자가 기록을 지우는 경로는 DeviceDataWiper(설정 > 기기 기록 모두 지우기)다 —
+  // 원문과 메타데이터 테이블을 함께 지운다.
 }

@@ -255,32 +255,37 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final t = widget.task;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Material(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: InkWell(
+    // 타일 하나가 '제목 · 마감' 체크박스 하나로 읽힌다 — 카드의 목표 열기와 섞이지 않게.
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Material(
+          color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(AppRadius.md),
-          // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
-          onTap: _complete,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            child: Row(
-              children: [
-                RoundCheck(checked: _checked, size: 18, onTap: _complete),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    t['title'] as String? ?? '',
-                    style: AppType.size(Theme.of(context).textTheme.bodyMedium),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
+            onTap: _complete,
+            child: Padding(
+              // 체크의 탭 영역(48)이 위아래·왼쪽 여백을 겸한다.
+              padding: const EdgeInsets.only(left: 2, right: 10),
+              child: Row(
+                children: [
+                  RoundCheck(checked: _checked, size: 18, onTap: _complete),
+                  Expanded(
+                    child: Text(
+                      t['title'] as String? ?? '',
+                      style: AppType.size(
+                        Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-                if (t['scheduled_date'] != null)
-                  DueChip(scheduledDate: t['scheduled_date'] as String?),
-              ],
+                  if (t['scheduled_date'] != null)
+                    DueChip(scheduledDate: t['scheduled_date'] as String?),
+                ],
+              ),
             ),
           ),
         ),

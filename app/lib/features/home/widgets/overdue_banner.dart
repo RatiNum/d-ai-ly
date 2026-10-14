@@ -52,11 +52,16 @@ class OverdueBanner extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
         ),
         trailing: FilledButton.tonal(
+          // 보이는 버튼은 촘촘하게(높이 32) 두고 탭 영역만 48 로. 촘촘한 밀도(compact)
+          // 로 줄이면 탭 영역까지 40 으로 줄었다 — 데스크톱은 테마 밀도가 compact 라
+          // 밀도는 standard 로 못 박는다.
           style: FilledButton.styleFrom(
             backgroundColor: scheme.onErrorContainer.withValues(alpha: 0.12),
             foregroundColor: scheme.onErrorContainer,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            minimumSize: const Size(56, 32),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.padded,
           ),
           onPressed: () => _moveAllToToday(context, ref),
           child: Text(

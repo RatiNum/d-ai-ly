@@ -210,31 +210,45 @@ class HomeHeroCard extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  // SOT: 무드 로깅 — 히어로 카드 우상단 점선 원형
-                  InkWell(
-                    customBorder: const CircleBorder(),
+                  // SOT: 무드 로깅 — 히어로 카드 우상단 점선 원형. 그림뿐이라 스크린리더에는
+                  // 이름 붙은 버튼(기록했으면 그 이모지가 값)으로 알린다.
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: l.moodLogButton,
+                    value: mood == null ? null : _emojis[mood - 1],
+                    excludeSemantics: true,
                     onTap: () => _pickMood(context, ref),
-                    child: CustomPaint(
-                      painter: _DashedCirclePainter(
-                        color: scheme.onPrimaryContainer.withValues(alpha: 0.6),
-                      ),
-                      child: SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: Center(
-                          child: mood == null
-                              ? Icon(
-                                  Icons.add,
-                                  color: scheme.onPrimaryContainer.withValues(
-                                    alpha: 0.8,
-                                  ),
-                                )
-                              : Text(
-                                  _emojis[mood - 1],
-                                  style: const TextStyle(
-                                    fontSize: _todayEmojiSize,
-                                  ),
-                                ),
+                    child: Tooltip(
+                      message: l.moodLogButton,
+                      excludeFromSemantics: true,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => _pickMood(context, ref),
+                        child: CustomPaint(
+                          painter: _DashedCirclePainter(
+                            color: scheme.onPrimaryContainer.withValues(
+                              alpha: 0.6,
+                            ),
+                          ),
+                          child: SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: Center(
+                              child: mood == null
+                                  ? Icon(
+                                      Icons.add,
+                                      color: scheme.onPrimaryContainer
+                                          .withValues(alpha: 0.8),
+                                    )
+                                  : Text(
+                                      _emojis[mood - 1],
+                                      style: const TextStyle(
+                                        fontSize: _todayEmojiSize,
+                                      ),
+                                    ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

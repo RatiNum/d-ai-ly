@@ -267,12 +267,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get acctSignInFail => '로그인에 실패했어요. 잠시 후 다시 시도해 주세요.';
 
   @override
-  String get acctPlanFree => '무료 플랜';
-
-  @override
-  String get acctPlanPremium => '프리미엄';
-
-  @override
   String get acctWhySignIn =>
       '모든 기능은 로그인 없이 쓸 수 있어요. 로그인하면 나중에 나올 프리미엄 기능과 기기 간 동기화를 쓸 수 있고, 개인 데이터는 지금처럼 이 기기 안에만 저장돼요.';
 
@@ -388,6 +382,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get moodDialogTitle => '오늘 기분은 어때요?';
+
+  @override
+  String get moodLogButton => '오늘 기분 기록';
 
   @override
   String get moodTrend => '추이 보기';
@@ -525,11 +522,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String decomposeFailed(String e) {
-    return '목표 분해에 실패했어요: $e';
-  }
-
-  @override
   String get rescheduleTitle => '목표 재조정';
 
   @override
@@ -593,9 +585,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get titleLabel => '제목';
 
   @override
-  String get timeHHMM => '시각 (HH:MM)';
-
-  @override
   String get weekdaysNarrow => '일,월,화,수,목,금,토';
 
   @override
@@ -603,12 +592,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get titleRequired => '제목 (필수)';
-
-  @override
-  String get timeLabel => '시간';
-
-  @override
-  String get repeatPrefix => '반복: ';
 
   @override
   String get repeatNone => '반복 없음';
@@ -710,6 +693,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recurDayLabel => '매월 반복일 (1~31)';
+
+  @override
+  String get invalidRecurDay => '1~31 사이의 날짜를 입력해 주세요.';
 
   @override
   String get invalidAmount => '금액을 올바르게 입력해 주세요.';

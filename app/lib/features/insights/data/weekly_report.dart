@@ -12,7 +12,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sqflite/sqflite.dart';
 
 import '../../../core/constants/api_constants.dart';
 import '../../../core/database/database_helper.dart';
@@ -112,7 +111,7 @@ class WeeklyReportStore {
 
 /// 서버 문장 요청. 게이트 거부(402)·실패·가드는 null(기본 문장), 네트워크 단절은 throw.
 class InsightsApiService {
-  InsightsApiService([Dio? dio]) : _dio = dio ?? buildDio();
+  InsightsApiService([Dio? dio]) : _dio = dio ?? sharedDio;
 
   final Dio _dio;
 
@@ -162,20 +161,13 @@ bool _weekOver(DateTime weekStart, DateTime now) {
 class WeeklyReportService {
   WeeklyReportService({
     InsightsApiService? api,
-    WeeklyReportStore? store,
-    AppPrefs? prefs,
-    Future<Database> Function()? database,
     Future<void> Function(String message)? notify,
   }) : _api = api ?? InsightsApiService(),
-       _store = store ?? WeeklyReportStore(),
-       _prefs = prefs ?? AppPrefs(),
-       _database = database ?? (() => DatabaseHelper.database),
        _notify = notify ?? _defaultNotify;
 
   final InsightsApiService _api;
-  final WeeklyReportStore _store;
-  final AppPrefs _prefs;
-  final Future<Database> Function() _database;
+  final _store = WeeklyReportStore();
+  final _prefs = AppPrefs();
   final Future<void> Function(String message) _notify;
 
   static const _notificationId = 7700;
@@ -201,7 +193,7 @@ class WeeklyReportService {
   /// 기록이 하나도 없는 주는 null.
   Future<WeeklyReport?> generate(DateTime weekStart, {DateTime? now}) async {
     final t = now ?? DateTime.now();
-    final db = await _database();
+    final db = await DatabaseHelper.database;
     var stats = await computeWeeklyStats(db, weekStart);
     if (stats.isEmpty) return null;
     // 기분 메모는 사용자가 쓴 글이다 — 서버 동기화에 동의했을 때만 같이 보낸다.

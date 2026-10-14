@@ -55,7 +55,12 @@ class BackupService {
     }
     final json = jsonEncode(data);
     if (passphrase == null || passphrase.isEmpty) return json;
-    return BackupCrypto.encrypt(json, passphrase);
+    // 검증값을 넘기면 내보내기 직전 확인에서 파생한 키를 다시 쓴다(PBKDF2 한 번).
+    return BackupCrypto.encrypt(
+      json,
+      passphrase,
+      verifier: await passphraseVerifier(),
+    );
   }
 
   /// 전체 테이블을 JSON 파일로 내보내고 경로를 반환.

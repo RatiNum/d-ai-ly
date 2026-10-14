@@ -602,18 +602,6 @@ abstract class AppLocalizations {
   /// **'로그인에 실패했어요. 잠시 후 다시 시도해 주세요.'**
   String get acctSignInFail;
 
-  /// No description provided for @acctPlanFree.
-  ///
-  /// In ko, this message translates to:
-  /// **'무료 플랜'**
-  String get acctPlanFree;
-
-  /// No description provided for @acctPlanPremium.
-  ///
-  /// In ko, this message translates to:
-  /// **'프리미엄'**
-  String get acctPlanPremium;
-
   /// No description provided for @acctWhySignIn.
   ///
   /// In ko, this message translates to:
@@ -811,6 +799,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'오늘 기분은 어때요?'**
   String get moodDialogTitle;
+
+  /// No description provided for @moodLogButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 기분 기록'**
+  String get moodLogButton;
 
   /// No description provided for @moodTrend.
   ///
@@ -1046,12 +1040,6 @@ abstract class AppLocalizations {
   /// **'{n}주차'**
   String weekN(String n);
 
-  /// No description provided for @decomposeFailed.
-  ///
-  /// In ko, this message translates to:
-  /// **'목표 분해에 실패했어요: {e}'**
-  String decomposeFailed(String e);
-
   /// No description provided for @rescheduleTitle.
   ///
   /// In ko, this message translates to:
@@ -1166,12 +1154,6 @@ abstract class AppLocalizations {
   /// **'제목'**
   String get titleLabel;
 
-  /// No description provided for @timeHHMM.
-  ///
-  /// In ko, this message translates to:
-  /// **'시각 (HH:MM)'**
-  String get timeHHMM;
-
   /// No description provided for @weekdaysNarrow.
   ///
   /// In ko, this message translates to:
@@ -1189,18 +1171,6 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'제목 (필수)'**
   String get titleRequired;
-
-  /// No description provided for @timeLabel.
-  ///
-  /// In ko, this message translates to:
-  /// **'시간'**
-  String get timeLabel;
-
-  /// No description provided for @repeatPrefix.
-  ///
-  /// In ko, this message translates to:
-  /// **'반복: '**
-  String get repeatPrefix;
 
   /// No description provided for @repeatNone.
   ///
@@ -1393,6 +1363,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'매월 반복일 (1~31)'**
   String get recurDayLabel;
+
+  /// No description provided for @invalidRecurDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'1~31 사이의 날짜를 입력해 주세요.'**
+  String get invalidRecurDay;
 
   /// No description provided for @invalidAmount.
   ///
