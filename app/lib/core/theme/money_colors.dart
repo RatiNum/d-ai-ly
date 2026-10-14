@@ -30,8 +30,8 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
   /// 카테고리 팔레트 — 색약 인접쌍 검증을 통과한 고정 순서(순환 금지). 마지막은 '기타'.
   final List<Color> categories;
 
-  /// 파이 조각 위 % 글자색(조각 순서대로). 없으면 모두 흰색 — 기본 팔레트는 예전 그대로다.
-  /// 코랄·모카는 밝은 조각이 많아 조각마다 흰색과 먹색 중 대비가 큰 쪽을 쓴다.
+  /// 파이 조각 위 % 글자색(조각 순서대로). 없으면 모두 흰색. 조각마다 흰색과 먹색 중
+  /// 굵은 작은 글자 기준 4.5:1 을 넘는 쪽을 쓴다(money_colors_test 가 잰다).
   final List<Color>? categoryLabels;
 
   /// [i]번째 조각 위 글자색.
@@ -53,6 +53,16 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
       Color(0xFFE87BA4), // magenta
       Color(0xFF008300), // green (기타 폴드 슬롯)
     ],
+    // 흰 글자는 초록에서만 4.5:1 을 넘는다(파랑 4.4, 노랑 2.2) — 나머지는 검정.
+    // 파랑은 먹색(onSurface)으로도 4:1 이 안 돼 순검정이다.
+    categoryLabels: [
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFFFFFFFF),
+    ],
   );
 
   static const dark = MoneyColors(
@@ -67,6 +77,15 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
       Color(0xFFC98500),
       Color(0xFFD55181),
       Color(0xFF008300),
+    ],
+    // 다크 조각 위 흰 글자는 3.1~3.9:1 이었다 — 초록('기타')만 흰색.
+    categoryLabels: [
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFF000000),
+      Color(0xFFFFFFFF),
     ],
   );
 
@@ -89,10 +108,11 @@ class MoneyColors extends ThemeExtension<MoneyColors> {
       Color(0xFF6E9B3A), // olive
       Color(0xFF6B4A3C), // cocoa (기타 폴드 슬롯)
     ],
-    // 먹색(onSurface)·흰색 중 대비가 큰 쪽: 4.9 · 4.1 · 7.3 · 5.5 · 4.9 · 7.9 : 1.
+    // 먹색(onSurface)·흰색 중 대비가 큰 쪽: 4.9 · 4.6 · 7.3 · 5.5 · 4.9 · 7.9 : 1.
+    // 청록은 먹색이 4.1 이라 한 단계 짙은 숯색이다.
     categoryLabels: [
       Color(0xFF2B1F19),
-      Color(0xFF2B1F19),
+      Color(0xFF1C1512),
       Color(0xFF2B1F19),
       Color(0xFFFFFFFF),
       Color(0xFF2B1F19),

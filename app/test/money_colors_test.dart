@@ -6,7 +6,7 @@
 //
 // 팔레트(기본·코랄·모카) × 밝기 네 조합을 전부 돈다. 카테고리 팔레트는 색각 이상
 // (Machado 2009 모의: 적록 protan·deutan, 청황 tritan)에서도 파이의 인접 조각이 갈리는지
-// Lab ΔE76 으로 잰다.
+// Lab ΔE76 으로 잰다. 파이 조각 위 % 글자(labelOn)도 조각마다 4.5:1 을 넘어야 한다.
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -275,28 +275,32 @@ void main() {
           print('[$name] 인접쌍 최소 ΔE = ${weakest.toStringAsFixed(1)} (>= $min)');
           expect(failures, isEmpty, reason: '인접 조각이 색각 이상에서 구별되지 않는다');
         });
+
+        test('파이 조각 위 % 글자가 4.5:1 이상이다 (굵은 작은 글자)', () {
+          final m = money!;
+          expect(m.categoryLabels, hasLength(m.categories.length));
+          final failures = <String>[];
+          for (var i = 0; i < m.categories.length; i++) {
+            final p = _Pair('slot $i', m.labelOn(i), m.categories[i], 4.5);
+            // 참고: 반대쪽 잉크(흰색 ↔ 검정)라면.
+            final alt = p.fg.computeLuminance() > 0.5
+                ? Colors.black
+                : Colors.white;
+            // ignore: avoid_print
+            print(
+              '[$name] 파이 % ${p.name} ${_hex(p.fg)} on ${_hex(p.bg)}  '
+              '${p.ratio.toStringAsFixed(2)}:1  ${p.ok ? 'PASS' : 'FAIL'} '
+              '(참고 ${_hex(alt)} ${_contrast(alt, p.bg).toStringAsFixed(2)})',
+            );
+            if (!p.ok) {
+              failures.add('${p.name} = ${p.ratio.toStringAsFixed(2)}');
+            }
+          }
+          expect(failures, isEmpty, reason: '조각 위 % 글자 대비 4.5:1 미달');
+        });
       });
     }
   }
-
-  test('파이 조각 위 % 글자: 코랄은 조각마다 대비 큰 색, 기본은 예전처럼 흰색', () {
-    for (final m in [MoneyColors.light, MoneyColors.dark]) {
-      for (var i = 0; i < m.categories.length; i++) {
-        expect(m.labelOn(i), const Color(0xFFFFFFFF));
-      }
-    }
-    // 4.0 은 굵은 작은 글자의 바닥이다 — 같은 % 가 범례에도 있어 조각 글자만으로 읽지
-    // 않는다(가장 낮은 쌍: 라이트 청록 위 먹색 4.08:1).
-    for (final (name, m) in [
-      ('coral light', MoneyColors.coralLight),
-      ('coral dark', MoneyColors.coralDark),
-    ]) {
-      for (var i = 0; i < m.categories.length; i++) {
-        final r = _contrast(m.labelOn(i), m.categories[i]);
-        expect(r, greaterThanOrEqualTo(4.0), reason: '$name slot $i = $r');
-      }
-    }
-  });
 
   test('지출 화면 코드에는 hex 색이 없다 (색은 core/theme 에만)', () {
     final offenders = [

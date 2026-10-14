@@ -28,13 +28,19 @@ class CategoryPie extends StatelessWidget {
     }
     var entries = byCategory.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    // 상위 5개 초과는 '기타'로 폴드(마지막 슬롯 고정).
+    // 상위 5개 초과는 '기타'로 폴드(마지막 슬롯 고정). 미분류('기타')가 상위에 있어도
+    // 그 폴드 슬롯에 합친다 — 따로 두면 범례에 '기타'가 두 번 나왔다.
     if (entries.length > paletteLength) {
-      final folded = entries
+      final other = byCategory[otherLabel] ?? 0;
+      final named = [
+        for (final e in entries)
+          if (e.key != otherLabel) e,
+      ];
+      final folded = named
           .skip(paletteLength - 1)
-          .fold<double>(0, (s, e) => s + e.value);
+          .fold<double>(other, (s, e) => s + e.value);
       entries = [
-        ...entries.take(paletteLength - 1),
+        ...named.take(paletteLength - 1),
         MapEntry(otherLabel, folded),
       ];
     }
