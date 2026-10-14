@@ -344,12 +344,13 @@ List<(double, int)> _hourPoints(List<OcrBox> labelBoxes) {
   if (kept.length < 2) return const [];
 
   // 2. 눈금 한 칸의 분: 이웃 눈금 값 차(12시간 둘레)의 최빈값. 보통 60.
-  final perStep = [
-    for (var i = 1; i < kept.length; i++)
-      if ((((kept[i].v - kept[i - 1].v) % 720) % (kept[i].k - kept[i - 1].k)) ==
-          0)
-        ((kept[i].v - kept[i - 1].v) % 720) ~/ (kept[i].k - kept[i - 1].k),
-  ].where((d) => d >= 15 && d <= 180 && d % 15 == 0);
+  final perStep = <int>[];
+  for (var i = 1; i < kept.length; i++) {
+    final dv = (kept[i].v - kept[i - 1].v) % 720;
+    final dk = kept[i].k - kept[i - 1].k;
+    final d = dv ~/ dk;
+    if (dv % dk == 0 && d >= 15 && d <= 180 && d % 15 == 0) perStep.add(d);
+  }
   final stepMin = perStep.isEmpty ? 60 : _mode(perStep);
 
   // 3. 첫 눈금 시각(12시간 둘레, 12시 = 0) 다수결 — 잘못 읽은 눈금은 소수표가 된다.
