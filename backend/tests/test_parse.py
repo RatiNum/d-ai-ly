@@ -188,6 +188,28 @@ def test_bare_referent_goal_call_becomes_clarification(monkeypatch):
     assert "목표" in out["message"]
 
 
+def test_bare_referent_guard_keeps_sibling_calls(monkeypatch):
+    """'커피 4500원 쓰고 그거 미뤄줘' — 지출은 그대로 저장되고 미루기만 되묻는다.
+    예전엔 호출 목록 전체를 되묻기 하나로 바꿔 지출이 소리 없이 사라졌다."""
+    svc = LLMService(api_key="test-key")
+
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
+        return _fake_response(
+            parts=[
+                _fn_part("add_expense", {"amount": 4500, "merchant": "커피"}),
+                _fn_part("reschedule_goal", {"goal_hint": "그거", "mode": "extend"}),
+                _fn_part("check_progress", {"goal_hint": "이거"}),
+            ]
+        )
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    out = asyncio.run(svc.call_function(text="커피 4500원 쓰고 그거 미뤄줘"))
+    names = [f["name"] for f in out["functions_called"]]
+    assert names == ["add_expense", "request_clarification"], "되묻기는 한 번만"
+    assert out["functions_called"][1]["arguments"]["intent"] == "reschedule_goal"
+    assert out["needs_clarification"] is True and "목표" in out["message"]
+
+
 def test_named_goal_call_passes_referent_guard(monkeypatch):
     svc = LLMService(api_key="test-key")
 
@@ -349,3 +371,45 @@ def test_backfill_diary_mood_leaves_other_cases_alone():
     # 기분 말이 없으면 그대로, 입력바(coach) 모드는 건드리지 않는다.
     assert backfill_diary_mood([], "어제 영화 보고 팝콘 6천원 썼다", "diary") == []
     assert backfill_diary_mood([], "오늘 기분 최고", "coach") == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "점심값 별로 안 썼다",      # '별로'가 부정 부사 — 기분 말이 아니다
+        "오늘은 돈을 별로 안썼어",
+        "숙제가 별로 없었다",
+        "별로 못 잤다",
+        "행복하지 않았다",          # 긍정 기분 말의 부정
+        "기분이 안 좋았다",
+        "스트레스 없이 지나갔다",
+    ],
+)
+def test_backfill_diary_mood_skips_negated_mood_words(text):
+    """부정과 붙은 기분 말로 기분을 지어내지 않는다 — 모델이 안 냈으면 그대로 둔다."""
+    from services.llm_service import backfill_diary_mood
+
+    assert backfill_diary_mood([], text, "diary") == []
+
+
+@pytest.mark.parametrize(
+    "text,level",
+    [
+        ("오늘 하루 별로였다", 2),       # 부정 없는 '별로'는 그대로 나쁜 기분
+        ("기분 별로", 2),
+        ("별로 좋지 않았다", 2),
+    ],
+)
+def test_backfill_diary_mood_keeps_plain_mood_words(text, level):
+    from services.llm_service import backfill_diary_mood
+
+    out = backfill_diary_mood([], text, "diary")
+    assert out and out[0]["arguments"]["level"] == level
+
+
+def test_backfill_diary_mood_uses_the_real_mood_word_after_a_negated_one():
+    """부정된 '별로'는 건너뛰고 뒤의 진짜 기분 말(피곤)에서 이유를 뽑는다."""
+    from services.llm_service import backfill_diary_mood
+
+    out = backfill_diary_mood([], "돈은 별로 안 썼는데 너무 피곤했다", "diary")
+    assert out[0]["arguments"] == {"level": 2, "note": "돈은 별로 안 썼는데"}

@@ -98,29 +98,35 @@ _NEEDS_REFERENT = ("reschedule_goal", "check_progress")
 
 
 def guard_referent(functions_called: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """대상 없는 목표 호출을 되묻기로 바꾼다.
+    """대상 없는 목표 호출만 되묻기로 바꾼다(같은 응답의 다른 호출은 그대로 둔다).
 
     비교 실험에서 '그거 다음 주로 미뤄줘'에 모델이 reschedule_goal 을 불렀다. 앱은
     대화 맥락을 넘기지 않으므로 '그거'가 무엇인지 서버도 앱도 모른다. 이때 목표를
     골라 미루면 문장에 없던 정보로 행동하는 것이다. 프롬프트 규칙과 별개로 코드가
     한 번 더 본다(LLM 은 고르고 코드는 검증한다).
+    '커피 4500원 쓰고 그거 미뤄줘'처럼 다른 일이 섞이면 지출은 그대로 저장하고 미루기만
+    묻는다 — 앱은 저장 문장과 되묻기 질문을 함께 보여 준다. 되묻기는 한 번만 넣는다.
     """
+    out: List[Dict[str, Any]] = []
+    asked = any(f.get("name") == "request_clarification" for f in functions_called)
     for f in functions_called:
-        if f.get("name") not in _NEEDS_REFERENT:
-            continue
         hint = str((f.get("arguments") or {}).get("goal_hint") or "")
-        if _BARE_REFERENT.match(hint):
-            return [
-                {
-                    "name": "request_clarification",
-                    "arguments": {
-                        "intent": f["name"],
-                        "missing_fields": ["goal_hint"],
-                        "question_ko": "어느 목표를 말씀하시는지 알려주세요.",
-                    },
-                }
-            ]
-    return functions_called
+        if f.get("name") in _NEEDS_REFERENT and _BARE_REFERENT.match(hint):
+            if not asked:
+                out.append(
+                    {
+                        "name": "request_clarification",
+                        "arguments": {
+                            "intent": f["name"],
+                            "missing_fields": ["goal_hint"],
+                            "question_ko": "어느 목표를 말씀하시는지 알려주세요.",
+                        },
+                    }
+                )
+                asked = True
+            continue
+        out.append(f)
+    return out
 
 
 # 무엇을 끝냈는지 말하지 않은 task_hint — '방금 끝냈어! 완료 처리 부탁해'.
@@ -180,6 +186,14 @@ _MOOD_LEXICON = [
 ]
 _SEGMENT_SPLIT = re.compile(r",\s*|(?<=고)\s+|\.\s+")
 _ADVERB_TAIL = re.compile(r"\s*(좀|너무|진짜|정말|조금|많이|기분)\s*$")
+# 기분 말에 붙은 부정 — '별로 안 썼다'(별로가 부정 부사), '안 좋았다', '행복하지 않았다',
+# '스트레스 없이'. 기분의 반대이거나 기분 말이 아니므로 사전으로 채우지 않는다.
+_NEG_BEFORE = re.compile(r"(?:^|\s)(안|못)\s*$")
+_NEG_AFTER = re.compile(r"^(\S*지)?\s*(안|않|못|없)")
+
+
+def _negated(text: str, m: re.Match) -> bool:
+    return bool(_NEG_BEFORE.search(text[: m.start()]) or _NEG_AFTER.match(text[m.end():]))
 
 
 def backfill_diary_mood(
@@ -196,7 +210,7 @@ def backfill_diary_mood(
     if any(f.get("name") == "record_mood" for f in functions_called):
         return functions_called
     for level, pattern in _MOOD_LEXICON:
-        m = re.search(pattern, text)
+        m = next((x for x in re.finditer(pattern, text) if not _negated(text, x)), None)
         if not m:
             continue
         seg = next(
