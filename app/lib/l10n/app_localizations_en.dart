@@ -216,6 +216,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show an instant on-device reading while waiting · saving still uses the server result';
 
   @override
+  String get setInputSuggestions => 'Recent input suggestions';
+
+  @override
+  String get setInputSuggestionsSub =>
+      'Show frequent inputs as chips when you tap the input bar · computed only from on-device history';
+
+  @override
   String get a11ySend => 'Send';
 
   @override
@@ -427,6 +434,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clarifyPickTime => 'Pick a time';
+
+  @override
+  String get suggestRecent => 'Recent inputs';
+
+  @override
+  String get suggestEdit => 'Edit before sending';
+
+  @override
+  String get suggestHide => 'Hide this suggestion';
+
+  @override
+  String get suggestAccept => 'Press Tab to fill in';
 
   @override
   String get moodDialogTitle => 'How do you feel today?';

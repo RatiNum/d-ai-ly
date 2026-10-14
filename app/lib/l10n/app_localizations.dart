@@ -488,6 +488,18 @@ abstract class AppLocalizations {
   /// **'보내자마자 기기 모델이 먼저 읽어 초안을 보여 줘요. 저장은 서버 응답으로 해요'**
   String get setDraftPreviewSub;
 
+  /// No description provided for @setInputSuggestions.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 입력 제안'**
+  String get setInputSuggestions;
+
+  /// No description provided for @setInputSuggestionsSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력창을 누르면 자주 쓰는 입력을 칩으로 보여 줘요. 기기 기록으로만 계산해요'**
+  String get setInputSuggestionsSub;
+
   /// No description provided for @a11ySend.
   ///
   /// In ko, this message translates to:
@@ -859,6 +871,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'시간 고르기'**
   String get clarifyPickTime;
+
+  /// No description provided for @suggestRecent.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 입력'**
+  String get suggestRecent;
+
+  /// No description provided for @suggestEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'고쳐서 입력'**
+  String get suggestEdit;
+
+  /// No description provided for @suggestHide.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 제안 숨기기'**
+  String get suggestHide;
+
+  /// No description provided for @suggestAccept.
+  ///
+  /// In ko, this message translates to:
+  /// **'Tab 키로 채우기'**
+  String get suggestAccept;
 
   /// No description provided for @moodDialogTitle.
   ///

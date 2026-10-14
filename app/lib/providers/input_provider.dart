@@ -2,11 +2,13 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/services/api_service.dart';
+import '../core/settings/app_prefs.dart';
 import '../core/services/connectivity_service.dart';
 import '../core/services/function_gemma_llm.dart';
 import '../core/services/on_device_llm.dart';
 import '../core/services/rule_based_offline_llm.dart';
 import '../features/input/data/ampm_correction.dart';
+import '../features/input/data/input_suggestions.dart';
 import '../features/insights/data/interaction_repository.dart';
 import 'calendar_provider.dart';
 
@@ -66,3 +68,31 @@ Future<Map<int, String>> learnedAmpmPreference(WidgetRef ref) async {
     return const {};
   }
 }
+
+/// 설정 > 최근 입력 제안(기본 on). 토글하면 무효화한다.
+final inputSuggestionsEnabledProvider = FutureProvider<bool>(
+  (_) => AppPrefs().inputSuggestions(),
+);
+
+final inputSuggestionStoreProvider = Provider<InputSuggestionStore>(
+  (_) => const InputSuggestionStore(),
+);
+
+/// 최근·자주 쓰는 입력의 순위(탭 구분 전). 기기 기록 최근 300건만 본다 — 입력바가
+/// 뜰 때마다 계산하지 않고 캐시하며, 제출이 기록된 뒤·제안을 숨긴 뒤 무효화한다.
+final inputSuggestionsProvider = FutureProvider<List<InputSuggestion>>((
+  ref,
+) async {
+  if (!await ref.watch(inputSuggestionsEnabledProvider.future)) return const [];
+  try {
+    final rows = await ref
+        .read(interactionRepositoryProvider)
+        .recent(limit: 300);
+    final hidden = await ref.read(inputSuggestionStoreProvider).hidden();
+    return rankSuggestions(rows, now: DateTime.now(), hidden: hidden);
+  } catch (e) {
+    // 제안은 덤이다 — 기록을 못 읽어도 입력바는 그대로 쓴다.
+    debugPrint('input suggestions unavailable: $e');
+    return const [];
+  }
+});

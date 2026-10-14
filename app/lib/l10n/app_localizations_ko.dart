@@ -208,6 +208,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '보내자마자 기기 모델이 먼저 읽어 초안을 보여 줘요. 저장은 서버 응답으로 해요';
 
   @override
+  String get setInputSuggestions => '최근 입력 제안';
+
+  @override
+  String get setInputSuggestionsSub =>
+      '입력창을 누르면 자주 쓰는 입력을 칩으로 보여 줘요. 기기 기록으로만 계산해요';
+
+  @override
   String get a11ySend => '보내기';
 
   @override
@@ -417,6 +424,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get clarifyPickTime => '시간 고르기';
+
+  @override
+  String get suggestRecent => '최근 입력';
+
+  @override
+  String get suggestEdit => '고쳐서 입력';
+
+  @override
+  String get suggestHide => '이 제안 숨기기';
+
+  @override
+  String get suggestAccept => 'Tab 키로 채우기';
 
   @override
   String get moodDialogTitle => '오늘 기분은 어때요?';

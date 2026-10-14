@@ -2,6 +2,7 @@
 // 남길지 목록에 적어야 이 테스트가 통과한다(목록에 없는 테이블이 조용히 남는 것을 막는다).
 import 'package:daily_app/core/database/database_helper.dart';
 import 'package:daily_app/features/backup/backup_service.dart';
+import 'package:daily_app/features/input/data/input_suggestions.dart';
 import 'package:daily_app/features/insights/data/weekly_report.dart';
 import 'package:daily_app/features/settings/data/demo_seed_service.dart';
 import 'package:daily_app/features/settings/data/device_data_wiper.dart';
@@ -30,8 +31,10 @@ void main() {
     await DatabaseHelper.resetForTest();
     SharedPreferences.setMockInitialValues({
       WeeklyReportStore.prefsKey: '[]',
+      InputSuggestionStore.prefsKey: ['커피4500'],
       'theme_choice': 'dark',
       'insights_server_sync': true,
+      'input_suggestions': false,
     });
   });
 
@@ -67,6 +70,9 @@ void main() {
     expect(backups.calls, 1);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey(WeeklyReportStore.prefsKey), isFalse);
+    // 숨긴 입력 제안은 지난 입력에서 나온 기록 — 지운다. 제안을 켜고 끈 설정은 남는다.
+    expect(prefs.containsKey(InputSuggestionStore.prefsKey), isFalse);
+    expect(prefs.getBool('input_suggestions'), isFalse);
     expect(prefs.getString('theme_choice'), 'dark');
     expect(prefs.getBool('insights_server_sync'), isTrue);
   });

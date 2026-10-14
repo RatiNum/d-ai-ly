@@ -96,6 +96,11 @@ class InputSubmissionController {
   /// 제출이 끝난 뒤 도착한 초안은 버린다(백엔드 결과가 이미 반영됐다).
   bool _settled = false;
 
+  /// 이번 제출의 상호작용 기록(기다리지 않고 남긴다). 최근 입력 제안처럼 기록에서
+  /// 계산하는 것은 이것이 끝난 뒤 다시 읽는다. 기록하지 않은 제출이면 null.
+  Future<void>? get logged => _logged;
+  Future<void>? _logged;
+
   Future<SubmitOutcome> submit({
     required String text,
     required String contextTab,
@@ -179,7 +184,7 @@ class InputSubmissionController {
       await apply(calls);
       // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
       // 방금 사용자가 한 작업에는 영향이 없다.
-      unawaited(_log(text, calls, contextTab, source: 'backend'));
+      unawaited(_logged = _log(text, calls, contextTab, source: 'backend'));
       return SubmitOutcome(
         SubmitKind.backendDone,
         message: result['message'] as String?,
@@ -245,7 +250,7 @@ class InputSubmissionController {
     funcs = fillExpenseCategories(funcs, text);
     onInputConsumed();
     await apply(funcs);
-    unawaited(_log(text, funcs, contextTab, source: 'on_device'));
+    unawaited(_logged = _log(text, funcs, contextTab, source: 'on_device'));
     return SubmitOutcome(whenDone);
   }
 

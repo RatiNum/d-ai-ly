@@ -1,7 +1,8 @@
-import 'dart:async' show Timer;
+import 'dart:async' show Timer, unawaited;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,6 +21,7 @@ import '../data/applied_record.dart';
 import '../data/clarification.dart';
 import '../data/function_dispatcher.dart';
 import '../data/input_result_summary.dart';
+import '../data/input_suggestions.dart';
 import '../data/input_submission_controller.dart';
 import '../data/input_undo.dart';
 import 'ampm_correction_snack.dart';
@@ -48,6 +50,19 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   late final FocusNode _focusNode = FocusNode(onKeyEvent: _onFieldKey);
   bool _isLoading = false;
 
+  /// 입력바 전체(입력창 + 위의 칩)의 포커스. 칩으로 포커스가 옮겨 가도 '입력 중'이다.
+  final FocusNode _barFocus = FocusNode(
+    debugLabel: 'inputBar',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  /// 최근 입력 칩의 첫 칸 — 빈 입력창에서 ↑ 로 옮겨 간다.
+  final FocusNode _firstChipFocus = FocusNode(debugLabel: 'firstSuggestion');
+
+  /// Esc 로 닫은 이어 쓰기 제안의 글자. 입력창이 이 글자 그대로인 동안은 다시 띄우지 않는다.
+  String? _dismissedFor;
+
   /// 서버가 되물어 답을 기다리는 원문. 답(칩·직접 친 말)이 오면 합쳐서 다시 보낸다.
   PendingClarification? _pending;
   Timer? _pendingExpiry;
@@ -70,12 +85,18 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       if (_focusNode.hasFocus) PrewarmService.ping();
       if (mounted) setState(() {});
     });
+    // 이어 쓰기 제안은 친 글자에 따라 바뀐다.
+    _controller.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _pendingExpiry?.cancel();
     _sparkleCtrl.dispose();
+    _firstChipFocus.dispose();
+    _barFocus.dispose();
     _focusNode.dispose();
     _controller.dispose();
     super.dispose();
@@ -146,21 +167,102 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (mounted) setState(() => _pending = p);
   }
 
-  /// 입력창의 키 — 되묻기 내려놓기(Esc).
+  /// 입력창의 키(macOS 키보드).
+  ///   · Esc — 되묻기를 내려놓거나, 이어 쓰기 제안을 닫는다.
+  ///   · Tab, 끝에서 → — 이어 쓰기 제안을 받아 입력창을 채운다.
+  ///   · 빈 입력창에서 ↑ — 최근 입력 칩으로 옮겨 간다(←/→ 로 고르고 ↓·Esc 로 돌아온다).
   ///
   /// 한글 조합 중에는 어떤 키도 가로채지 않는다 — 조합을 끝내거나 취소하는 키를 앱이
   /// 먹으면 IME 가 글자를 마무리하지 못한다.
   KeyEventResult _onFieldKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    final composing = _controller.value.composing;
-    if (composing.isValid && !composing.isCollapsed) {
+    final value = _controller.value;
+    if (value.composing.isValid && !value.composing.isCollapsed) {
       return KeyEventResult.ignored;
     }
-    if (event.logicalKey == LogicalKeyboardKey.escape && _pending != null) {
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape && _pending != null) {
       _setPending(null);
       return KeyEventResult.handled;
     }
+    final completion = _completion();
+    if (completion != null) {
+      final atEnd =
+          value.selection.isCollapsed &&
+          value.selection.baseOffset == value.text.length;
+      if (key == LogicalKeyboardKey.tab ||
+          (key == LogicalKeyboardKey.arrowRight && atEnd)) {
+        _fill(completion.completion);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.escape) {
+        setState(() => _dismissedFor = value.text);
+        return KeyEventResult.handled;
+      }
+    }
+    if (key == LogicalKeyboardKey.arrowUp && _recent().isNotEmpty) {
+      _firstChipFocus.requestFocus();
+      return KeyEventResult.handled;
+    }
     return KeyEventResult.ignored;
+  }
+
+  /// 계산해 둔 최근 입력 순위(설정이 꺼져 있으면 비어 있다).
+  List<InputSuggestion> _ranked() =>
+      ref.read(inputSuggestionsProvider).asData?.value ?? const [];
+
+  /// 빈 입력창에 띄울 최근 입력 칩(지금 탭에 맞는 것부터). 되묻기 중·제출 중엔 없다.
+  List<InputSuggestion> _recent() {
+    if (_pending != null || _isLoading || !_barFocus.hasFocus) return const [];
+    if (_controller.text.trim().isNotEmpty) return const [];
+    return suggestionsForTab(_ranked(), widget.contextTab);
+  }
+
+  /// 치는 중인 말을 이어 줄 제안 하나.
+  ({String completion, InputSuggestion suggestion})? _completion() {
+    final text = _controller.text;
+    if (_pending != null || _isLoading || !_focusNode.hasFocus) return null;
+    if (text.trim().isEmpty || text == _dismissedFor) return null;
+    return bestPrefixMatch(_ranked(), text);
+  }
+
+  /// 입력창을 [text] 로 채우고 커서를 끝에 둔다(보내지는 않는다).
+  void _fill(String text) {
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _focusNode.requestFocus();
+  }
+
+  /// 최근 입력 칩의 오른쪽 클릭·길게 누르기 — 고쳐서 입력 / 이 제안 숨기기.
+  Future<void> _suggestionMenu(InputSuggestion s, Offset at) async {
+    final l = AppLocalizations.of(context)!;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+    final local = overlay.globalToLocal(at);
+    final choice = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        local.dx,
+        local.dy,
+        overlay.size.width - local.dx,
+        overlay.size.height - local.dy,
+      ),
+      items: [
+        PopupMenuItem(value: 'edit', child: Text(l.suggestEdit)),
+        PopupMenuItem(value: 'hide', child: Text(l.suggestHide)),
+      ],
+    );
+    if (!mounted) return;
+    if (choice == 'edit') _fill(s.text);
+    if (choice == 'hide') await _hideSuggestion(s);
+  }
+
+  Future<void> _hideSuggestion(InputSuggestion s) async {
+    await ref.read(inputSuggestionStoreProvider).hide(s.key);
+    ref.invalidate(inputSuggestionsProvider);
   }
 
   /// 문장 한 건을 평소 경로로 보낸다. [fromField] 면 입력창이 그 문장의 출처라 소비되면
@@ -253,6 +355,15 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       debugPrint('parse error: $e');
       showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
     } finally {
+      // 기록이 남은 뒤 최근 입력 제안을 다시 계산한다(방금 보낸 문장이 들어간다).
+      final logged = logic.logged;
+      if (logged != null) {
+        unawaited(
+          logged.whenComplete(
+            () => container.invalidate(inputSuggestionsProvider),
+          ),
+        );
+      }
       if (mounted) {
         // 처리하지 못한 합친 문장(칩 답·되묻기 답)은 입력창에 남긴다 — 친 말만 남으면
         // 되묻기 맥락 없이 다시 보내게 된다.
@@ -414,8 +525,26 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isLight = Theme.of(context).brightness == Brightness.light;
-    final focused = _focusNode.hasFocus;
+    // 최근 입력 순위가 다시 계산되면 칩을 다시 그린다(키 처리는 같은 값을 읽는다).
+    ref.watch(inputSuggestionsProvider);
+    final focused = _barFocus.hasFocus;
+    final assist = _assistArea(scheme);
     // 최외곽 1.4px 레이어가 보더 역할: 포커스 시 그라데이션, 평시 outlineVariant.
+    return Focus(
+      focusNode: _barFocus,
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (_) => setState(() {}),
+      child: _frame(scheme, isLight, focused, assist),
+    );
+  }
+
+  Widget _frame(
+    ColorScheme scheme,
+    bool isLight,
+    bool focused,
+    Widget? assist,
+  ) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       padding: const EdgeInsets.all(1.4),
@@ -453,7 +582,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (_pending != null) _clarifyPanel(_pending!),
+                // 칩을 마우스로 눌러도 입력창 포커스가 풀리지 않게 같은 탭 영역으로 묶는다
+                // (데스크톱은 입력창 밖을 누르면 포커스를 놓는다 — 칩 줄이 누르는 사이 사라진다).
+                if (assist != null) TextFieldTapRegion(child: assist),
                 if (_draft != null) _draftStrip(scheme),
                 Row(
                   children: [
@@ -498,6 +629,79 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 입력창 위 한 줄 — 되묻기 > 이어 쓰기 제안 > 최근 입력 순으로 하나만 띄운다.
+  Widget? _assistArea(ColorScheme scheme) {
+    final pending = _pending;
+    if (pending != null) return _clarifyPanel(pending);
+    final completion = _completion();
+    if (completion != null) {
+      return _completionRow(scheme, completion.completion);
+    }
+    final recent = _recent();
+    if (recent.isNotEmpty) return _recentRow(scheme, recent);
+    return null;
+  }
+
+  /// 치는 중인 말의 이어 쓰기 제안. 누르거나 Tab·→ 로 입력창을 채운다(보내지는 않는다).
+  Widget _completionRow(ColorScheme scheme, String completion) {
+    final l = AppLocalizations.of(context)!;
+    return AssistChipRow(
+      leading: Icon(
+        Icons.keyboard_tab_rounded,
+        size: 16,
+        color: scheme.onSurfaceVariant,
+      ),
+      children: [
+        AssistChip(
+          label: completion,
+          tooltip: l.suggestAccept,
+          onPressed: () => _fill(completion),
+        ),
+      ],
+    );
+  }
+
+  /// 빈 입력창의 최근·자주 쓰는 입력. 누르면 바로 보내고(되돌리기는 그대로),
+  /// 오른쪽 클릭·길게 누르기로 고쳐서 입력하거나 숨긴다.
+  Widget _recentRow(ColorScheme scheme, List<InputSuggestion> recent) {
+    final l = AppLocalizations.of(context)!;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            _focusNode.requestFocus(),
+      },
+      child: AssistChipRow(
+        leading: Tooltip(
+          message: l.suggestRecent,
+          child: Icon(
+            Icons.history_rounded,
+            size: 16,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        children: [
+          for (final (i, s) in recent.indexed)
+            AssistChip(
+              focusNode: i == 0 ? _firstChipFocus : null,
+              label: s.text,
+              onPressed: () {
+                // 보내는 동안 칩 줄이 내려가므로 포커스를 입력창에 돌려 둔다.
+                _focusNode.requestFocus();
+                _submit(s.text, fromField: false);
+              },
+              onSecondary: (at) => _suggestionMenu(s, at),
+              semanticActions: {
+                CustomSemanticsAction(label: l.suggestEdit): () =>
+                    _fill(s.text),
+                CustomSemanticsAction(label: l.suggestHide): () =>
+                    _hideSuggestion(s),
+              },
+            ),
+        ],
       ),
     );
   }

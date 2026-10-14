@@ -7,6 +7,7 @@ class AppPrefs {
   static const _kOnboarded = 'onboarded';
   static const _kLanguage = 'language_choice';
   static const _kDraftPreview = 'draft_preview';
+  static const _kInputSuggestions = 'input_suggestions';
   static const _kInsightsSync = 'insights_server_sync';
   static const _kInsightsSince = 'insights_server_sync_since';
 
@@ -59,6 +60,17 @@ class AppPrefs {
   Future<void> setDraftPreview(bool value) async {
     final p = await SharedPreferences.getInstance();
     await p.setBool(_kDraftPreview, value);
+  }
+
+  /// 입력바의 최근 입력 제안(기본 on). 기기 기록만으로 계산하고 밖으로 나가지 않는다.
+  Future<bool> inputSuggestions() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getBool(_kInputSuggestions) ?? true;
+  }
+
+  Future<void> setInputSuggestions(bool value) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool(_kInputSuggestions, value);
   }
 
   /// 상호작용 기록의 **서버 동기화 동의** (기본 off).
