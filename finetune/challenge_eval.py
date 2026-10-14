@@ -74,6 +74,7 @@ def parse_calls(text):
 # ── 앱 korean_datetime.dart 와 동일한 보정 ──────────────────────────────────
 _WEEKDAY_INDEX = {"월": 1, "화": 2, "수": 3, "목": 4, "금": 5, "토": 6, "일": 7}
 _WEEK_RELATIVE = re.compile(r"(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)(요일|욜)")
+_PREFIXED_WEEKDAY = re.compile(r"(다다음|다음|지난|저번)\s*(월|화|수|목|금|토|일)(요일|욜)")
 _BARE_WEEKDAY = re.compile(r"(월|화|수|목|금|토|일)(요일|욜)")
 _WEEKLY_REPEAT = re.compile(r"매주|격주|매\s*(월|화|수|목|금|토|일)(요일|욜)")
 _WEEK_OFFSET = {"이번": 0, "다음": 1, "담": 1, "다다음": 2, "다담": 2, "지난": -1, "저번": -1}
@@ -92,9 +93,17 @@ def _last_day_of(year, month):
     return date(year, month, calendar.monthrange(year, month)[1])
 
 
+_WEEKEND = re.compile(r"(?:(다다음|다담|이번|다음|담|지난|저번)\s*(?:주\s*)?)?주말")
+
+
 def _weekend_date(text):
-    if "주말" not in text:
+    m = _WEEKEND.search(text)
+    if not m:
         return None
+    offset = _WEEK_OFFSET.get(m.group(1), 0)
+    if offset:
+        monday = TODAY - timedelta(days=TODAY.isoweekday() - 1)
+        return (monday + timedelta(days=offset * 7 + 5)).isoformat()
     if TODAY.isoweekday() == 7:
         return TODAY.isoformat()
     return (TODAY + timedelta(days=(6 - TODAY.isoweekday()) % 7)).isoformat()
@@ -107,6 +116,14 @@ def _week_relative_date(text):
         monday = TODAY - timedelta(days=TODAY.isoweekday() - 1)
         d = monday + timedelta(days=_WEEK_OFFSET[m.group(1)] * 7 + _WEEKDAY_INDEX[m.group(2)] - 1)
         return d.isoformat()
+    p = _PREFIXED_WEEKDAY.search(text)
+    if p:
+        target = _WEEKDAY_INDEX[p.group(2)]
+        if p.group(1) in ("지난", "저번"):
+            back = (TODAY.isoweekday() - target) % 7
+            return (TODAY - timedelta(days=back or 7)).isoformat()
+        ahead = (target - TODAY.isoweekday()) % 7 or 7
+        return (TODAY + timedelta(days=ahead + (7 if p.group(1) == "다다음" else 0))).isoformat()
     if _WEEKLY_REPEAT.search(text):
         return None
     b = _BARE_WEEKDAY.search(text)
@@ -117,14 +134,31 @@ def _week_relative_date(text):
 
 
 def _count_weekday_exprs(text):
-    rel = len(_WEEK_RELATIVE.findall(text))
     rest = _WEEK_RELATIVE.sub(" ", text)
+    rel = len(_WEEK_RELATIVE.findall(text)) + len(_PREFIXED_WEEKDAY.findall(rest))
+    rest = _PREFIXED_WEEKDAY.sub(" ", rest)
     if _WEEKLY_REPEAT.search(rest):
         return rel
     return rel + len(_BARE_WEEKDAY.findall(rest))
 
 
 def extract_korean_date(text):
+    """그 날 밤 자정을 넘긴 시각('오늘 밤 12시', '오늘 자정')이면 하루 뒤(앱 미러)."""
+    d = _extract_date(text)
+    if d is None or not _past_midnight_of_night(text):
+        return d
+    return (date.fromisoformat(d) + timedelta(days=1)).isoformat()
+
+
+def _past_midnight_of_night(text):
+    if count_time_exprs(text) != 1:
+        return False
+    return "자정" in text or bool(
+        re.search(r"밤\s*(?:(?:에|엔|에는)\s*)?(12|[1-4])\s*시(?!간)", normalize_korean_hours(text))
+    )
+
+
+def _extract_date(text):
     if "오늘" in text:
         return TODAY.isoformat()
     if "내일" in text:
@@ -197,7 +231,8 @@ def normalize_korean_hours(text):
 def extract_korean_time_info(text, intent=None):
     """(HH:MM, inferred) — inferred 는 오전/오후를 규칙이 기본값으로 고른 경우."""
     m = re.search(
-        r"(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?",
+        r"(오전|오후|아침|저녁|밤|낮|새벽)?\s*(?:(?:에|엔|에는)\s*)?"
+        r"(\d{1,2})\s*시(?!간)\s*(반|(\d{1,2})\s*분)?",
         normalize_korean_hours(text),
     )
     if not m:
@@ -206,7 +241,11 @@ def extract_korean_time_info(text, intent=None):
     meridiem = m.group(1)
     inferred = False
     if meridiem is not None:
-        if meridiem in ("오후", "저녁", "밤") and hour < 12:
+        if meridiem in ("밤", "새벽") and hour == 12:
+            hour = 0  # 밤 12시 = 자정
+        elif meridiem == "밤" and hour <= 4:
+            pass  # 밤 1~4시는 자정을 넘긴 새벽
+        elif meridiem in ("오후", "저녁", "밤") and 1 <= hour < 12:
             hour += 12
         if meridiem == "낮" and 1 <= hour <= 6:
             hour += 12
@@ -382,7 +421,7 @@ def clause_has_content(text):
 
 
 def count_time_exprs(text):
-    return len(re.findall(r"\d{1,2}\s*시", normalize_korean_hours(text)))
+    return len(re.findall(r"\d{1,2}\s*시(?!간)", normalize_korean_hours(text)))
 
 
 def fix_datetime(call, text, total_calls):

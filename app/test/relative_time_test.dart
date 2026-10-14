@@ -19,6 +19,30 @@ void main() {
     expect(off('3분 뒤랑 10분 뒤에 알람'), isNull, reason: '둘이면 모른다');
   });
 
+  test('relativeTimeIn — 열한·열두 같은 수사와 N시간 M분', () {
+    Duration? off(String t) => relativeTimeIn(t)?.offset;
+    expect(off('열한 시간 뒤에 알람'), const Duration(hours: 11));
+    expect(off('열두 시간 후에 깨워줘'), const Duration(hours: 12));
+    expect(off('1시간 30분 뒤에 알람'), const Duration(minutes: 90));
+    expect(off('두 시간 10분 후에 알려줘'), const Duration(minutes: 130));
+    expect(off('반 시간 반 뒤'), isNull);
+  });
+
+  test('N시간 M분 뒤는 온라인 보정기도 지금 + 간격으로 맞춘다', () {
+    final out = harmonizeBackendCalls(
+      [
+        {
+          'name': 'set_alarm',
+          'arguments': {'label': '알람', 'time': '19:12'},
+        },
+      ],
+      '1시간 30분 뒤에 깨워줘',
+      now: now,
+    );
+    expect(out.single['arguments']['time'], '19:12');
+    expect(out.single['arguments']['ampm_inferred'], isNull);
+  });
+
   test('오프라인 — 기기 모델이 03:00 으로 읽은 알람을 지금 + 3분으로', () {
     final out = applyRelativeTime(
       [
@@ -93,5 +117,21 @@ void main() {
     expect(cal.single['name'], 'add_calendar');
     expect(cal.single['arguments']['time'], '19:42');
     expect(cal.single['arguments']['title'], '회의');
+  });
+
+  test('규칙 파서 — N시간 M분 뒤 알람은 지금 + 간격, 00:00 자리표시를 내지 않는다', () async {
+    final rules = RuleBasedOfflineLlm(now: now);
+    final compound = await rules.parse('1시간 30분 뒤에 알람 맞춰줘');
+    expect(compound.single['name'], 'set_alarm');
+    expect(compound.single['arguments']['time'], '19:12');
+    expect(compound.single['arguments']['date'], '2026-10-03');
+    final eleven = await rules.parse('열한 시간 뒤에 깨워줘');
+    expect(eleven.single['arguments']['time'], '04:42');
+    expect(eleven.single['arguments']['date'], '2026-10-04');
+    // 절대 시각이 따로 있으면 상대 시각으로 계산하지 않는다 — 그래도 00:00 은 없다.
+    final mixed = await rules.parse('3시 회의 30분 뒤에 알람');
+    for (final c in mixed) {
+      expect(c['arguments']['time'], isNot('00:00'));
+    }
   });
 }

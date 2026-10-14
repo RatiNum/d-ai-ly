@@ -33,6 +33,18 @@ void main() {
     test('표현 없으면 null', () {
       expect(extractKoreanDate('점심값 8000원 기록', now: base), isNull);
     });
+
+    test('그 날 밤 자정을 넘긴 시각은 다음 날이다(새벽은 그 날)', () {
+      expect(extractKoreanDate('오늘 밤 12시까지 과제 제출', now: base), '2026-08-12');
+      expect(extractKoreanDate('오늘 자정에 출시 알림', now: base), '2026-08-12');
+      expect(
+        extractKoreanDate('금요일 밤 1시 알람', now: base),
+        '2026-08-15',
+        reason: '8/14(금) 밤 1시 = 8/15 01:00',
+      );
+      expect(extractKoreanDate('내일 새벽 2시 알람', now: base), '2026-08-12');
+      expect(extractKoreanDate('오늘 밤 11시 회의', now: base), '2026-08-11');
+    });
   });
 
   group('extractKoreanDate — 한국식 주 계산(월요일 시작)', () {
@@ -232,6 +244,18 @@ void main() {
       expect(countKoreanTimeExprs('세시에 미팅'), 1);
     });
 
+    test("숫자 'N시간'도 시각이 아니고 제목을 먹지 않는다", () {
+      expect(extractKoreanTime('내일 2시간 등산'), isNull);
+      expect(countKoreanTimeExprs('내일 2시간 등산'), 0);
+      expect(textMentionsHour('내일 2시간 등산', '14:00'), isFalse);
+      expect(koreanTitleFallback('내일 2시간 등산'), '2시간 등산');
+      expect(
+        extractKoreanTime('5시간 자고 아침 6시 반에 기상'),
+        '06:30',
+        reason: '기간 뒤의 진짜 시각을 읽는다',
+      );
+    });
+
     test('textMentionsHour — 문장에 그 시가 있는가(오전/오후 무관)', () {
       expect(textMentionsHour('저녁 7시 회식', '19:00'), isTrue);
       expect(textMentionsHour('7시 회식', '07:00'), isTrue);
@@ -374,6 +398,37 @@ void main() {
 
     test('오후 12시는 +12 하지 않는다', () {
       expect(extractKoreanTime('오후 12시 점심'), '12:00');
+    });
+
+    test('밤·새벽 12시와 자정은 0시, 밤 1~4시는 자정 넘은 새벽(명시라 추정 아님)', () {
+      expect(extractKoreanTimeInfo('밤 12시에 알람'), (
+        time: '00:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTime('새벽 12시 알람'), '00:00');
+      expect(extractKoreanTime('밤 자정에 알람'), '00:00');
+      expect(extractKoreanTime('밤 열두시 반 야식'), '00:30');
+      expect(extractKoreanTimeInfo('밤 1시에 깨워줘'), (
+        time: '01:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTime('밤 4시 반 알람'), '04:30');
+      expect(extractKoreanTime('밤 11시 야근 끝'), '23:00');
+      expect(extractKoreanTime('밤 9시 영화'), '21:00');
+      expect(extractKoreanTime('새벽 3시 알람'), '03:00');
+    });
+
+    test("단서와 시 사이의 조사('오후에 9시')도 명시 단서다", () {
+      expect(extractKoreanTimeInfo('오후에 9시 회의'), (
+        time: '21:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('오전에 10시 회의 잡아줘'), (
+        time: '10:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTime('저녁엔 7시 약속'), '19:00');
+      expect(koreanTitleFallback('내일 오후에 9시 회의'), '회의');
     });
 
     test('반/분 처리', () {

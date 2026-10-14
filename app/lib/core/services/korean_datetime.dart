@@ -123,9 +123,27 @@ DateTime _lastDayOf(int year, int month) => DateTime(year, month + 1, 0);
 
 /// '오늘/내일/낼/모레/어제/그저께/다음 주 목요일/목요일/금욜/주말/N일 뒤/일주일 뒤/
 /// 이번 달 말일/다음 달 N일/N월 N일' → YYYY-MM-DD. 표현이 없으면 null.
+///
+/// 그 날 밤이 자정을 넘긴 시각('오늘 밤 12시', '금요일 밤 1시', '오늘 자정')은 다음 날
+/// 0~4시다 — 시각이 00:00~04:59 로 읽히므로 날짜도 하루 넘긴다. '새벽'은 그 날의 새벽이다.
 String? extractKoreanDate(String text, {DateTime? now}) {
   final base = now ?? DateTime.now();
-  final today = DateTime(base.year, base.month, base.day);
+  final d = _extractDate(text, DateTime(base.year, base.month, base.day));
+  if (d == null || !_pastMidnightOfNight(text)) return d;
+  final p = d.split('-').map(int.parse).toList();
+  return ymd(DateTime(p[0], p[1], p[2] + 1));
+}
+
+/// 시각 표현이 하나뿐이고 그것이 '밤 12시·밤 1~4시·자정'인가.
+bool _pastMidnightOfNight(String text) {
+  if (countKoreanTimeExprs(text) != 1) return false;
+  return text.contains('자정') ||
+      RegExp(
+        r'밤\s*(?:(?:에|엔|에는)\s*)?(12|[1-4])\s*시(?!간)',
+      ).hasMatch(normalizeKoreanHours(text));
+}
+
+String? _extractDate(String text, DateTime today) {
   if (text.contains('오늘')) return ymd(today);
   if (text.contains('내일')) return ymd(today.add(const Duration(days: 1)));
   if (text.contains('모레')) return ymd(today.add(const Duration(days: 2)));
@@ -315,10 +333,9 @@ int countKoreanDateExprs(String text) {
   return n;
 }
 
-/// 한글 수사 시각('세시'·'열한시')과 '정오·자정'을 숫자 표기로 바꾼다.
-/// '두 시간' 같은 기간은 건드리지 않는다(뒤에 '간'이 붙으면 제외).
-final _numeralHourExpr = RegExp(r'(열두|열한|열|아홉|여덟|일곱|여섯|다섯|네|세|두|한)\s*시(?!간)');
-const _numeralHours = {
+/// 고유어 수사 한~열두 — 시각('세시')과 시간 길이('열한 시간 뒤', relative_time)가
+/// 같은 표를 쓴다.
+const koreanNativeNumerals = {
   '한': 1,
   '두': 2,
   '세': 3,
@@ -333,14 +350,30 @@ const _numeralHours = {
   '열두': 12,
 };
 
+/// [koreanNativeNumerals] 의 정규식 선택지. 긴 말('열한')이 짧은 말('열')보다 먼저다.
+final String koreanNativeNumeralPattern =
+    (koreanNativeNumerals.keys.toList()
+          ..sort((a, b) => b.length.compareTo(a.length)))
+        .join('|');
+
+/// 한글 수사 시각('세시'·'열한시')과 '정오·자정'을 숫자 표기로 바꾼다.
+/// '두 시간' 같은 기간은 건드리지 않는다(뒤에 '간'이 붙으면 제외).
+final _numeralHourExpr = RegExp('($koreanNativeNumeralPattern)\\s*시(?!간)');
+
 String normalizeKoreanHours(String text) => text
-    .replaceAllMapped(_numeralHourExpr, (m) => '${_numeralHours[m.group(1)]}시')
+    .replaceAllMapped(
+      _numeralHourExpr,
+      (m) => '${koreanNativeNumerals[m.group(1)]}시',
+    )
     .replaceAll('정오', '12시')
     .replaceAll('자정', '0시');
 
+/// 숫자 시각 '3시'. '2시간' 같은 기간은 시각이 아니다.
+final _hourExpr = RegExp(r'(\d{1,2})\s*시(?!간)');
+
 /// 텍스트 안의 시각 표현 개수. 보정 적용 판단용.
 int countKoreanTimeExprs(String text) =>
-    RegExp(r'\d{1,2}\s*시').allMatches(normalizeKoreanHours(text)).length;
+    _hourExpr.allMatches(normalizeKoreanHours(text)).length;
 
 /// 문장에 HH:MM 의 '시'가 (오전/오후 무관하게) 등장하는가.
 ///
@@ -350,7 +383,7 @@ bool textMentionsHour(String text, String hhmm) {
   final h = int.tryParse(hhmm.split(':').first);
   if (h == null) return false;
   final t = normalizeKoreanHours(text);
-  for (final m in RegExp(r'(\d{1,2})\s*시').allMatches(t)) {
+  for (final m in _hourExpr.allMatches(t)) {
     if (int.parse(m.group(1)!) % 12 == h % 12) return true;
   }
   for (final m in RegExp(r'(\d{1,2}):\d{2}').allMatches(t)) {
@@ -378,7 +411,9 @@ final _amCue = RegExp(r'출근|수업|기상|운동|아침|등교|조식|브런�
 /// '오후 3시' '7시 반' '아침 8시 30분' '세시' → HH:MM. 표현이 없으면 null.
 ///
 /// 오전/오후 단서가 없는 시각의 3계층 대응 중 1층(결정적 규칙):
-///   · 명시 단서(오전·오후·아침·저녁·밤·낮·새벽)나 24시간 표기(13시·0시)는 그대로
+///   · 명시 단서(오전·오후·아침·저녁·밤·낮·새벽)나 24시간 표기(13시·0시)는 그대로.
+///     단서와 시 사이의 조사('오후에 9시')도 단서로 본다. 밤·새벽 12시와 자정은 0시,
+///     밤 1~4시는 자정을 넘긴 새벽이다.
 ///   · 12시는 낮, 1~6시는 오후 — 일상에서 압도적이라 모호로 보지 않는다
 ///   · 7~11시는 단어 단서(약속·회식·영화… → 오후 / 출근·수업·기상·운동… → 오전)
 ///   · 단서가 없으면 [inferred]=true 와 함께 기본값: 일정은 오후, 알람은 오전.
@@ -388,7 +423,8 @@ final _amCue = RegExp(r'출근|수업|기상|운동|아침|등교|조식|브런�
 KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
   final normalized = normalizeKoreanHours(text);
   final m = RegExp(
-    r'(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?',
+    r'(오전|오후|아침|저녁|밤|낮|새벽)?\s*(?:(?:에|엔|에는)\s*)?'
+    r'(\d{1,2})\s*시(?!간)\s*(반|(\d{1,2})\s*분)?',
   ).firstMatch(normalized);
   if (m == null) return null;
   var hour = int.parse(m.group(2)!);
@@ -396,7 +432,13 @@ KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
   var inferred = false;
   if (meridiem != null) {
     final pm = meridiem == '오후' || meridiem == '저녁' || meridiem == '밤';
-    if (pm && hour < 12) hour += 12;
+    if ((meridiem == '밤' || meridiem == '새벽') && hour == 12) {
+      hour = 0; // 밤 12시 = 자정
+    } else if (meridiem == '밤' && hour <= 4) {
+      // 밤 1~4시는 자정을 넘긴 새벽(0시는 24시간 표기라 그대로)
+    } else if (pm && hour >= 1 && hour < 12) {
+      hour += 12;
+    }
     if (meridiem == '낮' && hour >= 1 && hour <= 6) hour += 12;
   } else if (hour >= 1 && hour <= 6) {
     hour += 12;
@@ -483,7 +525,7 @@ final _titleDateWords = RegExp(
   r'(다다음|다담|이번|다음|담|지난|저번)\s*(주\s*말|주|달)|이달|내달|말일|월말',
 );
 final _titleTimeWords = RegExp(
-  r'(오전|오후|아침|저녁|밤|낮|새벽|점심)?\s*\d{1,2}\s*시\s*(반|\d{1,2}\s*분)?|'
+  r'(오전|오후|아침|저녁|밤|낮|새벽|점심)?\s*\d{1,2}\s*시(?!간)\s*(반|\d{1,2}\s*분)?|'
   r'\d{1,2}:\d{2}|오전|오후|아침|저녁|밤|새벽',
 );
 final _titleParticles = RegExp(r'(^|\s)(에|에는|엔|에서|부터|까지|쯤|께|이랑|랑)(?=\s|$)');

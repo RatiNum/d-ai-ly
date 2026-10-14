@@ -32,6 +32,25 @@ void main() {
       expect(c.single['arguments']['time'], '19:30');
     });
 
+    test("'N시간'은 시각이 아니라 제목에 남는다", () async {
+      final r = await rules.parse('내일 2시간 등산');
+      expect(r.single['name'], 'add_calendar');
+      expect(r.single['arguments']['title'], '2시간 등산');
+      expect(r.single['arguments'].containsKey('time'), isFalse);
+    });
+
+    test('밤 12시·밤 1시는 자정 넘은 시각, 날짜도 다음 날', () async {
+      final tuesday = RuleBasedOfflineLlm(now: DateTime(2026, 8, 11, 9));
+      final r = await tuesday.parse('오늘 밤 12시 과제 제출 일정');
+      expect(r.single['arguments']['time'], '00:00');
+      expect(r.single['arguments']['date'], '2026-08-12');
+      expect(r.single['arguments']['ampm_inferred'], isNull);
+      final a = await tuesday.parse('밤 1시에 알람 맞춰줘');
+      expect(a.single['name'], 'set_alarm');
+      expect(a.single['arguments']['time'], '01:00');
+      expect(a.single['arguments']['ampm_inferred'], isNull);
+    });
+
     test('시각만 있어도 일정 어휘가 있으면 오늘 일정', () async {
       final r = await rules.parse('금요일 7시 회식');
       expect(r.single['name'], 'add_calendar');

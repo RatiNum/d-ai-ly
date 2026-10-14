@@ -1,3 +1,4 @@
+import '../utils/date_keys.dart';
 import 'korean_datetime.dart';
 import 'relative_time.dart';
 import 'on_device_llm.dart';
@@ -107,33 +108,31 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     final t = text.trim();
     if (t.isEmpty) return const [];
 
-    // 상대 시각('3분 뒤', '1시간 뒤') — 기존 시각 해석기는 '1시간'을 1시로 읽으므로
-    // 먼저 본다. 알람 어휘가 있으면 알람, 일정 어휘가 있으면 일정을 지금 + 간격으로.
+    // 상대 시각('3분 뒤', '1시간 30분 뒤') — 알람 어휘가 있으면 알람, 일정 어휘가
+    // 있으면 일정을 지금 + 간격으로. 절대 시각이 따로 있어 어느 쪽인지 모르면 아래의
+    // 보통 규칙으로 넘긴다(자리표시 시각 00:00 을 내보내지 않는다).
     final rel = relativeTimeIn(t);
-    if (rel != null && _extractAmount(t) == null) {
+    final at = relativeMomentIn(t, now: now);
+    if (rel != null && at != null && _extractAmount(t) == null) {
       final rest = t.replaceFirst(rel.phrase, ' ');
+      final when = {'time': hhmm(at), 'date': ymd(at)};
       if (_hasAny(t, _alarmCues) || !_hasAny(rest, _scheduleCues)) {
-        return applyRelativeTime(
-          [
-            {
-              'name': 'set_alarm',
-              'arguments': {'label': _alarmLabel(rest), 'time': '00:00'},
-            },
-          ],
-          t,
-          now: now,
-        );
-      }
-      return applyRelativeTime(
-        [
+        return [
           {
-            'name': 'add_calendar',
-            'arguments': {'title': koreanTitleFallback(rest) ?? rest.trim()},
+            'name': 'set_alarm',
+            'arguments': {'label': _alarmLabel(rest), ...when},
           },
-        ],
-        t,
-        now: now,
-      );
+        ];
+      }
+      return [
+        {
+          'name': 'add_calendar',
+          'arguments': {
+            'title': koreanTitleFallback(rest) ?? rest.trim(),
+            ...when,
+          },
+        },
+      ];
     }
 
     final amount = _extractAmount(t);

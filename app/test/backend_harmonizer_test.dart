@@ -330,6 +330,23 @@ void main() {
       expect(out.single['arguments']['ampm_inferred'], 1);
     });
 
+    test('밤 12시는 그 날 밤의 자정 — 서버가 낮 12시로 읽어도 다음 날 00:00', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('set_alarm', {
+            'label': '과제 제출',
+            'time': '12:00',
+            'date': '2026-09-27',
+          }),
+        ],
+        '오늘 밤 12시에 과제 제출 알람',
+        now: sunday,
+      );
+      expect(out.single['arguments']['time'], '00:00');
+      expect(out.single['arguments']['date'], '2026-09-28');
+      expect(out.single['arguments']['ampm_inferred'], isNull);
+    });
+
     test('명시 단서가 있으면 규칙 시각으로 맞추되 표식은 없다', () {
       final out = harmonizeBackendCalls(
         [
