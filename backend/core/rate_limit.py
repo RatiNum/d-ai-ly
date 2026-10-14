@@ -14,10 +14,20 @@ rate_limit.py — 분당 요청 한도(LLM10 무제한 소비 완화).
 한계(정직 기록): install-id 는 클라이언트가 보내는 값이라 **위조 가능**하다. 이건
 정상 클라이언트 사이의 공정 분배와 우발적 독점을 막는 장치이지, 작정한 공격자를
 막는 인증이 아니다. 그 방어는 서버 발급 토큰이나 Play Integrity 계층이 필요하다.
+
+■ IP 는 어디서 오는가 — X-Forwarded-For 는 믿을 프록시가 붙인 것만
+X-Forwarded-For 는 클라이언트도 마음대로 보낼 수 있다. 모든 접속자를 믿으면(예전
+uvicorn --forwarded-allow-ips='*') 맨 앞 값을 클라이언트가 골라 IP 버킷을 매 요청 새로
+얻는다. 그래서 직접 접속한 상대가 TRUSTED_PROXY_IPS(IP·CIDR 쉼표 목록)에 든 프록시일
+때만 헤더를 읽고, 오른쪽(프록시가 덧붙인 쪽)부터 믿을 프록시를 건너뛴 첫 주소를 쓴다.
+미설정이면 직접 접속한 상대를 쓴다(Railway 에선 에지 프록시 주소 = 전 사용자 공용 버킷).
+uvicorn 쪽 해석은 Procfile 에서 끈다(--no-proxy-headers) — 해석은 여기 한 곳이다.
 """
+import ipaddress
 import os
 import time
 from collections import defaultdict, deque
+from functools import lru_cache
 from typing import Deque, Dict, Optional
 
 from fastapi import HTTPException, Request
@@ -45,6 +55,44 @@ def _rpm() -> int:
 _IP_LIMIT_MULTIPLIER = 20
 
 
+@lru_cache(maxsize=8)
+def _trusted_networks(raw: str) -> tuple:
+    """TRUSTED_PROXY_IPS 해석. 잘못된 항목과 '*' 같은 와일드카드는 버린다."""
+    nets = []
+    for item in raw.split(","):
+        try:
+            nets.append(ipaddress.ip_network(item.strip(), strict=False))
+        except ValueError:
+            continue
+    return tuple(nets)
+
+
+def _is_trusted(host: str, nets: tuple) -> bool:
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return any(ip in net for net in nets)
+
+
+def client_ip(request: Request) -> str:
+    """한도용 클라이언트 IP. 헤더는 믿을 프록시가 직접 접속했을 때만 읽는다(모듈 문서)."""
+    peer = request.client.host if request.client else None
+    nets = _trusted_networks(os.getenv("TRUSTED_PROXY_IPS", ""))
+    if peer and nets and _is_trusted(peer, nets):
+        hops = [
+            hop.strip()
+            for value in request.headers.getlist("x-forwarded-for")
+            for hop in value.split(",")
+            if hop.strip()
+        ]
+        # 프록시는 오른쪽에 덧붙인다 — 오른쪽부터 믿을 프록시를 건너뛴 첫 주소가 클라이언트.
+        for hop in reversed(hops):
+            if not _is_trusted(hop, nets):
+                return hop[:64]
+    return peer or "anon"
+
+
 def _client_keys(request: Request) -> tuple[str, Optional[str]]:
     """(공정 분배 키, IP 병행 키). 헤더가 없어 IP 가 곧 분배 키면 병행 키는 None.
 
@@ -53,7 +101,7 @@ def _client_keys(request: Request) -> tuple[str, Optional[str]]:
     항상 IP 버킷을 병행 집계한다(주석의 '무차별 대입도 한도에 걸린다'는 주장을
     실제로 성립시키는 장치).
     """
-    ip_key = f"ip:{request.client.host if request.client else 'anon'}"
+    ip_key = f"ip:{client_ip(request)}"
     install_id = request.headers.get("x-install-id")
     if install_id:
         # 길이 제한: 헤더로 임의 길이 문자열이 들어와 키 공간을 부풀리지 않게 한다.

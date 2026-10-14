@@ -41,6 +41,12 @@ uvicorn main:app --reload --port 8000
 부수 정리: `_hits` 는 만료 항목을 주기적으로 걷어내고 상한(1만 키)을 지킨다(장기 구동
 메모리 누수 차단). API 키 비교는 `secrets.compare_digest` 로 상수 시간 처리.
 
+IP 는 직접 접속한 상대 주소다. `X-Forwarded-For` 는 클라이언트도 쓸 수 있으므로, 상대가
+`TRUSTED_PROXY_IPS`(IP·CIDR 목록)에 든 프록시일 때만 읽고 오른쪽부터 믿을 프록시를
+건너뛴 첫 주소를 쓴다. uvicorn 의 헤더 해석은 Procfile 에서 끈다(`--no-proxy-headers`).
+Railway 에서 실 클라이언트 IP 버킷이 필요하면 에지 프록시 주소 대역을 이 변수에 넣는다 —
+미설정이면 IP 버킷은 전 사용자 공용(분당 한도 ×20)이 된다.
+
 ## 기능 게이트 (요금제별 접근 제어)
 
 `core/feature_gate.py` + `config/feature_gates.json`. `if premium` 이 코드 곳곳에
