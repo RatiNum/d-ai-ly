@@ -113,4 +113,63 @@ void main() {
     expect(calendar.updates, [(7, '09:00')]);
     expect(find.textContaining(keepAll('09:00')), findsOneWidget);
   });
+
+  testWidgets('알람을 다시 맞추지 못하면 바꿨다고 하지 않고 오류를 알린다', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ampmCorrectionServiceProvider.overrideWithValue(
+            AmpmCorrectionService(
+              calendar: _FakeCalendar(),
+              interactions: _FakeInteractions(),
+              scheduleAlarm:
+                  ({
+                    required id,
+                    required label,
+                    required time,
+                    repeat,
+                  }) async => false,
+              scheduleAlarmOnce:
+                  ({required id, required label, required when}) async => false,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ko'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAmpmCorrection(
+                  messenger: ScaffoldMessenger.of(context),
+                  container: ProviderScope.containerOf(context, listen: false),
+                  l: AppLocalizations.of(context)!,
+                  korean: true,
+                  ambiguous: const [
+                    AmbiguousTime(
+                      kind: 'alarm',
+                      id: 9,
+                      time: '20:00',
+                      label: '면접 전날',
+                      date: '2099-10-19',
+                    ),
+                  ],
+                  inputText: '하루 전 8시에 알림',
+                ),
+                child: const Text('save'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('오전으로'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('바꿨어요'), findsNothing);
+    expect(find.text(keepAll('오류가 발생했어요. 다시 시도해 주세요.')), findsOneWidget);
+  });
 }
