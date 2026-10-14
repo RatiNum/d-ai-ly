@@ -17,6 +17,7 @@ import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'providers/clock_provider.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
@@ -31,6 +32,10 @@ class DailyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeChoice = ref.watch(themeControllerProvider);
+    // 시간 자동이면 07:00·19:00 경계와 앱 복귀 때 다시 고른다(켜 둔 채로도 바뀐다).
+    final night = themeChoice == ThemeChoice.auto
+        ? ref.watch(isNightProvider)
+        : null;
     final palette = ref.watch(paletteControllerProvider);
     final language = ref.watch(languageControllerProvider);
     final onboarded = ref.watch(onboardedProvider);
@@ -43,7 +48,7 @@ class DailyApp extends ConsumerWidget {
       locale: resolveLocale(language),
       theme: AppTheme.light(palette: palette),
       darkTheme: AppTheme.dark(palette: palette),
-      themeMode: resolveThemeMode(themeChoice),
+      themeMode: resolveThemeMode(themeChoice, night: night),
       // 잠금 게이트는 루트 내비게이터 **위**에 둔다. home 자리에 두면 잠가도 그 위로
       // 쌓인 화면·시트(설정·백업 내보내기 등)가 그대로 보이고 눌린다.
       builder: (context, child) =>
@@ -310,9 +315,19 @@ class MainScreen extends ConsumerStatefulWidget {
 /// 한 칸의 입력이 다른 칸에 즉시 나타난다(같은 provider). 시작 작업은 칸이 아니라
 /// 여기서 한 번만 한다 — 셸마다 돌리면 정기 생성·넛지가 네 번 시도된다.
 class _MainScreenState extends ConsumerState<MainScreen> {
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    // 다시 앞으로 오면 '오늘'과 시간 자동 테마를 지금 시각에 맞춘다 — 잠든 사이에는
+    // 자정·07:00·19:00 타이머가 제때 울리지 않는다.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.read(currentDayProvider.notifier).refresh();
+        ref.read(isNightProvider.notifier).refresh();
+      },
+    );
     // 알림 초기화 + 권한 요청(화면이 뜬 포그라운드에서만 묻는다) + 정기 일정/수입 생성
     // + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
     NotificationService.requestPermissions();
@@ -342,6 +357,12 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         if (messenger != null) showAppSnack(messenger, notice);
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override

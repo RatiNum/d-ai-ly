@@ -11,6 +11,7 @@ import '../../../core/services/ocr_api_service.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/clock_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
@@ -169,8 +170,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 이번 달을 보고 있었으면 달이 바뀔 때 새 달로 따라간다(지난 달을 보던 중이면 그대로).
+    final today = ref.watch(currentDayProvider);
+    ref.listen(currentDayProvider, (prev, next) {
+      if (prev != null && ym(_anchor) == ym(prev) && ym(prev) != ym(next)) {
+        setState(() {
+          _anchor = next;
+          _pickedDay = null;
+        });
+      }
+    });
     final month = ym(_anchor);
-    final isCurrentMonth = month == todayYm();
+    final isCurrentMonth = month == ym(today);
     final prevMonth = ym(DateTime(_anchor.year, _anchor.month - 1, 1));
     final expenses = ref.watch(expensesProvider(month));
     final incomes = ref.watch(incomesProvider(month));
