@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _Api extends ApiService {
   String? mode;
+  final texts = <String>[];
 
   @override
   Future<Map<String, dynamic>> parse({
@@ -26,6 +27,7 @@ class _Api extends ApiService {
     String? today,
   }) async {
     this.mode = mode;
+    texts.add(text);
     return {
       'success': true,
       'functions_called': [
@@ -90,8 +92,13 @@ class _Log extends InteractionRepository {
 }
 
 void main() {
-  testWidgets('정리하기 → 두 줄 → 기분만 남기고 기록', (tester) async {
-    final api = _Api(), tasks = _Tasks(), mood = _Mood(), log = _Log();
+  Future<void> open(
+    WidgetTester tester, {
+    required _Api api,
+    required _Tasks tasks,
+    required _Mood mood,
+    required _Log log,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -119,6 +126,47 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets('정리한 뒤 문장을 고치면 낡은 목록은 기록하지 않고 다시 정리하게 한다', (tester) async {
+    final api = _Api(), tasks = _Tasks(), mood = _Mood(), log = _Log();
+    await open(tester, api: api, tasks: tasks, mood: mood, log: log);
+    await tester.enterText(find.byType(TextField), '저녁엔 헬스 다녀왔고 좀 힘들다');
+    await tester.tap(find.text('정리하기'));
+    await tester.pumpAndSettle();
+    expect(find.text('2개 기록'), findsOneWidget);
+
+    // 정리 뒤 문장을 고친다 — 기록 버튼 대신 정리하기, 체크도 막힌다.
+    await tester.enterText(find.byType(TextField), '저녁엔 요가 다녀왔고 좀 힘들다');
+    await tester.pump();
+    expect(find.text('2개 기록'), findsNothing);
+    expect(find.text('정리하기'), findsOneWidget);
+    expect(
+      tester
+          .widget<CheckboxListTile>(find.byType(CheckboxListTile).first)
+          .onChanged,
+      isNull,
+    );
+
+    // 원래 문장으로 되돌리면 다시 기록할 수 있다(같은 문장의 같은 목록).
+    await tester.enterText(find.byType(TextField), '저녁엔 헬스 다녀왔고 좀 힘들다 ');
+    await tester.pump();
+    expect(find.text('2개 기록'), findsOneWidget);
+
+    // 고친 문장을 다시 정리해야 기록 버튼이 돌아오고, 기록은 새 문장으로 남는다.
+    await tester.enterText(find.byType(TextField), '저녁엔 요가 다녀왔고 좀 힘들다');
+    await tester.pump();
+    await tester.tap(find.text('정리하기'));
+    await tester.pumpAndSettle();
+    expect(api.texts, ['저녁엔 헬스 다녀왔고 좀 힘들다', '저녁엔 요가 다녀왔고 좀 힘들다']);
+    await tester.tap(find.text('2개 기록'));
+    await tester.pumpAndSettle();
+    expect(log.text, '저녁엔 요가 다녀왔고 좀 힘들다');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('정리하기 → 두 줄 → 기분만 남기고 기록', (tester) async {
+    final api = _Api(), tasks = _Tasks(), mood = _Mood(), log = _Log();
+    await open(tester, api: api, tasks: tasks, mood: mood, log: log);
     await tester.enterText(find.byType(TextField), '저녁엔 헬스 다녀왔고 회의 준비 좀 힘들다');
     await tester.tap(find.text('정리하기'));
     await tester.pumpAndSettle();

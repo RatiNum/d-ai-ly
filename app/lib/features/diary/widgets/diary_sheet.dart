@@ -34,7 +34,22 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
   bool _busy = false;
   String? _error;
 
+  /// 정리한 문장. 정리 뒤 문장을 고치면 목록이 낡는다 — 다시 정리하기 전엔 기록 못 한다.
+  String? _analyzedText;
+  bool _stale = false;
+
   static const _moodEmojis = ['😞', '🙁', '😐', '🙂', '😄'];
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onEdited);
+  }
+
+  void _onEdited() {
+    final stale = _plan != null && _controller.text.trim() != _analyzedText;
+    if (stale != _stale) setState(() => _stale = stale);
+  }
 
   @override
   void dispose() {
@@ -65,6 +80,8 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
       if (!mounted) return;
       setState(() {
         _plan = plan;
+        _analyzedText = text;
+        _stale = false;
         _picked = List.filled(plan.items.length, true);
         if (plan.items.isEmpty) _error = l.diaryNothingFound;
       });
@@ -211,8 +228,9 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
                           : it.label;
                       return CheckboxListTile(
                         value: _picked[i],
-                        onChanged: (v) =>
-                            setState(() => _picked[i] = v ?? false),
+                        onChanged: _stale
+                            ? null
+                            : (v) => setState(() => _picked[i] = v ?? false),
                         secondary: Icon(icon),
                         title: Text(title),
                         subtitle: Text(
@@ -231,7 +249,8 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: _busy
                     ? const Center(child: CircularProgressIndicator())
-                    : plan == null || plan.items.isEmpty
+                    // 문장을 고쳤으면 낡은 목록을 기록하지 않고 다시 정리하게 한다.
+                    : plan == null || plan.items.isEmpty || _stale
                     ? FilledButton(
                         onPressed: _analyze,
                         child: Text(l.diaryAnalyze),
