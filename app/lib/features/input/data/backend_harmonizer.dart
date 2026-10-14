@@ -14,8 +14,8 @@ import '../../../core/services/relative_time.dart';
 ///   · 날짜 — 문장에 날짜 표현이 정확히 하나면 일정 호출의 날짜를 코드 계산값으로
 ///     덮어쓴다(호출이 여럿이어도 날짜가 하나면 전부 그 날이다 — '내일 10시 치과,
 ///     3시 은행', 지출도 같은 날). 날짜 표현이 여럿이고 호출 수가 의도 조각 수와 같으면
-///     조각마다 자기 날짜를 쓰고, 날짜 없는 조각은 앞 조각을 따른다. 연도는 오늘에 가장
-///     가까운 해로.
+///     조각마다 자기 날짜를 쓰고, 날짜 없는 조각은 앞 조각을 따른다. 코드가 계산하지
+///     못한 모델 날짜만 연도를 바로잡는다(sanitizeYear).
 ///   · 시각 — 단일 호출이고 시각 표현이 정확히 하나면 규칙의 시각으로 맞추고, 규칙이
 ///     오전/오후를 추정한 경우 `ampm_inferred=1` 을 붙인다(정정 스낵바의 조건).
 ///     서버가 이미 표식을 붙였으면 서버 값을 존중한다.
@@ -24,7 +24,9 @@ import '../../../core/services/relative_time.dart';
 ///     에서 이 유형이 온라인 할루시네이션의 전부였다.
 ///   · 금액 없는 지출·수입 — 문장에 금액이 하나도 없는데 지출·수입 호출이 오면(
 ///     '금요일 밤 열한시 반 야근 끝' → 0원 지출, 10-03 비교 실험 44번) 금액을 지어낸
-///     것이다. 날짜나 시각이 있으면 일정으로 바꾸고, 없으면 버린다.
+///     것이다. 날짜나 시각이 있으면 일정으로 바꾸고, 없으면 버린다. 단위 없는 숫자
+///     ('택시비 15000 썼어', '커피 4500')도 금액이다.
+///   · 정기 수입의 반복일 — '매월 25일'인데 서버가 recur_day 를 빠뜨리면 채운다.
 /// 금액 값은 건드리지 않는다 — '커피 4500원 두 잔' 처럼 모델이 곱셈을 맡는 문장이 있다.
 List<Map<String, dynamic>> harmonizeBackendCalls(
   List<Map<String, dynamic>> calls,
@@ -41,6 +43,7 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
   // 날짜 없는 조각은 앞 조각 날짜를 물려받는다('내일 10시 치과, 오후 3시 은행').
   final segments = intentSegments(text);
   final aligned = !single && segments.length == calls.length;
+  final incomeCalls = calls.where((c) => c['name'] == 'add_income').length;
   final out = <Map<String, dynamic>>[];
   String? prevDate;
 
@@ -62,11 +65,16 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
         name == 'add_calendar' ||
         name == 'add_expense' ||
         (name == 'set_alarm' && args['repeat'] == null);
+    // 코드가 계산한 날짜인가 — 연도 보정은 모델이 준 날짜에만 한다.
+    var codeDate = false;
     if (dated &&
         dateCount == 1 &&
         !(name == 'set_alarm' && _hasOffsetFromEvent(text))) {
       final d = extractKoreanDate(text, now: base);
-      if (d != null) args['date'] = d;
+      if (d != null) {
+        args['date'] = d;
+        codeDate = true;
+      }
     } else if (aligned && dated) {
       final seg = segments[i];
       final segDate =
@@ -75,7 +83,10 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
               : null) ??
           relativeToPrevDate(seg, prevDate) ??
           (countKoreanDateExprs(seg) == 0 ? prevDate : null);
-      if (segDate != null) args['date'] = segDate;
+      if (segDate != null) {
+        args['date'] = segDate;
+        codeDate = true;
+      }
       // 같은 문장의 알람은 앞 일정의 날을 따른다 — '동창회 넣고 6시 반 알람도'에서
       // 서버가 알람을 일주일 뒤에 둔 10-03 비교 실험 31번.
     }
@@ -97,11 +108,25 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
         !clamped) {
       prevDate = (args['date'] as String?) ?? prevDate;
     }
+    // 코드가 계산한 날짜('3월 5일' → 지났으면 내년, '지난 금요일')는 연도를 다시 고치지
+    // 않는다 — 고치면 규칙 파서(오프라인)와 다른 해가 저장된다.
     if ((name == 'add_calendar' ||
             name == 'add_expense' ||
             name == 'set_alarm') &&
+        !codeDate &&
+        !clamped &&
         args['date'] is String) {
       args['date'] = sanitizeYear(args['date'] as String, text, now: base);
+    }
+
+    // '매월 25일 월급' — 서버가 반복일을 빠뜨리면 반복 회차가 생기지 않는다(규칙 파서와
+    // 같은 값을 채운다).
+    if (name == 'add_income' &&
+        incomeCalls == 1 &&
+        num.tryParse('${args['is_recurring']}') == 1 &&
+        args['recur_day'] == null) {
+      final day = monthlyRecurDay(text);
+      if (day != null) args['recur_day'] = day;
     }
 
     if (name == 'add_calendar' || name == 'set_alarm') {

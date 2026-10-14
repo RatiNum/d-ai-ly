@@ -33,6 +33,18 @@ void main() {
     test('표현 없으면 null', () {
       expect(extractKoreanDate('점심값 8000원 기록', now: base), isNull);
     });
+
+    test('그 날 밤 자정을 넘긴 시각은 다음 날이다(새벽은 그 날)', () {
+      expect(extractKoreanDate('오늘 밤 12시까지 과제 제출', now: base), '2026-08-12');
+      expect(extractKoreanDate('오늘 자정에 출시 알림', now: base), '2026-08-12');
+      expect(
+        extractKoreanDate('금요일 밤 1시 알람', now: base),
+        '2026-08-15',
+        reason: '8/14(금) 밤 1시 = 8/15 01:00',
+      );
+      expect(extractKoreanDate('내일 새벽 2시 알람', now: base), '2026-08-12');
+      expect(extractKoreanDate('오늘 밤 11시 회의', now: base), '2026-08-11');
+    });
   });
 
   group('extractKoreanDate — 한국식 주 계산(월요일 시작)', () {
@@ -65,6 +77,41 @@ void main() {
       expect(extractKoreanDate('목요일에 병원 예약', now: wednesday), '2026-09-24');
       expect(extractKoreanDate('월요일 아침 9시 팀 회의', now: wednesday), '2026-09-28');
       expect(extractKoreanDate('수요일 저녁 약속', now: wednesday), '2026-09-23');
+    });
+
+    test("'주' 없는 지난·저번 요일은 가장 최근에 지나간 그 요일", () {
+      final wednesday = DateTime(2026, 9, 23);
+      expect(extractKoreanDate('지난 금요일 회의', now: wednesday), '2026-09-18');
+      expect(extractKoreanDate('지난 월요일 회의', now: wednesday), '2026-09-21');
+      expect(
+        extractKoreanDate('저번 수요일 커피값', now: wednesday),
+        '2026-09-16',
+        reason: '오늘이 그 요일이면 7일 전',
+      );
+      expect(extractKoreanDate('지난 금욜 회식', now: sunday), '2026-09-25');
+    });
+
+    test("'주' 없는 다음 요일은 오늘을 뺀 가장 가까운 그 요일", () {
+      final wednesday = DateTime(2026, 9, 23);
+      expect(extractKoreanDate('다음 금요일 회의', now: wednesday), '2026-09-25');
+      expect(
+        extractKoreanDate('다음 수요일 회의', now: wednesday),
+        '2026-09-30',
+        reason: '오늘이 그 요일이면 일주일 뒤',
+      );
+      expect(extractKoreanDate('다다음 금요일 회의', now: wednesday), '2026-10-02');
+      expect(
+        extractKoreanDate('이번 금요일 회의', now: wednesday),
+        '2026-09-25',
+        reason: '이번은 접두어 없는 요일과 같다',
+      );
+    });
+
+    test("'주' 없는 접두어 요일도 날짜 하나로 세고 제목에서 벗긴다", () {
+      expect(countKoreanDateExprs('지난 금요일 회의'), 1);
+      expect(countKoreanDateExprs('다음 수요일 회의하고 목요일 회식'), 2);
+      expect(koreanTitleFallback('지난 금요일 회의 기록해줘'), '회의');
+      expect(koreanTitleFallback('다음 수요일 저녁 7시 동창회'), '동창회');
     });
 
     test('매주 X요일은 반복 규칙이라 날짜가 아니다', () {
@@ -136,6 +183,22 @@ void main() {
       );
     });
 
+    test('지난 주말·다음 주말은 월요일 시작 주의 지난주·다음 주 토요일', () {
+      expect(extractKoreanDate('지난 주말에 등산', now: wed), '2026-09-26');
+      expect(extractKoreanDate('저번 주말 영화', now: wed), '2026-09-26');
+      expect(extractKoreanDate('다음 주말에 등산', now: wed), '2026-10-10');
+      expect(extractKoreanDate('다음주 주말 캠핑', now: wed), '2026-10-10');
+      expect(extractKoreanDate('이번 주말 등산', now: wed), '2026-10-03');
+      final saturday = DateTime(2026, 10, 3);
+      expect(extractKoreanDate('다음 주말 등산', now: saturday), '2026-10-10');
+      expect(extractKoreanDate('지난 주말 등산', now: saturday), '2026-09-26');
+      final sunday = DateTime(2026, 10, 4);
+      expect(extractKoreanDate('지난 주말 등산', now: sunday), '2026-09-26');
+      expect(extractKoreanDate('다음 주말 등산', now: sunday), '2026-10-10');
+      expect(countKoreanDateExprs('다음 주말에 등산'), 1);
+      expect(koreanTitleFallback('다음 주말에 등산'), '등산');
+    });
+
     test('금욜·담주·낼·낼모레', () {
       expect(extractKoreanDate('이번주 금욜 저녁 회식 있음', now: wed), '2026-10-02');
       expect(extractKoreanDate('담주 화욜 세시에 미팅ㅇㅇ', now: wed), '2026-10-06');
@@ -181,6 +244,18 @@ void main() {
       expect(countKoreanTimeExprs('세시에 미팅'), 1);
     });
 
+    test("숫자 'N시간'도 시각이 아니고 제목을 먹지 않는다", () {
+      expect(extractKoreanTime('내일 2시간 등산'), isNull);
+      expect(countKoreanTimeExprs('내일 2시간 등산'), 0);
+      expect(textMentionsHour('내일 2시간 등산', '14:00'), isFalse);
+      expect(koreanTitleFallback('내일 2시간 등산'), '2시간 등산');
+      expect(
+        extractKoreanTime('5시간 자고 아침 6시 반에 기상'),
+        '06:30',
+        reason: '기간 뒤의 진짜 시각을 읽는다',
+      );
+    });
+
     test('textMentionsHour — 문장에 그 시가 있는가(오전/오후 무관)', () {
       expect(textMentionsHour('저녁 7시 회식', '19:00'), isTrue);
       expect(textMentionsHour('7시 회식', '07:00'), isTrue);
@@ -210,6 +285,38 @@ void main() {
       );
       expect(sanitizeYear('2025-12-25', '작년 크리스마스 지출', now: wed), '2025-12-25');
       expect(sanitizeYear('내일', '내일', now: wed), '내일');
+    });
+
+    test("포스터에 적힌 연도('2027. 6. 20', '2027학년도')는 그대로", () {
+      final oct = DateTime(2026, 10, 14);
+      expect(
+        sanitizeYear('2027-06-20', '신입생 오리엔테이션 2027. 6. 20(일)', now: oct),
+        '2027-06-20',
+      );
+      expect(
+        sanitizeYear('2027-03-02', '2027학년도 1학기 개강 3월 2일', now: oct),
+        '2027-03-02',
+      );
+      expect(
+        sanitizeYear('2027-05-20', '축제 2027-05-20 오후 6시', now: oct),
+        '2027-05-20',
+      );
+    });
+
+    test("적힌 월·일은 '지났으면 내년' 규칙 그대로 — 롤오버를 되돌리지 않는다", () {
+      final may = DateTime(2026, 5, 1);
+      expect(sanitizeYear('2027-03-05', '3월 5일 건강검진', now: may), '2027-03-05');
+      expect(
+        sanitizeYear('2026-03-05', '3월 5일 건강검진', now: may),
+        '2027-03-05',
+        reason: 'extractKoreanDate 와 같은 해',
+      );
+      expect(extractKoreanDate('3월 5일 건강검진', now: may), '2027-03-05');
+      expect(
+        sanitizeYear('2026-06-20', '개강 6. 20', now: DateTime(2026, 10, 14)),
+        '2027-06-20',
+        reason: '반년 넘게 남은 포스터 일정을 지난 날짜로 두지 않는다',
+      );
     });
   });
 
@@ -293,6 +400,16 @@ void main() {
       expect(looksLikeChatter('내일 오후 3시 치과'), isFalse);
       expect(looksLikeChatter('금요일 7시 회식'), isFalse);
     });
+
+    test('존댓말 -습니다·-ㅂ니다 요청은 잡담이 아니다', () {
+      expect(looksLikeChatter('내일 오후 3시 치과 예약 부탁드립니다'), isFalse);
+      expect(looksLikeChatter('금요일 오전 10시 회의 잡아 주시기 바랍니다'), isFalse);
+      expect(looksLikeChatter('내일 오후 2시에 회의가 있습니다'), isFalse);
+      expect(looksLikeChatter('오늘 회의 끝났다'), isTrue, reason: '반말 서술은 그대로');
+      expect(looksLikeChatter('그건 내가 하지'), isTrue);
+      expect(koreanTitleFallback('내일 오후 3시 치과 예약 부탁드립니다'), '치과 예약');
+      expect(koreanTitleFallback('금요일 오전 10시 회의 잡아 주시기 바랍니다'), '회의');
+    });
   });
 
   group('extractKoreanDate — N월 N일', () {
@@ -323,6 +440,37 @@ void main() {
 
     test('오후 12시는 +12 하지 않는다', () {
       expect(extractKoreanTime('오후 12시 점심'), '12:00');
+    });
+
+    test('밤·새벽 12시와 자정은 0시, 밤 1~4시는 자정 넘은 새벽(명시라 추정 아님)', () {
+      expect(extractKoreanTimeInfo('밤 12시에 알람'), (
+        time: '00:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTime('새벽 12시 알람'), '00:00');
+      expect(extractKoreanTime('밤 자정에 알람'), '00:00');
+      expect(extractKoreanTime('밤 열두시 반 야식'), '00:30');
+      expect(extractKoreanTimeInfo('밤 1시에 깨워줘'), (
+        time: '01:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTime('밤 4시 반 알람'), '04:30');
+      expect(extractKoreanTime('밤 11시 야근 끝'), '23:00');
+      expect(extractKoreanTime('밤 9시 영화'), '21:00');
+      expect(extractKoreanTime('새벽 3시 알람'), '03:00');
+    });
+
+    test("단서와 시 사이의 조사('오후에 9시')도 명시 단서다", () {
+      expect(extractKoreanTimeInfo('오후에 9시 회의'), (
+        time: '21:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTimeInfo('오전에 10시 회의 잡아줘'), (
+        time: '10:00',
+        inferred: false,
+      ));
+      expect(extractKoreanTime('저녁엔 7시 약속'), '19:00');
+      expect(koreanTitleFallback('내일 오후에 9시 회의'), '회의');
     });
 
     test('반/분 처리', () {
@@ -479,6 +627,13 @@ void main() {
       expect(extractKoreanAmount('4,500원 결제'), 4500);
     });
 
+    test('소수 만·천 금액', () {
+      expect(extractKoreanAmount('택시비 1.5만원 썼어'), 15000);
+      expect(extractKoreanAmount('2.5천원 결제'), 2500);
+      expect(koreanAmountValues('1.5만원 나왔어'), {15000});
+      expect(countKoreanAmountExprs('1.5만원'), 1);
+    });
+
     test('한글 수사는 모델 담당(null) — 오파싱 방지', () {
       expect(extractKoreanAmount('오만원 냈어'), isNull);
       expect(extractKoreanAmount('천오백원'), isNull);
@@ -490,6 +645,50 @@ void main() {
       expect(countKoreanAmountExprs('만 2천원 나옴'), 1);
       expect(countKoreanAmountExprs('45만원'), 1);
       expect(countKoreanAmountExprs('숫자 없음'), 0);
+    });
+  });
+
+  group('단위 없는 숫자 금액 · 문장 끝 금액 · 반복일', () {
+    test('세 자리 이상이고 단위가 붙지 않은 숫자는 금액 후보', () {
+      expect(bareKoreanAmount('택시비 15000 썼어'), 15000);
+      expect(bareKoreanAmount('커피 4,500'), 4500);
+      expect(bareKoreanAmount('커피 4500'), 4500);
+    });
+
+    test('시각·기간·수량·연도·소수·짧은 숫자는 금액이 아니다', () {
+      expect(bareKoreanAmount('3000보 걷기'), isNull);
+      expect(bareKoreanAmount('15:00 회의'), isNull);
+      expect(bareKoreanAmount('2026년 계획'), isNull);
+      expect(bareKoreanAmount('120분 운동'), isNull);
+      expect(bareKoreanAmount('7016번 버스'), isNull);
+      expect(bareKoreanAmount('1.5 킬로 달리기'), isNull);
+      expect(bareKoreanAmount('팔굽혀펴기 50'), isNull);
+      expect(bareKoreanAmount('내일 3시 회의'), isNull);
+    });
+
+    test('textHasAmount 는 단위 없는 금액도 금액으로 본다', () {
+      expect(textHasAmount('택시비 15000 썼어'), isTrue);
+      expect(textHasAmount('커피 4500'), isTrue);
+      expect(textHasAmount('월세 송금'), isFalse);
+      expect(textHasAmount('3000보 걷기'), isFalse);
+    });
+
+    test('문장 끝 금액과 그 앞말', () {
+      expect(trailingKoreanAmount('커피 4500'), (amount: 4500, head: '커피'));
+      expect(trailingKoreanAmount('점심 9000원'), (amount: 9000, head: '점심'));
+      expect(trailingKoreanAmount('어제 택시 15000.'), (
+        amount: 15000,
+        head: '어제 택시',
+      ));
+      expect(trailingKoreanAmount('택시비 15000 썼어'), isNull);
+      expect(trailingKoreanAmount('4500 커피'), isNull);
+    });
+
+    test('매월 N일 반복일', () {
+      expect(monthlyRecurDay('매월 25일 월급 300만원'), 25);
+      expect(monthlyRecurDay('매달 10일에 용돈 들어와'), 10);
+      expect(monthlyRecurDay('25일에 월급'), isNull);
+      expect(monthlyRecurDay('매월 32일'), isNull);
     });
   });
 

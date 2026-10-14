@@ -100,6 +100,70 @@ void main() {
     });
   });
 
+  test('그 날의 뒤집힌 시각이 이미 지났으면 다음 그 시각으로 다시 맞춘다', () async {
+    const target = AmbiguousTime(
+      kind: 'alarm',
+      id: 5,
+      time: '20:00',
+      label: '약',
+      date: '2000-01-01',
+    );
+    final next = await service.flip(target, inputText: '8시 약 알람');
+    expect(scheduled.single, {
+      'id': 5,
+      'label': '약',
+      'time': '08:00',
+      'repeat': null,
+    });
+    expect(next.time, '08:00');
+    expect(next.date, isNull);
+  });
+
+  group('알람을 다시 맞추지 못하면', () {
+    late AmpmCorrectionService failing;
+    setUp(() {
+      failing = AmpmCorrectionService(
+        calendar: calendar,
+        interactions: interactions,
+        scheduleAlarm:
+            ({required id, required label, required time, repeat}) async =>
+                false,
+        scheduleAlarmOnce:
+            ({required id, required label, required when}) async => false,
+      );
+    });
+
+    test('날짜 있는 알람 — 바꿨다고 하지 않고 정정 이력도 남기지 않는다', () async {
+      const target = AmbiguousTime(
+        kind: 'alarm',
+        id: 9,
+        time: '20:00',
+        label: '면접 전날',
+        date: '2099-10-19',
+      );
+      await expectLater(
+        failing.flip(target, inputText: '하루 전 8시에 알림'),
+        throwsStateError,
+      );
+      expect(interactions.logged, isEmpty);
+    });
+
+    test('반복 알람도 같다', () async {
+      const target = AmbiguousTime(
+        kind: 'alarm',
+        id: 4242,
+        time: '08:00',
+        label: '기상',
+        repeat: 'daily',
+      );
+      await expectLater(
+        failing.flip(target, inputText: '8시 알람'),
+        throwsStateError,
+      );
+      expect(interactions.logged, isEmpty);
+    });
+  });
+
   group('AmbiguousTime', () {
     test('12시간제 시·오전오후·뒤집기', () {
       const a = AmbiguousTime(

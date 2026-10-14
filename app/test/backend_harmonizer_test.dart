@@ -1,5 +1,6 @@
 // 백엔드 응답에 앱의 결정적 규칙을 덧입히는 후처리 — 클라우드 경로와 온디바이스
 // 경로가 같은 날짜·시각 규칙을 지나야 한다(리허설에서 갈라졌던 두 사례를 고정).
+import 'package:daily_app/core/services/rule_based_offline_llm.dart';
 import 'package:daily_app/features/input/data/backend_harmonizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +47,26 @@ void main() {
         now: sunday,
       );
       expect(two.single['arguments']['date'], '2026-09-28');
+    });
+
+    test("'지난 금요일'은 서버의 지난 날짜를 다음 금요일로 덮지 않는다", () {
+      final wednesday = DateTime(2026, 9, 23);
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {'title': '회의', 'date': '2026-09-18'}),
+        ],
+        '지난 금요일 회의 기록해줘',
+        now: wednesday,
+      );
+      expect(out.single['arguments']['date'], '2026-09-18');
+      final spent = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 4500, 'date': '2026-09-16'}),
+        ],
+        '저번 수요일 커피 4500원 썼어',
+        now: wednesday,
+      );
+      expect(spent.single['arguments']['date'], '2026-09-16');
     });
 
     test("13번: 'N일 뒤'도 코드가 계산한다", () {
@@ -115,6 +136,40 @@ void main() {
         now: DateTime(2026, 9, 30),
       );
       expect(out.single['arguments']['date'], '2026-09-30');
+    });
+
+    test("'N월 N일'이 지났으면 내년 — 온라인과 규칙 파서가 같은 해를 저장한다", () async {
+      final may = DateTime(2026, 5, 1);
+      const text = '3월 5일 오후 2시 건강검진';
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '건강검진',
+            'date': '2027-03-05',
+            'time': '14:00',
+          }),
+        ],
+        text,
+        now: may,
+      );
+      final offline = await RuleBasedOfflineLlm(now: may).parse(text);
+      expect(out.single['arguments']['date'], '2027-03-05');
+      expect(offline.single['arguments']['date'], '2027-03-05');
+    });
+
+    test('지난 월·일에 쓴 돈은 올해 그 날 — 온라인·오프라인 같게', () async {
+      final may = DateTime(2026, 5, 1);
+      const text = '3월 5일에 커피 4500원 썼어';
+      final out = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 4500, 'date': '2026-03-05'}),
+        ],
+        text,
+        now: may,
+      );
+      final offline = await RuleBasedOfflineLlm(now: may).parse(text);
+      expect(out.single['arguments']['date'], '2026-03-05');
+      expect(offline.single['arguments']['date'], '2026-03-05');
     });
 
     test('연도를 말한 문장은 그대로 둔다', () {
@@ -310,6 +365,23 @@ void main() {
       expect(out.single['arguments']['ampm_inferred'], 1);
     });
 
+    test('밤 12시는 그 날 밤의 자정 — 서버가 낮 12시로 읽어도 다음 날 00:00', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('set_alarm', {
+            'label': '과제 제출',
+            'time': '12:00',
+            'date': '2026-09-27',
+          }),
+        ],
+        '오늘 밤 12시에 과제 제출 알람',
+        now: sunday,
+      );
+      expect(out.single['arguments']['time'], '00:00');
+      expect(out.single['arguments']['date'], '2026-09-28');
+      expect(out.single['arguments']['ampm_inferred'], isNull);
+    });
+
     test('명시 단서가 있으면 규칙 시각으로 맞추되 표식은 없다', () {
       final out = harmonizeBackendCalls(
         [
@@ -320,6 +392,77 @@ void main() {
       );
       expect(out.single['arguments']['time'], '21:00');
       expect(out.single['arguments']['ampm_inferred'], isNull);
+    });
+
+    test('짧은 입력은 서버 결과 그대로 — 단위 없는 금액·완료·내일 3시 회의', () {
+      final taxi = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 15000, 'merchant': '택시'}),
+        ],
+        '택시비 15000 썼어',
+        now: sunday,
+      );
+      expect(taxi.single['name'], 'add_expense', reason: '금액 없음으로 버리지 않는다');
+      expect(taxi.single['arguments']['amount'], 15000);
+      final yesterday = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 15000, 'date': '2026-09-26'}),
+        ],
+        '어제 택시비 15000 썼어',
+        now: sunday,
+      );
+      expect(yesterday.single['name'], 'add_expense', reason: '일정으로 바꾸지 않는다');
+      expect(yesterday.single['arguments']['date'], '2026-09-26');
+      final coffee = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 4500, 'category': '카페'}),
+        ],
+        '커피 4500',
+        now: sunday,
+      );
+      expect(coffee.single['name'], 'add_expense');
+      expect(coffee.single['arguments']['amount'], 4500);
+      final lunch = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 9000}),
+        ],
+        '점심 9000원',
+        now: sunday,
+      );
+      expect(lunch.single['arguments']['amount'], 9000);
+      final done = [
+        call('complete_task', {'task_hint': '헬스'}),
+      ];
+      expect(harmonizeBackendCalls(done, '헬스 완료', now: sunday), done);
+      final meeting = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '회의',
+            'date': '2026-09-28',
+            'time': '03:00',
+          }),
+        ],
+        '내일 3시 회의',
+        now: sunday,
+      );
+      expect(meeting.single['arguments']['date'], '2026-09-28');
+      expect(meeting.single['arguments']['time'], '15:00');
+      expect(meeting.single['arguments']['ampm_inferred'], isNull);
+    });
+
+    test('정기 수입에 서버가 빠뜨린 반복일을 채운다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_income', {
+            'amount': 3000000,
+            'category': '급여',
+            'is_recurring': 1,
+          }),
+        ],
+        '매월 25일 월급 300만원 들어와',
+        now: sunday,
+      );
+      expect(out.single['arguments']['recur_day'], 25);
     });
 
     test('금액·다른 함수는 건드리지 않는다', () {

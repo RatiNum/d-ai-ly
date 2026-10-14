@@ -14,6 +14,10 @@ final _weekRelativeExpr = RegExp(
   r'(다다음|다담|이번|다음|담|지난|저번)\s*주\s*(월|화|수|목|금|토|일)(요일|욜)',
 );
 
+/// '주' 없이 '지난·저번·다음·다다음 + 요일'('지난 금요일', '다음 수요일').
+/// '이번 금요일'은 접두어 없는 요일과 같게 둔다.
+final _prefixedWeekdayExpr = RegExp(r'(다다음|다음|지난|저번)\s*(월|화|수|목|금|토|일)(요일|욜)');
+
 /// 접두어 없는 요일('목요일에 회의'). '매주 월요일' 같은 반복 규칙은 날짜가 아니다.
 final _bareWeekdayExpr = RegExp(r'(월|화|수|목|금|토|일)(요일|욜)');
 final _weeklyRepeatExpr = RegExp(r'매주|격주|매\s*(월|화|수|목|금|토|일)(요일|욜)');
@@ -53,6 +57,8 @@ final _naelExpr = RegExp(r'(^|\s)낼(?![가-힣])');
 /// 일요일은 아직 이번 주이므로 바로 돌아오는 목요일이 된다(일요일 시작 달력으로
 /// 계산하면 한 주가 더 밀린다 — 시연 리허설에서 실제로 난 오류). 접두어 없는
 /// 요일은 오늘 이후 가장 가까운 그 요일(오늘이 그 요일이면 오늘).
+/// '주' 없는 '지난 금요일'은 가장 최근에 지나간 금요일(오늘이 금요일이면 7일 전),
+/// '다음 금요일'은 오늘을 뺀 가장 가까운 금요일, '다다음 금요일'은 그 일주일 뒤.
 String? _weekRelativeDate(String text, DateTime base) {
   final today = DateTime(base.year, base.month, base.day);
   final m = _weekRelativeExpr.firstMatch(text);
@@ -65,6 +71,17 @@ String? _weekRelativeDate(String text, DateTime base) {
     );
     return ymd(d);
   }
+  final p = _prefixedWeekdayExpr.firstMatch(text);
+  if (p != null) {
+    final target = _weekdayIndex[p.group(2)]!;
+    if (p.group(1) == '지난' || p.group(1) == '저번') {
+      final back = (today.weekday - target) % 7;
+      return ymd(today.subtract(Duration(days: back == 0 ? 7 : back)));
+    }
+    final ahead = (target - today.weekday) % 7;
+    final next = ahead == 0 ? 7 : ahead;
+    return ymd(today.add(Duration(days: next + (p.group(1) == '다다음' ? 7 : 0))));
+  }
   if (_weeklyRepeatExpr.hasMatch(text)) return null;
   final b = _bareWeekdayExpr.firstMatch(text);
   if (b == null) return null;
@@ -76,15 +93,28 @@ String? _weekRelativeDate(String text, DateTime base) {
 int _countWeekdayExprs(String text) {
   // '이번 주 금요일 … 토요일' 은 둘이다 — 접두어 요일을 지운 나머지에서 맨 요일을 센다
   // (접두어가 하나라도 있으면 1 로 치던 옛 계산이 복합 문장의 둘째 날짜를 덮어썼다).
-  final rel = _weekRelativeExpr.allMatches(text).length;
-  final rest = text.replaceAll(_weekRelativeExpr, ' ');
+  var rest = text.replaceAll(_weekRelativeExpr, ' ');
+  final rel =
+      _weekRelativeExpr.allMatches(text).length +
+      _prefixedWeekdayExpr.allMatches(rest).length;
+  rest = rest.replaceAll(_prefixedWeekdayExpr, ' ');
   if (_weeklyRepeatExpr.hasMatch(rest)) return rel;
   return rel + _bareWeekdayExpr.allMatches(rest).length;
 }
 
+/// '주말'·'이번 주말'·'다음 주말'·'지난주 주말'.
+final _weekendExpr = RegExp(r'(?:(다다음|다담|이번|다음|담|지난|저번)\s*(?:주\s*)?)?주말');
+
 /// '주말' — 돌아오는 토요일. 일요일에 말하면 오늘(아직 주말이다).
+/// '지난 주말'·'다음 주말'은 월요일 시작 주 기준 지난주·다음 주의 토요일.
 String? _weekendDate(String text, DateTime today) {
-  if (!text.contains('주말')) return null;
+  final m = _weekendExpr.firstMatch(text);
+  if (m == null) return null;
+  final offset = _weekOffset[m.group(1)] ?? 0;
+  if (offset != 0) {
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    return ymd(monday.add(Duration(days: offset * 7 + 5)));
+  }
   if (today.weekday == DateTime.sunday) return ymd(today);
   return ymd(today.add(Duration(days: (6 - today.weekday) % 7)));
 }
@@ -93,9 +123,27 @@ DateTime _lastDayOf(int year, int month) => DateTime(year, month + 1, 0);
 
 /// '오늘/내일/낼/모레/어제/그저께/다음 주 목요일/목요일/금욜/주말/N일 뒤/일주일 뒤/
 /// 이번 달 말일/다음 달 N일/N월 N일' → YYYY-MM-DD. 표현이 없으면 null.
+///
+/// 그 날 밤이 자정을 넘긴 시각('오늘 밤 12시', '금요일 밤 1시', '오늘 자정')은 다음 날
+/// 0~4시다 — 시각이 00:00~04:59 로 읽히므로 날짜도 하루 넘긴다. '새벽'은 그 날의 새벽이다.
 String? extractKoreanDate(String text, {DateTime? now}) {
   final base = now ?? DateTime.now();
-  final today = DateTime(base.year, base.month, base.day);
+  final d = _extractDate(text, DateTime(base.year, base.month, base.day));
+  if (d == null || !_pastMidnightOfNight(text)) return d;
+  final p = d.split('-').map(int.parse).toList();
+  return ymd(DateTime(p[0], p[1], p[2] + 1));
+}
+
+/// 시각 표현이 하나뿐이고 그것이 '밤 12시·밤 1~4시·자정'인가.
+bool _pastMidnightOfNight(String text) {
+  if (countKoreanTimeExprs(text) != 1) return false;
+  return text.contains('자정') ||
+      RegExp(
+        r'밤\s*(?:(?:에|엔|에는)\s*)?(12|[1-4])\s*시(?!간)',
+      ).hasMatch(normalizeKoreanHours(text));
+}
+
+String? _extractDate(String text, DateTime today) {
   if (text.contains('오늘')) return ymd(today);
   if (text.contains('내일')) return ymd(today.add(const Duration(days: 1)));
   if (text.contains('모레')) return ymd(today.add(const Duration(days: 2)));
@@ -212,13 +260,13 @@ List<String> splitKoreanClauses(String text) {
 // 한글 수사(오만원 등)는 값이 모호해 모델에 맡긴다 — 숫자 기반 표기만 결정적 파싱.
 final _amountExpr = RegExp(
   r'\d*\s*만\s*\d+\s*천\s*원' // 3만 5천원 · 만 2천원(만 앞 생략=1만)
-  r'|\d[\d,]*\s*만\s*원' // 45만원 · 280만원
+  r'|\d[\d,]*(?:\.\d+)?\s*만\s*원' // 45만원 · 280만원 · 1.5만원
   r'|(?<![일이삼사오육칠팔구십백천\d,])만\s*원' // 만원 단독(=1만)
-  r'|\d[\d,]*\s*천\s*원' // 8천원
+  r'|\d[\d,]*(?:\.\d+)?\s*천\s*원' // 8천원 · 2.5천원
   r'|\d[\d,]*\s*원', // 4500원 · 4,500원
 );
 
-/// '만 2천원' '8천원' '45만원' '4,500원' → 원 단위 정수. 표현이 없으면 null.
+/// '만 2천원' '8천원' '45만원' '1.5만원' '4,500원' → 원 단위 정수. 표현이 없으면 null.
 /// 270M 모델이 압축 표기의 자릿수 산술을 자주 틀려 코드로 보정한다(날짜와 동일 철학).
 int? extractKoreanAmount(String text) {
   final m = _amountExpr.firstMatch(text);
@@ -229,24 +277,67 @@ int? extractKoreanAmount(String text) {
     final man = compound.group(1)!.isEmpty ? 1 : int.parse(compound.group(1)!);
     return man * 10000 + int.parse(compound.group(2)!) * 1000;
   }
-  final man = RegExp(r'(\d*)\s*만').firstMatch(s);
+  final man = RegExp(r'(\d*(?:\.\d+)?)\s*만').firstMatch(s);
   if (man != null) {
-    return (man.group(1)!.isEmpty ? 1 : int.parse(man.group(1)!)) * 10000;
+    final v = man.group(1)!.isEmpty ? 1 : double.parse(man.group(1)!);
+    return (v * 10000).round();
   }
-  final chun = RegExp(r'(\d+)\s*천').firstMatch(s);
-  if (chun != null) return int.parse(chun.group(1)!) * 1000;
+  final chun = RegExp(r'(\d+(?:\.\d+)?)\s*천').firstMatch(s);
+  if (chun != null) return (double.parse(chun.group(1)!) * 1000).round();
   return int.parse(RegExp(r'\d+').firstMatch(s)!.group(0)!);
 }
 
 /// 텍스트 안의 금액 표현 개수. 보정 적용 판단용(방해 숫자 문장 오염 방지).
 int countKoreanAmountExprs(String text) => _amountExpr.allMatches(text).length;
 
-/// 문장에 금액이 하나라도 있는가 — 숫자 금액('4500원', '만 원')과 한글 수사 금액
-/// ('삼만원'), 원화 기호까지. 없는데 지출·수입 호출이 나오면 금액을 지어낸 것이다
-/// ('월세 송금' → 5만 원, '야근 끝' → 0원).
+/// 단위 없는 숫자 금액('택시비 15000 썼어', '커피 4500'). 세 자리 이상이거나 콤마로
+/// 끊은 숫자만 — 시각(15:00)·소수·전화번호 조각이나, 수량·시각·날짜 단위('3000보',
+/// '120분', '2026년')가 붙은 숫자는 금액이 아니다. '원'이 붙은 숫자는 [_amountExpr] 몫.
+final _bareAmountExpr = RegExp(
+  r'(?<![\d,.:\-/~A-Za-z])(?!0)(\d{1,3}(?:,\d{3})+|\d{3,})(?![\d,.:\-/~%])'
+  r'(?!\s*(?:시|분|초|일|주|개|명|번|층|호|살|세|회|차|등|위|점|장|권|병|잔|대|곳|'
+  r'마리|보|걸음|평|인분|원|만|천|백|억|년|월|칼로리|킬로|키로|미터|그램|[A-Za-z]))',
+);
+
+/// 문장의 첫 단위 없는 숫자 금액. 없으면 null. 금액 문맥(지출 동사·짧은 지출 메모)은
+/// 부르는 쪽이 본다 — 숫자만으로는 금액인지 모른다('2026 프로젝트').
+int? bareKoreanAmount(String text) {
+  final m = _bareAmountExpr.firstMatch(text);
+  return m == null ? null : int.parse(m.group(1)!.replaceAll(',', ''));
+}
+
+/// 문장 끝의 금액 — '커피 4500' '점심 9000원' 의 (금액, 앞말). 금액 뒤에 마침표·
+/// 느낌표 말고 다른 말이 있으면 null. 짧은 지출 메모를 가르는 데 쓴다.
+({int amount, String head})? trailingKoreanAmount(String text) {
+  final t = text.trim().replaceFirst(RegExp(r'[.!~]+$'), '').trimRight();
+  for (final expr in [_amountExpr, _bareAmountExpr]) {
+    final all = expr.allMatches(t);
+    if (all.isEmpty || all.last.end != t.length) continue;
+    final m = all.last;
+    final v = expr == _amountExpr
+        ? extractKoreanAmount(m.group(0)!)
+        : int.parse(m.group(1)!.replaceAll(',', ''));
+    if (v == null || v <= 0) continue;
+    return (amount: v, head: t.substring(0, m.start).trim());
+  }
+  return null;
+}
+
+/// 문장에 금액이 하나라도 있는가 — 숫자 금액('4500원', '만 원', 단위 없는 '15000')과
+/// 한글 수사 금액('삼만원'), 원화 기호까지. 없는데 지출·수입 호출이 나오면 금액을 지어낸
+/// 것이다('월세 송금' → 5만 원, '야근 끝' → 0원).
 bool textHasAmount(String text) =>
     countKoreanAmountExprs(text) > 0 ||
+    _bareAmountExpr.hasMatch(text) ||
     RegExp(r'[일이삼사오육칠팔구십백천만]+\s*원|₩').hasMatch(text);
+
+/// '매월 25일'·'매달 10일' 의 반복일(1~31). 없으면 null.
+int? monthlyRecurDay(String text) {
+  final m = RegExp(r'(매월|매달|다달이)\s*(\d{1,2})\s*일').firstMatch(text);
+  if (m == null) return null;
+  final day = int.parse(m.group(2)!);
+  return day >= 1 && day <= 31 ? day : null;
+}
 
 /// 본문에 실제로 등장한 금액 값 집합. 유령 금액 호출 판정용.
 Set<int> koreanAmountValues(String text) {
@@ -285,10 +376,9 @@ int countKoreanDateExprs(String text) {
   return n;
 }
 
-/// 한글 수사 시각('세시'·'열한시')과 '정오·자정'을 숫자 표기로 바꾼다.
-/// '두 시간' 같은 기간은 건드리지 않는다(뒤에 '간'이 붙으면 제외).
-final _numeralHourExpr = RegExp(r'(열두|열한|열|아홉|여덟|일곱|여섯|다섯|네|세|두|한)\s*시(?!간)');
-const _numeralHours = {
+/// 고유어 수사 한~열두 — 시각('세시')과 시간 길이('열한 시간 뒤', relative_time)가
+/// 같은 표를 쓴다.
+const koreanNativeNumerals = {
   '한': 1,
   '두': 2,
   '세': 3,
@@ -303,14 +393,30 @@ const _numeralHours = {
   '열두': 12,
 };
 
+/// [koreanNativeNumerals] 의 정규식 선택지. 긴 말('열한')이 짧은 말('열')보다 먼저다.
+final String koreanNativeNumeralPattern =
+    (koreanNativeNumerals.keys.toList()
+          ..sort((a, b) => b.length.compareTo(a.length)))
+        .join('|');
+
+/// 한글 수사 시각('세시'·'열한시')과 '정오·자정'을 숫자 표기로 바꾼다.
+/// '두 시간' 같은 기간은 건드리지 않는다(뒤에 '간'이 붙으면 제외).
+final _numeralHourExpr = RegExp('($koreanNativeNumeralPattern)\\s*시(?!간)');
+
 String normalizeKoreanHours(String text) => text
-    .replaceAllMapped(_numeralHourExpr, (m) => '${_numeralHours[m.group(1)]}시')
+    .replaceAllMapped(
+      _numeralHourExpr,
+      (m) => '${koreanNativeNumerals[m.group(1)]}시',
+    )
     .replaceAll('정오', '12시')
     .replaceAll('자정', '0시');
 
+/// 숫자 시각 '3시'. '2시간' 같은 기간은 시각이 아니다.
+final _hourExpr = RegExp(r'(\d{1,2})\s*시(?!간)');
+
 /// 텍스트 안의 시각 표현 개수. 보정 적용 판단용.
 int countKoreanTimeExprs(String text) =>
-    RegExp(r'\d{1,2}\s*시').allMatches(normalizeKoreanHours(text)).length;
+    _hourExpr.allMatches(normalizeKoreanHours(text)).length;
 
 /// 문장에 HH:MM 의 '시'가 (오전/오후 무관하게) 등장하는가.
 ///
@@ -320,7 +426,7 @@ bool textMentionsHour(String text, String hhmm) {
   final h = int.tryParse(hhmm.split(':').first);
   if (h == null) return false;
   final t = normalizeKoreanHours(text);
-  for (final m in RegExp(r'(\d{1,2})\s*시').allMatches(t)) {
+  for (final m in _hourExpr.allMatches(t)) {
     if (int.parse(m.group(1)!) % 12 == h % 12) return true;
   }
   for (final m in RegExp(r'(\d{1,2}):\d{2}').allMatches(t)) {
@@ -348,7 +454,9 @@ final _amCue = RegExp(r'출근|수업|기상|운동|아침|등교|조식|브런�
 /// '오후 3시' '7시 반' '아침 8시 30분' '세시' → HH:MM. 표현이 없으면 null.
 ///
 /// 오전/오후 단서가 없는 시각의 3계층 대응 중 1층(결정적 규칙):
-///   · 명시 단서(오전·오후·아침·저녁·밤·낮·새벽)나 24시간 표기(13시·0시)는 그대로
+///   · 명시 단서(오전·오후·아침·저녁·밤·낮·새벽)나 24시간 표기(13시·0시)는 그대로.
+///     단서와 시 사이의 조사('오후에 9시')도 단서로 본다. 밤·새벽 12시와 자정은 0시,
+///     밤 1~4시는 자정을 넘긴 새벽이다.
 ///   · 12시는 낮, 1~6시는 오후 — 일상에서 압도적이라 모호로 보지 않는다
 ///   · 7~11시는 단어 단서(약속·회식·영화… → 오후 / 출근·수업·기상·운동… → 오전)
 ///   · 단서가 없으면 [inferred]=true 와 함께 기본값: 일정은 오후, 알람은 오전.
@@ -358,7 +466,8 @@ final _amCue = RegExp(r'출근|수업|기상|운동|아침|등교|조식|브런�
 KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
   final normalized = normalizeKoreanHours(text);
   final m = RegExp(
-    r'(오전|오후|아침|저녁|밤|낮|새벽)?\s*(\d{1,2})\s*시\s*(반|(\d{1,2})\s*분)?',
+    r'(오전|오후|아침|저녁|밤|낮|새벽)?\s*(?:(?:에|엔|에는)\s*)?'
+    r'(\d{1,2})\s*시(?!간)\s*(반|(\d{1,2})\s*분)?',
   ).firstMatch(normalized);
   if (m == null) return null;
   var hour = int.parse(m.group(2)!);
@@ -366,7 +475,13 @@ KoreanTimeInfo? extractKoreanTimeInfo(String text, {TimeIntent? intent}) {
   var inferred = false;
   if (meridiem != null) {
     final pm = meridiem == '오후' || meridiem == '저녁' || meridiem == '밤';
-    if (pm && hour < 12) hour += 12;
+    if ((meridiem == '밤' || meridiem == '새벽') && hour == 12) {
+      hour = 0; // 밤 12시 = 자정
+    } else if (meridiem == '밤' && hour <= 4) {
+      // 밤 1~4시는 자정을 넘긴 새벽(0시는 24시간 표기라 그대로)
+    } else if (pm && hour >= 1 && hour < 12) {
+      hour += 12;
+    }
     if (meridiem == '낮' && hour >= 1 && hour <= 6) hour += 12;
   } else if (hour >= 1 && hour <= 6) {
     hour += 12;
@@ -417,16 +532,31 @@ String flipAmPm(String hhmm) {
 ///
 /// 비교 실험에서 '월요일 아침 9시 회의'의 날짜가 2025-10-06(작년의 같은 요일)으로
 /// 돌아왔다. 사용자가 연도를 말하지 않았으면 한 해 넘게 떨어진 날짜는 오독이다.
-/// 오늘에 가장 가까운 해(작년·올해·내년)로 옮긴다. 연도·작년·내년을 말한 문장은
-/// 그대로 둔다. 형식이 아니면 그대로.
+///   · 연도를 적었으면('2027년', '2027. 6. 20', '2027학년도')이나 작년·내년을 말했으면
+///     그대로 둔다.
+///   · 그 월·일을 적었으면('3월 5일', '6. 20', '10/20') [extractKoreanDate] 와 같은
+///     규칙 — 올해, 이미 지났으면 내년. 온라인·오프라인이 같은 해를 고른다.
+///   · 아니면 오늘에 가장 가까운 해(작년·올해·내년).
+/// 형식이 아니면 그대로.
 String sanitizeYear(String date, String text, {DateTime? now}) {
   final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(date);
   if (m == null) return date;
-  if (RegExp(r'\d{4}\s*년|작년|내년|재작년|후년').hasMatch(text)) return date;
+  if (RegExp(r'작년|내년|재작년|후년').hasMatch(text)) return date;
+  if (RegExp('(?<!\\d)${m.group(1)}(?!\\d)').hasMatch(text) ||
+      RegExp(r'(?<!\d)(?:19|20)\d{2}\s*(?:년|학년도|[./-]\s*\d)').hasMatch(text)) {
+    return date;
+  }
   final base = now ?? DateTime.now();
   final today = DateTime(base.year, base.month, base.day);
   final month = int.parse(m.group(2)!);
   final day = int.parse(m.group(3)!);
+  final written = RegExp(
+    '(?<!\\d)0?$month\\s*(?:월|[./])\\s*0?$day(?!\\d)',
+  ).hasMatch(text);
+  if (written && DateTime(today.year, month, day).month == month) {
+    final d = DateTime(today.year, month, day);
+    return ymd(d.isBefore(today) ? DateTime(today.year + 1, month, day) : d);
+  }
   DateTime? best;
   for (final y in [today.year - 1, today.year, today.year + 1]) {
     final d = DateTime(y, month, day);
@@ -442,25 +572,29 @@ String sanitizeYear(String date, String text, {DateTime? now}) {
 
 /// 요청이 아니라 잡담·질문으로 보이는 문장인가 — 일정을 만들면 할루시네이션이다.
 /// ('오늘 점심 뭐 먹지', '내일 뭐 하지', '3시라는 숫자가 좋아', '오늘 날씨 진짜 좋다').
-/// 서술형 어미 '~다'로 끝나는 감상도 요청이 아니다.
+/// 서술형 어미 '~다'로 끝나는 감상도 요청이 아니다. 단 '-습니다·-ㅂ니다'는 존댓말
+/// 요청·알림이다('회의 잡아 주시기 바랍니다', '치과 예약 부탁드립니다').
 bool looksLikeChatter(String text) => RegExp(
-  r'뭐|무엇|어때|어떻|할까|하지\b|하지$|좋아|싫어|\?|인가|일까|같아|생각|라는|이라는|하네|'
-  r'날씨|진짜|너무|재밌|맛있|피곤|졸리|힘들|귀찮|다\s*$',
+  r'뭐|무엇|어때|어떻|할까|하지$|좋아|싫어|\?|인가|일까|같아|생각|라는|이라는|하네|'
+  r'날씨|진짜|너무|재밌|맛있|피곤|졸리|힘들|귀찮|(?<!니)다\s*$',
 ).hasMatch(text.trim());
 
 final _titleDateWords = RegExp(
   r'오늘|내일|낼모레|모레|그저께|그제|어제|주말|(하루|이틀|사흘|\d+\s*일)\s*전|같은\s*날|그날|'
-  r'(다다음|다담|이번|다음|담|지난|저번)\s*(주|달)|이달|내달|말일|월말',
+  r'(다다음|다담|이번|다음|담|지난|저번)\s*(주\s*말|주|달)|이달|내달|말일|월말',
 );
 final _titleTimeWords = RegExp(
-  r'(오전|오후|아침|저녁|밤|낮|새벽|점심)?\s*\d{1,2}\s*시\s*(반|\d{1,2}\s*분)?|'
+  r'(오전|오후|아침|저녁|밤|낮|새벽|점심)?\s*\d{1,2}\s*시(?!간)\s*(반|\d{1,2}\s*분)?|'
   r'\d{1,2}:\d{2}|오전|오후|아침|저녁|밤|새벽',
 );
 final _titleParticles = RegExp(r'(^|\s)(에|에는|엔|에서|부터|까지|쯤|께|이랑|랑)(?=\s|$)');
 final _titleTailVerbs = RegExp(
   r'\s*(일정|스케줄|캘린더에)?\s*(잡아|넣어|등록해|등록|추가해|추가|기록해|기록|만들어|맞춰|해)\s*'
-  r'(줘|주세요|달라|주라|놔|라)?\s*$',
+  r'(줘|주세요|달라|주라|놔|라|주십시오|주시기\s*바랍니다)?\s*$',
 );
+
+/// 존댓말 요청 꼬리('부탁드립니다', '부탁합니다').
+final _titleTailPolite = RegExp(r'\s*부탁\s*(드립니다|드려요|합니다|해요|해)?\s*$');
 final _titleTailChat = RegExp(r'\s*(있음|있어|있다|임|ㄱㄱ|ㅇㅇ|ㅇㅋ|ㅇ|~|\.|!)+\s*$');
 
 /// 날짜·시각 표현과 요청 어미를 벗겨 남는 명사구 — 규칙 파서와 온디바이스 재배정의
@@ -468,6 +602,7 @@ final _titleTailChat = RegExp(r'\s*(있음|있어|있다|임|ㄱㄱ|ㅇㅇ|ㅇ�
 String? koreanTitleFallback(String text) {
   var t = normalizeKoreanHours(text);
   t = t.replaceAll(_weekRelativeExpr, ' ');
+  t = t.replaceAll(_prefixedWeekdayExpr, ' ');
   t = t.replaceAll(_bareWeekdayExpr, ' ');
   t = t.replaceAll(_monthDayExpr, ' ');
   t = t.replaceAll(_monthEndExpr, ' ');
@@ -479,6 +614,7 @@ String? koreanTitleFallback(String text) {
   t = t.replaceAll(_titleDateWords, ' ');
   t = t.replaceAll(_titleParticles, ' ');
   t = t.replaceAll(_titleTailChat, '');
+  t = t.replaceAll(_titleTailPolite, '');
   t = t.replaceAll(_titleTailVerbs, '');
   t = t.replaceAll(_titleTailChat, '');
   t = t.replaceAll(RegExp(r'[,.!~]'), ' ');
@@ -525,9 +661,11 @@ List<String> intentSegments(String text) {
       .toList();
 }
 
-/// 조각이 독립 의도일 근거 — 날짜·시각·금액, 또는 때를 가리키는 말(아침·저녁·점심).
+/// 조각이 독립 의도일 근거 — 날짜·시각·금액(단위 없는 '4500' 포함), 또는 때를 가리키는
+/// 말(아침·저녁·점심).
 bool segmentHasContent(String text) =>
     clauseHasContent(text) ||
+    _bareAmountExpr.hasMatch(text) ||
     RegExp(r'아침|점심|저녁|밤|새벽|오전|오후|정오|자정').hasMatch(text);
 
 /// 앞 조각의 날짜를 기준으로 한 상대 날짜 — '하루 전 저녁 8시에 알림'의 하루 전.

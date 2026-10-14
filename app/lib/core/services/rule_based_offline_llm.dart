@@ -1,3 +1,4 @@
+import '../utils/date_keys.dart';
 import 'korean_datetime.dart';
 import 'relative_time.dart';
 import 'on_device_llm.dart';
@@ -107,47 +108,53 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     final t = text.trim();
     if (t.isEmpty) return const [];
 
-    // 상대 시각('3분 뒤', '1시간 뒤') — 기존 시각 해석기는 '1시간'을 1시로 읽으므로
-    // 먼저 본다. 알람 어휘가 있으면 알람, 일정 어휘가 있으면 일정을 지금 + 간격으로.
+    // 상대 시각('3분 뒤', '1시간 30분 뒤') — 알람 어휘가 있으면 알람, 일정 어휘가
+    // 있으면 일정을 지금 + 간격으로. 절대 시각이 따로 있어 어느 쪽인지 모르면 아래의
+    // 보통 규칙으로 넘긴다(자리표시 시각 00:00 을 내보내지 않는다).
     final rel = relativeTimeIn(t);
-    if (rel != null && _extractAmount(t) == null) {
+    final at = relativeMomentIn(t, now: now);
+    if (rel != null && at != null && _extractAmount(t) == null) {
       final rest = t.replaceFirst(rel.phrase, ' ');
+      final when = {'time': hhmm(at), 'date': ymd(at)};
       if (_hasAny(t, _alarmCues) || !_hasAny(rest, _scheduleCues)) {
-        return applyRelativeTime(
-          [
-            {
-              'name': 'set_alarm',
-              'arguments': {'label': _alarmLabel(rest), 'time': '00:00'},
-            },
-          ],
-          t,
-          now: now,
-        );
-      }
-      return applyRelativeTime(
-        [
+        return [
           {
-            'name': 'add_calendar',
-            'arguments': {'title': koreanTitleFallback(rest) ?? rest.trim()},
+            'name': 'set_alarm',
+            'arguments': {'label': _alarmLabel(rest), ...when},
           },
-        ],
-        t,
-        now: now,
-      );
+        ];
+      }
+      return [
+        {
+          'name': 'add_calendar',
+          'arguments': {
+            'title': koreanTitleFallback(rest) ?? rest.trim(),
+            ...when,
+          },
+        },
+      ];
     }
 
-    final amount = _extractAmount(t);
-    final date = extractKoreanDate(t, now: now) ?? inheritedDate;
+    // 단위 있는 금액('4500원')이 먼저, 없으면 단위 없는 숫자('15000'). 단위 없는 숫자는
+    // 아래의 금액 문맥(수입·지출 어휘, 짧은 지출 메모)에서만 금액이다.
+    final unitAmount = _extractAmount(t);
+    final amount = unitAmount ?? bareKoreanAmount(t)?.toDouble();
+    final ownDate = extractKoreanDate(t, now: now);
+    final date = ownDate ?? inheritedDate;
 
     // 우선순위: 수입 > 지출 > 알람 > 일정 (키워드 확신도 순)
     if (amount != null && _hasAny(t, ['월급', '수입', '입금', '받았', '용돈'])) {
+      final recurring = _hasAny(t, ['매월', '매달', '다달이']);
+      final recurDay = recurring ? monthlyRecurDay(t) : null;
       return [
         {
           'name': 'add_income',
           'arguments': {
             'amount': amount,
             if (_hasAny(t, ['월급', '급여'])) 'category': '급여',
-            if (_hasAny(t, ['매월', '매달'])) 'is_recurring': 1,
+            if (recurring) 'is_recurring': 1,
+            // '매월 25일 월급' — 반복일이 없으면 반복 회차가 생기지 않는다.
+            'recur_day': ?recurDay,
           },
         },
       ];
@@ -156,13 +163,18 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     final unspent = RegExp(
       r'살까|말까|안\s?샀|안\s?냈|아직\s?안|사고\s?싶|살\s?거',
     ).hasMatch(t);
+    final verb = _hasAny(t, _expenseVerbs) || _hasAny(t, _recordCues);
+    final memo = verb ? null : _shortSpendItem(t, ownDate);
     // 지출 동사가 없어도 금액 + 기록 요청('6100원 나갔네 적어줘', '만 2천원 나옴 기록 좀')
     // 은 지출이다 — 금액이 든 문장을 제목 삼아 일정을 만들던 것(10-05 범위 E #4·#21).
-    if (amount != null &&
-        !unspent &&
-        (_hasAny(t, _expenseVerbs) || _hasAny(t, _recordCues))) {
-      final merchant = _extractMerchant(t);
-      final spentOn = clampPastSpendDate(date, t, now ?? DateTime.now());
+    // 동사 없는 짧은 메모('커피 4500', '점심 9000원')도 지출이다.
+    if (amount != null && !unspent && (verb || memo != null)) {
+      final merchant = _extractMerchant(t) ?? memo;
+      final spentOn = clampPastSpendDate(
+        memo != null ? ownDate : date,
+        t,
+        now ?? DateTime.now(),
+      );
       return [
         {
           'name': 'add_expense',
@@ -196,8 +208,11 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     // 잡담·질문('오늘 점심 뭐 먹지')은 날짜가 있어도 만들지 않는다.
     final cal = extractKoreanTimeInfo(t, intent: TimeIntent.calendar);
     // 금액이 있고 시각이 없는 조각은 일정이 아니다('회비가 3만원이라던데 아직 안 냈으니까').
+    // 단위 없는 숫자는 문장 끝 금액('내일 회비 30000')일 때만 금액으로 본다 —
+    // '내일 2026 프로젝트 킥오프'는 일정이다.
+    final moneyShaped = unitAmount != null || trailingKoreanAmount(t) != null;
     final qualifies =
-        !(amount != null && cal == null) &&
+        !(moneyShaped && cal == null) &&
         (date != null || (cal != null && _hasAny(t, _scheduleCues)));
     if (qualifies && !looksLikeChatter(t)) {
       final title = koreanTitleFallback(t) ?? _extractTitle(t);
@@ -231,6 +246,27 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
 
   /// '4500원' '3만원' '만 2천원' '3만 5천원' → 원 단위 double. (공용 헬퍼 위임)
   double? _extractAmount(String t) => extractKoreanAmount(t)?.toDouble();
+
+  /// '커피 4500' '점심 9000원' '어제 택시 15000' — 낱말 한두 개 뒤에 금액으로 끝나는
+  /// 짧은 지출 메모의 품목(마지막 낱말, 일기 규칙과 같다 — '점심에 김밥 4천원'은 김밥).
+  /// [ownDate] 는 조각 자신의 날짜 — 미래면('내일 헬스장 30000') 아직 쓴 돈이 아니다.
+  /// 메모가 아니면 null.
+  String? _shortSpendItem(String t, String? ownDate) {
+    final tail = trailingKoreanAmount(t);
+    if (tail == null) return null;
+    final item = tail.head
+        .replaceFirst(RegExp(r'^(오늘|어제|그저께|그제)\s*'), '')
+        .trim();
+    if (!RegExp(r'^[가-힣A-Za-z]+(\s+[가-힣A-Za-z]+){0,2}$').hasMatch(item)) {
+      return null;
+    }
+    if (_hasAny(item, _alarmCues) || countKoreanDateExprs(item) > 0) {
+      return null;
+    }
+    final today = ymd(now ?? DateTime.now());
+    if (ownDate != null && ownDate.compareTo(today) > 0) return null;
+    return item.split(RegExp(r'\s+')).last;
+  }
 
   /// 'OO에서 ... 썼어' 의 사용처.
   String? _extractMerchant(String t) {

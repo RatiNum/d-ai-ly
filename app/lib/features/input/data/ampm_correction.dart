@@ -86,24 +86,47 @@ class AmpmCorrectionService {
   final OneShotAlarmScheduler _scheduleAlarmOnce;
 
   /// 레코드의 오전/오후를 뒤집고 이력을 남긴다. 뒤집힌 레코드를 돌려준다.
+  ///
+  /// 알람을 다시 맞추지 못하면 이전 예약이 그대로 울리므로 [StateError] 를 던진다 —
+  /// 화면은 '바꿨어요' 대신 오류를 알리고, 정정 이력도 남기지 않는다.
   Future<AmbiguousTime> flip(
     AmbiguousTime target, {
     required String inputText,
   }) async {
-    final next = target.withTime(target.flipped);
+    var next = target.withTime(target.flipped);
     if (target.kind == 'calendar') {
       await calendar.updateEvent(target.id, time: next.time);
-    } else if (alarmMoment(target.date, next.time) case final at?) {
-      // 한 번짜리 알람은 같은 날의 뒤집힌 시각으로(같은 id 라 이전 예약을 덮는다).
-      await _scheduleAlarmOnce(id: target.id, label: target.label, when: at);
     } else {
-      // 같은 id 로 다시 예약하면 이전 예약을 덮어쓴다(요일 반복은 id*10+요일도 동일).
-      await _scheduleAlarm(
-        id: target.id,
-        label: target.label,
-        time: next.time,
-        repeat: target.repeat,
-      );
+      final at = alarmMoment(target.date, next.time);
+      final bool scheduled;
+      if (at != null && at.isAfter(DateTime.now())) {
+        // 한 번짜리 알람은 같은 날의 뒤집힌 시각으로(같은 id 라 이전 예약을 덮는다).
+        scheduled = await _scheduleAlarmOnce(
+          id: target.id,
+          label: target.label,
+          when: at,
+        );
+      } else {
+        // 같은 id 로 다시 예약하면 이전 예약을 덮어쓴다(요일 반복은 id*10+요일도 동일).
+        // 그 날의 뒤집힌 시각이 이미 지났으면(오늘 20:00 → 08:00) 처음 맞출 때처럼
+        // 다음 그 시각으로 둔다.
+        scheduled = await _scheduleAlarm(
+          id: target.id,
+          label: target.label,
+          time: next.time,
+          repeat: target.repeat,
+        );
+        if (at != null) {
+          next = AmbiguousTime(
+            kind: next.kind,
+            id: next.id,
+            time: next.time,
+            label: next.label,
+            repeat: next.repeat,
+          );
+        }
+      }
+      if (!scheduled) throw StateError('알람을 다시 맞추지 못했다');
     }
     await interactions.logInteraction(
       inputText: inputText,
