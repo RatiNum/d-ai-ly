@@ -68,9 +68,10 @@ LifeContext computeLifeContext({
 }) {
   final base = now ?? DateTime.now();
   final today = DateTime(base.year, base.month, base.day);
-  final from = today.subtract(const Duration(days: 56));
-  final to = today.add(const Duration(days: 28));
-  final horizon = today.add(const Duration(days: 60));
+  // 달력 날짜로 더하고 뺀다 — Duration 은 서머타임 전환을 지나면 자정에서 한 시간 어긋난다.
+  final from = DateTime(today.year, today.month, today.day - 56);
+  final to = DateTime(today.year, today.month, today.day + 28);
+  final horizon = DateTime(today.year, today.month, today.day + 60);
 
   final busyDays = <int, Set<String>>{};
   final perDate = <String, int>{};
@@ -155,34 +156,44 @@ DateTime placeOnGoodDay(
   final busy = context.busyWeekdays.toSet();
   final avoid = {...blocked, ...context.busyDates};
   if (!busy.contains(d.weekday) && !avoid.contains(ymd(d))) return d;
-  final monday = d.subtract(Duration(days: d.weekday - 1));
-  final ok = [for (var i = 0; i < 7; i++) monday.add(Duration(days: i))]
-      .where(
-        (x) =>
-            !busy.contains(x.weekday) &&
-            !avoid.contains(ymd(x)) &&
-            !x.isBefore(start) &&
-            (deadline == null || !x.isAfter(deadline)),
-      )
-      .toList();
+  final ok =
+      [
+            for (var i = 1; i <= 7; i++)
+              DateTime(d.year, d.month, d.day - d.weekday + i),
+          ]
+          .where(
+            (x) =>
+                !busy.contains(x.weekday) &&
+                !avoid.contains(ymd(x)) &&
+                !x.isBefore(start) &&
+                (deadline == null || !x.isAfter(deadline)),
+          )
+          .toList();
   if (ok.isEmpty) return d;
   final pref = ok
       .where((x) => context.preferredWeekdays.contains(x.weekday))
       .toList();
   final pool = pref.isNotEmpty ? pref : ok;
   pool.sort((a, b) {
-    final da = a.difference(d).inDays.abs(), db = b.difference(d).inDays.abs();
+    final da = _dayGap(a, d), db = _dayGap(b, d);
     return da != db ? da.compareTo(db) : a.compareTo(b);
   });
   return pool.first;
 }
+
+/// 두 날짜 사이 일수(절댓값). UTC 자정끼리 재서 서머타임 23·25시간 날에도 정확하다.
+int _dayGap(DateTime a, DateTime b) => DateTime.utc(
+  a.year,
+  a.month,
+  a.day,
+).difference(DateTime.utc(b.year, b.month, b.day)).inDays.abs();
 
 /// DB 에서 읽어 계산한다. 실패하면 빈 맥락(예전 분해와 같다).
 Future<LifeContext> loadLifeContext({DateTime? now}) async {
   try {
     final db = await DatabaseHelper.database;
     final base = now ?? DateTime.now();
-    final from = ymd(base.subtract(const Duration(days: 56)));
+    final from = ymd(DateTime(base.year, base.month, base.day - 56));
     final events = await db.query(
       'calendar',
       columns: ['date', 'time', 'repeat'],
