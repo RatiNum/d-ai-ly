@@ -3,21 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/settings/app_prefs.dart';
 import '../core/theme/theme_palette.dart';
+import 'clock_provider.dart';
 
 export '../core/theme/theme_palette.dart';
 
 enum ThemeChoice { light, dark, auto }
 
-/// 시간자동(auto)은 19시~7시를 다크로 본다.
-ThemeMode resolveThemeMode(ThemeChoice choice) {
+/// 시간자동(auto)은 19시~7시를 다크로 본다. [night] 는 [isNightProvider] 값 —
+/// 앱이 켜진 채 경계를 넘거나 다시 앞으로 오면 바뀐다(없으면 지금 시각으로 판단).
+ThemeMode resolveThemeMode(ThemeChoice choice, {bool? night}) {
   switch (choice) {
     case ThemeChoice.light:
       return ThemeMode.light;
     case ThemeChoice.dark:
       return ThemeMode.dark;
     case ThemeChoice.auto:
-      final hour = DateTime.now().hour;
-      return (hour >= 19 || hour < 7) ? ThemeMode.dark : ThemeMode.light;
+      return (night ?? isNightAt(DateTime.now()))
+          ? ThemeMode.dark
+          : ThemeMode.light;
   }
 }
 

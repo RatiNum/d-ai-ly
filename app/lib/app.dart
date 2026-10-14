@@ -17,6 +17,7 @@ import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'providers/clock_provider.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
@@ -31,6 +32,10 @@ class DailyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeChoice = ref.watch(themeControllerProvider);
+    // 시간 자동이면 07:00·19:00 경계와 앱 복귀 때 다시 고른다(켜 둔 채로도 바뀐다).
+    final night = themeChoice == ThemeChoice.auto
+        ? ref.watch(isNightProvider)
+        : null;
     final palette = ref.watch(paletteControllerProvider);
     final language = ref.watch(languageControllerProvider);
     final onboarded = ref.watch(onboardedProvider);
@@ -43,44 +48,67 @@ class DailyApp extends ConsumerWidget {
       locale: resolveLocale(language),
       theme: AppTheme.light(palette: palette),
       darkTheme: AppTheme.dark(palette: palette),
-      themeMode: resolveThemeMode(themeChoice),
-      home: _AppLockGate(
-        child: onboarded.when(
-          loading: () =>
-              const Scaffold(body: Center(child: CircularProgressIndicator())),
-          error: (_, _) => const MainScreen(),
-          data: (done) => done ? const MainScreen() : const OnboardingScreen(),
-        ),
+      themeMode: resolveThemeMode(themeChoice, night: night),
+      // 잠금 게이트는 루트 내비게이터 **위**에 둔다. home 자리에 두면 잠가도 그 위로
+      // 쌓인 화면·시트(설정·백업 내보내기 등)가 그대로 보이고 눌린다.
+      builder: (context, child) =>
+          AppLockGate(child: child ?? const SizedBox.shrink()),
+      home: onboarded.when(
+        loading: () =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        error: (_, _) => const MainScreen(),
+        data: (done) => done ? const MainScreen() : const OnboardingScreen(),
       ),
     );
   }
 }
 
-/// 앱 시작 시 잠금 게이트 — 설정이 켜진 모바일에서만 인증 화면을 먼저 보여준다.
-/// 백그라운드에 [_relockAfter] 이상 머물다 복귀하면 다시 잠근다(resume 재잠금).
-class _AppLockGate extends StatefulWidget {
+/// 앱 잠금 게이트 — 잠금이 켜져 있으면 시작할 때와, 백그라운드에 [relockAfter]
+/// 이상 머물다 돌아왔을 때 인증 화면으로 앱 전체를 덮는다.
+///
+/// MaterialApp.builder 에서 내비게이터를 감싸므로, 그 위에 쌓인 화면·시트·대화상자도
+/// 함께 덮인다. 앱은 덮개 아래에 그대로 살려 두고(입력 중인 흐름·화면 상태 유지),
+/// 잠긴 동안에는 포인터·키보드 포커스·스크린리더·애니메이션에서 빼낸다.
+class AppLockGate extends StatefulWidget {
+  const AppLockGate({
+    super.key,
+    required this.child,
+    @visibleForTesting this.service,
+    @visibleForTesting this.now,
+  });
+
   final Widget child;
-  const _AppLockGate({required this.child});
 
-  @override
-  State<_AppLockGate> createState() => _AppLockGateState();
-}
+  /// 테스트에서 설정·인증을 바꿔 끼운다(기본 [AppLockService]).
+  final AppLockService? service;
 
-class _AppLockGateState extends State<_AppLockGate>
-    with WidgetsBindingObserver {
+  /// 테스트용 시계(기본 [DateTime.now]).
+  final DateTime Function()? now;
+
   /// 재잠금 유예. 60초: 앱 전환·알림 확인 같은 순간 이탈까지 매번 인증을
   /// 요구하면 체감 마찰이 커서 통과시키되, 자리를 비운 사이 타인이 기기를
   /// 집어 드는 시나리오(분 단위)는 막는 절충값.
-  static const _relockAfter = Duration(seconds: 60);
+  static const relockAfter = Duration(seconds: 60);
+
+  @override
+  State<AppLockGate> createState() => _AppLockGateState();
+}
+
+class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
+  late final AppLockService _service = widget.service ?? AppLockService();
 
   bool? _locked; // null=설정 로딩 중, true=잠김, false=통과
   bool _authInFlight = false; // 자동 시도와 버튼 재시도의 프롬프트 중복 방지
-  DateTime? _pausedAt; // 실제 백그라운드(paused) 진입 시각
+  DateTime? _awaySince; // 실제로 화면에서 사라진(hidden·paused) 시각
+
+  DateTime _now() => (widget.now ?? DateTime.now)();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // 잠금을 못 쓰는 플랫폼은 로딩 덮개 없이 바로 통과.
+    if (!_service.isSupported) _locked = false;
     _init();
   }
 
@@ -91,11 +119,10 @@ class _AppLockGateState extends State<_AppLockGate>
   }
 
   Future<void> _init() async {
-    final enabled =
-        AppLockService.supported && await AppLockService().isEnabled();
+    final enabled = _service.isSupported && await _service.isEnabled();
     if (!mounted) return;
     // 잠금이 켜져 있으면 스크린샷·최근 앱 미리보기 노출도 함께 차단.
-    AppLockService().setSecureFlag(enabled);
+    _service.setSecureFlag(enabled);
     if (enabled) _clearSnacks();
     setState(() => _locked = enabled);
     if (enabled) {
@@ -106,37 +133,37 @@ class _AppLockGateState extends State<_AppLockGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // stickyAuth 인증 프롬프트가 뜨면 앱이 inactive 로 빠지므로, inactive 는
-    // 무시하고 실제 백그라운드 진입(paused) 시각만 기록해 프롬프트 도중
-    // 전환이 재잠금을 유발하지 않게 한다.
-    if (state == AppLifecycleState.paused) {
-      _pausedAt = DateTime.now();
+    // 인증 프롬프트가 뜨면 앱이 inactive 로 빠지므로 inactive 는 무시하고, 화면에서
+    // 실제로 사라진 시각만 기록한다. macOS 는 창을 숨기거나 내려도 paused 가 오지
+    // 않고 hidden 에서 멈추므로 hidden 도 이탈로 본다(모바일은 hidden → paused 순).
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _awaySince ??= _now();
       return;
     }
     if (state != AppLifecycleState.resumed) return;
-    final pausedAt = _pausedAt;
-    _pausedAt = null;
-    if (pausedAt == null) return;
-    _onResumed(DateTime.now().difference(pausedAt));
+    final awaySince = _awaySince;
+    _awaySince = null;
+    if (awaySince == null) return;
+    _onResumed(_now().difference(awaySince));
   }
 
   Future<void> _onResumed(Duration away) async {
     // 세션 중 설정이 바뀌었을 수 있어 복귀 시점 값을 다시 읽는다.
-    final enabled =
-        AppLockService.supported && await AppLockService().isEnabled();
+    final enabled = _service.isSupported && await _service.isEnabled();
     if (!mounted) return;
     // 액티비티 재생성 등으로 FLAG_SECURE 가 풀렸을 수 있어 복귀마다 재동기화.
-    AppLockService().setSecureFlag(enabled);
-    if (!enabled || away < _relockAfter) return;
+    _service.setSecureFlag(enabled);
+    if (!enabled || away < AppLockGate.relockAfter) return;
     if (_locked == true) return; // 이미 잠김(인증 대기 중) — 프롬프트 중복 방지
     _clearSnacks();
     setState(() => _locked = true);
     WidgetsBinding.instance.addPostFrameCallback((_) => _tryUnlock());
   }
 
-  /// 잠그기 전에 떠 있는 스낵바를 걷는다. 메신저는 잠금 화면보다 위에 있어 그대로 두면
-  /// 결과 문장(저장한 일정·금액)과 되돌리기 버튼이 잠금 화면에 넘어온다 — 스크린리더
-  /// 사용자의 버튼 스낵바는 저절로 닫히지도 않는다.
+  /// 잠그기 전에 떠 있는 스낵바를 걷는다 — 결과 문장(저장한 일정·금액)과 되돌리기
+  /// 버튼이 잠금 해제 뒤까지 남지 않게(스크린리더 사용자의 버튼 스낵바는 저절로
+  /// 닫히지도 않는다).
   void _clearSnacks() => ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
 
   Future<void> _tryUnlock() async {
@@ -144,7 +171,7 @@ class _AppLockGateState extends State<_AppLockGate>
     _authInFlight = true;
     try {
       final reason = AppLocalizations.of(context)!.appLockReason;
-      final ok = await AppLockService().authenticate(reason);
+      final ok = await _service.authenticate(reason);
       if (ok && mounted) setState(() => _locked = false);
     } finally {
       _authInFlight = false;
@@ -153,51 +180,121 @@ class _AppLockGateState extends State<_AppLockGate>
 
   @override
   Widget build(BuildContext context) {
-    if (_locked == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    if (_locked == false) return widget.child;
+    final covered = _locked != false;
+    // 자식 트리 모양을 잠금과 무관하게 고정한다 — 바뀌면 아래 앱 상태가 통째로 버려진다.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        IgnorePointer(
+          ignoring: covered,
+          child: ExcludeFocus(
+            // 하드웨어 키보드 입력이 덮개 아래 입력바로 새지 않게(macOS).
+            excluding: covered,
+            child: ExcludeSemantics(
+              excluding: covered,
+              child: TickerMode(enabled: !covered, child: widget.child),
+            ),
+          ),
+        ),
+        if (covered)
+          _LockScreen(loading: _locked == null, onUnlock: _tryUnlock),
+      ],
+    );
+  }
+}
 
+/// 잠금 덮개. 내비게이터 바깥이라 툴팁·오버레이를 쓰지 않고, 스낵바가 덮개에
+/// 뜨지 않도록 자기 메신저를 따로 둔다.
+class _LockScreen extends StatefulWidget {
+  const _LockScreen({required this.loading, required this.onUnlock});
+
+  final bool loading;
+  final VoidCallback onUnlock;
+
+  @override
+  State<_LockScreen> createState() => _LockScreenState();
+}
+
+class _LockScreenState extends State<_LockScreen> {
+  final _unlockFocus = FocusNode(debugLabel: 'app lock unlock');
+
+  @override
+  void didUpdateWidget(_LockScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.loading && !widget.loading) _focusUnlock();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.loading) _focusUnlock();
+  }
+
+  /// 키보드만으로도 바로 풀 수 있게(Space·Enter) 해제 버튼에 포커스를 준다.
+  void _focusUnlock() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _unlockFocus.requestFocus();
+  });
+
+  @override
+  void dispose() {
+    _unlockFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.loading) {
+      return const ScaffoldMessenger(
+        child: Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
+    }
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 92,
-              height: 92,
-              decoration: BoxDecoration(
-                color: scheme.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+    return ScaffoldMessenger(
+      child: Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.offline_bolt,
+                  size: 48,
+                  color: scheme.primary,
+                ),
               ),
-              child: Icon(Icons.offline_bolt, size: 48, color: scheme.primary),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'D-AI-LY',
-              style: AppType.size(Theme.of(context).textTheme.titleMedium)
-                  .copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: scheme.primary,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              keepAll(l.appLockLockedMsg),
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: _tryUnlock,
-              icon: const Icon(Icons.lock_open_rounded, size: 18),
-              label: Text(l.appLockUnlockBtn),
-            ),
-          ],
+              const SizedBox(height: 20),
+              Text(
+                'D-AI-LY',
+                style: AppType.size(Theme.of(context).textTheme.titleMedium)
+                    .copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                      color: scheme.primary,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                keepAll(l.appLockLockedMsg),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 28),
+              FilledButton.icon(
+                focusNode: _unlockFocus,
+                onPressed: widget.onUnlock,
+                icon: const Icon(Icons.lock_open_rounded, size: 18),
+                label: Text(l.appLockUnlockBtn),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -218,11 +315,22 @@ class MainScreen extends ConsumerStatefulWidget {
 /// 한 칸의 입력이 다른 칸에 즉시 나타난다(같은 provider). 시작 작업은 칸이 아니라
 /// 여기서 한 번만 한다 — 셸마다 돌리면 정기 생성·넛지가 네 번 시도된다.
 class _MainScreenState extends ConsumerState<MainScreen> {
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
-    // 알림 초기화 + 정기 일정/수입 생성 + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
-    NotificationService.init();
+    // 다시 앞으로 오면 '오늘'과 시간 자동 테마를 지금 시각에 맞춘다 — 잠든 사이에는
+    // 자정·07:00·19:00 타이머가 제때 울리지 않는다.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.read(currentDayProvider.notifier).refresh();
+        ref.read(isNightProvider.notifier).refresh();
+      },
+    );
+    // 알림 초기화 + 권한 요청(화면이 뜬 포그라운드에서만 묻는다) + 정기 일정/수입 생성
+    // + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
+    NotificationService.requestPermissions();
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
     RecurrenceService().run().then((_) async {
       // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).
@@ -249,6 +357,12 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         if (messenger != null) showAppSnack(messenger, notice);
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   @override

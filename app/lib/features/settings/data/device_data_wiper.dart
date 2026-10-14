@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/database_helper.dart';
 import '../../../core/services/notification_service.dart';
+import '../../alarms/data/alarm_store.dart';
 import '../../backup/backup_service.dart';
 import '../../insights/data/weekly_report.dart';
 
@@ -61,6 +62,7 @@ class DeviceDataWiper {
     });
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(WeeklyReportStore.prefsKey);
+    await prefs.remove(AlarmStore.prefsKey); // 아래에서 예약도 모두 취소한다
     await NotificationService.cancelAll();
     final files = await (_backups ?? BackupService()).deleteLocalBackups();
     return WipeResult(rows: rows, backupFiles: files);

@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../core/database/database_helper.dart';
 import '../core/utils/date_keys.dart';
+import 'clock_provider.dart';
 import 'goals_provider.dart';
 
 /// 홈 '오늘 할 일' 카드 전용 조회.
@@ -18,6 +19,8 @@ import 'goals_provider.dart';
 final todayTasksProvider = FutureProvider<List<Map<String, dynamic>>>((
   ref,
 ) async {
+  // 날이 바뀌면 다시 계산한다(켜 둔 채 자정을 넘겨도 어제 할 일이 남지 않게).
+  final today = ymd(ref.watch(currentDayProvider));
   // 값은 쓰지 않고 무효화 전파용 의존만 건다.
   await ref.watch(activeGoalsProvider.future);
   final db = await DatabaseHelper.database;
@@ -28,18 +31,19 @@ final todayTasksProvider = FutureProvider<List<Map<String, dynamic>>>((
     WHERE t.scheduled_date = ? AND t.is_done = 0 AND g.status != 'abandoned'
     ORDER BY t.id
     ''',
-    [todayYmd()],
+    [today],
   );
 });
 
 /// 오늘 완료한 태스크 수(파이 인디케이터 분모·분자 계산용).
 final todayDoneCountProvider = FutureProvider<int>((ref) async {
+  final today = ymd(ref.watch(currentDayProvider));
   await ref.watch(activeGoalsProvider.future);
   final db = await DatabaseHelper.database;
   return Sqflite.firstIntValue(
         await db.rawQuery(
           'SELECT COUNT(*) FROM tasks WHERE is_done = 1 AND completed_at LIKE ?',
-          ['${todayYmd()}%'],
+          ['$today%'],
         ),
       ) ??
       0;

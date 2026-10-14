@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/goals/data/streak_service.dart';
+import 'clock_provider.dart';
 import 'goals_provider.dart';
 
 /// 스트릭 프로바이더 배선. data 계층(StreakService)이 프로바이더를 역참조하지
@@ -14,6 +15,8 @@ final goalStreakProvider = FutureProvider.family<StreakInfo, int>((
   ref,
   goalId,
 ) async {
+  // 스트릭은 오늘 기준으로 센다 — 날이 바뀌면 다시 센다.
+  ref.watch(currentDayProvider);
   final tasks = await ref.watch(tasksProvider(goalId).future);
   return ref.watch(streakServiceProvider).compute(tasks);
 });

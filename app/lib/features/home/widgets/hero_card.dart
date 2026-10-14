@@ -10,6 +10,7 @@ import '../../../core/theme/palette_style.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
+import '../../../providers/clock_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/mood_provider.dart';
 import '../../../providers/streak_provider.dart';
@@ -105,6 +106,8 @@ class HomeHeroCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
+    // 날짜 머리·오늘 기분은 지금 시각으로 그린다 — 자정을 넘기면 다시 그린다.
+    ref.watch(currentDayProvider);
     final todayEvents =
         ref.watch(todayEventsProvider).asData?.value ?? const [];
     final overdue = ref.watch(overdueTasksProvider).asData?.value ?? const [];

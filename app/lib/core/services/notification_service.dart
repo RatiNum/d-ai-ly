@@ -17,20 +17,48 @@ class NotificationService {
 
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-  static bool _ready = false;
+  static Future<bool>? _initFuture;
   static bool _supported = false;
 
-  static Future<void> init() async {
-    if (_ready) return;
-    _ready = true; // 초기화는 한 번만 시도
+  /// 테스트가 가짜 플랫폼 채널로 실제 초기화·예약 경로를 돌릴 때 켠다.
+  @visibleForTesting
+  static bool debugUsePlugin = false;
+
+  /// 테스트 사이에 초기화 상태를 되돌린다.
+  @visibleForTesting
+  static void debugReset() {
+    _initFuture = null;
+    _supported = false;
+  }
+
+  /// 플러그인 초기화. 권한은 묻지 않는다 — 넛지·주간 회고는 화면 없는 백그라운드
+  /// isolate 에서도 알림을 띄우는데, 거기서 권한을 요청하면 실패해 알림 전체가 꺼진다.
+  /// 권한은 화면이 뜬 뒤 [requestPermissions] 로 따로 묻는다.
+  ///
+  /// 동시에 여러 번 불러도 한 번만 돌고, 모든 호출자가 초기화가 **끝날 때까지**
+  /// 기다린다(시작 직후의 알림 재예약이 미완료 상태를 보고 건너뛰지 않게).
+  static Future<void> init() => _initFuture ??= _initialize();
+
+  static Future<bool> _initialize() async {
     // flutter test 에서는 플러그인을 건드리지 않는다(호스트 OS 구현이 없거나 대기한다).
     // 알림을 거는 코드는 테스트에서 예약 함수를 주입해 검증한다.
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!debugUsePlugin && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return false;
+    }
     try {
       tzdata.initializeTimeZones();
+      // 기기 시간대 이름(IANA)을 주는 의존성이 없어 서울로 고정한다. 날짜가 정해진
+      // 알림(일정 알림·날짜 알람)은 절대 시각으로 바꿔 예약하므로 영향이 없고,
+      // '매일·평일 7시'처럼 벽시계 반복 알람만 한국 밖 기기에서 서울 시각에 울린다.
       tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const darwin = DarwinInitializationSettings();
+      // 권한은 초기화에서 묻지 않는다(위 설명). 앱이 앞에 떠 있을 때도 배너·소리로
+      // 보이게 하는 기본 표시 옵션은 켜 둔다.
+      const darwin = DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      );
       const windows = WindowsInitializationSettings(
         appName: 'D-AI-LY',
         appUserModelId: 'DAILY.DailyApp.Desktop',
@@ -43,32 +71,70 @@ class NotificationService {
         windows: windows,
       );
       await _plugin.initialize(settings);
-
-      final android13 = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await android13?.requestNotificationsPermission();
-      final ios = _plugin
-          .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >();
-      await ios?.requestPermissions(alert: true, badge: true, sound: true);
-      final macos = _plugin
-          .resolvePlatformSpecificImplementation<
-            MacOSFlutterLocalNotificationsPlugin
-          >();
-      await macos?.requestPermissions(alert: true, badge: true, sound: true);
-
       _supported = true;
     } catch (e) {
       // 데스크톱 등 미지원 플랫폼 — 알림 비활성.
       debugPrint('NotificationService unavailable on this platform: $e');
     }
+    return _supported;
+  }
+
+  /// 알림 권한을 묻는다 — 화면이 떠 있는 포그라운드에서만 부른다(첫 화면 진입 시).
+  /// 이미 답한 권한은 시스템이 다시 묻지 않으므로 매 실행 불러도 된다.
+  static Future<void> requestPermissions() async {
+    await init();
+    if (!_supported) return;
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+    } catch (e) {
+      debugPrint('notification permission request failed: $e');
+    }
+  }
+
+  /// 알람·일정 알림의 Android 예약 정밀도. 정확한 알람 권한이 있을 때만 exact —
+  /// 없는데 exact 로 걸면 예약 자체가 실패한다. 없으면 inexact(수 분~수십 분 늦을 수
+  /// 있음)로라도 건다.
+  static Future<AndroidScheduleMode> _timedMode() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return AndroidScheduleMode.inexactAllowWhileIdle;
+    try {
+      final exact = await android.canScheduleExactNotifications() ?? false;
+      return exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
+    } catch (_) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
   }
 
   /// 현재 플랫폼에서 알림이 동작하는지(초기화 후 유효).
   static bool get isSupported => _supported;
+
+  /// Apple 플랫폼: 앱이 앞에 떠 있을 때도 배너·알림 센터·소리로 보인다.
+  static const DarwinNotificationDetails _darwinAlert =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+      );
 
   static const NotificationDetails _alarmDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -78,7 +144,16 @@ class NotificationService {
       importance: Importance.max,
       priority: Priority.high,
     ),
+    iOS: _darwinAlert,
+    macOS: _darwinAlert,
   );
+
+  static const DarwinNotificationDetails _darwinQuiet =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+      );
 
   static const NotificationDetails _nudgeDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -86,11 +161,13 @@ class NotificationService {
       '넛지',
       channelDescription: '목표 이탈 넛지',
     ),
+    iOS: _darwinQuiet,
+    macOS: _darwinQuiet,
   );
 
-  /// set_alarm: HH:MM 에 알람. repeat 계약(backend functions.py):
-  /// 없음=1회성 · 'daily'=매일 · 'weekdays'=평일 · 'weekly'=매주 · 'mon,wed,fri'=요일 목록.
-  /// 실패/미지원 플랫폼은 false.
+  /// set_alarm: HH:MM 에 알람. repeat 해석은 [parseAlarmRepeat].
+  /// 1회성 · 매일 · 매달(오늘, 지났으면 내일의 날짜) 은 [id] 하나로, 요일 반복은 요일마다
+  /// 따로(id*10+요일) 예약한다. 실패/미지원 플랫폼은 false.
   static Future<bool> scheduleAlarm({
     required int id,
     required String label,
@@ -104,33 +181,34 @@ class NotificationService {
       final hour = int.tryParse(parts.first) ?? 8;
       final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
 
-      final weekdays = parseRepeatWeekdays(repeat);
-      if (weekdays == null) {
-        // 1회성 또는 매일 반복
-        await _plugin.zonedSchedule(
-          id,
-          label,
-          null,
-          _nextInstanceOf(hour, minute),
-          _alarmDetails,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents: (repeat == null || repeat.trim().isEmpty)
-              ? null
-              : DateTimeComponents.time,
-        );
-      } else {
-        // 요일별 매주 반복: 요일마다 별도 알림(id*10+요일)로 예약
-        for (final d in weekdays) {
+      final mode = await _timedMode();
+      final rule = parseAlarmRepeat(repeat);
+      if (rule.kind == AlarmRepeatKind.weekly) {
+        for (final d in rule.weekdays) {
           await _plugin.zonedSchedule(
             id * 10 + d,
             label,
             null,
             _nextInstanceOfWeekday(d, hour, minute),
             _alarmDetails,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            androidScheduleMode: mode,
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           );
         }
+      } else {
+        await _plugin.zonedSchedule(
+          id,
+          label,
+          null,
+          _nextInstanceOf(hour, minute),
+          _alarmDetails,
+          androidScheduleMode: mode,
+          matchDateTimeComponents: switch (rule.kind) {
+            AlarmRepeatKind.daily => DateTimeComponents.time,
+            AlarmRepeatKind.monthly => DateTimeComponents.dayOfMonthAndTime,
+            _ => null,
+          },
+        );
       }
       return true;
     } catch (e) {
@@ -147,14 +225,18 @@ class NotificationService {
       importance: Importance.high,
       priority: Priority.high,
     ),
+    iOS: _darwinAlert,
+    macOS: _darwinAlert,
   );
 
   /// 한 번만 울리는 알림(일정 시작 전). 실패·미지원은 조용히 넘긴다.
+  /// [payload] 는 [pendingPayloads] 로 다시 읽힌다(예약 내용 비교용).
   static Future<void> scheduleOnce({
     required int id,
     required String title,
     required String body,
     required DateTime when,
+    String? payload,
   }) async {
     await init();
     if (!_supported) return;
@@ -165,10 +247,24 @@ class NotificationService {
         body,
         tz.TZDateTime.from(when, tz.local),
         _reminderDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _timedMode(),
+        payload: payload,
       );
     } catch (e) {
       debugPrint('scheduleOnce skipped: $e');
+    }
+  }
+
+  /// 아직 울리지 않은 예약 알림 id → payload. 알 수 없으면(미지원·실패) null.
+  static Future<Map<int, String?>?> pendingPayloads() async {
+    await init();
+    if (!_supported) return null;
+    try {
+      final pending = await _plugin.pendingNotificationRequests();
+      return {for (final p in pending) p.id: p.payload};
+    } catch (e) {
+      debugPrint('pendingNotificationRequests skipped: $e');
+      return null;
     }
   }
 
@@ -188,7 +284,7 @@ class NotificationService {
         null,
         tz.TZDateTime.from(when, tz.local),
         _alarmDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _timedMode(),
       );
       return true;
     } catch (e) {
@@ -261,36 +357,116 @@ class NotificationService {
   }
 }
 
-/// repeat 문자열 → 요일 목록(월=1..일=7). 매일/1회성이면 null(요일 반복 아님).
-/// 'weekdays'/'평일'→월~금, 'weekly'/'매주'→오늘 요일, 'mon,wed,fri'/'월,수,금'→해당 요일.
-List<int>? parseRepeatWeekdays(String? repeat) {
+/// set_alarm 의 반복 주기.
+enum AlarmRepeatKind { once, daily, weekly, monthly }
+
+/// set_alarm repeat 문자열의 해석 결과. [weekdays] 는 weekly 일 때만(월=1..일=7).
+class AlarmRepeat {
+  const AlarmRepeat._(this.kind, [this.weekdays = const []]);
+
+  static const once = AlarmRepeat._(AlarmRepeatKind.once);
+  static const daily = AlarmRepeat._(AlarmRepeatKind.daily);
+  static const monthly = AlarmRepeat._(AlarmRepeatKind.monthly);
+
+  AlarmRepeat.weekly(List<int> days)
+    : this._(AlarmRepeatKind.weekly, List.unmodifiable(days));
+
+  final AlarmRepeatKind kind;
+  final List<int> weekdays;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlarmRepeat &&
+      other.kind == kind &&
+      listEquals(other.weekdays, weekdays);
+
+  @override
+  int get hashCode => Object.hash(kind, Object.hashAll(weekdays));
+
+  @override
+  String toString() =>
+      kind == AlarmRepeatKind.weekly ? 'weekly$weekdays' : kind.name;
+}
+
+const _dayTokens = {
+  'mon': 1,
+  'tue': 2,
+  'wed': 3,
+  'thu': 4,
+  'fri': 5,
+  'sat': 6,
+  'sun': 7,
+  '월': 1,
+  '화': 2,
+  '수': 3,
+  '목': 4,
+  '금': 5,
+  '토': 6,
+  '일': 7,
+};
+
+/// repeat 문자열 → 반복 주기. 계약(backend functions.py)은 생략=1회성 · 'daily' ·
+/// 'weekdays' · 'weekly' · 'mon,wed,fri' 지만, 모델·규칙 파서가 내는 다른 표기도 받는다.
+/// - 'none'/'없음'/'once' → 1회성, 'monthly'/'매월'/'매달' → 매달(월요일이 아니다)
+/// - '평일' → 월~금, '주말' → 토·일, '월~금'·'mon-fri' 같은 범위는 사이 요일을 모두
+/// - 'weekly'/'매주' 만 있으면 [now] 의 요일
+/// - 알아듣지 못한 값은 매일(반복을 원한 것은 분명해서 한 번만 울리고 끝내지 않는다)
+AlarmRepeat parseAlarmRepeat(String? repeat, {DateTime? now}) {
   final r = (repeat ?? '').trim().toLowerCase();
-  if (r.isEmpty || r == 'daily' || r.contains('매일')) return null;
-  if (r == 'weekdays' || r.contains('평일')) return [1, 2, 3, 4, 5];
-  const tokens = {
-    'mon': 1,
-    'tue': 2,
-    'wed': 3,
-    'thu': 4,
-    'fri': 5,
-    'sat': 6,
-    'sun': 7,
-    '월': 1,
-    '화': 2,
-    '수': 3,
-    '목': 4,
-    '금': 5,
-    '토': 6,
-    '일': 7,
+  const onceWords = {
+    'none',
+    'once',
+    'no',
+    'never',
+    '없음',
+    '안함',
+    '안 함',
+    '한번',
+    '한 번',
+    '1회',
   };
+  if (r.isEmpty ||
+      onceWords.contains(r) ||
+      r.contains('반복 없') ||
+      r.contains('반복없')) {
+    return AlarmRepeat.once;
+  }
+  if (r == 'daily' ||
+      r.contains('everyday') ||
+      r.contains('every day') ||
+      r.contains('매일')) {
+    return AlarmRepeat.daily;
+  }
+  if (r == 'monthly' || r.contains('매월') || r.contains('매달')) {
+    return AlarmRepeat.monthly;
+  }
+  if (r == 'weekdays' || r.contains('평일') || r.contains('주중')) {
+    return AlarmRepeat.weekly(const [1, 2, 3, 4, 5]);
+  }
+  if (r == 'weekend' || r == 'weekends' || r.contains('주말')) {
+    return AlarmRepeat.weekly(const [6, 7]);
+  }
   // '월요일'의 '일'이 일요일로 오인되지 않게 '요일' 접미사를 먼저 제거.
   final r2 = r.replaceAll('요일', '');
   final found = <int>{};
-  for (final entry in tokens.entries) {
+  // 범위('월~금', 'mon-fri')는 사이 요일을 모두 넣는다(끝이 앞서면 주를 넘어간다).
+  final key = _dayTokens.keys.map(RegExp.escape).join('|');
+  final range = RegExp('($key)[a-z]*\\s*[~\\-–]\\s*($key)');
+  for (final m in range.allMatches(r2)) {
+    var d = _dayTokens[m.group(1)]!;
+    final end = _dayTokens[m.group(2)]!;
+    found.add(d);
+    while (d != end) {
+      d = d % 7 + 1;
+      found.add(d);
+    }
+  }
+  for (final entry in _dayTokens.entries) {
     if (r2.contains(entry.key)) found.add(entry.value);
   }
-  if (found.isNotEmpty) return found.toList()..sort();
-  if (r == 'weekly' || r.contains('매주')) return [DateTime.now().weekday];
-  // 알 수 없는 값 → 매일 반복으로 폴백
-  return null;
+  if (found.isNotEmpty) return AlarmRepeat.weekly(found.toList()..sort());
+  if (r == 'weekly' || r.contains('매주')) {
+    return AlarmRepeat.weekly([(now ?? DateTime.now()).weekday]);
+  }
+  return AlarmRepeat.daily;
 }

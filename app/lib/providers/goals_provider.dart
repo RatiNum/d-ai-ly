@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/goals/data/goals_repository.dart';
 import '../features/goals/data/saving_service.dart';
+import 'clock_provider.dart';
 
 final goalsRepositoryProvider = Provider((ref) => GoalsRepository());
 final tasksRepositoryProvider = Provider((ref) => TasksRepository());
@@ -52,10 +53,11 @@ final goalProgressProvider = FutureProvider.family<GoalProgress, int>((
   return ref.watch(goalsRepositoryProvider).getProgress(goalId);
 });
 
-/// 기한이 지난 미완료 태스크(홈 배너용).
+/// 기한이 지난 미완료 태스크(홈 배너용). '지났다'는 오늘 기준이라 날이 바뀌면 다시 읽는다.
 final overdueTasksProvider = FutureProvider<List<Map<String, dynamic>>>((
   ref,
 ) async {
+  ref.watch(currentDayProvider);
   return ref.watch(tasksRepositoryProvider).getOverdueTasks();
 });
 

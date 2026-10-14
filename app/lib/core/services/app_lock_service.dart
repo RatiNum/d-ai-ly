@@ -12,6 +12,9 @@ class AppLockService {
   /// local_auth 가 동작하는 플랫폼(Android·iOS·macOS Touch ID)에서만 기능을 보인다.
   static bool get supported => PlatformCaps.appLock;
 
+  /// [supported] 의 인스턴스 판정 — 잠금 게이트 테스트가 바꿔 끼운다.
+  bool get isSupported => supported;
+
   Future<bool> isEnabled() async {
     final p = await SharedPreferences.getInstance();
     return p.getBool(_kEnabled) ?? false;

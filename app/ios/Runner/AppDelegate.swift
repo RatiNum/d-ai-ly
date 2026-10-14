@@ -1,5 +1,6 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -25,6 +26,10 @@ import UIKit
     center.addObserver(
       self, selector: #selector(handleCaptureChanged),
       name: UIScreen.capturedDidChangeNotification, object: nil)
+    // 앱이 앞에 떠 있을 때 울린 로컬 알림(시작 넛지·일정 알림·FCM 포그라운드 중계)도
+    // 배너로 보이게 한다. 대리자가 없으면 iOS 는 포그라운드 알림을 조용히 버린다 —
+    // FlutterAppDelegate 가 받은 콜백을 flutter_local_notifications 로 넘긴다.
+    UNUserNotificationCenter.current().delegate = self
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

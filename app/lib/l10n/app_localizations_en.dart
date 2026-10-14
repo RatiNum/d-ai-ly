@@ -90,6 +90,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setReplayOnboardingDone => 'Onboarding will show on next launch.';
 
   @override
+  String get setAlarms => 'Alarms';
+
+  @override
+  String get setAlarmsSub => 'See and turn off alarms you set by typing';
+
+  @override
   String get setExport => 'Export data';
 
   @override
@@ -177,7 +183,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoSub =>
-      'Daily automatic backup · kept on device (last 7)';
+      'Daily automatic backup · kept on device (last 7) · not encrypted, even with a password';
 
   @override
   String get commonCancel => 'Cancel';
@@ -1233,6 +1239,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inputAlarmDefaultLabel => 'Alarm';
+
+  @override
+  String get alarmsEmpty => 'No alarms set';
+
+  @override
+  String get alarmsEmptySub =>
+      'Type something like \'wake me at 7\' and it shows up here';
+
+  @override
+  String get alarmTurnOff => 'Turn off alarm';
+
+  @override
+  String get alarmTurnedOff => 'Alarm turned off.';
 
   @override
   String get photoScheduleTooltip => 'Add events from a photo';

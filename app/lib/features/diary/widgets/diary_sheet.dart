@@ -94,6 +94,22 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
   }
 
   Future<void> _save() async {
+    // 저장 중 다시 누르면 같은 기록이 두 번 들어가고 시트 아래 화면까지 닫힌다.
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _apply();
+    } catch (e) {
+      debugPrint('diary save failed: $e');
+      if (mounted) {
+        setState(() => _error = AppLocalizations.of(context)!.errorMsg);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _apply() async {
     final plan = _plan!;
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -106,6 +122,10 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
     final korean = Localizations.localeOf(context).languageCode == 'ko';
     final inputText = _controller.text.trim();
     final calls = plan.pick(picked);
+    final interactions = ref.read(interactionRepositoryProvider);
+    // 정정 직후·첫 저장에도 최신 학습값을 쓴다(입력바와 같은 규칙).
+    final ampm = await learnedAmpmPreference(ref);
+    if (!mounted) return;
     final dispatcher = FunctionDispatcher(
       ref,
       alarmDefaultLabel: l.inputAlarmDefaultLabel,
@@ -116,21 +136,18 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
         'add_calendar',
         'record_mood',
       },
-      ampmPreference: ref.read(ampmPreferenceProvider).valueOrNull ?? const {},
+      ampmPreference: ampm,
     );
     await dispatcher.applyAll(calls);
     // 일기 원문은 기기 안의 상호작용 기록에만(회고 리포트의 재료).
-    await ref
-        .read(interactionRepositoryProvider)
-        .logInteraction(
-          inputText: inputText,
-          functions: calls,
-          contextTab: 'home',
-          source: plan.source == DiarySource.online
-              ? 'diary'
-              : 'diary_on_device',
-        );
-    navigator.pop();
+    await interactions.logInteraction(
+      inputText: inputText,
+      functions: calls,
+      contextTab: 'home',
+      source: plan.source == DiarySource.online ? 'diary' : 'diary_on_device',
+    );
+    // 저장 중 사용자가 시트를 내렸으면 닫지 않는다 — 아래 화면이 대신 닫힌다.
+    if (mounted) navigator.pop();
     // 일정 시각을 오전/오후 규칙으로 고른 경우 입력바와 같은 원탭 정정('내일 9시').
     // 저장 안내를 띄웠다가 바로 걷지 않게, 그때는 정정 스낵바가 저장 안내를 본문으로 쓴다.
     if (dispatcher.ambiguousTimes.isEmpty) {

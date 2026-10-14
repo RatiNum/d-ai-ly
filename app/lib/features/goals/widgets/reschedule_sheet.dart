@@ -55,36 +55,38 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
   }
 
   Future<void> _preview() async {
+    // 백엔드를 기다리는 사이 시트를 내릴 수 있다 — 기다리기 전에 필요한 것을 잡아 두고,
+    // 돌아왔을 때 시트가 없으면 아무것도 그리지 않는다.
+    final l = AppLocalizations.of(context)!;
+    final coach = ref.read(coachRepositoryProvider);
     setState(() {
       _loading = true;
       _error = null;
       _proposed = null;
     });
     try {
-      final res = await ref
-          .read(coachRepositoryProvider)
-          .rescheduleGoal(
-            goalId: _goalId,
-            title: widget.goal['title'] as String? ?? '',
-            type: widget.goal['type'] as String? ?? 'project',
-            mode: _mode,
-            deadline: _deadline,
-            newDeadline: _newDeadline(),
-          );
+      final res = await coach.rescheduleGoal(
+        goalId: _goalId,
+        title: widget.goal['title'] as String? ?? '',
+        type: widget.goal['type'] as String? ?? 'project',
+        mode: _mode,
+        deadline: _deadline,
+        newDeadline: _newDeadline(),
+      );
+      if (!mounted) return;
       if (!res.success || res.tasks.isEmpty) {
         // 백엔드 계약: 실패도 HTTP 200 + success:false 로 온다 — 빈 제안을 적용하면 안 됨.
         setState(
           () => _error = res.message.isNotEmpty
               ? res.message
-              : AppLocalizations.of(context)!.rescheduleFailed,
+              : l.rescheduleFailed,
         );
       } else {
         setState(() => _proposed = res);
       }
     } catch (e) {
-      setState(
-        () => _error = '${AppLocalizations.of(context)!.rescheduleFailed} ($e)',
-      );
+      if (!mounted) return;
+      setState(() => _error = '${l.rescheduleFailed} ($e)');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -93,20 +95,24 @@ class _RescheduleSheetState extends ConsumerState<RescheduleSheet> {
   Future<void> _apply() async {
     final proposed = _proposed;
     if (proposed == null) return;
+    final l = AppLocalizations.of(context)!;
+    final coach = ref.read(coachRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final navigator = Navigator.of(context);
     setState(() => _loading = true);
     try {
-      await ref
-          .read(coachRepositoryProvider)
-          .applyReschedule(
-            goalId: _goalId,
-            tasks: proposed.tasks,
-            newDeadline: _newDeadline(),
-          );
-      invalidateTaskRelated(ref, goalId: _goalId); // 밀림 배너·XP 포함 갱신
-      if (mounted) Navigator.of(context).pop();
+      await coach.applyReschedule(
+        goalId: _goalId,
+        tasks: proposed.tasks,
+        newDeadline: _newDeadline(),
+      );
+      // 시트를 이미 내렸어도 저장은 끝났다 — 밀림 배너·XP 포함 갱신은 한다.
+      invalidateTaskRelatedIn(container, goalId: _goalId);
+      if (mounted) navigator.pop();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        _error = AppLocalizations.of(context)!.applyFailed('$e');
+        _error = l.applyFailed('$e');
         _loading = false;
       });
     }

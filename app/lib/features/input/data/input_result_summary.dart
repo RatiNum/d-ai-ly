@@ -1,5 +1,5 @@
 import '../../../core/services/notification_service.dart'
-    show parseRepeatWeekdays;
+    show AlarmRepeatKind, parseAlarmRepeat;
 import '../../../core/utils/date_keys.dart' show daysUntil;
 import '../../../l10n/app_localizations.dart';
 import 'applied_record.dart';
@@ -26,6 +26,17 @@ String? summarizeApplied(
   if (shown.length > 3) list = '$list ${l.resMore(shown.length - 3)}';
   return _tidy(l.resMany(shown.length, list));
 }
+
+/// 알람 하나가 언제 울리는지('매일 오전 7:00', '10월 19일(월) 오후 8:00') — 맞춘 알람
+/// 목록이 결과 문장과 같은 표기를 쓰게 한다.
+String describeAlarmWhen(
+  AppliedRecord alarm,
+  AppLocalizations l, {
+  required bool korean,
+  DateTime? now,
+}) => _tidy(
+  _Fmt(l, korean: korean, now: now ?? DateTime.now())._alarmWhen(alarm),
+);
 
 /// 빈 자리(날짜 없음 등)가 남긴 겹친 공백을 하나로.
 String _tidy(String s) => s.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
@@ -137,10 +148,15 @@ class _Fmt {
 
   String _alarmWhen(AppliedRecord r) {
     final time = _time(r.time);
-    final repeat = r.repeat;
-    if (repeat != null) {
-      final days = parseRepeatWeekdays(repeat);
-      if (days == null) return '${korean ? '매일' : 'every day'} $time';
+    final rule = parseAlarmRepeat(r.repeat, now: today);
+    if (rule.kind == AlarmRepeatKind.daily) {
+      return '${korean ? '매일' : 'every day'} $time';
+    }
+    if (rule.kind == AlarmRepeatKind.monthly) {
+      return '${korean ? '매달' : 'monthly'} $time';
+    }
+    if (rule.kind == AlarmRepeatKind.weekly) {
+      final days = rule.weekdays;
       if (days.length == 5 && days.every((d) => d <= 5)) {
         return '${korean ? '평일' : 'weekdays'} $time';
       }

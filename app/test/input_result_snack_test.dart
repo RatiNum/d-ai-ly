@@ -5,6 +5,7 @@
 import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
 import 'package:daily_app/core/services/on_device_llm.dart';
+import 'package:daily_app/core/settings/app_prefs.dart';
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
 import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
@@ -207,4 +208,56 @@ void main() {
     expect(find.text('오전으로'), findsOneWidget);
     expect(find.text('되돌리기'), findsNothing);
   });
+
+  testWidgets('선행 초안 설정을 켜면 다시 시작하지 않아도 다음 제출부터 쓴다', (tester) async {
+    final model = _CountingModel();
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiServiceProvider.overrideWithValue(
+            _Api(
+              _done([
+                {
+                  'name': 'add_calendar',
+                  'arguments': {'title': '치과', 'time': '15:00'},
+                },
+              ]),
+            ),
+          ),
+          connectivityProvider.overrideWithValue(_Connected()),
+          onDeviceLlmProvider.overrideWithValue(model),
+          calendarRepositoryProvider.overrideWithValue(_FakeCalendar()),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: Locale('ko'),
+          home: Scaffold(bottomNavigationBar: BottomInputBar()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await submit(tester, '내일 3시 치과');
+    expect(model.calls, 0);
+
+    // 입력바가 떠 있는 동안 설정 화면에서 켠 것과 같다.
+    await AppPrefs().setDraftPreview(true);
+    await submit(tester, '모레 3시 치과');
+    expect(model.calls, 1);
+  });
+}
+
+class _CountingModel implements OnDeviceLlm {
+  int calls = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> parse(
+    String text, {
+    bool basicOnly = true,
+  }) async {
+    calls++;
+    return const [];
+  }
 }

@@ -18,6 +18,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../shared/app_snack.dart';
+import '../../alarms/presentation/alarms_screen.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
 import '../../expenses/widgets/budget_card.dart' show budgetsProvider;
@@ -128,6 +129,14 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           const Divider(),
+          ListTile(
+            leading: const Icon(Icons.alarm),
+            title: Text(l.setAlarms),
+            subtitle: Text(keepAll(l.setAlarmsSub)),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const AlarmsScreen())),
+          ),
           ListTile(
             leading: const Icon(Icons.replay),
             title: Text(l.setReplayOnboarding),

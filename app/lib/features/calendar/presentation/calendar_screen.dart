@@ -8,6 +8,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
+import '../../../providers/clock_provider.dart';
 import '../../../core/platform/platform_caps.dart';
 import '../../../core/services/ocr_capture_service.dart';
 import '../../input/data/function_dispatcher.dart';
@@ -150,6 +151,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 오늘 표시는 지금 시각으로 그린다. 오늘을 보고 있었으면 자정에 새 오늘로 따라간다.
+    ref.watch(currentDayProvider);
+    ref.listen(currentDayProvider, (prev, next) {
+      if (prev == null || !_sameDay(_selected, prev)) return;
+      setState(() {
+        if (_month.year == prev.year && _month.month == prev.month) {
+          _month = next;
+        }
+        _selected = next;
+      });
+    });
     final events = ref.watch(calendarEventsProvider);
     final view = ref.watch(calendarViewProvider);
     final l = AppLocalizations.of(context)!;

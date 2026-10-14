@@ -1,14 +1,18 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/utils/date_keys.dart';
+import '../../../providers/alarm_provider.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/coach_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/mood_provider.dart';
+import '../../alarms/data/alarm_store.dart';
 import '../../goals/data/template_service.dart';
 import '../../recurrence/recurrence_service.dart';
 import 'ampm_correction.dart';
@@ -395,6 +399,24 @@ class FunctionDispatcher {
               );
         // 예약하지 못한 알람(알림을 못 쓰는 플랫폼·권한 거부)은 '맞췄어요'라고 말하지 않는다.
         if (!scheduled) break;
+        // 예약만으로는 나중에 보거나 끌 수 없다 — 설정 > 맞춘 알람 목록에 남긴다.
+        // 기록은 부가 정보라 기다리지 않는다(실패해도 알람은 이미 걸렸다).
+        unawaited(
+          _ref
+              .read(alarmStoreProvider)
+              .add(
+                SavedAlarm(
+                  id: alarmId,
+                  label: alarmLabel,
+                  time: alarmTime,
+                  repeat: (alarmRepeat == null || alarmRepeat.trim().isEmpty)
+                      ? null
+                      : alarmRepeat,
+                  date: alarmDate,
+                  createdAt: DateTime.now(),
+                ),
+              ),
+        );
         applied.add(
           AppliedRecord(
             kind: 'alarm',
