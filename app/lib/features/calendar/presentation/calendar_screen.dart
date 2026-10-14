@@ -378,15 +378,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 }
 
 /// 목록 뷰의 날짜 머리: '오늘 · 10월 9일 (금) · 한글날'. 공휴일은 이름까지 적는다.
+/// 목록은 날마다 부르므로 [format] 으로 한 번 만든 형식을 넘긴다.
 @visibleForTesting
 String agendaDayTitle(
   String date, {
   required String today,
   required String locale,
   required String todayLabel,
+  DateFormat? format,
 }) => [
   if (date == today) todayLabel,
-  DateFormat.MMMEd(locale).format(DateTime.parse(date)),
+  (format ?? DateFormat.MMMEd(locale)).format(DateTime.parse(date)),
   ?holidayName(date),
 ].join(' · ');
 
@@ -412,6 +414,7 @@ class _Agenda extends StatelessWidget {
       );
     }
     final today = ymd(DateTime.now());
+    final dayFormat = DateFormat.MMMEd(locale);
     return ListView(
       padding: EdgeInsets.only(bottom: listBottomPadding(context)),
       children: [
@@ -425,6 +428,7 @@ class _Agenda extends StatelessWidget {
                 today: today,
                 locale: locale,
                 todayLabel: l.calTodayLabel,
+                format: dayFormat,
               ),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
