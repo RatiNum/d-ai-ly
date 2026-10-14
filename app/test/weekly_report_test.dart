@@ -156,6 +156,23 @@ void main() {
     expect(notes, hasLength(1));
   });
 
+  test('주중에 지금까지 보기를 눌렀어도 주가 끝나면 완성 알림을 보낸다', () async {
+    await _seed();
+    final notes = <String>[];
+    final svc = WeeklyReportService(
+      api: _Api(null),
+      notify: (m) async => notes.add(m),
+    );
+    // 일요일 낮 '이번 주 지금까지 보기' — 아직 끝나지 않은 주의 리포트가 저장된다.
+    final partial = await svc.generate(monday, now: DateTime(2026, 10, 4, 12));
+    expect(partial!.isFinal, isFalse);
+
+    await svc.runIfDue(now: DateTime(2026, 10, 4, 19));
+    expect(notes, hasLength(1));
+    await svc.runIfDue(now: DateTime(2026, 10, 5, 9));
+    expect(notes, hasLength(1));
+  });
+
   test('동의하면 기분 메모도 같이 보낸다', () async {
     await _seed();
     await AppPrefs().setInsightsServerSync(true);

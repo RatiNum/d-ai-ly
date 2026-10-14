@@ -190,7 +190,9 @@ class WeeklyReportService {
     final existing = await _store.get(week);
     if (existing != null && existing.isFinal) return null;
     final report = await generate(week, now: t);
-    if (report != null && report.isFinal && existing == null) {
+    // 주중에 '지금까지 보기'로 만든 중간본(확정 아님)이 있어도 완성 알림은 보낸다 —
+    // 확정본이 이미 있으면 위에서 돌아갔으므로 알림은 주마다 한 번이다.
+    if (report != null && report.isFinal) {
       final l = await _l10n();
       await _notify(l.reportReadyNotification);
     }
