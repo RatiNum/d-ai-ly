@@ -292,6 +292,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       onDevice: ref.read(onDeviceLlmProvider),
       ruleBased: ref.read(ruleBasedOfflineLlmProvider),
       interactions: ref.read(interactionRepositoryProvider),
+      openTaskExists: (hint) async =>
+          await ref.read(tasksRepositoryProvider).findOpenTaskByHint(hint) !=
+          null,
     );
     // 제출 한 건에 디스패처 하나 — 이번 제출이 규칙으로 고른 시각(정정 대상)을 모은다.
     final dispatcher = _dispatcher(ampm);

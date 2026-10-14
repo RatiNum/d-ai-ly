@@ -797,7 +797,7 @@ abstract class AppLocalizations {
   /// No description provided for @inputHint.
   ///
   /// In ko, this message translates to:
-  /// **'무엇이든 자연어로 입력해 보세요'**
+  /// **'예: 커피 4500 · 내일 3시 회의'**
   String get inputHint;
 
   /// No description provided for @inputHintGoals.
@@ -809,13 +809,13 @@ abstract class AppLocalizations {
   /// No description provided for @inputHintCalendar.
   ///
   /// In ko, this message translates to:
-  /// **'예: 내일 3시 회의 추가해줘'**
+  /// **'예: 금 7시 저녁 약속'**
   String get inputHintCalendar;
 
   /// No description provided for @inputHintExpenses.
   ///
   /// In ko, this message translates to:
-  /// **'예: 점심 12,000원 썼어'**
+  /// **'예: 점심 9000'**
   String get inputHintExpenses;
 
   /// No description provided for @clarifyDismiss.

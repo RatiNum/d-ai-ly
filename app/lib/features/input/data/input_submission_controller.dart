@@ -14,6 +14,7 @@ import '../../../core/services/relative_time.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
 import 'clarification.dart';
+import 'short_forms.dart';
 
 /// 제출 한 건이 어떻게 끝났는가. 위젯은 이 값을 l10n 문구로 바꿔 보여줄 뿐이다.
 enum SubmitKind {
@@ -82,6 +83,7 @@ class InputSubmissionController {
     required this.onDevice,
     required this.ruleBased,
     required this.interactions,
+    this.openTaskExists,
   });
 
   final ApiService api;
@@ -89,6 +91,10 @@ class InputSubmissionController {
   final OnDeviceLlm onDevice;
   final RuleBasedOfflineLlm ruleBased;
   final InteractionRepository interactions;
+
+  /// 그 힌트로 찾히는 열린 할 일이 있는가 — 기기 경로의 '헬스 완료'(규칙 파서는 기본
+  /// 4함수만 읽는다). null 이면 기기 경로는 할 일을 완료하지 않는다.
+  final Future<bool> Function(String hint)? openTaskExists;
 
   /// 이번 제출의 온디바이스 결과 — 초안 표시와 강등 시 재사용을 겸한다.
   Future<List<Map<String, dynamic>>>? _pendingOnDevice;
@@ -111,6 +117,8 @@ class InputSubmissionController {
   }) async {
     _settled = false;
     _pendingOnDevice = null;
+    // 짧게 친 요일('토 7시 영화')을 편다 — 서버·기기 경로가 같은 문장을 받는다.
+    text = expandWeekdayShorthand(text);
     try {
       // 링크가 아예 없으면 백엔드를 두드릴 이유가 없다(연결 타임아웃 대기 회피).
       if (!await connectivity.isConnected()) {
@@ -230,15 +238,20 @@ class InputSubmissionController {
     // 이 경로에 들어온 순간 온디바이스 결과가 '확정'이 된다 — 초안으로 한 번 더
     // 띄우면 반영 직전에 깜빡이기만 한다.
     _settled = true;
-    // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
-    List<Map<String, dynamic>> funcs;
-    try {
-      funcs = await (_pendingOnDevice ?? onDevice.parse(text, basicOnly: true));
-    } catch (e) {
-      // 1차(모델)가 던져도 2차(규칙 파서)는 돌아야 한다 — 최후 보루가 1차의 실패에
-      // 가려지면 오프라인 폴백이 통째로 죽는다.
-      debugPrint('on-device parse failed, falling back to rules: $e');
-      funcs = const [];
+    // '<할 일> 완료'는 끝낸 일을 말한 문장이다 — 그 이름의 열린 할 일이 있으면 모델·규칙
+    // 파서(기본 4함수만 안다)보다 먼저 완료로 읽는다.
+    var funcs = await _completion(text);
+    if (funcs.isEmpty) {
+      // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
+      try {
+        funcs =
+            await (_pendingOnDevice ?? onDevice.parse(text, basicOnly: true));
+      } catch (e) {
+        // 1차(모델)가 던져도 2차(규칙 파서)는 돌아야 한다 — 최후 보루가 1차의 실패에
+        // 가려지면 오프라인 폴백이 통째로 죽는다.
+        debugPrint('on-device parse failed, falling back to rules: $e');
+        funcs = const [];
+      }
     }
     if (funcs.isEmpty) {
       funcs = await ruleBased.parse(text, basicOnly: true);
@@ -252,6 +265,25 @@ class InputSubmissionController {
     await apply(funcs);
     unawaited(_logged = _log(text, funcs, contextTab, source: 'on_device'));
     return SubmitOutcome(whenDone);
+  }
+
+  /// '<할 일> 완료' — 그 이름의 열린 할 일이 있을 때만 complete_task 하나.
+  Future<List<Map<String, dynamic>>> _completion(String text) async {
+    final hint = completionHintOf(text);
+    final exists = openTaskExists;
+    if (hint == null || exists == null) return const [];
+    try {
+      if (!await exists(hint)) return const [];
+    } catch (e) {
+      debugPrint('open task lookup failed: $e');
+      return const [];
+    }
+    return [
+      {
+        'name': 'complete_task',
+        'arguments': {'task_hint': hint},
+      },
+    ];
   }
 
   /// 상호작용 1건을 로컬에 남긴다(기록 실패는 조용히 무시 — 부산물이다).

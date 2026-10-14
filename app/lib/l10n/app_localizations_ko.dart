@@ -383,16 +383,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get inputHint => '무엇이든 자연어로 입력해 보세요';
+  String get inputHint => '예: 커피 4500 · 내일 3시 회의';
 
   @override
   String get inputHintGoals => '예: 토익 900점 목표 만들어줘';
 
   @override
-  String get inputHintCalendar => '예: 내일 3시 회의 추가해줘';
+  String get inputHintCalendar => '예: 금 7시 저녁 약속';
 
   @override
-  String get inputHintExpenses => '예: 점심 12,000원 썼어';
+  String get inputHintExpenses => '예: 점심 9000';
 
   @override
   String get clarifyDismiss => '질문 닫기';

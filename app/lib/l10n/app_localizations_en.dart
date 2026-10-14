@@ -393,16 +393,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get inputHint => 'Type anything in natural language';
+  String get inputHint => 'e.g. Coffee 4500 · Meeting tomorrow 3pm';
 
   @override
   String get inputHintGoals => 'e.g. Create a goal for TOEIC 900';
 
   @override
-  String get inputHintCalendar => 'e.g. Add a meeting tomorrow at 3pm';
+  String get inputHintCalendar => 'e.g. Fri 7pm dinner';
 
   @override
-  String get inputHintExpenses => 'e.g. Spent 12,000 won on lunch';
+  String get inputHintExpenses => 'e.g. Lunch 9000';
 
   @override
   String get clarifyDismiss => 'Close question';
