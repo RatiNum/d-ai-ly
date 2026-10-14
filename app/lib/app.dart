@@ -313,8 +313,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   void initState() {
     super.initState();
-    // 알림 초기화 + 정기 일정/수입 생성 + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
-    NotificationService.init();
+    // 알림 초기화 + 권한 요청(화면이 뜬 포그라운드에서만 묻는다) + 정기 일정/수입 생성
+    // + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
+    NotificationService.requestPermissions();
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
     RecurrenceService().run().then((_) async {
       // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).

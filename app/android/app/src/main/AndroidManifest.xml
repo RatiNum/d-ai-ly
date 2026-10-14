@@ -8,13 +8,16 @@
     <!-- 넛지 백그라운드 워커 -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- 알람·일정 알림을 제시각에(Android 12+). 권한이 없으면 앱이 inexact 로 건다 -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <!-- 앱 잠금(생체인증) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
 
     <application
         android:label="D-AI-LY"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -48,6 +51,21 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/daily_widget_info"/>
+        </receiver>
+        <!-- 예약 알림(알람·일정 알림) 표시와 재부팅·앱 업데이트 뒤 재예약
+             (flutter_local_notifications 19 README 의 선언 그대로) -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
         </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

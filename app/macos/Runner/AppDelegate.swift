@@ -13,6 +13,11 @@ import Vision
 ///                          ML Kit 이 macOS 를 지원하지 않아 여기서 대체한다.
 ///   · `daily/window`     — 창 크기 조정. 시연 레이아웃(DEMO_STAGE)이 칸 4개 폭으로
 ///                          창을 맞출 때 쓴다.
+///
+/// 알림 대리자(UNUserNotificationCenter.delegate)는 여기서 정하지 않는다. macOS 의
+/// flutter_local_notifications 는 등록될 때 스스로 대리자가 되고(앱이 앞에 있을 때
+/// 배너·소리 표시), firebase_messaging 은 그 대리자를 감싸 넘겨준다. 여기서 바꾸면
+/// 포그라운드 알림이 조용히 사라진다(iOS 는 반대로 AppDelegate 가 대리자여야 한다).
 @main
 class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -17,20 +17,48 @@ class NotificationService {
 
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
-  static bool _ready = false;
+  static Future<bool>? _initFuture;
   static bool _supported = false;
 
-  static Future<void> init() async {
-    if (_ready) return;
-    _ready = true; // 초기화는 한 번만 시도
+  /// 테스트가 가짜 플랫폼 채널로 실제 초기화·예약 경로를 돌릴 때 켠다.
+  @visibleForTesting
+  static bool debugUsePlugin = false;
+
+  /// 테스트 사이에 초기화 상태를 되돌린다.
+  @visibleForTesting
+  static void debugReset() {
+    _initFuture = null;
+    _supported = false;
+  }
+
+  /// 플러그인 초기화. 권한은 묻지 않는다 — 넛지·주간 회고는 화면 없는 백그라운드
+  /// isolate 에서도 알림을 띄우는데, 거기서 권한을 요청하면 실패해 알림 전체가 꺼진다.
+  /// 권한은 화면이 뜬 뒤 [requestPermissions] 로 따로 묻는다.
+  ///
+  /// 동시에 여러 번 불러도 한 번만 돌고, 모든 호출자가 초기화가 **끝날 때까지**
+  /// 기다린다(시작 직후의 알림 재예약이 미완료 상태를 보고 건너뛰지 않게).
+  static Future<void> init() => _initFuture ??= _initialize();
+
+  static Future<bool> _initialize() async {
     // flutter test 에서는 플러그인을 건드리지 않는다(호스트 OS 구현이 없거나 대기한다).
     // 알림을 거는 코드는 테스트에서 예약 함수를 주입해 검증한다.
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (!debugUsePlugin && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return false;
+    }
     try {
       tzdata.initializeTimeZones();
+      // 기기 시간대 이름(IANA)을 주는 의존성이 없어 서울로 고정한다. 날짜가 정해진
+      // 알림(일정 알림·날짜 알람)은 절대 시각으로 바꿔 예약하므로 영향이 없고,
+      // '매일·평일 7시'처럼 벽시계 반복 알람만 한국 밖 기기에서 서울 시각에 울린다.
       tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const darwin = DarwinInitializationSettings();
+      // 권한은 초기화에서 묻지 않는다(위 설명). 앱이 앞에 떠 있을 때도 배너·소리로
+      // 보이게 하는 기본 표시 옵션은 켜 둔다.
+      const darwin = DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      );
       const windows = WindowsInitializationSettings(
         appName: 'D-AI-LY',
         appUserModelId: 'DAILY.DailyApp.Desktop',
@@ -43,32 +71,70 @@ class NotificationService {
         windows: windows,
       );
       await _plugin.initialize(settings);
-
-      final android13 = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await android13?.requestNotificationsPermission();
-      final ios = _plugin
-          .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >();
-      await ios?.requestPermissions(alert: true, badge: true, sound: true);
-      final macos = _plugin
-          .resolvePlatformSpecificImplementation<
-            MacOSFlutterLocalNotificationsPlugin
-          >();
-      await macos?.requestPermissions(alert: true, badge: true, sound: true);
-
       _supported = true;
     } catch (e) {
       // 데스크톱 등 미지원 플랫폼 — 알림 비활성.
       debugPrint('NotificationService unavailable on this platform: $e');
     }
+    return _supported;
+  }
+
+  /// 알림 권한을 묻는다 — 화면이 떠 있는 포그라운드에서만 부른다(첫 화면 진입 시).
+  /// 이미 답한 권한은 시스템이 다시 묻지 않으므로 매 실행 불러도 된다.
+  static Future<void> requestPermissions() async {
+    await init();
+    if (!_supported) return;
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
+    } catch (e) {
+      debugPrint('notification permission request failed: $e');
+    }
+  }
+
+  /// 알람·일정 알림의 Android 예약 정밀도. 정확한 알람 권한이 있을 때만 exact —
+  /// 없는데 exact 로 걸면 예약 자체가 실패한다. 없으면 inexact(수 분~수십 분 늦을 수
+  /// 있음)로라도 건다.
+  static Future<AndroidScheduleMode> _timedMode() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return AndroidScheduleMode.inexactAllowWhileIdle;
+    try {
+      final exact = await android.canScheduleExactNotifications() ?? false;
+      return exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle;
+    } catch (_) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
   }
 
   /// 현재 플랫폼에서 알림이 동작하는지(초기화 후 유효).
   static bool get isSupported => _supported;
+
+  /// Apple 플랫폼: 앱이 앞에 떠 있을 때도 배너·알림 센터·소리로 보인다.
+  static const DarwinNotificationDetails _darwinAlert =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+      );
 
   static const NotificationDetails _alarmDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -78,7 +144,16 @@ class NotificationService {
       importance: Importance.max,
       priority: Priority.high,
     ),
+    iOS: _darwinAlert,
+    macOS: _darwinAlert,
   );
+
+  static const DarwinNotificationDetails _darwinQuiet =
+      DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+      );
 
   static const NotificationDetails _nudgeDetails = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -86,6 +161,8 @@ class NotificationService {
       '넛지',
       channelDescription: '목표 이탈 넛지',
     ),
+    iOS: _darwinQuiet,
+    macOS: _darwinQuiet,
   );
 
   /// set_alarm: HH:MM 에 알람. repeat 계약(backend functions.py):
@@ -104,6 +181,7 @@ class NotificationService {
       final hour = int.tryParse(parts.first) ?? 8;
       final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
 
+      final mode = await _timedMode();
       final weekdays = parseRepeatWeekdays(repeat);
       if (weekdays == null) {
         // 1회성 또는 매일 반복
@@ -113,7 +191,7 @@ class NotificationService {
           null,
           _nextInstanceOf(hour, minute),
           _alarmDetails,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: mode,
           matchDateTimeComponents: (repeat == null || repeat.trim().isEmpty)
               ? null
               : DateTimeComponents.time,
@@ -127,7 +205,7 @@ class NotificationService {
             null,
             _nextInstanceOfWeekday(d, hour, minute),
             _alarmDetails,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            androidScheduleMode: mode,
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           );
         }
@@ -147,6 +225,8 @@ class NotificationService {
       importance: Importance.high,
       priority: Priority.high,
     ),
+    iOS: _darwinAlert,
+    macOS: _darwinAlert,
   );
 
   /// 한 번만 울리는 알림(일정 시작 전). 실패·미지원은 조용히 넘긴다.
@@ -165,7 +245,7 @@ class NotificationService {
         body,
         tz.TZDateTime.from(when, tz.local),
         _reminderDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _timedMode(),
       );
     } catch (e) {
       debugPrint('scheduleOnce skipped: $e');
@@ -188,7 +268,7 @@ class NotificationService {
         null,
         tz.TZDateTime.from(when, tz.local),
         _alarmDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _timedMode(),
       );
       return true;
     } catch (e) {
