@@ -681,6 +681,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ocrFailed => '영수증 인식에 실패했어요.';
 
   @override
+  String get ocrLanguagePackMissing =>
+      '한국어 OCR 언어 팩이 없어요. 설정 > 시간 및 언어 > 언어 및 지역에서 한국어를 추가해 주세요.';
+
+  @override
   String get ocrProcessed => '영수증을 처리했어요.';
 
   @override

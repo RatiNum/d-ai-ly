@@ -1,12 +1,20 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../platform/platform_caps.dart';
 import 'image_pixels.dart';
 import 'ocr_box.dart';
+
+/// 일정 사진 캡처 결과. [pixels] 는 앱이 사진을 디코드하지 못하면 null 이다.
+typedef ScheduleCapture = ({
+  List<OcrBox> boxes,
+  RgbaPixels? pixels,
+  String text,
+});
 
 /// 영수증 이미지 → 온디바이스 텍스트 추출. 이미지는 처리 직후 삭제(프라이버시).
 ///
@@ -23,56 +31,28 @@ class OcrCaptureService {
 
   static const _visionChannel = MethodChannel('daily/vision_ocr');
 
+  /// Windows 에 한국어 OCR 언어 팩이 없을 때 러너가 돌려주는 오류인가
+  /// (windows/runner/daily_channels.cpp 의 OCR_LANGUAGE_MISSING). 화면은 이때
+  /// '인식 실패' 대신 언어 팩을 추가하는 방법을 알린다.
+  static bool isLanguagePackMissing(Object error) =>
+      error is PlatformException && error.code == 'OCR_LANGUAGE_MISSING';
+
   /// 일정 사진용(시간표·포스터) — 글자 상자, 픽셀, 줄 텍스트를 함께 돌려준다.
   ///
   /// 시간표는 텍스트만으로는 요일·시각이 사라지므로 격자 해석기가 좌표를 쓰고, 칸의
-  /// 끝 시각은 사진 색으로 읽는다. 상자 좌표는 디코드한 픽셀([pixels]) 좌표로 맞춘다
-  /// (Vision 은 0~1 정규화, ML Kit 은 원본 픽셀). 격자가 아니면 호출부가 [text] 를
-  /// 서버로 보낸다. 사진을 고르지 않으면 null. 이미지는 기기 밖으로 나가지 않는다.
-  Future<({List<OcrBox> boxes, RgbaPixels pixels, String text})?>
-  captureSchedulePhoto({ImageSource? source}) async {
+  /// 끝 시각은 사진 색으로 읽는다. 격자가 아니면 호출부가 [text] 를 서버로 보낸다.
+  /// 사진을 고르지 않으면 null. 이미지는 기기 밖으로 나가지 않는다.
+  Future<ScheduleCapture?> captureSchedulePhoto({ImageSource? source}) async {
     final effective =
         source ??
         (PlatformCaps.ocrUsesCamera ? ImageSource.camera : ImageSource.gallery);
     final picked = await _picker.pickImage(source: effective);
     if (picked == null) return null;
     try {
-      final decoded = await decodeRgba(await File(picked.path).readAsBytes());
-      final px = decoded.pixels;
-      List<OcrBox> boxes;
-      if (PlatformCaps.nativeOcrChannel) {
-        final raw = await _visionChannel
-            .invokeListMethod<Map<dynamic, dynamic>>(
-              'recognizeBoxes',
-              picked.path,
-            );
-        boxes = scaleBoxes(
-          [for (final m in raw ?? const []) OcrBox.fromMap(m)],
-          px.width.toDouble(),
-          px.height.toDouble(),
-        );
-      } else {
-        final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
-        try {
-          final result = await recognizer.processImage(
-            InputImage.fromFilePath(picked.path),
-          );
-          boxes = scaleBoxes([
-            for (final block in result.blocks)
-              for (final line in block.lines)
-                OcrBox(
-                  line.text,
-                  line.boundingBox.left,
-                  line.boundingBox.top,
-                  line.boundingBox.width,
-                  line.boundingBox.height,
-                ),
-          ], decoded.scale);
-        } finally {
-          await recognizer.close();
-        }
-      }
-      return (boxes: boxes, pixels: px, text: linesText(boxes));
+      return await readSchedulePhoto(
+        picked.path,
+        nativeChannel: PlatformCaps.nativeOcrChannel,
+      );
     } finally {
       if (effective == ImageSource.camera) {
         try {
@@ -80,6 +60,60 @@ class OcrCaptureService {
         } catch (_) {}
       }
     }
+  }
+
+  /// 사진 파일 → 글자 상자·픽셀·줄 텍스트. 상자 좌표는 디코드한 픽셀 좌표로 맞춘다
+  /// (Vision·WinRT 는 0~1 정규화, ML Kit 은 원본 픽셀).
+  ///
+  /// 앱(dart:ui)이 풀지 못하는 형식이어도 실패로 끝내지 않는다. 맥의 파일 선택기는
+  /// 사진 앱에서 내보낸 HEIC 를 변환 없이 원본 경로로 주고(public.image), Windows
+  /// 선택기는 TIFF 를 허용하는데, 둘 다 OS OCR 은 읽는다. 그때는 픽셀 없이 상자만
+  /// 돌려준다 — 시간표면 끝 시각만 비고, 포스터면 텍스트가 서버로 간다.
+  @visibleForTesting
+  Future<ScheduleCapture> readSchedulePhoto(
+    String path, {
+    required bool nativeChannel,
+  }) async {
+    ({RgbaPixels pixels, double scale, int originalWidth, int originalHeight})?
+    decoded;
+    try {
+      decoded = await decodeRgba(await File(path).readAsBytes());
+    } catch (e) {
+      debugPrint('schedule photo: no pixels ($e)');
+    }
+    final px = decoded?.pixels;
+    List<OcrBox> boxes;
+    if (nativeChannel) {
+      final raw = await _visionChannel.invokeListMethod<Map<dynamic, dynamic>>(
+        'recognizeBoxes',
+        path,
+      );
+      final normalized = [for (final m in raw ?? const []) OcrBox.fromMap(m)];
+      boxes = px == null
+          ? normalized
+          : scaleBoxes(normalized, px.width.toDouble(), px.height.toDouble());
+    } else {
+      final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
+      try {
+        final result = await recognizer.processImage(
+          InputImage.fromFilePath(path),
+        );
+        boxes = scaleBoxes([
+          for (final block in result.blocks)
+            for (final line in block.lines)
+              OcrBox(
+                line.text,
+                line.boundingBox.left,
+                line.boundingBox.top,
+                line.boundingBox.width,
+                line.boundingBox.height,
+              ),
+        ], decoded?.scale ?? 1);
+      } finally {
+        await recognizer.close();
+      }
+    }
+    return (boxes: boxes, pixels: px, text: linesText(boxes));
   }
 
   Future<String?> captureAndRecognize({ImageSource? source}) async {

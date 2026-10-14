@@ -130,6 +130,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // 한도·권한 안내는 실패가 아니라 정보 — 오류 색은 진짜 실패에만.
       if (gate != null) {
         showAppSnack(messenger, gateMessage(context, gate));
+      } else if (OcrCaptureService.isLanguagePackMissing(e)) {
+        showAppSnack(
+          messenger,
+          l.ocrLanguagePackMissing,
+          tone: SnackTone.error,
+          duration: const Duration(seconds: 8),
+        );
       } else {
         showAppSnack(messenger, l.photoScheduleFailed, tone: SnackTone.error);
       }

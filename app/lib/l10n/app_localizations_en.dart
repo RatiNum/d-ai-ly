@@ -692,6 +692,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrFailed => 'Couldn\'t read the receipt.';
 
   @override
+  String get ocrLanguagePackMissing =>
+      'The Korean OCR language pack is missing. Add Korean in Settings > Time & language > Language & region.';
+
+  @override
   String get ocrProcessed => 'Receipt processed.';
 
   @override

@@ -1334,6 +1334,12 @@ abstract class AppLocalizations {
   /// **'영수증 인식에 실패했어요.'**
   String get ocrFailed;
 
+  /// No description provided for @ocrLanguagePackMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'한국어 OCR 언어 팩이 없어요. 설정 > 시간 및 언어 > 언어 및 지역에서 한국어를 추가해 주세요.'**
+  String get ocrLanguagePackMissing;
+
   /// No description provided for @ocrProcessed.
   ///
   /// In ko, this message translates to:
