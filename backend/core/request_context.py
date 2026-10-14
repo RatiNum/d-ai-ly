@@ -15,6 +15,7 @@ ContextVar 는 asyncio 태스크별로 격리되므로 동시 요청이 서로�
 과금하거나 남용을 차단하려면 서버 발급 신원(계정·토큰)이 필요하다.
 헤더가 없으면 'anonymous' 로 모인다 — 그 비중이 크면 집계를 믿을 수 없다는 신호다.
 """
+import asyncio
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Optional
@@ -97,11 +98,13 @@ async def caller_dependency(
     # 한 번 계정에 연결된 설치는 토큰이 없어도(로그아웃) 계정 앞으로 귀속된다 —
     # 아니면 로그아웃만으로 사용량 카운터가 초기화돼 게이트를 무한히 우회한다.
     # 지연 임포트: auth 는 firebase_admin 을 끌고 온다(feature_gate 와 같은 이유).
+    # 조회는 SQLite 동기 I/O 라 스레드풀에서 한다 — 루프 위에서 열면 느린 디스크
+    # 한 번이 그 순간의 모든 요청을 세운다. 컨텍스트 변수 설정은 루프에서.
     uid = None
     if install != "anonymous":
         from core.auth import uid_for_install  # noqa: PLC0415
 
-        uid = uid_for_install(install)
+        uid = await asyncio.to_thread(uid_for_install, install)
     caller = (
         Caller(subject_id=uid, subject_type="user")
         if uid

@@ -31,6 +31,23 @@ def test_gate_decision_runs_off_loop(monkeypatch):
     assert seen["thread"] is not threading.main_thread()
 
 
+def test_install_to_account_lookup_runs_off_loop(monkeypatch):
+    """요청마다 도는 caller_dependency 의 설치→계정 조회(SQLite)도 루프 밖이어야 한다."""
+    from core import auth
+    from core.request_context import caller_dependency
+
+    seen = {}
+
+    def spy(install_id):
+        seen["thread"] = threading.current_thread()
+        return "u1"
+
+    monkeypatch.setattr(auth, "uid_for_install", spy)
+    caller = asyncio.run(caller_dependency(x_install_id="inst-x"))
+    assert seen["thread"] is not threading.main_thread()
+    assert (caller.subject_type, caller.subject_id) == ("user", "u1")
+
+
 def test_usage_record_runs_off_loop(monkeypatch):
     from services import llm_call
 
