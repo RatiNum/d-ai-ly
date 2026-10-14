@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS insight_events (
 );
 """
 
-MAX_BATCH = 200
+# 한 번에 받는 건수 상한은 요청 스키마(InsightSyncRequest.events)가 정한다.
 # 주체당 보관 상한. 하루 입력 30건 × 1년 ≈ 11,000 — 넉넉히 두되, 설치 ID 를 바꿔 가며
 # 디스크를 채우는 남용의 1건당 피해를 묶는다. 넘으면 오래된 것부터 지운다.
 MAX_PER_SUBJECT = 12000
@@ -92,11 +92,3 @@ def delete_subjects(subjects: Iterable[Tuple[str, str]]) -> int:
                 (subject_type, subject_id),
             ).rowcount
     return deleted
-
-
-def count_subject(subject_type: str, subject_id: str) -> int:
-    with sqlite_store.open_db(db_path(), _SCHEMA) as conn:
-        return conn.execute(
-            "SELECT COUNT(*) FROM insight_events WHERE subject_type = ? AND subject_id = ?",
-            (subject_type, subject_id),
-        ).fetchone()[0]

@@ -162,24 +162,34 @@ def _client(monkeypatch):
     return TestClient(main.app)
 
 
-def test_sync_stores_and_dedupes_then_withdraw_deletes(monkeypatch):
-    from core import insights_store
+def _count(subject_type=None, subject_id=None):
+    """서버 사본 행 수(주체를 주면 그 주체만)."""
+    from core import insights_store, sqlite_store
 
+    sql, args = "SELECT COUNT(*) FROM insight_events", ()
+    if subject_type is not None:
+        sql += " WHERE subject_type = ? AND subject_id = ?"
+        args = (subject_type, subject_id)
+    with sqlite_store.open_db(insights_store.db_path(), insights_store._SCHEMA) as conn:
+        return conn.execute(sql, args).fetchone()[0]
+
+
+def test_sync_stores_and_dedupes_then_withdraw_deletes(monkeypatch):
     c = _client(monkeypatch)
     h = {"x-install-id": "inst-sync"}
     r = c.post("/insights/sync", json={"events": [EVENT, {**EVENT, "client_id": 8}]}, headers=h)
     assert r.json() == {"success": True, "stored": 2, "deleted": 0}
     c.post("/insights/sync", json={"events": [EVENT]}, headers=h)  # 재전송
-    assert insights_store.count_subject("install", "inst-sync") == 2
+    assert _count("install", "inst-sync") == 2
 
     r = c.delete("/insights/sync", headers=h)
     assert r.json()["deleted"] == 2
-    assert insights_store.count_subject("install", "inst-sync") == 0
+    assert _count("install", "inst-sync") == 0
 
 
 def test_withdraw_after_login_also_deletes_rows_uploaded_before_login(monkeypatch):
     """로그인 전에는 설치 주체로, 로그인 뒤에는 계정 주체로 쌓인다. 철회는 둘 다 지운다."""
-    from core import auth, insights_store, sqlite_store
+    from core import auth
 
     monkeypatch.setattr(
         auth, "_verify_id_token",
@@ -193,8 +203,7 @@ def test_withdraw_after_login_also_deletes_rows_uploaded_before_login(monkeypatc
 
     r = c.delete("/insights/sync", headers=signed_in)
     assert r.json() == {"success": True, "stored": 0, "deleted": 2}
-    with sqlite_store.open_db(insights_store.db_path(), insights_store._SCHEMA) as conn:
-        assert conn.execute("SELECT COUNT(*) FROM insight_events").fetchone()[0] == 0
+    assert _count() == 0
 
 
 def test_sync_rejects_free_text(monkeypatch):
@@ -214,8 +223,12 @@ def test_sync_rejects_free_text(monkeypatch):
 
 
 def test_sync_batch_cap(monkeypatch):
+    """한 번에 받는 건수 상한은 요청 스키마 한 곳에 있다(저장소에 같은 숫자를 두지 않는다)."""
     c = _client(monkeypatch)
-    r = c.post("/insights/sync", json={"events": [{**EVENT, "client_id": i} for i in range(201)]})
+    h = {"x-install-id": "inst-batch"}
+    ok = c.post("/insights/sync", json={"events": [{**EVENT, "client_id": i} for i in range(200)]}, headers=h)
+    assert ok.json()["stored"] == 200
+    r = c.post("/insights/sync", json={"events": [{**EVENT, "client_id": i} for i in range(201)]}, headers=h)
     assert r.status_code == 422
 
 
@@ -234,7 +247,7 @@ def test_sync_keeps_newest_per_subject(monkeypatch):
         "inst-cap",
         [{**EVENT, "client_id": i, "occurred_hour": f"2026-10-0{i}T09", "functions": "[]", "topics": "[]"} for i in range(1, 6)],
     )
-    assert insights_store.count_subject("install", "inst-cap") == 3
+    assert _count("install", "inst-cap") == 3
 
 
 def test_report_rejects_oversized_strings(monkeypatch):
@@ -254,5 +267,5 @@ def test_sync_drops_rows_past_retention():
     with sqlite_store.open_db(insights_store.db_path(), insights_store._SCHEMA) as conn:
         conn.execute("UPDATE insight_events SET received_at = datetime('now', '-366 days')")
     insights_store.save("install", "inst-new", [{**old, "client_id": 2}])
-    assert insights_store.count_subject("install", "inst-old") == 0
-    assert insights_store.count_subject("install", "inst-new") == 1
+    assert _count("install", "inst-old") == 0
+    assert _count("install", "inst-new") == 1

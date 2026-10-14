@@ -32,14 +32,13 @@ def deviation_threshold(frequency: Optional[str]) -> int:
     return DEVIATION_THRESHOLDS.get(frequency or "", DEFAULT_THRESHOLD)
 
 
-def is_deviating(frequency: Optional[str], days_inactive: int) -> bool:
-    return days_inactive >= deviation_threshold(frequency)
-
-
 def detect_deviations(
     goals: List[Dict[str, Any]], already_nudged_today: Optional[List[int]] = None
 ) -> List[Dict[str, Any]]:
-    """이탈한(넛지 대상) 목표만 골라낸다. 오늘 이미 넛지한 목표는 제외."""
+    """이탈한(넛지 대상) 목표만 골라낸다. 오늘 이미 넛지한 목표는 제외.
+
+    이탈 판정(무활동 일수 ≥ 빈도별 임계치)은 여기 한 곳에만 있다.
+    """
     skip = set(already_nudged_today or [])
     result: List[Dict[str, Any]] = []
     for g in goals:

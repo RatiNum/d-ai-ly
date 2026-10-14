@@ -90,13 +90,3 @@ def estimate_cost(model: str, input_tokens: int, output_tokens: int) -> Optional
     if pricing is None:
         return None
     return pricing.cost(input_tokens, output_tokens)
-
-
-def known_models() -> List[str]:
-    """설정에 등장하는 모든 모델(체인 + 단가) — 정합성 점검용."""
-    cfg = _config()
-    models = set(cfg.get("pricing", {}))
-    models.update(cfg.get("default", {}).get("chain", []))
-    for entry in cfg.get("features", {}).values():
-        models.update(entry.get("chain", []))
-    return sorted(models)

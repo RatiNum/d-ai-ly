@@ -62,12 +62,8 @@ def current_caller() -> Caller:
 
 
 def set_caller(caller: Caller):
-    """직접 설정(테스트·백그라운드 작업용). 반환값을 reset 에 넘겨 복원한다."""
+    """직접 설정(로그인 승격·테스트용)."""
     return _current.set(caller)
-
-
-def reset_caller(token) -> None:
-    _current.reset(token)
 
 
 async def byok_dependency(
