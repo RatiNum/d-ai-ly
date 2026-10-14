@@ -14,12 +14,6 @@ class StreakInfo {
     required this.weekDone,
     required this.isDailyCadence,
   });
-
-  static const empty = StreakInfo(
-    dailyStreak: 0,
-    weekDone: 0,
-    isDailyCadence: true,
-  );
 }
 
 class StreakService {
