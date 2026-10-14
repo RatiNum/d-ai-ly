@@ -12,7 +12,6 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
-  cupertino_icons: ^1.0.8
   flutter_riverpod: ^2.5.1
   sqflite: ^2.3.2
   sqflite_common_ffi: ^2.3.3
