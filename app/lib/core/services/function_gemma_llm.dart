@@ -4,7 +4,7 @@ import 'dart:io' show Directory, File;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_gemma/flutter_gemma.dart';
+import 'package:flutter_gemma/flutter_gemma.dart' hide CancelToken;
 import 'package:path_provider/path_provider.dart';
 
 import '../platform/platform_caps.dart';
@@ -20,11 +20,56 @@ import 'rule_based_offline_llm.dart';
 ///
 /// 모델 파일이 앱 지원 디렉터리(`models/functiongemma.litertlm`)에 있을 때만
 /// 활성화되고, 없거나 초기화에 실패하면 빈 결과를 돌려 규칙 파서 폴백을 탄다.
+/// 내려받기는 설정 화면의 버튼([downloadModel])에서만 한다 — 제출 경로는 받지 않는다.
 /// 엔진 등록은 main.dart 의 `FlutterGemma.initialize(inferenceEngines:)` 에서.
 class FunctionGemmaLlm implements OnDeviceLlm {
-  FunctionGemmaLlm._();
+  FunctionGemmaLlm._({
+    String? modelPath,
+    Dio? dio,
+    Future<InferenceModel> Function(String path)? load,
+    bool? supported,
+    int? expectedBytes,
+    Duration stallTimeout = const Duration(seconds: 30),
+  }) : _pathOverride = modelPath,
+       _dio = dio,
+       _load = load ?? _loadFromFile,
+       _supported = supported,
+       _expectedBytes = expectedBytes,
+       _stallTimeout = stallTimeout;
 
-  static final FunctionGemmaLlm instance = FunctionGemmaLlm._();
+  static final FunctionGemmaLlm instance = FunctionGemmaLlm._(
+    expectedBytes: _modelUrl == _releaseUrl ? _modelSizeBytes : null,
+  );
+
+  /// 테스트용 — 모델 경로·내려받기 클라이언트·로더를 바꿔 끼우고 플랫폼 판정은 건너뛴다.
+  @visibleForTesting
+  FunctionGemmaLlm.forTesting({
+    required String modelPath,
+    Dio? dio,
+    Future<InferenceModel> Function(String path)? load,
+    int? expectedBytes,
+    Duration stallTimeout = const Duration(seconds: 30),
+  }) : this._(
+         modelPath: modelPath,
+         dio: dio,
+         load: load,
+         supported: true,
+         expectedBytes: expectedBytes,
+         stallTimeout: stallTimeout,
+       );
+
+  final String? _pathOverride;
+  final Dio? _dio;
+  final Future<InferenceModel> Function(String path) _load;
+  final bool? _supported;
+
+  /// 완전한 모델 파일의 크기. null 이면(개발용 URL) 비어 있지 않으면 된다.
+  final int? _expectedBytes;
+
+  /// 이만큼 아무것도 받지 못하면 내려받기를 끊는다(연결 대기 포함).
+  final Duration _stallTimeout;
+
+  bool get _onDevice => _supported ?? PlatformCaps.onDeviceModel;
 
   /// main 에서 주입되는 FlutterGemma.initialize() Future — 사용 전 완료 대기.
   static Future<void>? gemmaReady;
@@ -38,6 +83,14 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
   InferenceModel? _model;
   bool _initFailed = false;
+
+  /// 진행 중인 모델 올리기·내려받기 — 동시에 불러도 하나를 함께 기다린다.
+  Future<InferenceModel?>? _loading;
+  Future<void>? _downloading;
+  final _progressListeners = <void Function(double progress)>[];
+
+  /// [reset] 마다 바뀐다 — 그 전에 시작한 올리기의 결과는 버린다.
+  int _generation = 0;
 
   /// BASIC 4함수 도구 정의 — backend/functions.py 와 동일 스키마(영문 요약).
   /// eKV 1024 컨텍스트 제약으로 설명은 최소화한다.
@@ -130,19 +183,29 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   };
 
   Future<String> modelPath() async {
+    if (_pathOverride != null) return _pathOverride;
     final dir = await getApplicationSupportDirectory();
     return '${dir.path}/models/$_fileName';
   }
 
-  /// 모델 파일 존재 여부(= 온디바이스 경로 사용 가능 여부).
+  /// 모델이 설치돼 있는가(= 온디바이스 경로 사용 가능 여부).
   Future<bool> isAvailable() async {
-    if (!PlatformCaps.onDeviceModel) return false;
+    if (!_onDevice) return false;
     try {
-      // await 없이 반환하면 exists() 의 비동기 실패가 이 catch 를 통과해 버린다.
-      return await File(await modelPath()).exists();
+      // await 없이 반환하면 비동기 실패가 이 catch 를 통과해 버린다.
+      return await _installed(await modelPath());
     } catch (_) {
       return false;
     }
+  }
+
+  /// 끝까지 받은 모델 파일인가. 크기가 다르면(예전 버전이 최종 경로에 남긴 잘린
+  /// 파일) 설치로 치지 않는다 — 설정 화면이 다시 [내려받기]를 보여 준다.
+  Future<bool> _installed(String path) async {
+    final f = File(path);
+    if (!await f.exists()) return false;
+    final bytes = await f.length();
+    return _expectedBytes == null ? bytes > 0 : bytes == _expectedBytes;
   }
 
   /// 모델 배포 URL — 기본은 GitHub Release(정식), dart-define 으로 오버라이드
@@ -155,39 +218,71 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     defaultValue: _releaseUrl,
   );
 
-  /// 설정 화면에서 쓰는 공개 다운로드 URL·예상 크기.
-  static String get modelUrl => _modelUrl;
-  static const int modelSizeBytes = 284277120;
+  /// 배포본(_releaseUrl)의 크기.
+  static const int _modelSizeBytes = 284277120;
 
-  /// 모델 파일을 내려받는다 — 자동 경로(_ensureModel)와 설정 화면이 공유하는
-  /// 단일 구현. 두 곳에 3단계(디렉터리·다운로드·백업 제외)가 복제돼 있던 동안은
-  /// iOS 심사와 직결되는 백업 제외를 한쪽만 고치면 조용히 어긋났다.
+  /// 모델 파일을 내려받는다 — 설정 화면의 버튼만 부른다. 디렉터리·내려받기·백업
+  /// 제외 3단계의 단일 구현이다(복제돼 있던 동안 iOS 백업 제외가 한쪽만 고쳐졌다).
   ///
-  /// [onProgress] 는 0~1(총 크기 미상이면 [modelSizeBytes] 기준 추정).
-  /// 실패하면 **부분 파일을 지운다** — 남겨 두면 [isAvailable] 이 파일 존재만
-  /// 보고 '설치됨'으로 답해, 로드가 실패하는 유령 상태가 된다.
-  /// 이 함수는 [reset] 을 부르지 않는다: 자동 경로는 곧바로 설치를 이어가고,
-  /// 설정 화면은 스스로 reset 을 부른다(자동 경로에서 _initFailed 를 되돌리면
-  /// 실패 루프가 생길 수 있다).
-  Future<void> downloadModel({
-    void Function(double progress)? onProgress,
-  }) async {
+  /// [onProgress] 는 0~1(총 크기 미상이면 배포본 크기 기준 추정). 이미 받는 중이면
+  /// 새로 받지 않고 그 내려받기를 함께 기다린다.
+  /// 임시 파일(`.part`)에 받아 크기를 확인한 뒤에야 최종 경로로 옮긴다 — 끊기거나
+  /// 잘린 파일이 '설치됨'으로 보이지 않게. 실패하면 임시 파일을 지운다.
+  /// [_stallTimeout] 동안 아무것도 받지 못하면 끊는다.
+  /// 이 함수는 [reset] 을 부르지 않는다 — 설정 화면이 받은 뒤 부른다.
+  Future<void> downloadModel({void Function(double progress)? onProgress}) {
+    if (onProgress != null) _progressListeners.add(onProgress);
+    return _downloading ??= _download().whenComplete(() {
+      _downloading = null;
+      _progressListeners.clear();
+    });
+  }
+
+  Future<void> _download() async {
     final path = await modelPath();
+    final part = File('$path.part');
     await Directory(File(path).parent.path).create(recursive: true);
+    final cancel = CancelToken();
+    Timer? stall;
+    void watch() {
+      stall?.cancel();
+      stall = Timer(_stallTimeout, () => cancel.cancel('download stalled'));
+    }
+
     try {
+      var announced = -1;
+      watch();
       // 외부 CDN(GitHub Release)이라 백엔드 헤더가 필요 없고 대용량이라 타임아웃
       // 정책도 다르다 — buildDio() 대신 생 Dio(architecture_test 허용 목록).
-      await Dio().download(
+      await (_dio ?? Dio()).download(
         _modelUrl,
-        path,
+        part.path,
+        cancelToken: cancel,
         onReceiveProgress: (got, total) {
-          final t = total > 0 ? total : modelSizeBytes;
-          onProgress?.call(got / t);
+          watch();
+          announced = total;
+          final t = total > 0 ? total : (_expectedBytes ?? _modelSizeBytes);
+          for (final listener in List.of(_progressListeners)) {
+            listener(got / t);
+          }
         },
       );
+      stall?.cancel();
+      final bytes = await part.length();
+      if (bytes == 0 ||
+          (announced > 0 && bytes != announced) ||
+          (_expectedBytes != null && bytes != _expectedBytes)) {
+        throw StateError('model download incomplete: $bytes bytes');
+      }
+      // Windows 의 rename 은 있는 파일을 덮어쓰지 않는다(예전의 잘린 파일).
+      final target = File(path);
+      if (await target.exists()) await target.delete();
+      await part.rename(path);
     } catch (_) {
-      final partial = File(path);
-      if (await partial.exists()) await partial.delete();
+      stall?.cancel();
+      try {
+        if (await part.exists()) await part.delete();
+      } catch (_) {} // Dio 가 먼저 지웠을 수 있다
       rethrow;
     }
     // iOS: 284MB 를 iCloud 백업에서 뺀다(재다운로드 가능한 데이터).
@@ -196,6 +291,8 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
   /// 모델 파일 삭제·교체 후 재초기화 허용.
   Future<void> reset() async {
+    _generation++;
+    _loading = null;
     try {
       await _model?.close();
     } catch (_) {}
@@ -203,35 +300,44 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     _initFailed = false;
   }
 
-  Future<InferenceModel?> _ensureModel() async {
-    if (_model != null) return _model;
-    if (_initFailed) return null;
+  /// 설치된 모델을 한 번만 올린다. 설치돼 있지 않으면 **내려받지 않고** null —
+  /// 호출부(입력 제출의 오프라인 체인)가 곧바로 규칙 파서로 넘어간다.
+  Future<InferenceModel?> _ensureModel() {
+    if (_model != null) return Future.value(_model);
+    if (_initFailed) return Future.value(null);
+    final pending = _loading;
+    if (pending != null) return pending;
+    late final Future<InferenceModel?> loading;
+    loading = _loadInstalled().whenComplete(() {
+      if (identical(_loading, loading)) _loading = null;
+    });
+    return _loading = loading;
+  }
+
+  Future<InferenceModel?> _loadInstalled() async {
+    final generation = _generation;
     try {
-      await (gemmaReady ?? Future<void>.value());
       final path = await modelPath();
-      if (!await File(path).exists()) {
-        if (_modelUrl.isEmpty) {
-          return null; // 모델 미탑재 — 규칙 파서 폴백
-        }
-        // 개발 편의: Dio 로 직접 받는다(플러그인 다운로더는 네트워크 제약·
-        // 실패 레코드 이슈가 있어 회피 — localhost/adb reverse 도 그대로 동작).
-        debugPrint('FunctionGemma: downloading $_modelUrl');
-        await downloadModel();
-        debugPrint('FunctionGemma: download done');
-      }
+      if (!await _installed(path)) return null; // 미설치 — 규칙 파서 폴백
       debugPrint('FunctionGemma: loading $path');
-      await FlutterGemma.installModel(
-        modelType: ModelType.functionGemma,
-        fileType: ModelFileType.litertlm,
-      ).fromFile(path).install();
-      _model = await FlutterGemma.getActiveModel(maxTokens: 1024);
+      final model = await _load(path);
+      if (generation != _generation) return null; // 그사이 삭제·교체됐다
       debugPrint('FunctionGemma: model ready');
-      return _model;
+      return _model = model;
     } catch (e) {
       debugPrint('FunctionGemma init failed: $e');
-      _initFailed = true;
+      if (generation == _generation) _initFailed = true;
       return null;
     }
+  }
+
+  static Future<InferenceModel> _loadFromFile(String path) async {
+    await (gemmaReady ?? Future<void>.value());
+    await FlutterGemma.installModel(
+      modelType: ModelType.functionGemma,
+      fileType: ModelFileType.litertlm,
+    ).fromFile(path).install();
+    return FlutterGemma.getActiveModel(maxTokens: 1024);
   }
 
   /// 개발용 스모크 테스트(--dart-define=FG_SMOKE=true): 한국어 대표 입력을
@@ -261,8 +367,14 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   static Future<void> maybeRunChallengeEval() async {
     const enabled = bool.fromEnvironment('FG_EVAL');
     if (!enabled) return;
+    // 평가도 내려받지 않는다 — 설정 화면에서 받아 둔 모델로만 잰다.
+    if (!await instance.isAvailable()) {
+      // ignore: avoid_print
+      print('FG_EVAL skipped: model not installed');
+      return;
+    }
     debugNow = DateTime(2026, 8, 10);
-    // 모델 내려받기·로드를 첫 케이스 지연에서 빼려고 한 번 먼저 돌린다(출력 안 함).
+    // 모델 로드를 첫 케이스 지연에서 빼려고 한 번 먼저 돌린다(출력 안 함).
     try {
       await instance.parse('워밍업');
     } catch (_) {}
@@ -287,7 +399,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         chain = calls.isNotEmpty
             ? calls
             : await RuleBasedOfflineLlm(now: _now).parse(input);
-        trace = await instance.parseTrace(input);
+        trace = await instance._parseTrace(input);
       } catch (e) {
         calls = const [];
         trace = const {'whole': [], 'clauses': [], 'segments': []};
@@ -309,7 +421,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     String text, {
     bool basicOnly = true,
   }) async {
-    if (!PlatformCaps.onDeviceModel) return const [];
+    if (!_onDevice) return const [];
     final model = await _ensureModel();
     if (model == null) return const [];
 
@@ -419,7 +531,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       if (a > b) best = c;
     }
     return [
-      instance.fixAndMark(
+      instance._fixAndMark(
         best['name'] as String,
         Map<String, dynamic>.from(best['arguments'] as Map),
         text,
@@ -444,7 +556,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
           extractKoreanDate(seg, now: now) ??
           relativeToPrevDate(seg, prevDate) ??
           prevDate;
-      final fixed = instance.fixAndMark(
+      final fixed = instance._fixAndMark(
         calls[i]['name'] as String,
         Map<String, dynamic>.from(calls[i]['arguments'] as Map),
         seg,
@@ -693,9 +805,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   /// 바꿔 보는 실험(재시도를 끄면 방해 문장이 어떻게 되는가)에는 쓸 수 없다.
   /// 전체 문장 결과와 절별 결과를 따로 남겨 두면 PC 쪽 replay_policy.py 가
   /// 추론 없이 임의 정책을 재적용해 채점할 수 있다. FG_EVAL 훅 전용.
-  Future<Map<String, dynamic>> parseTrace(String text) async {
+  Future<Map<String, dynamic>> _parseTrace(String text) async {
     const empty = <String, dynamic>{'whole': [], 'clauses': [], 'segments': []};
-    if (!PlatformCaps.onDeviceModel) return empty;
+    if (!_onDevice) return empty;
     final model = await _ensureModel();
     if (model == null) return empty;
     final sw = Stopwatch()..start();
@@ -794,7 +906,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
       return dropInventedTimes(
         filtered
             .map(
-              (c) => fixAndMark(
+              (c) => _fixAndMark(
                 c['name'] as String,
                 c['arguments'] as Map<String, dynamic>,
                 text,
@@ -839,8 +951,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
   /// [fixDateTime] + 오전/오후 추정 표식. 보정 함수 자체는 채점기 미러와 골든으로
   /// 대조되므로 인자 집합을 바꾸지 않고, 표식은 여기서 따로 붙인다(같은 가드).
-  @visibleForTesting
-  Map<String, dynamic> fixAndMark(
+  Map<String, dynamic> _fixAndMark(
     String name,
     Map<String, dynamic> args,
     String text, {
