@@ -9,6 +9,16 @@ from core import rate_limit
 _PAYLOAD = {"goals": [], "already_nudged_today": []}
 
 
+def test_each_test_starts_with_an_empty_bucket():
+    """버킷은 프로세스 전역이고 TestClient 는 전부 'ip:testclient' 하나를 쓴다 —
+    conftest 가 비우지 않으면 앞 테스트들의 요청이 뒤 테스트의 한도를 깎아 순서에 따라 429."""
+    TestClient(main.app).post("/nudge/check", json=_PAYLOAD)  # 이 파일 안에서도 앞에 쌓이게
+
+
+def test_bucket_left_by_previous_test_was_cleared():
+    assert not rate_limit._hits, "앞 테스트의 히트가 남아 있다 — conftest 초기화가 빠졌다"
+
+
 def test_under_limit_passes_and_over_limit_429():
     os.environ["RATE_LIMIT_RPM"] = "3"
     rate_limit._reset()
