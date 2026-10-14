@@ -250,9 +250,18 @@ Future<List<Map<String, dynamic>>> offlineDiaryCalls(
   // 규칙 파서의 '어제'도 같은 기준일로 푼다 — 시계가 둘이면 기준일 다음 날에
   // '어제 영화'가 기준일과 같아져 과거 거르기를 빠져나간다(10-03 테스트에서 드러남).
   if (now != null && rules.now == null) rules = RuleBasedOfflineLlm(now: now);
+  // 오늘 날짜면 시각까지 본다 — '어제 밤 1시'는 오늘 01:00 이라 날짜만 보면 남았다.
+  final nowHm =
+      '${base.hour.toString().padLeft(2, '0')}:'
+      '${base.minute.toString().padLeft(2, '0')}';
   bool notPast(Map<String, dynamic> c) {
-    final date = (c['arguments'] as Map?)?['date'];
-    return date is! String || date.compareTo(today) >= 0;
+    final args = c['arguments'] as Map?;
+    final date = args?['date'];
+    if (date is! String) return true;
+    final byDate = date.compareTo(today);
+    if (byDate != 0) return byDate > 0;
+    final time = args?['time'];
+    return time is! String || time.compareTo(nowHm) >= 0;
   }
 
   final segments = intentSegments(text);

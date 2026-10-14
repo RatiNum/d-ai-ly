@@ -228,6 +228,17 @@ void main() {
       );
     });
 
+    test("오늘 이미 지난 시각도 일정이 아니다 — '어제 밤 1시'는 오늘 01:00", () async {
+      final morning = DateTime(2026, 10, 2, 9);
+      Future<List<String>> events(String text) async => [
+        for (final c in await offlineDiaryCalls(text, now: morning))
+          if (c['name'] == 'add_calendar')
+            '${(c['arguments'] as Map)['date']} ${(c['arguments'] as Map)['time']}',
+      ];
+      expect(await events('어제 밤 1시 친구랑 통화'), isEmpty);
+      expect(await events('오늘 저녁 7시 친구 약속'), ['2026-10-02 19:00']);
+    });
+
     test('동사 없는 금액 — 사용처는 끝의 동사가 아니고, 분류를 채우고, 아낀 돈은 지출이 아니다', () async {
       Future<List<Map<String, dynamic>>> args(String text) async => [
         for (final c in await offlineDiaryCalls(text, now: _fri))
