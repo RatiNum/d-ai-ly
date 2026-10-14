@@ -130,15 +130,38 @@ def test_premium_has_no_limits():
     assert verdict.remaining_today is None  # 무제한
 
 
-def test_monthly_rollover_at_year_end():
-    _use("coach_decompose", _limit("coach_decompose", "per_month"))
+def test_monthly_rollover_at_year_end(monkeypatch):
+    """월 상한 분기와 연말 이월(_next_month_utc)을 실제로 지난다.
+
+    오늘 하루에 월 상한만큼 쌓으면 일 상한이 먼저 걸리고, 일 초기화 시각도 같은
+    '2027-01-01' 이라 월 분기가 깨져도 테스트가 통과했다. 오늘은 여유, 이번 달은 소진인
+    상태를 카운터로 직접 만든다(SQLite 의 'now' 는 실제 시계라 날짜를 고를 수 없다).
+    """
+    per_month = _limit("coach_decompose", "per_month")
+    monkeypatch.setattr(
+        usage_metering, "count_in_period",
+        lambda **kw: 0 if kw["period"] == "day" else per_month,
+    )
     verdict = check_access(
         plan="free", feature="coach_decompose",
         subject_type="install", subject_id="inst-1",
         now=datetime(2026, 12, 31, 23, 0, tzinfo=timezone.utc),
     )
     assert isinstance(verdict, Deny)
+    assert verdict.reason == "limit_monthly"
     assert verdict.resets_at == "2027-01-01T00:00:00+00:00"
+
+
+@pytest.mark.parametrize(
+    "now,expected",
+    [
+        (datetime(2026, 12, 31, 23, 0, tzinfo=timezone.utc), "2027-01-01T00:00:00+00:00"),
+        (datetime(2026, 1, 31, 12, 0, tzinfo=timezone.utc), "2026-02-01T00:00:00+00:00"),
+        (datetime(2026, 2, 28, 0, 0, tzinfo=timezone.utc), "2026-03-01T00:00:00+00:00"),
+    ],
+)
+def test_next_month_utc(now, expected):
+    assert feature_gate._next_month_utc(now) == expected
 
 
 # ── 거부 응답 구조 · FastAPI 의존성 ──────────────────────────────────────
