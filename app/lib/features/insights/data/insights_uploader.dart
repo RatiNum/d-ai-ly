@@ -19,7 +19,7 @@ class InsightsUploader {
     Dio? dio,
     AppPrefs? prefs,
     Future<Database> Function()? database,
-  }) : _dio = dio ?? buildDio(),
+  }) : _dio = dio ?? sharedDio,
        _prefs = prefs ?? AppPrefs(),
        _database = database ?? (() => DatabaseHelper.database);
 

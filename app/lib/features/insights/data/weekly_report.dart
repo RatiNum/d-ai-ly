@@ -112,7 +112,7 @@ class WeeklyReportStore {
 
 /// 서버 문장 요청. 게이트 거부(402)·실패·가드는 null(기본 문장), 네트워크 단절은 throw.
 class InsightsApiService {
-  InsightsApiService([Dio? dio]) : _dio = dio ?? buildDio();
+  InsightsApiService([Dio? dio]) : _dio = dio ?? sharedDio;
 
   final Dio _dio;
 

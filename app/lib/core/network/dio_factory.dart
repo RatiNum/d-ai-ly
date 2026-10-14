@@ -1,16 +1,30 @@
+import 'dart:io' show HttpClient;
+
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../constants/api_constants.dart';
 import '../services/auth_service.dart';
 import '../settings/install_id.dart';
 
-/// 공통 Dio 인스턴스. ApiConstants.apiKey 가 있으면 x-api-key 헤더를 붙인다.
+/// 앱 전체가 함께 쓰는 Dio 하나 — 연결 풀(TLS 포함)을 서비스끼리 나눈다.
+///
+/// 입력창 포커스의 /health 프리웜이 데운 연결을 곧이은 /parse 가 그대로 쓴다. 예전에는
+/// 서비스마다 Dio(= HttpClient)를 따로 만들어 프리웜이 /parse 의 연결을 데우지 못했다.
+/// 서비스별 시간 제한은 BaseOptions 를 바꾸지 말고 요청의 Options 로 준다
+/// (ApiService.parseTimeout).
+final Dio sharedDio = _buildDio();
+
+/// 쉬는 연결을 남겨 두는 시간. Dio 기본(3초)이면 문장을 치는 사이 프리웜 연결이 닫혔다.
+const Duration idleConnectionTimeout = Duration(seconds: 30);
+
+/// 공통 Dio 구성. ApiConstants.apiKey 가 있으면 x-api-key 헤더를 붙인다.
 ///
 /// 여기에 더해 요청마다 **설치별 익명 ID**(x-install-id)를 실어 보낸다 — 서버가 분당
 /// 한도를 설치 단위로 나눌 수 있게 하기 위함이다(공유 API 키 한 개로 한도를 세면 한
 /// 사용자가 전체 한도를 소진한다). 상세·한계는 [InstallId] 와 backend/core/rate_limit.py.
-Dio buildDio() {
+Dio _buildDio() {
   final headers = <String, dynamic>{};
   if (ApiConstants.apiKey != null) {
     headers['x-api-key'] = ApiConstants.apiKey;
@@ -22,6 +36,9 @@ Dio buildDio() {
       receiveTimeout: const Duration(seconds: 20),
       headers: headers,
     ),
+  );
+  dio.httpClientAdapter = IOHttpClientAdapter(
+    createHttpClient: () => HttpClient()..idleTimeout = idleConnectionTimeout,
   );
   // 인터셉터에서 붙인다 — 최초 1회는 SharedPreferences 를 읽어야 해서 동기 생성자
   // 안에서는 만들 수 없다. 어느 쪽이든 실패해도 요청은 그대로 진행한다:

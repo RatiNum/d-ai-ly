@@ -9,7 +9,7 @@ import '../../features/goals/data/life_context.dart';
 class CoachApiService {
   final Dio _dio;
 
-  CoachApiService([Dio? dio]) : _dio = dio ?? buildDio();
+  CoachApiService([Dio? dio]) : _dio = dio ?? sharedDio;
 
   /// 목표를 주차별 태스크로 분해 추천받는다.
   Future<DecomposeResult> decompose({

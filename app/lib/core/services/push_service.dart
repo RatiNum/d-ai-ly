@@ -38,7 +38,7 @@ class PushService {
       if (token != null) {
         debugPrint('FCM token: $token');
         try {
-          await buildDio().post(
+          await sharedDio.post(
             ApiConstants.pushRegister,
             data: {'token': token},
           );

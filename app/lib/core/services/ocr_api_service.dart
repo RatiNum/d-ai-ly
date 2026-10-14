@@ -8,7 +8,7 @@ import '../utils/date_keys.dart';
 class OcrApiService {
   final Dio _dio;
 
-  OcrApiService([Dio? dio]) : _dio = dio ?? buildDio();
+  OcrApiService([Dio? dio]) : _dio = dio ?? sharedDio;
 
   Future<Map<String, dynamic>> parseReceipt(String text) async {
     final res = await _dio.post(ApiConstants.ocrParse, data: {'text': text});

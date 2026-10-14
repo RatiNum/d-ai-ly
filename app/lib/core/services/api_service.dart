@@ -8,7 +8,7 @@ import '../utils/date_keys.dart';
 class ApiService {
   final Dio _dio;
 
-  ApiService([Dio? dio]) : _dio = dio ?? buildDio();
+  ApiService([Dio? dio]) : _dio = dio ?? sharedDio;
 
   /// /parse 는 사용자가 스피너를 보며 기다리는 대화형 경로라 공용 20초보다 짧게 끊는다.
   /// 실측 p95 가 836ms · Railway 콜드 1회가 약 2.6초라 8초면 정상 응답을 자르지 않고,

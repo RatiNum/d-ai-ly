@@ -68,7 +68,7 @@ class _AccountSectionState extends State<AccountSection> {
     await _run(() async {
       // 순서가 중요하다: 서버 삭제 → Firebase 계정 삭제 → 로그아웃.
       // 서버 삭제는 살아 있는 토큰이 필요하므로 반드시 먼저다.
-      await buildDio().delete('/account');
+      await sharedDio.delete('/account');
       try {
         await AuthService.instance.deleteAccount();
       } on FirebaseAuthException catch (e) {

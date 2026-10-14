@@ -6,7 +6,7 @@ import '../network/dio_factory.dart';
 class NudgeApiService {
   final Dio _dio;
 
-  NudgeApiService([Dio? dio]) : _dio = dio ?? buildDio();
+  NudgeApiService([Dio? dio]) : _dio = dio ?? sharedDio;
 
   /// 이탈 목표 선별(순수 로직). goals: [{goal_id,title,frequency,days_inactive}]
   Future<List<Map<String, dynamic>>> check(
