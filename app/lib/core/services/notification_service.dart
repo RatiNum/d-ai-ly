@@ -165,9 +165,9 @@ class NotificationService {
     macOS: _darwinQuiet,
   );
 
-  /// set_alarm: HH:MM 에 알람. repeat 계약(backend functions.py):
-  /// 없음=1회성 · 'daily'=매일 · 'weekdays'=평일 · 'weekly'=매주 · 'mon,wed,fri'=요일 목록.
-  /// 실패/미지원 플랫폼은 false.
+  /// set_alarm: HH:MM 에 알람. repeat 해석은 [parseAlarmRepeat].
+  /// 1회성 · 매일 · 매달(오늘, 지났으면 내일의 날짜) 은 [id] 하나로, 요일 반복은 요일마다
+  /// 따로(id*10+요일) 예약한다. 실패/미지원 플랫폼은 false.
   static Future<bool> scheduleAlarm({
     required int id,
     required String label,
@@ -182,23 +182,9 @@ class NotificationService {
       final minute = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
 
       final mode = await _timedMode();
-      final weekdays = parseRepeatWeekdays(repeat);
-      if (weekdays == null) {
-        // 1회성 또는 매일 반복
-        await _plugin.zonedSchedule(
-          id,
-          label,
-          null,
-          _nextInstanceOf(hour, minute),
-          _alarmDetails,
-          androidScheduleMode: mode,
-          matchDateTimeComponents: (repeat == null || repeat.trim().isEmpty)
-              ? null
-              : DateTimeComponents.time,
-        );
-      } else {
-        // 요일별 매주 반복: 요일마다 별도 알림(id*10+요일)로 예약
-        for (final d in weekdays) {
+      final rule = parseAlarmRepeat(repeat);
+      if (rule.kind == AlarmRepeatKind.weekly) {
+        for (final d in rule.weekdays) {
           await _plugin.zonedSchedule(
             id * 10 + d,
             label,
@@ -209,6 +195,20 @@ class NotificationService {
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           );
         }
+      } else {
+        await _plugin.zonedSchedule(
+          id,
+          label,
+          null,
+          _nextInstanceOf(hour, minute),
+          _alarmDetails,
+          androidScheduleMode: mode,
+          matchDateTimeComponents: switch (rule.kind) {
+            AlarmRepeatKind.daily => DateTimeComponents.time,
+            AlarmRepeatKind.monthly => DateTimeComponents.dayOfMonthAndTime,
+            _ => null,
+          },
+        );
       }
       return true;
     } catch (e) {
@@ -341,36 +341,116 @@ class NotificationService {
   }
 }
 
-/// repeat 문자열 → 요일 목록(월=1..일=7). 매일/1회성이면 null(요일 반복 아님).
-/// 'weekdays'/'평일'→월~금, 'weekly'/'매주'→오늘 요일, 'mon,wed,fri'/'월,수,금'→해당 요일.
-List<int>? parseRepeatWeekdays(String? repeat) {
+/// set_alarm 의 반복 주기.
+enum AlarmRepeatKind { once, daily, weekly, monthly }
+
+/// set_alarm repeat 문자열의 해석 결과. [weekdays] 는 weekly 일 때만(월=1..일=7).
+class AlarmRepeat {
+  const AlarmRepeat._(this.kind, [this.weekdays = const []]);
+
+  static const once = AlarmRepeat._(AlarmRepeatKind.once);
+  static const daily = AlarmRepeat._(AlarmRepeatKind.daily);
+  static const monthly = AlarmRepeat._(AlarmRepeatKind.monthly);
+
+  AlarmRepeat.weekly(List<int> days)
+    : this._(AlarmRepeatKind.weekly, List.unmodifiable(days));
+
+  final AlarmRepeatKind kind;
+  final List<int> weekdays;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlarmRepeat &&
+      other.kind == kind &&
+      listEquals(other.weekdays, weekdays);
+
+  @override
+  int get hashCode => Object.hash(kind, Object.hashAll(weekdays));
+
+  @override
+  String toString() =>
+      kind == AlarmRepeatKind.weekly ? 'weekly$weekdays' : kind.name;
+}
+
+const _dayTokens = {
+  'mon': 1,
+  'tue': 2,
+  'wed': 3,
+  'thu': 4,
+  'fri': 5,
+  'sat': 6,
+  'sun': 7,
+  '월': 1,
+  '화': 2,
+  '수': 3,
+  '목': 4,
+  '금': 5,
+  '토': 6,
+  '일': 7,
+};
+
+/// repeat 문자열 → 반복 주기. 계약(backend functions.py)은 생략=1회성 · 'daily' ·
+/// 'weekdays' · 'weekly' · 'mon,wed,fri' 지만, 모델·규칙 파서가 내는 다른 표기도 받는다.
+/// - 'none'/'없음'/'once' → 1회성, 'monthly'/'매월'/'매달' → 매달(월요일이 아니다)
+/// - '평일' → 월~금, '주말' → 토·일, '월~금'·'mon-fri' 같은 범위는 사이 요일을 모두
+/// - 'weekly'/'매주' 만 있으면 [now] 의 요일
+/// - 알아듣지 못한 값은 매일(반복을 원한 것은 분명해서 한 번만 울리고 끝내지 않는다)
+AlarmRepeat parseAlarmRepeat(String? repeat, {DateTime? now}) {
   final r = (repeat ?? '').trim().toLowerCase();
-  if (r.isEmpty || r == 'daily' || r.contains('매일')) return null;
-  if (r == 'weekdays' || r.contains('평일')) return [1, 2, 3, 4, 5];
-  const tokens = {
-    'mon': 1,
-    'tue': 2,
-    'wed': 3,
-    'thu': 4,
-    'fri': 5,
-    'sat': 6,
-    'sun': 7,
-    '월': 1,
-    '화': 2,
-    '수': 3,
-    '목': 4,
-    '금': 5,
-    '토': 6,
-    '일': 7,
+  const onceWords = {
+    'none',
+    'once',
+    'no',
+    'never',
+    '없음',
+    '안함',
+    '안 함',
+    '한번',
+    '한 번',
+    '1회',
   };
+  if (r.isEmpty ||
+      onceWords.contains(r) ||
+      r.contains('반복 없') ||
+      r.contains('반복없')) {
+    return AlarmRepeat.once;
+  }
+  if (r == 'daily' ||
+      r.contains('everyday') ||
+      r.contains('every day') ||
+      r.contains('매일')) {
+    return AlarmRepeat.daily;
+  }
+  if (r == 'monthly' || r.contains('매월') || r.contains('매달')) {
+    return AlarmRepeat.monthly;
+  }
+  if (r == 'weekdays' || r.contains('평일') || r.contains('주중')) {
+    return AlarmRepeat.weekly(const [1, 2, 3, 4, 5]);
+  }
+  if (r == 'weekend' || r == 'weekends' || r.contains('주말')) {
+    return AlarmRepeat.weekly(const [6, 7]);
+  }
   // '월요일'의 '일'이 일요일로 오인되지 않게 '요일' 접미사를 먼저 제거.
   final r2 = r.replaceAll('요일', '');
   final found = <int>{};
-  for (final entry in tokens.entries) {
+  // 범위('월~금', 'mon-fri')는 사이 요일을 모두 넣는다(끝이 앞서면 주를 넘어간다).
+  final key = _dayTokens.keys.map(RegExp.escape).join('|');
+  final range = RegExp('($key)[a-z]*\\s*[~\\-–]\\s*($key)');
+  for (final m in range.allMatches(r2)) {
+    var d = _dayTokens[m.group(1)]!;
+    final end = _dayTokens[m.group(2)]!;
+    found.add(d);
+    while (d != end) {
+      d = d % 7 + 1;
+      found.add(d);
+    }
+  }
+  for (final entry in _dayTokens.entries) {
     if (r2.contains(entry.key)) found.add(entry.value);
   }
-  if (found.isNotEmpty) return found.toList()..sort();
-  if (r == 'weekly' || r.contains('매주')) return [DateTime.now().weekday];
-  // 알 수 없는 값 → 매일 반복으로 폴백
-  return null;
+  if (found.isNotEmpty) return AlarmRepeat.weekly(found.toList()..sort());
+  if (r == 'weekly' || r.contains('매주')) {
+    return AlarmRepeat.weekly([(now ?? DateTime.now()).weekday]);
+  }
+  return AlarmRepeat.daily;
 }

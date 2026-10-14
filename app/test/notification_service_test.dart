@@ -90,6 +90,46 @@ void main() {
     expect(methods().where((m) => m == 'initialize'), hasLength(1));
   });
 
+  group('반복 주기별 예약', () {
+    Future<List<Map<Object?, Object?>>> schedule(String? repeat) async {
+      calls.clear();
+      final ok = await NotificationService.scheduleAlarm(
+        id: 42,
+        label: '약',
+        time: '21:30',
+        repeat: repeat,
+      );
+      expect(ok, isTrue);
+      return [
+        for (final c in calls.where((c) => c.method == 'zonedSchedule'))
+          c.arguments as Map<Object?, Object?>,
+      ];
+    }
+
+    test("'none' 은 한 번만 울린다(매일이 아니다)", () async {
+      final s = await schedule('none');
+      expect(s, hasLength(1));
+      expect(s.single.containsKey('matchDateTimeComponents'), isFalse);
+    });
+
+    test("'monthly' 는 매달 같은 날로 건다(월요일이 아니다)", () async {
+      final s = await schedule('monthly');
+      expect(s.single['id'], 42);
+      expect(
+        s.single['matchDateTimeComponents'],
+        DateTimeComponents.dayOfMonthAndTime.index,
+      );
+    });
+
+    test("'월~금' 은 다섯 요일 모두 건다", () async {
+      final s = await schedule('월~금');
+      expect(s.map((a) => a['id']), [421, 422, 423, 424, 425]);
+      expect(s.map((a) => a['matchDateTimeComponents']).toSet(), {
+        DateTimeComponents.dayOfWeekAndTime.index,
+      });
+    });
+  });
+
   group('Android 예약 정밀도', () {
     test('정확한 알람 권한이 있으면 exact 로 건다', () async {
       exactAllowed = true;
