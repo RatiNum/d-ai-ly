@@ -71,6 +71,66 @@ void main() {
       expect(plan.calls.length, 1);
     });
 
+    test('지출 날짜는 상호가 문장에 그대로 있든 없든 같은 조각 규칙으로', () async {
+      Object? dateOf(String text, Map<String, dynamic> expense) =>
+          (harmonizeDiaryCalls(
+                [_c('add_expense', expense)],
+                text,
+                now: _fri,
+              ).single['arguments']
+              as Map)['date'];
+      const movie = '어제 영화 보고 팝콘 6천원 썼다';
+
+      // 맞는 지난 날짜는 지키고 —
+      expect(
+        dateOf(movie, {'amount': 6000, 'merchant': '팝콘', 'date': '2026-10-01'}),
+        '2026-10-01',
+      );
+      expect(
+        dateOf(movie, {
+          'amount': 6000,
+          'merchant': 'CGV',
+          'date': '2026-10-01',
+        }),
+        '2026-10-01',
+      );
+      // 틀린 미래 날짜는 오늘로.
+      const lunch = '점심에 김밥 4천원, 내일 9시 회의 준비';
+      expect(
+        dateOf(lunch, {
+          'amount': 4000,
+          'merchant': '김밥천국',
+          'date': '2026-10-03',
+        }),
+        isNull,
+      );
+      expect(
+        dateOf(lunch, {'amount': 4000, 'merchant': '김밥', 'date': '2026-09-28'}),
+        isNull,
+        reason: '날짜 말이 없는 조각에 서버가 붙인 지난 날짜도 지운다',
+      );
+    });
+
+    test('지난 일정은 버리고, 미래 일정을 일기의 \'어제\'로 옮기지 않는다', () async {
+      final plan = await analyzeDiary(
+        '어제 친구랑 영화 봤고, 팀장님이랑 얘기했다',
+        online: true,
+        now: _fri,
+        matchTask: _tasks,
+        serverParse: (_) async => {
+          'success': true,
+          'functions_called': [
+            _c('add_calendar', {'title': '영화', 'date': '2026-10-01'}),
+            _c('add_calendar', {'title': '발표 리허설', 'date': '2026-10-05'}),
+          ],
+        },
+      );
+      expect(plan.items.map((i) => '${i.kind.name} ${i.label}'), [
+        'event 발표 리허설',
+      ]);
+      expect((plan.calls.single['arguments'] as Map)['date'], '2026-10-05');
+    });
+
     test('서버에 닿지 못하면 기기 경로로', () async {
       final plan = await analyzeDiary(
         _diary,
@@ -113,8 +173,44 @@ void main() {
         now: _fri,
       );
       expect(plan.items.map((i) => '${i.kind.name} ${i.label}'), [
-        'expense 6,000원',
+        'expense 6,000원 문화',
       ]);
+      expect(
+        (plan.calls.single['arguments'] as Map)['date'],
+        '2026-10-01',
+        reason: "날짜 말이 없는 조각은 앞 조각의 '어제'를 따른다",
+      );
+    });
+
+    test('동사 없는 금액 — 사용처는 끝의 동사가 아니고, 분류를 채우고, 아낀 돈은 지출이 아니다', () async {
+      Future<List<Map<String, dynamic>>> args(String text) async => [
+        for (final c in await offlineDiaryCalls(text, now: _fri))
+          if (c['name'] == 'add_expense')
+            Map<String, dynamic>.from(c['arguments'] as Map),
+      ];
+
+      expect(await args('김밥 4천원 먹었다'), [
+        {'amount': 4000, 'merchant': '김밥', 'category': '식비'},
+      ]);
+      expect(await args('커피 5천원 마셨다'), [
+        {'amount': 5000, 'merchant': '커피', 'category': '카페'},
+      ]);
+      expect(await args('점심에 4천원'), [
+        {'amount': 4000, 'category': '식비'},
+      ], reason: '때 말은 사용처가 아니다');
+      expect(await args('택시 안 타고 3천원 아꼈다'), isEmpty);
+      expect(await args('커피값 5천원 절약했다'), isEmpty);
+    });
+
+    test('지출 날짜는 조각마다 — 앞 조각의 미래 날짜는 오늘로, 지난 날짜는 그대로', () async {
+      Future<Object?> dateOf(String text) async => [
+        for (final c in await offlineDiaryCalls(text, now: _fri))
+          if (c['name'] == 'add_expense') (c['arguments'] as Map)['date'],
+      ].single;
+
+      expect(await dateOf('어제 친구 만나고 치킨 2만원'), '2026-10-01');
+      expect(await dateOf('내일 9시 회의 있고 점심에 김밥 4천원'), isNull);
+      expect(await dateOf('점심에 김밥 4천원'), isNull);
     });
 
     test('moodFromText — 센 표현부터, 이유 조각', () {

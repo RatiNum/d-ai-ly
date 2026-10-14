@@ -11,6 +11,7 @@ library;
 import 'package:dio/dio.dart';
 
 import '../../../core/network/backend_failure.dart';
+import '../../../core/services/expense_category.dart';
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../core/utils/date_keys.dart';
@@ -241,7 +242,8 @@ Future<List<Map<String, dynamic>>> offlineDiaryCalls(
   RuleBasedOfflineLlm rules = const RuleBasedOfflineLlm(),
   DateTime? now,
 }) async {
-  final today = ymd(now ?? DateTime.now());
+  final base = now ?? DateTime.now();
+  final today = ymd(base);
   // 규칙 파서의 '어제'도 같은 기준일로 푼다 — 시계가 둘이면 기준일 다음 날에
   // '어제 영화'가 기준일과 같아져 과거 거르기를 빠져나간다(10-03 테스트에서 드러남).
   if (now != null && rules.now == null) rules = RuleBasedOfflineLlm(now: now);
@@ -250,31 +252,36 @@ Future<List<Map<String, dynamic>>> offlineDiaryCalls(
     return date is! String || date.compareTo(today) >= 0;
   }
 
+  final segments = intentSegments(text);
+  final dates = _segmentDates(segments, base);
   final out = <Map<String, dynamic>>[];
-  for (final raw in intentSegments(text)) {
+  for (var i = 0; i < segments.length; i++) {
     // 기분 표현('좀 힘들다')은 떼고 본다 — 남기면 잡담으로 보여 일정이 사라진다.
-    final seg = _stripMood(raw);
+    final seg = _stripMood(segments[i]);
     if (seg.isEmpty) continue;
+    final spent = !_notSpent.hasMatch(seg);
     final activity = completedActivity(seg);
     final calls = await rules.parse(seg);
-    final money = calls.where(
-      (c) => c['name'] == 'add_expense' || c['name'] == 'add_income',
-    );
-    final amount = extractKoreanAmount(seg);
+    final money = [
+      for (final c in calls)
+        if (c['name'] == 'add_income' || (c['name'] == 'add_expense' && spent))
+          _withDiaryDate(
+            c,
+            dates[i] ?? (c['arguments'] as Map)['date'] as String?,
+            base,
+          ),
+    ];
+    final amount = spent ? extractKoreanAmount(seg) : null;
     if (money.isNotEmpty) {
       out.addAll(money);
     } else if (amount != null) {
       // 일기의 금액은 동사가 없어도 쓴 돈이다('점심에 김밥 4천원').
-      final words = seg
-          .replaceAll(RegExp(r'[\d,]+\s*(만|천)?\s*원|만\s*원'), ' ')
-          .trim()
-          .split(RegExp(r'\s+'))
-          .where((w) => w.isNotEmpty);
       out.add({
         'name': 'add_expense',
         'arguments': {
           'amount': amount,
-          if (words.isNotEmpty) 'merchant': words.last,
+          'merchant': ?_diaryMerchant(seg),
+          'date': ?_spentOn(dates[i], base),
         },
       });
     } else if (activity != null) {
@@ -295,51 +302,158 @@ Future<List<Map<String, dynamic>>> offlineDiaryCalls(
       'arguments': {'level': mood.level, 'note': mood.note},
     });
   }
+  // 분류는 입력바의 기기 경로와 같은 낱말 규칙으로 채운다.
+  return fillExpenseCategories(out, text);
+}
+
+/// 아낀 돈·쓰지 않은 돈 — 지출이 아니다('택시 안 타고 3천원 아꼈다').
+final _notSpent = RegExp(r'아꼈|아끼|아낀|아낌|절약|굳었|굳혔|안\s?썼|안\s?샀|안\s?냈|안\s?씀');
+
+final _amountWord = RegExp(r'\d|^만$|^[일이삼사오육칠팔구십백천만]+원');
+final _quantityWord = RegExp(
+  r'^(?:한|두|세|네|다섯|여섯)$|^(?:\d+|한|두|세|네)?(?:줄|잔|개|명|권|병|그릇|인분|장|판|봉지|캔)(?:에|을|를|씩)?$',
+);
+final _timeWord = RegExp(
+  r'^(?:오늘|어제|그제|그저께|아침|점심|저녁|밤|새벽|낮|오전|오후)(?:에|엔|에는|은|는|도|부터)?$',
+);
+final _predicateWord = RegExp(
+  r'(?:었|았|였|했|셨|썼|샀|냈|왔|갔|봤|줬|탔|웠|렸|겼|꼈|켰)(?:다|어|어요|음|네|지|고|서|는데|더니)?$|'
+  r'^(?:먹|마시|마셔|사|타|하)(?:고|서|며|음)$|^(?:먹음|마심|씀|삼|냄)$',
+);
+
+/// 동사 없는 일기 금액의 사용처 — 'OO에서', 아니면 금액 바로 앞(없으면 뒤)의 낱말.
+/// 때 말('점심에')·동사('먹었다')·수량('한 줄')은 사용처가 아니다. 모르면 null.
+String? _diaryMerchant(String seg) {
+  final at = RegExp(r'([가-힣A-Za-z0-9]+)\s*에서').firstMatch(seg);
+  if (at != null) return at.group(1);
+  final words = seg.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  final money = words.indexWhere(_amountWord.hasMatch);
+  if (money < 0) return null;
+  String? pick(Iterable<String> candidates) {
+    for (final w in candidates) {
+      if (_amountWord.hasMatch(w) || _quantityWord.hasMatch(w)) continue;
+      if (_timeWord.hasMatch(w) || _predicateWord.hasMatch(w)) return null;
+      return w.replaceAll(RegExp(r'(?<=.)(을|를)$'), '');
+    }
+    return null;
+  }
+
+  return pick(words.take(money).toList().reversed) ??
+      pick(words.skip(money + 1));
+}
+
+/// 조각마다의 날짜 — 날짜 말이 하나면 그 날, 없으면 앞 조각을 따른다('어제 영화 보고,
+/// 팝콘 6천원'의 팝콘은 어제). 날짜 말이 여럿이라 고를 수 없는 조각은 null.
+List<String?> _segmentDates(List<String> segments, DateTime now) {
+  final out = <String?>[];
+  String? prev;
+  for (final seg in segments) {
+    final n = countKoreanDateExprs(seg);
+    final date =
+        (n == 1 ? extractKoreanDate(seg, now: now) : null) ??
+        relativeToPrevDate(seg, prev) ??
+        (n == 0 ? prev : null);
+    out.add(date);
+    prev = date ?? prev;
+  }
   return out;
+}
+
+/// 일기의 지출은 이미 쓴 돈이다 — 미래 날짜는 버려 오늘로 둔다.
+String? _spentOn(String? date, DateTime now) =>
+    date != null && date.compareTo(ymd(now)) <= 0 ? date : null;
+
+/// 지출·수입 호출의 날짜를 [date] 로 둔다(지출은 [_spentOn]). null 이면 오늘.
+Map<String, dynamic> _withDiaryDate(
+  Map<String, dynamic> call,
+  String? date,
+  DateTime now,
+) {
+  final args = Map<String, dynamic>.from(call['arguments'] as Map? ?? const {});
+  final kept = call['name'] == 'add_expense' ? _spentOn(date, now) : date;
+  if (kept == null) {
+    args.remove('date');
+  } else {
+    args['date'] = kept;
+  }
+  return {'name': call['name'], 'arguments': args};
 }
 
 /// 서버 일기 응답에 날짜·시각 규칙을 입힌다 — 호출마다 자기 조각의 문맥으로.
 ///
 /// 입력바용 harmonizeBackendCalls 는 '날짜 표현이 하나면 모든 일정·지출이 그 날'로
 /// 맞추는데, 일기에서는 틀린다('점심에 김밥 4천원 … 내일 9시 회의'의 지출은 오늘이다).
-/// 그래서 일정은 제목이 든 조각만으로 단일 호출 규칙을 지나게 하고, 지출·수입은 그
-/// 조각에 날짜 표현이 없으면 날짜를 지워 오늘로 둔다.
+/// 그래서 일정은 제목이 든 조각만으로 단일 호출 규칙을 지나게 하고, 지출·수입은 금액
+/// (없으면 상호·분류)이 든 조각의 날짜를 쓴다 — 날짜 말이 없으면 앞 조각을 따르고,
+/// 지출의 미래 날짜는 오늘로. 상호가 문장에 그대로 없어도 같은 규칙을 지난다.
+/// 일정은 기기 경로처럼 지난 날짜면 버리고, 미래(또는 날짜 없는) 일정을 일기의 지난
+/// 날짜 말('어제')로 옮기지 않는다.
 List<Map<String, dynamic>> harmonizeDiaryCalls(
   List<Map<String, dynamic>> calls,
   String text, {
   DateTime? now,
 }) {
+  final base = now ?? DateTime.now();
+  final today = ymd(base);
+  bool past(Object? date) => date is String && date.compareTo(today) < 0;
   final segments = intentSegments(text);
-  String segmentOf(String? key) {
-    if (key == null || key.isEmpty) return text;
+  final dates = _segmentDates(segments, base);
+  int? segmentOf(String? key) {
+    if (key == null || key.isEmpty) return null;
     final norm = key.replaceAll(' ', '');
-    return segments.firstWhere(
-      (s) => s.replaceAll(' ', '').contains(norm),
-      orElse: () => text,
-    );
+    final i = segments.indexWhere((s) => s.replaceAll(' ', '').contains(norm));
+    return i < 0 ? null : i;
   }
 
-  return [
-    for (final c in calls)
-      switch (c['name']) {
-        'add_calendar' => harmonizeBackendCalls(
+  int? moneySegmentOf(Map<String, dynamic> args) {
+    final amount = num.tryParse('${args['amount']}')?.round();
+    final i = amount == null
+        ? -1
+        : segments.indexWhere((s) => koreanAmountValues(s).contains(amount));
+    if (i >= 0) return i;
+    return segmentOf((args['merchant'] ?? args['category'])?.toString());
+  }
+
+  final out = <Map<String, dynamic>>[];
+  for (final c in calls) {
+    switch (c['name']) {
+      case 'add_calendar':
+        final i = segmentOf((c['arguments'] as Map?)?['title'] as String?);
+        final fixed = harmonizeBackendCalls(
           [c],
-          segmentOf((c['arguments'] as Map?)?['title'] as String?),
-          now: now,
-        ).single,
-        'add_expense' || 'add_income' => () {
-          final args = Map<String, dynamic>.from(
-            c['arguments'] as Map? ?? const {},
-          );
-          final seg = segmentOf(
-            (args['merchant'] ?? args['category'])?.toString(),
-          );
-          if (countKoreanDateExprs(seg) == 0) args.remove('date');
-          return {'name': c['name'], 'arguments': args};
-        }(),
-        _ => c,
-      },
-  ];
+          i == null ? text : segments[i],
+          now: base,
+        ).single;
+        final args = Map<String, dynamic>.from(fixed['arguments'] as Map);
+        final before = (c['arguments'] as Map?)?['date'];
+        if (past(args['date']) && !past(before)) {
+          if (before is String) {
+            args['date'] = before;
+          } else {
+            args.remove('date');
+          }
+        }
+        if (past(args['date'])) continue; // 지난 일은 일정이 아니다
+        out.add({...fixed, 'arguments': args});
+      case 'add_expense' || 'add_income':
+        final args = Map<String, dynamic>.from(
+          c['arguments'] as Map? ?? const {},
+        );
+        final i = moneySegmentOf(args);
+        // 조각을 못 찾으면 문장에 날짜 말이 있을 때만 서버 날짜를 믿는다.
+        final date = i != null
+            ? dates[i]
+            : countKoreanDateExprs(text) > 0
+            ? args['date'] as String?
+            : null;
+        out.add(
+          _withDiaryDate({'name': c['name'], 'arguments': args}, date, base),
+        );
+      default:
+        out.add(c);
+    }
+  }
+  return out;
 }
 
 /// 일기 → 계획. [serverParse] 가 닿지 못함(isBackendUnreachable)으로 실패하면 기기 경로.
