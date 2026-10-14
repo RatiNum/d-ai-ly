@@ -14,16 +14,19 @@ String _won(BuildContext context, double v) => NumberFormat.decimalPattern(
 ).format(v.round());
 
 /// 큰 금액을 칸 안에 넣는 짧은 표기(한국어 1.2만·35만, 그 외 12K·1.2M).
+///
+/// 단위의 경계는 반올림한 뒤의 값으로 정한다 — 반올림해 다음 단위에 닿으면 그 단위로
+/// 쓴다(9,960 → '1만', 999,600 → '1.0M'; 예전엔 '10천'·'1000K').
 String compactWon(double v, {bool korean = true}) {
   final n = v.round();
   if (!korean) {
-    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 999500) return '${(n / 1000000).toStringAsFixed(1)}M';
     if (n >= 1000) return '${(n / 1000).round()}K';
     return '$n';
   }
-  if (n >= 100000000) return '${_oneDecimal(n / 100000000)}억';
+  if (n >= 99995000) return '${_oneDecimal(n / 100000000)}억';
   if (n >= 100000) return '${(n / 10000).round()}만';
-  if (n >= 10000) return '${_oneDecimal(n / 10000)}만';
+  if (n >= 9950) return '${_oneDecimal(n / 10000)}만';
   if (n >= 1000) return '${_oneDecimal(n / 1000)}천';
   return '$n';
 }

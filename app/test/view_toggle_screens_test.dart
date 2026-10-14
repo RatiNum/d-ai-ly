@@ -230,6 +230,18 @@ void main() {
     expect(compactWon(12000, korean: false), '12K');
   });
 
+  test('compactWon — 반올림해 다음 단위에 닿으면 그 단위로 쓴다', () {
+    expect(compactWon(9949), '9.9천');
+    expect(compactWon(9950), '1만');
+    expect(compactWon(9999), '1만');
+    expect(compactWon(99999), '10만');
+    expect(compactWon(99994999), '9999만');
+    expect(compactWon(99995000), '1억');
+    expect(compactWon(999499, korean: false), '999K');
+    expect(compactWon(999500, korean: false), '1.0M');
+    expect(compactWon(999.6, korean: false), '1K');
+  });
+
   test('지출 농도 단계 — 가장 많이 쓴 날 대비 비율을 4단계로', () {
     expect(SpendingCalendar.heatStep(0.01), 0);
     expect(SpendingCalendar.heatStep(0.25), 0);
