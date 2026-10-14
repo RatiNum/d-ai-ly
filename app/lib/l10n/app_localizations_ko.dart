@@ -1237,6 +1237,14 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String photoScheduleSavedSkipped(int count, int skipped) {
+    return '일정 $count개를 저장했어요. 이미 있는 $skipped개는 건너뛰었어요.';
+  }
+
+  @override
+  String get photoScheduleAllExisting => '고른 수업은 이미 캘린더에 있어요.';
+
+  @override
   String get photoScheduleFailed => '사진을 읽지 못했어요.';
 
   @override

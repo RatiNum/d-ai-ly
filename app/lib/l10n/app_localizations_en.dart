@@ -1259,6 +1259,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String photoScheduleSavedSkipped(int count, int skipped) {
+    return 'Saved $count events. Skipped $skipped already in your calendar.';
+  }
+
+  @override
+  String get photoScheduleAllExisting =>
+      'The selected classes are already in your calendar.';
+
+  @override
   String get photoScheduleFailed => 'Couldn\'t read the photo.';
 
   @override

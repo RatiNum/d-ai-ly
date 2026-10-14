@@ -67,13 +67,17 @@ class FunctionDispatcher {
     this.allowedFunctions,
     this.dateFromToday = false,
     this.ampmPreference = const {},
+    this.skipExistingSeries = false,
     AlarmScheduler? scheduleAlarm,
     OneShotAlarmScheduler? scheduleAlarmOnce,
     TemplateMatcher? matchTemplate,
+    Future<void> Function()? expandRecurrence,
   }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
        _scheduleAlarmOnce =
            scheduleAlarmOnce ?? NotificationService.scheduleAlarmOnce,
-       _matchTemplate = matchTemplate ?? TemplateService.instance.match;
+       _matchTemplate = matchTemplate ?? TemplateService.instance.match,
+       _expandRecurrence =
+           expandRecurrence ?? (() => RecurrenceService().run());
 
   /// 사용자가 원탭 정정으로 가르친 오전/오후 선호(시 1~11 → 'am'|'pm').
   ///
@@ -112,17 +116,43 @@ class FunctionDispatcher {
   /// create_goal 분해안 확정 시트. null 이면 시트 없이 상태만 채운다(테스트·백그라운드).
   final Future<void> Function()? confirmTasks;
 
+  /// true 면 같은 반복 일정(제목·요일·시작 시각·반복)이 이미 있을 때 넣지 않는다.
+  /// 시간표 사진을 다시 찍으면 수업마다 매주 템플릿이 하나 더 생겨 회차가 두 줄씩
+  /// 펼쳐졌다. 건너뛴 수는 [skippedExisting].
+  final bool skipExistingSeries;
+
+  /// 이번 applyAll 에서 [skipExistingSeries] 로 건너뛴 일정 수.
+  int skippedExisting = 0;
+
   final AlarmScheduler _scheduleAlarm;
   final OneShotAlarmScheduler _scheduleAlarmOnce;
   final TemplateMatcher _matchTemplate;
 
+  /// 반복 일정 펼치기(기본값 RecurrenceService.run) — 테스트에서 교체 가능.
+  final Future<void> Function() _expandRecurrence;
+  bool _batching = false;
+  bool _expandPending = false;
+
   /// 호출 목록을 순서대로 반영한다(모델이 문장 순서대로 호출을 낸다).
+  ///
+  /// 반복 일정 펼치기는 모든 반복 템플릿을 훑는 일이라 묶음 끝에 한 번만 한다 —
+  /// 호출마다 돌리면 시간표 15과목 저장에 15번 돌았다.
   Future<void> applyAll(Iterable<Map<String, dynamic>> calls) async {
-    for (final c in calls) {
-      await apply(
-        c['name'] as String,
-        Map<String, dynamic>.from(c['arguments'] as Map),
-      );
+    _batching = true;
+    try {
+      for (final c in calls) {
+        await apply(
+          c['name'] as String,
+          Map<String, dynamic>.from(c['arguments'] as Map),
+        );
+      }
+    } finally {
+      _batching = false;
+      if (_expandPending) {
+        _expandPending = false;
+        await _expandRecurrence();
+        invalidateCalendarRelated(_ref);
+      }
     }
   }
 
@@ -137,6 +167,12 @@ class FunctionDispatcher {
             ? args['repeat'] as String
             : 'none';
         final calDate = (args['date'] as String?) ?? todayYmd();
+        if (calRepeat != 'none' &&
+            skipExistingSeries &&
+            await _seriesExists(calTitle, calDate, calTime, calRepeat)) {
+          skippedExisting++;
+          break;
+        }
         final calId = await _ref
             .read(calendarRepositoryProvider)
             .insertEvent(
@@ -150,7 +186,13 @@ class FunctionDispatcher {
             );
         // 반복 일정('매주 월요일 9시 팀 회의')은 저장한 자리에서 다음 회차까지 펼친다 —
         // 앱 시작 때만 펼치면 다음 주가 비어 보인다(시간표 사진과 같은 이유).
-        if (calRepeat != 'none') await RecurrenceService().run();
+        if (calRepeat != 'none') {
+          if (_batching) {
+            _expandPending = true;
+          } else {
+            await _expandRecurrence();
+          }
+        }
         applied.add(
           AppliedRecord(
             kind: 'calendar',
@@ -432,6 +474,27 @@ class FunctionDispatcher {
     final t = type ?? 'project';
     if (t == 'saving' && !_moneyCue.hasMatch(title)) return 'project';
     return t;
+  }
+
+  /// 제목·요일·시작 시각·반복이 같은 반복 일정 템플릿이 이미 있는가.
+  Future<bool> _seriesExists(
+    String title,
+    String date,
+    String? time,
+    String repeat,
+  ) async {
+    final day = DateTime.tryParse(date);
+    if (day == null) return false;
+    final templates = await _ref
+        .read(calendarRepositoryProvider)
+        .getRecurringTemplates();
+    return templates.any(
+      (t) =>
+          t['title'] == title &&
+          t['repeat'] == repeat &&
+          t['time'] == time &&
+          DateTime.tryParse(t['date'] as String? ?? '')?.weekday == day.weekday,
+    );
   }
 
   /// 추정 시각에 사용자 선호를 덮는다. 명시 시각(플래그 없음)은 그대로.

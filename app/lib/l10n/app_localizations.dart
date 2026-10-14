@@ -2276,6 +2276,18 @@ abstract class AppLocalizations {
   /// **'일정 {count}개를 저장했어요.'**
   String photoScheduleSaved(int count);
 
+  /// No description provided for @photoScheduleSavedSkipped.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 {count}개를 저장했어요. 이미 있는 {skipped}개는 건너뛰었어요.'**
+  String photoScheduleSavedSkipped(int count, int skipped);
+
+  /// No description provided for @photoScheduleAllExisting.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 수업은 이미 캘린더에 있어요.'**
+  String get photoScheduleAllExisting;
+
   /// No description provided for @photoScheduleFailed.
   ///
   /// In ko, this message translates to:
