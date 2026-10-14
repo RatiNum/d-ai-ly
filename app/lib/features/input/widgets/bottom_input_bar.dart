@@ -47,18 +47,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     duration: const Duration(milliseconds: 900),
   );
 
-  /// 온디바이스 선행 초안 사용 여부(설정, 기본 off).
-  bool _draftEnabled = false;
-
   /// 화면에 떠 있는 초안(확정 전). DB 에는 절대 쓰지 않는다.
   List<Map<String, dynamic>>? _draft;
 
   @override
   void initState() {
     super.initState();
-    AppPrefs().draftPreview().then((v) {
-      if (mounted) setState(() => _draftEnabled = v);
-    });
     // 포커스 = 곧 제출할 신호 → 백엔드 프리웜(콜드 웨이크업 비용 선지불).
     // 같은 리스너에서 setState 로 포커스 그라데이션 보더도 토글한다.
     _focusNode.addListener(() {
@@ -87,6 +81,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     setState(() => _isLoading = true);
     _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
 
+    // 설정·학습값은 제출할 때 읽는다 — 설정을 바꾸거나 오전/오후를 정정한 바로 다음
+    // 제출부터 반영된다(첫 제출도 학습값을 기다린다).
+    final draftEnabled = await AppPrefs().draftPreview();
+    final ampm = await learnedAmpmPreference(ref);
+    if (!mounted) return;
+
     // 한 인스턴스 = 제출 한 건(초안 Future 가 제출 간에 새지 않는다).
     final logic = InputSubmissionController(
       api: ref.read(apiServiceProvider),
@@ -96,12 +96,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       interactions: ref.read(interactionRepositoryProvider),
     );
     // 제출 한 건에 디스패처 하나 — 이번 제출이 규칙으로 고른 시각(정정 대상)을 모은다.
-    final dispatcher = _dispatcher();
+    final dispatcher = _dispatcher(ampm);
     try {
       final outcome = await logic.submit(
         text: text,
         contextTab: widget.contextTab,
-        draftEnabled: _draftEnabled,
+        draftEnabled: draftEnabled,
         apply: dispatcher.applyAll,
         // dispose 뒤 clear 는 debug 빌드에서 던져 백엔드 결과 반영을 막는다.
         onInputConsumed: () {
@@ -236,13 +236,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   }
 
   /// 함수 실행 규칙은 [FunctionDispatcher] 가 갖는다. 위젯은 UI 조각만 주입한다.
-  FunctionDispatcher _dispatcher() {
+  FunctionDispatcher _dispatcher(Map<int, String> ampmPreference) {
     final l = AppLocalizations.of(context)!;
     return FunctionDispatcher(
       ref,
       alarmDefaultLabel: l.inputAlarmDefaultLabel,
-      // 아직 로드 전이면 빈 선호 — 규칙 기본값 그대로(틀려도 원탭으로 고친다).
-      ampmPreference: ref.read(ampmPreferenceProvider).valueOrNull ?? const {},
+      ampmPreference: ampmPreference,
       confirmTasks: () async {
         if (mounted) await TaskConfirmSheet.show(context);
       },

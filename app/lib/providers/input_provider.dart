@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/services/api_service.dart';
@@ -53,3 +54,15 @@ final ampmCorrectionServiceProvider = Provider<AmpmCorrectionService>(
 final ampmPreferenceProvider = FutureProvider<Map<int, String>>(
   (ref) => ref.read(ampmCorrectionServiceProvider).learnedPreference(),
 );
+
+/// 제출 직전에 쓰는 학습 선호. 캐시가 비었거나(첫 제출) 정정으로 무효화돼 다시 읽는
+/// 중이면 그 결과를 기다린다 — 이전 값(정정 전)이나 빈 값으로 넘어가지 않는다.
+/// 읽기에 실패하면 빈 선호(규칙 기본값 그대로, 틀려도 원탭으로 고친다).
+Future<Map<int, String>> learnedAmpmPreference(WidgetRef ref) async {
+  try {
+    return await ref.read(ampmPreferenceProvider.future);
+  } catch (e) {
+    debugPrint('ampm preference unavailable: $e');
+    return const {};
+  }
+}

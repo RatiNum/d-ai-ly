@@ -1,11 +1,15 @@
 // 하루 한 줄 일기 시트 — 정리하기 → 체크 목록 → 고른 것만 기록하고 원문을 기기 기록에 남긴다.
+import 'dart:async';
+
 import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
+import 'package:daily_app/features/calendar/data/calendar_repository.dart';
 import 'package:daily_app/features/diary/widgets/diary_sheet.dart';
 import 'package:daily_app/features/goals/data/goals_repository.dart';
 import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:daily_app/features/mood/data/mood_repository.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
 import 'package:daily_app/providers/mood_provider.dart';
@@ -139,4 +143,132 @@ void main() {
     expect(log.source, 'diary');
     expect(find.text(keepAll('일기에서 1개를 기록했어요.')), findsOneWidget);
   });
+
+  Widget sheetApp(List<Override> overrides) => ProviderScope(
+    overrides: overrides,
+    child: MaterialApp(
+      locale: const Locale('ko'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            onPressed: () => DiarySheet.show(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  testWidgets('기록을 두 번 눌러도 한 번만 저장하고 아래 화면은 닫지 않는다', (tester) async {
+    final mood = _SlowMood();
+    await tester.pumpWidget(
+      sheetApp([
+        apiServiceProvider.overrideWithValue(_Api()),
+        connectivityProvider.overrideWithValue(_Online()),
+        tasksRepositoryProvider.overrideWithValue(_Tasks()),
+        moodRepositoryProvider.overrideWithValue(mood),
+        interactionRepositoryProvider.overrideWithValue(_Log()),
+        ampmPreferenceProvider.overrideWith((_) async => const {}),
+      ]),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '저녁엔 헬스 다녀왔고 회의 준비 좀 힘들다');
+    await tester.tap(find.text('정리하기'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('2개 기록'));
+    await tester.tap(find.text('2개 기록'), warnIfMissed: false);
+    await tester.pump();
+    mood.gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(mood.saved, [2]);
+    expect(find.byType(DiarySheet), findsNothing);
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('첫 저장도 배운 오전/오후 선호가 읽힐 때까지 기다렸다가 쓴다', (tester) async {
+    final calendar = _Calendar();
+    final pref = Completer<Map<int, String>>();
+    await tester.pumpWidget(
+      sheetApp([
+        apiServiceProvider.overrideWithValue(_MeetingApi()),
+        connectivityProvider.overrideWithValue(_Online()),
+        tasksRepositoryProvider.overrideWithValue(_Tasks()),
+        moodRepositoryProvider.overrideWithValue(_Mood()),
+        interactionRepositoryProvider.overrideWithValue(_Log()),
+        calendarRepositoryProvider.overrideWithValue(calendar),
+        ampmPreferenceProvider.overrideWith((_) => pref.future),
+      ]),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '내일 9시에 회의 있음');
+    await tester.tap(find.text('정리하기'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('1개 기록'));
+    await tester.pump();
+    expect(calendar.times, isEmpty, reason: '선호를 읽기 전에는 저장하지 않는다');
+    pref.complete(const {9: 'pm'});
+    await tester.pumpAndSettle();
+
+    expect(calendar.times, ['21:00']);
+  });
+}
+
+class _SlowMood extends _Mood {
+  final gate = Completer<void>();
+
+  @override
+  Future<int> insertMood(int level, {String? note}) async {
+    await gate.future;
+    return super.insertMood(level, note: note);
+  }
+}
+
+/// 시각의 오전/오후를 규칙으로 고른 일정 하나를 돌려주는 서버.
+class _MeetingApi extends ApiService {
+  @override
+  Future<Map<String, dynamic>> parse({
+    required String text,
+    String contextTab = 'home',
+    String mode = 'coach',
+    bool offline = false,
+    String? today,
+  }) async => {
+    'success': true,
+    'functions_called': [
+      {
+        'name': 'add_calendar',
+        'arguments': {
+          'title': '회의',
+          'date': '2099-10-15',
+          'time': '09:00',
+          'ampm_inferred': 1,
+        },
+      },
+    ],
+  };
+}
+
+class _Calendar extends CalendarRepository {
+  final times = <String?>[];
+
+  @override
+  Future<int> insertEvent({
+    required String title,
+    required String date,
+    String? time,
+    int alarmYn = 0,
+    String? memo,
+    String repeat = 'none',
+    String? endTime,
+  }) async {
+    times.add(time);
+    return 1;
+  }
 }
