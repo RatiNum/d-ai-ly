@@ -7,25 +7,142 @@
 //
 // ②는 저시력 사용자가 실제로 쓰는 설정이다. 오버플로는 예외로 잡히므로
 // pumpWidget 이후 takeException 으로 검출한다.
+import 'package:daily_app/features/calendar/widgets/event_form.dart';
 import 'package:daily_app/features/calendar/widgets/month_calendar.dart';
+import 'package:daily_app/features/expenses/widgets/expense_form.dart';
+import 'package:daily_app/features/expenses/widgets/income_form.dart';
+import 'package:daily_app/features/expenses/widgets/money_view_widgets.dart';
+import 'package:daily_app/features/goals/data/goals_repository.dart';
+import 'package:daily_app/features/goals/widgets/goal_detail_sheet.dart';
+import 'package:daily_app/features/goals/widgets/goal_form.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
+import 'package:daily_app/providers/goals_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _wrap(Widget child, {double textScale = 1.0, Size? size}) => MediaQuery(
-  data: MediaQueryData(
-    textScaler: TextScaler.linear(textScale),
-    size: size ?? const Size(400, 800),
-  ),
-  child: MaterialApp(
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    locale: const Locale('ko'),
-    // 달력은 실제로 스크롤 컨테이너 안에 놓인다 — 세로는 스크롤되므로
-    // 여기서 잡으려는 것은 **가로 오버플로**다(좁은 화면·큰 글씨).
-    home: Scaffold(body: SingleChildScrollView(child: child)),
+Widget _wrap(
+  Widget child, {
+  double textScale = 1.0,
+  Size? size,
+  double keyboard = 0,
+  List<Override> overrides = const [],
+}) => ProviderScope(
+  overrides: overrides,
+  child: MediaQuery(
+    data: MediaQueryData(
+      textScaler: TextScaler.linear(textScale),
+      size: size ?? const Size(400, 800),
+      viewInsets: EdgeInsets.only(bottom: keyboard),
+    ),
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('ko'),
+      // 달력은 실제로 스크롤 컨테이너 안에 놓인다 — 세로는 스크롤되므로
+      // 여기서 잡으려는 것은 **가로 오버플로**다(좁은 화면·큰 글씨).
+      home: Scaffold(body: SingleChildScrollView(child: child)),
+    ),
   ),
 );
+
+/// 화면 크기를 [size] 로 맞춘다(논리 픽셀 = 물리 픽셀).
+void _setView(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+/// 폼 시트는 실제처럼 showModalBottomSheet 로 띄운다.
+final _sheets = <String, Future<Object?> Function(BuildContext)>{
+  '지출 추가': (c) => ExpenseFormSheet.show(c, '2026-10'),
+  '지출 수정': (c) => ExpenseFormSheet.show(
+    c,
+    '2026-10',
+    expense: {
+      'id': 1,
+      'amount': 12000,
+      'category': '식비',
+      'merchant': '김밥집',
+      'date': '2026-10-01',
+    },
+  ),
+  '수입 추가': (c) => IncomeFormSheet.show(c, '2026-10'),
+  '일정 추가': (c) => EventFormSheet.show(c, initialDate: DateTime(2026, 10, 1)),
+  '일정 수정': (c) => EventFormSheet.show(
+    c,
+    event: {
+      'id': 1,
+      'title': '팀 회의',
+      'date': '2026-10-01',
+      'time': '10:00',
+      'repeat': 'weekly',
+      'alarm_yn': 1,
+    },
+  ),
+  '목표 추가': (c) => GoalFormSheet.show(c),
+};
+
+Future<void> _openSheet(
+  WidgetTester tester,
+  Future<Object?> Function(BuildContext) open, {
+  double textScale = 1.0,
+  required Size size,
+  double keyboard = 0,
+}) async {
+  _setView(tester, size);
+  await tester.pumpWidget(
+    _wrap(
+      Builder(
+        builder: (context) =>
+            TextButton(onPressed: () => open(context), child: const Text('열기')),
+      ),
+      textScale: textScale,
+      size: size,
+      keyboard: keyboard,
+    ),
+  );
+  await tester.tap(find.text('열기'));
+  await tester.pumpAndSettle();
+}
+
+/// 저장 버튼까지 굴려 닿을 수 있다(키보드·화면 밖에 갇히지 않는다).
+Future<void> _expectSaveReachable(WidgetTester tester, String name) async {
+  final save = find.text('저장');
+  expect(save, findsOneWidget, reason: name);
+  await tester.ensureVisible(save);
+  await tester.pumpAndSettle();
+  expect(save.hitTestable(), findsOneWidget, reason: name);
+}
+
+/// 저축 목표(금액 + 하위 목표·입금 버튼 줄).
+const _savingGoal = <String, dynamic>{
+  'id': 7,
+  'type': 'saving',
+  'title': '여행 자금',
+  'current_value': 1250000,
+  'target_value': 3000000,
+  'progress': 41,
+};
+
+final _goalOverrides = <Override>[
+  tasksProvider.overrideWith((ref, id) async => <Map<String, dynamic>>[]),
+  subGoalsProvider.overrideWith((ref, id) async => <Map<String, dynamic>>[]),
+  goalProgressProvider.overrideWith(
+    (ref, id) async =>
+        GoalProgress(goalId: id, total: 0, done: 0, remaining: const []),
+  ),
+];
+
+final _monthExpenses = <Map<String, dynamic>>[
+  for (var d = 1; d <= 28; d += 3)
+    {
+      'id': d,
+      'date': '2026-10-${d.toString().padLeft(2, '0')}',
+      'amount': 123456 * d,
+      'category': d.isEven ? '생활용품·잡화' : '식비',
+    },
+];
 
 MonthCalendar _calendar() => MonthCalendar(
   month: DateTime(2026, 8, 1),
@@ -111,4 +228,136 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  group('폼 시트 — 넘치지 않고 저장 버튼에 닿는다', () {
+    for (final MapEntry(key: name, value: open) in _sheets.entries) {
+      testWidgets('$name: 320dp·글자 200%', (tester) async {
+        await _openSheet(
+          tester,
+          open,
+          textScale: 2.0,
+          size: const Size(320, 640),
+        );
+        expect(tester.takeException(), isNull, reason: name);
+        await _expectSaveReachable(tester, name);
+      });
+
+      testWidgets('$name: 360x640 에 키보드가 올라와도', (tester) async {
+        await _openSheet(
+          tester,
+          open,
+          size: const Size(360, 640),
+          keyboard: 300,
+        );
+        expect(tester.takeException(), isNull, reason: name);
+        await _expectSaveReachable(tester, name);
+      });
+    }
+  });
+
+  testWidgets('정기 지출의 반복일은 1~31 만 받는다', (tester) async {
+    await _openSheet(tester, _sheets['지출 추가']!, size: const Size(400, 800));
+    await tester.enterText(find.byType(TextField).first, '12000');
+    await tester.tap(find.text('매월 정기 지출'));
+    await tester.pumpAndSettle();
+    final day = find.widgetWithText(TextField, '매월 반복일 (1~31)');
+    for (final bad in ['0', '32', '']) {
+      await tester.enterText(day, bad);
+      await tester.tap(find.text('저장'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('1~31 사이의 날짜를 입력해 주세요.'),
+        findsOneWidget,
+        reason: "'$bad'",
+      );
+      expect(find.byType(ExpenseFormSheet), findsOneWidget, reason: '닫히지 않는다');
+    }
+    // 고치기 시작하면 오류가 사라진다. 숫자 말고는 들어가지 않는다(음수 불가).
+    await tester.enterText(day, '-5');
+    await tester.pump();
+    expect(find.text('1~31 사이의 날짜를 입력해 주세요.'), findsNothing);
+    expect(
+      tester.widget<TextField>(day).controller!.text,
+      '5',
+      reason: '부호는 걸러진다',
+    );
+  });
+
+  testWidgets('정기 수입의 반복일은 1~31 만 받는다', (tester) async {
+    await _openSheet(tester, _sheets['수입 추가']!, size: const Size(400, 800));
+    await tester.enterText(find.byType(TextField).first, '3000000');
+    await tester.tap(find.text('매월 정기 수입'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, '매월 반복일 (1~31)'),
+      '0',
+    );
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('1~31 사이의 날짜를 입력해 주세요.'), findsOneWidget);
+    expect(find.byType(IncomeFormSheet), findsOneWidget);
+  });
+
+  for (final (label, size, scale) in [
+    ('320dp·글자 200%', const Size(320, 800), 2.0),
+    ('320dp·글자 130%', const Size(320, 800), 1.3),
+    ('360dp', const Size(360, 800), 1.0),
+  ]) {
+    testWidgets('가계부 주간 요약·카테고리 줄이 넘치지 않는다: $label', (tester) async {
+      _setView(tester, size);
+      await tester.pumpWidget(
+        _wrap(
+          Column(
+            children: [
+              WeeklySummaryList(
+                month: '2026-10',
+                expenses: _monthExpenses,
+                incomes: const [],
+              ),
+              CategoryBreakdown(
+                expenses: _monthExpenses,
+                colors: const {},
+                selected: null,
+                onSelect: (_) {},
+              ),
+            ],
+          ),
+          textScale: scale,
+          size: size,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // 금액은 잘리지 않고 보인다.
+      expect(find.textContaining('원'), findsWidgets);
+    });
+
+    testWidgets('저축 목표 상세의 금액·버튼 줄이 넘치지 않는다: $label', (tester) async {
+      _setView(tester, size);
+      await tester.pumpWidget(
+        _wrap(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => GoalDetailSheet.show(context, _savingGoal),
+              child: const Text('열기'),
+            ),
+          ),
+          textScale: scale,
+          size: size,
+          overrides: _goalOverrides,
+        ),
+      );
+      await tester.tap(find.text('열기'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // 입금 버튼이 화면 안에서 눌린다.
+      final deposit = find.widgetWithText(OutlinedButton, '입금');
+      expect(deposit.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(deposit).right,
+        lessThanOrEqualTo(size.width),
+        reason: '화면 밖으로 밀리지 않는다',
+      );
+    });
+  }
 }

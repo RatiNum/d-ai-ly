@@ -713,6 +713,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurDayLabel => 'Day of month (1-31)';
 
   @override
+  String get invalidRecurDay => 'Enter a day from 1 to 31.';
+
+  @override
   String get invalidAmount => 'Please enter a valid amount.';
 
   @override

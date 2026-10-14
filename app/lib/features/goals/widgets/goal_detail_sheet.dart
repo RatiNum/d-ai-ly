@@ -511,22 +511,32 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // 금액과 버튼이 한 줄에 안 들어가면 버튼이 다음 줄로 — 고정 Row 는 폰 폭에서
+          // 넘쳐 '입금' 버튼이 화면 밖으로 밀렸다.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               Text(
                 '${AppLocalizations.of(context)!.amountWon(cur)} / ${AppLocalizations.of(context)!.amountWon(tgt)}',
                 style: Theme.of(context).textTheme.titleMedium,
               ),
-              const Spacer(),
-              TextButton.icon(
-                icon: const Icon(Icons.account_tree_outlined, size: 18),
-                label: Text(AppLocalizations.of(context)!.savingSubBtn),
-                onPressed: _addSubGoal,
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(AppLocalizations.of(context)!.savingDeposit),
-                onPressed: _deposit,
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runSpacing: 4,
+                children: [
+                  TextButton.icon(
+                    icon: const Icon(Icons.account_tree_outlined, size: 18),
+                    label: Text(AppLocalizations.of(context)!.savingSubBtn),
+                    onPressed: _addSubGoal,
+                  ),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(AppLocalizations.of(context)!.savingDeposit),
+                    onPressed: _deposit,
+                  ),
+                ],
               ),
             ],
           ),

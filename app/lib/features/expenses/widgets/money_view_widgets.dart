@@ -9,9 +9,9 @@ import '../../../l10n/app_localizations.dart';
 import '../data/money_views.dart';
 import '../../../shared/widgets/holiday_dot.dart';
 
-String _won(BuildContext context, double v) => NumberFormat.decimalPattern(
-  Localizations.localeOf(context).toString(),
-).format(v.round());
+/// 금액 천 단위 구분 — 행마다 만들지 않게 build 에서 한 번 만들어 쓴다.
+NumberFormat _wonFormat(BuildContext context) =>
+    NumberFormat.decimalPattern(Localizations.localeOf(context).toString());
 
 /// 큰 금액을 칸 안에 넣는 짧은 표기(한국어 1.2만·35만, 그 외 12K·1.2M).
 ///
@@ -383,6 +383,7 @@ class CategoryBreakdown extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final rows = categoryTotals(expenses, otherLabel: l.otherCategory);
     if (rows.isEmpty) return const SizedBox.shrink();
+    final won = _wonFormat(context);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -415,27 +416,46 @@ class CategoryBreakdown extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 8),
+                          // 한 줄에 안 들어가면(좁은 폭·큰 글씨) 건수·금액이 다음 줄로.
                           Expanded(
-                            child: Text(
-                              r.category,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${l.weekCount(r.count)} · ${(r.share * 100).round()}%',
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(color: scheme.onSurfaceVariant),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            '${_won(context, r.total)}${l.wonSuffix}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 10,
+                              children: [
+                                Text(
+                                  r.category,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 10,
+                                  children: [
+                                    Text(
+                                      '${l.weekCount(r.count)} · ${(r.share * 100).round()}%',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                    Text(
+                                      '${won.format(r.total.round())}${l.wonSuffix}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -480,6 +500,8 @@ class WeeklySummaryList extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
     final money = MoneyColors.of(context);
+    final md = DateFormat.Md(locale);
+    final won = _wonFormat(context);
     final weeks = weeklySummaries(month, expenses: expenses, incomes: incomes);
     final maxWeek = weeks.fold<double>(
       0,
@@ -504,23 +526,30 @@ class WeeklySummaryList extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  // 한 줄에 안 들어가면(좁은 폭·큰 글씨) 금액이 다음 줄로 내려간다.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
                     children: [
-                      Text(
-                        l.weekNth(w.index),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            l.weekNth(w.index),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            '${md.format(w.start)} – ${md.format(w.end)}',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        '${DateFormat.Md(locale).format(w.start)} – ${DateFormat.Md(locale).format(w.end)}',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const Spacer(),
                       // 쓴 돈이 없는 주는 '-0원'이 아니라 '0원'(부호 없이, 기본 글자색).
                       Text(
-                        '${w.expense > 0 ? '-' : ''}${_won(context, w.expense)}${l.wonSuffix}',
+                        '${w.expense > 0 ? '-' : ''}${won.format(w.expense.round())}${l.wonSuffix}',
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -553,7 +582,7 @@ class WeeklySummaryList extends StatelessWidget {
                         if (w.income > 0)
                           TextSpan(
                             text:
-                                ' · ${l.incomeLabel} +${_won(context, w.income)}${l.wonSuffix}',
+                                ' · ${l.incomeLabel} +${won.format(w.income.round())}${l.wonSuffix}',
                             style: TextStyle(
                               color: money.incomeFg,
                               fontWeight: FontWeight.w600,

@@ -1376,6 +1376,12 @@ abstract class AppLocalizations {
   /// **'매월 반복일 (1~31)'**
   String get recurDayLabel;
 
+  /// No description provided for @invalidRecurDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'1~31 사이의 날짜를 입력해 주세요.'**
+  String get invalidRecurDay;
+
   /// No description provided for @invalidAmount.
   ///
   /// In ko, this message translates to:

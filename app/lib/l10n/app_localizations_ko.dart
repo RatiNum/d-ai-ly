@@ -702,6 +702,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recurDayLabel => '매월 반복일 (1~31)';
 
   @override
+  String get invalidRecurDay => '1~31 사이의 날짜를 입력해 주세요.';
+
+  @override
   String get invalidAmount => '금액을 올바르게 입력해 주세요.';
 
   @override

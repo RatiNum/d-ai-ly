@@ -74,58 +74,65 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    // 키보드만큼 비우고, 남은 높이에 안 들어가면 굴린다(지출·일정 폼과 같다).
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        16 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l.addGoalTitle, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _title,
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: InputDecoration(
-              errorText: _error,
-              labelText: l.titleRequired,
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.addGoalTitle, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _title,
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                errorText: _error,
+                labelText: l.titleRequired,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Text(l.typePrefix),
-              const SizedBox(width: 8),
-              DropdownButton<String>(
-                value: _type,
-                items: [
-                  for (final t in _types(l))
-                    DropdownMenuItem(value: t.$1, child: Text(t.$2)),
-                ],
-                onChanged: (v) => setState(() => _type = v ?? 'project'),
-              ),
-              const Spacer(),
-              TextButton.icon(
-                icon: const Icon(Icons.event, size: 18),
-                label: Text(
-                  _deadline == null ? l.deadlineBtn : ymd(_deadline!),
+            const SizedBox(height: 12),
+            // 좁은 폭·큰 글씨에서는 마감 버튼이 다음 줄로 내려간다(한 줄이면 양끝).
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(l.typePrefix),
+                    const SizedBox(width: 8),
+                    DropdownButton<String>(
+                      value: _type,
+                      items: [
+                        for (final t in _types(l))
+                          DropdownMenuItem(value: t.$1, child: Text(t.$2)),
+                      ],
+                      onChanged: (v) => setState(() => _type = v ?? 'project'),
+                    ),
+                  ],
                 ),
-                onPressed: _pickDeadline,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(onPressed: _save, child: Text(l.commonSave)),
-          ),
-        ],
+                TextButton.icon(
+                  icon: const Icon(Icons.event, size: 18),
+                  label: Text(
+                    _deadline == null ? l.deadlineBtn : ymd(_deadline!),
+                  ),
+                  onPressed: _pickDeadline,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(onPressed: _save, child: Text(l.commonSave)),
+            ),
+          ],
+        ),
       ),
     );
   }

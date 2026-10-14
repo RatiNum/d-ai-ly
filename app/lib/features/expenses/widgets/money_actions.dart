@@ -10,6 +10,13 @@ import '../../../shared/keep_all.dart';
 /// 폼 시트가 닫히며 돌려주는 결과(지출·수입 공용).
 enum MoneyFormResult { saved, delete }
 
+/// 정기 지출·수입의 매월 반복일 — 1~31 만 받는다(아니면 null). 0 이나 음수가 들어가면
+/// 회차가 전달로 넘어갔다.
+int? parseRecurDay(String text) {
+  final day = int.tryParse(text.trim());
+  return day != null && day >= 1 && day <= 31 ? day : null;
+}
+
 /// 지출·수입 삭제 — 확인 다이얼로그를 거치고, 지운 뒤 스낵바 '되돌리기'로 복구한다.
 ///
 /// 이전에는 롱프레스 시트의 '삭제'가 즉시 지웠고 되돌릴 길이 없었다. 되돌리기는

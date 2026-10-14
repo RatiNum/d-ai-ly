@@ -148,128 +148,128 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final locale = Localizations.localeOf(context).toString();
+    // 키보드만큼 비우고, 남은 높이에 안 들어가면 굴린다 — 키보드가 올라오면 저장
+    // 버튼이 밀려 닿을 수 없었다.
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        4,
-        20,
-        16 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _editing ? l.editEvent : l.addEventTitle,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _title,
-            autofocus: !_editing,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: InputDecoration(
-              errorText: _error,
-              labelText: l.titleRequired,
-              prefixIcon: const Icon(Icons.edit_calendar_outlined),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _editing ? l.editEvent : l.addEventTitle,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.calendar_today, size: 18),
-                  // '2026-10-01' 대신 '10월 1일 (목)' — 요일이 보여야 주 계산 확인이 된다.
-                  label: Text(DateFormat.MMMEd(locale).format(_date)),
-                  onPressed: _pickDate,
-                ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _title,
+              autofocus: !_editing,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              decoration: InputDecoration(
+                errorText: _error,
+                labelText: l.titleRequired,
+                prefixIcon: const Icon(Icons.edit_calendar_outlined),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: Icon(
-                    _time == null
-                        ? Icons.access_time
-                        : Icons.access_time_filled,
-                    size: 18,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    // '2026-10-01' 대신 '10월 1일 (목)' — 요일이 보여야 주 계산 확인이 된다.
+                    label: Text(DateFormat.MMMEd(locale).format(_date)),
+                    onPressed: _pickDate,
                   ),
-                  label: Text(_timeStr ?? l.calAllDay),
-                  onPressed: _pickTime,
-                ),
-              ),
-              if (_time != null)
-                IconButton(
-                  tooltip: l.calClearTime,
-                  icon: const Icon(Icons.close, size: 18),
-                  onPressed: () => setState(() => _time = null),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final r in _repeats(l))
-                ChoiceChip(
-                  label: Text(r.$2),
-                  selected: _repeat == r.$1,
-                  onSelected: (_) => setState(() => _repeat = r.$1),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            secondary: Icon(
-              _alarm
-                  ? Icons.notifications_active_outlined
-                  : Icons.notifications_none,
-              color: _alarm ? scheme.primary : scheme.onSurfaceVariant,
-            ),
-            title: Text(l.calAlarmToggle),
-            value: _alarm,
-            onChanged: (v) => setState(() => _alarm = v),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              if (_editing) ...[
-                TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: scheme.error),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: Text(l.commonDelete),
-                  onPressed: () =>
-                      Navigator.of(context).pop(EventFormResult.delete),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l.commonCancel),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.icon(
-                  icon: const Icon(Icons.check, size: 18),
-                  label: Text(l.commonSave),
-                  onPressed: _save,
-                ),
-              ] else
                 Expanded(
-                  child: FilledButton(
-                    onPressed: _save,
-                    child: Text(l.commonSave),
+                  child: OutlinedButton.icon(
+                    icon: Icon(
+                      _time == null
+                          ? Icons.access_time
+                          : Icons.access_time_filled,
+                      size: 18,
+                    ),
+                    label: Text(_timeStr ?? l.calAllDay),
+                    onPressed: _pickTime,
                   ),
                 ),
-            ],
-          ),
-        ],
+                if (_time != null)
+                  IconButton(
+                    tooltip: l.calClearTime,
+                    icon: const Icon(Icons.close, size: 18),
+                    onPressed: () => setState(() => _time = null),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final r in _repeats(l))
+                  ChoiceChip(
+                    label: Text(r.$2),
+                    selected: _repeat == r.$1,
+                    onSelected: (_) => setState(() => _repeat = r.$1),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(
+                _alarm
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_none,
+                color: _alarm ? scheme.primary : scheme.onSurfaceVariant,
+              ),
+              title: Text(l.calAlarmToggle),
+              value: _alarm,
+              onChanged: (v) => setState(() => _alarm = v),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (_editing) ...[
+                  TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: scheme.error),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(l.commonDelete),
+                    onPressed: () =>
+                        Navigator.of(context).pop(EventFormResult.delete),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(l.commonCancel),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    icon: const Icon(Icons.check, size: 18),
+                    label: Text(l.commonSave),
+                    onPressed: _save,
+                  ),
+                ] else
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _save,
+                      child: Text(l.commonSave),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
