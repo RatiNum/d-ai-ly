@@ -43,7 +43,8 @@ class DecomposeRequest(BaseModel):
     type: ShortStr = "project"            # habit / saving / project
     deadline: Optional[ShortStr] = None   # YYYY-MM-DD
     target_value: Optional[float] = None
-    start_date: Optional[ShortStr] = None  # 미지정 시 오늘
+    # 기기의 오늘(YYYY-MM-DD). 미지정 시 한국 날짜(서버 시계는 UTC 라 한국 아침엔 어제다).
+    start_date: Optional[ShortStr] = None
     blocked_dates: list[ShortStr] = Field(default_factory=list, max_length=MAX_DATES)  # 배정 제외 날짜
     template_key: Optional[str] = Field(default=None, max_length=64)  # 자격증 등 표준 커리큘럼 키
     frequency: Optional[ShortStr] = None   # cadence 힌트: daily / 3x_week / 1x_week 등

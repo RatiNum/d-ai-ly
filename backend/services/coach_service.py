@@ -13,8 +13,9 @@ complete_task / check_progress 는 앱 로컬 SQLite 연산이라 백엔드를 �
 """
 import json
 import math
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from google.genai import types
 
@@ -65,10 +66,28 @@ Rules:
 - Schedule dates as YYYY-MM-DD and never place a task on a blocked date."""
 
 
-def _parse_date(s: Optional[str]) -> Optional[date]:
-    if not s:
+_KST = ZoneInfo("Asia/Seoul")
+
+
+def kst_today(now: Optional[datetime] = None) -> date:
+    """앱이 날짜를 안 보냈을 때의 '오늘' — 서버 시계(UTC)가 아니라 한국 날짜.
+
+    UTC 로 잡으면 한국 아침(00~09시)에는 어제부터 계획이 시작된다.
+    """
+    return (now or datetime.now(timezone.utc)).astimezone(_KST).date()
+
+
+def _parse_date(s: Any) -> Optional[date]:
+    """YYYY-MM-DD 만 날짜로 본다. 비었거나 깨졌으면 None.
+
+    모델이 낸 날짜 하나가 깨졌다고 분해·재조정 전체가 실패하면 안 된다.
+    """
+    if not s or not isinstance(s, str):
         return None
-    return datetime.strptime(s, "%Y-%m-%d").date()
+    try:
+        return datetime.strptime(s.strip(), "%Y-%m-%d").date()
+    except ValueError:
+        return None
 
 
 def compute_total_weeks(start: date, deadline: Optional[date]) -> int:
@@ -165,7 +184,8 @@ def apply_context_placement(
     blocked = set(blocked_dates) | set((ctx or {}).get("busy_dates") or [])
     out = []
     for t in tasks:
-        d = _parse_date(t.get("scheduled_date")) if t.get("scheduled_date") else None
+        # 깨진 날짜는 _parse_date 가 None 으로 돌려준다 — 그 태스크만 옮기지 않는다.
+        d = _parse_date(t.get("scheduled_date"))
         if d is not None:
             try:
                 nd = place_on_good_day(
@@ -173,9 +193,57 @@ def apply_context_placement(
                     blocked=blocked, start=start, deadline=deadline,
                 )
                 t = {**t, "scheduled_date": nd.isoformat()}
-            except ValueError:
+            except (ValueError, OverflowError):
                 pass
         out.append(t)
+    out.sort(key=lambda x: (x["week_number"], x["scheduled_date"] or ""))
+    return out
+
+
+def _nearest_open_day(
+    d: date, *, lo: date, hi: Optional[date], blocked: set
+) -> Optional[date]:
+    """막힌 날 d 에서 [lo, hi] 안의 가장 가까운 빈 날. 같은 거리면 뒤쪽(미루기)이 먼저."""
+    for off in range(1, 367):
+        for delta in (off, -off):
+            try:
+                cand = d + timedelta(days=delta)
+            except OverflowError:
+                continue
+            if cand < lo or (hi is not None and cand > hi):
+                continue
+            if cand.isoformat() not in blocked:
+                return cand
+    return None
+
+
+def validate_reschedule_dates(
+    tasks: List[Dict[str, Any]],
+    *,
+    today: date,
+    deadline: Optional[date],
+    blocked_dates: List[str],
+) -> List[Dict[str, Any]]:
+    """모델이 다시 잡은 날짜를 코드가 검증한다(LLM 은 고르고 코드는 검증한다).
+
+    - 형식이 깨졌으면 날짜를 비운다(미정) — 깨진 문자열이 앱 DB 로 가지 않게.
+    - 오늘 이전은 오늘로, 마감 이후는 마감으로 당긴다. 마감이 이미 지났으면 마감 제한은
+      보지 않는다(남은 일을 과거로 몰 수는 없다).
+    - 막힌 날은 범위 안의 가장 가까운 빈 날로 옮기고, 빈 날이 없으면 비운다.
+    """
+    blocked = set(blocked_dates)
+    hi = deadline if deadline is not None and deadline >= today else None
+    out = []
+    for t in tasks:
+        d = _parse_date(t.get("scheduled_date"))
+        if d is not None:
+            if d < today:
+                d = today
+            if hi is not None and d > hi:
+                d = hi
+            if d.isoformat() in blocked:
+                d = _nearest_open_day(d, lo=today, hi=hi, blocked=blocked)
+        out.append({**t, "scheduled_date": d.isoformat() if d else None})
     out.sort(key=lambda x: (x["week_number"], x["scheduled_date"] or ""))
     return out
 
@@ -310,14 +378,19 @@ class CoachService:
         for t in tasks:
             if not isinstance(t, dict) or not t.get("title"):
                 continue
-            wn = int(t.get("week_number", 1) or 1)
+            try:
+                wn = int(t.get("week_number", 1) or 1)
+            except (TypeError, ValueError):
+                wn = 1
             if total_weeks:
                 wn = max(1, min(wn, total_weeks))
+            # 날짜는 YYYY-MM-DD 로 맞추고, 깨졌으면 비운다(미정) — 앱 DB 에 깨진 값이 가지 않게.
+            d = _parse_date(t.get("scheduled_date"))
             cleaned.append(
                 {
                     "week_number": wn,
                     "title": str(t["title"]).strip(),
-                    "scheduled_date": t.get("scheduled_date") or None,
+                    "scheduled_date": d.isoformat() if d else None,
                     "is_done": False,
                 }
             )
@@ -337,7 +410,8 @@ class CoachService:
         frequency: Optional[str] = None,
         context: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        start = _parse_date(start_date) or date.today()
+        # 앱이 기기의 오늘을 보낸다. 없으면(구버전 앱) 서버 UTC 가 아니라 한국 날짜.
+        start = _parse_date(start_date) or kst_today()
         dl = _parse_date(deadline)
         total_weeks = compute_total_weeks(start, dl)
         prompt = build_decompose_prompt(
@@ -370,16 +444,27 @@ class CoachService:
         blocked_dates: Optional[List[str]] = None,
         today: Optional[str] = None,
     ) -> Dict[str, Any]:
-        today_d = _parse_date(today) or date.today()
+        today_d = _parse_date(today) or kst_today()
+        mode = mode if mode in ("sprint", "extend", "redistribute") else "redistribute"
+        dl = _parse_date(deadline)
+        new_dl = _parse_date(new_deadline)
         prompt = build_reschedule_prompt(
             title=title,
             type=type,
-            mode=mode if mode in ("sprint", "extend", "redistribute") else "redistribute",
+            mode=mode,
             remaining_tasks=remaining_tasks or [],
             today=today_d,
-            deadline=_parse_date(deadline),
-            new_deadline=_parse_date(new_deadline),
+            deadline=dl,
+            new_deadline=new_dl,
             blocked_dates=blocked_dates or [],
         )
         tasks = await self._generate_tasks(prompt, feature="coach_reschedule")
-        return {"mode": mode, "tasks": tasks, "new_deadline": new_deadline}
+        # 모델 날짜를 그대로 넘기지 않는다 — 과거·마감 뒤·막힌 날·깨진 형식을 걸러 낸다.
+        tasks = validate_reschedule_dates(
+            tasks, today=today_d, deadline=new_dl or dl, blocked_dates=blocked_dates or []
+        )
+        return {
+            "mode": mode,
+            "tasks": tasks,
+            "new_deadline": new_dl.isoformat() if new_dl else None,
+        }
