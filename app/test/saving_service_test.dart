@@ -2,6 +2,8 @@
 import 'package:daily_app/core/database/database_helper.dart';
 import 'package:daily_app/features/goals/data/goals_repository.dart';
 import 'package:daily_app/features/goals/data/saving_service.dart';
+import 'package:daily_app/providers/goals_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -77,6 +79,26 @@ void main() {
       expect(await svc.topStrategy(), AllocStrategy.waterfall);
       expect(await svc.allocateIncome(300000), isTrue);
       expect(await saved(g), 300000);
+    });
+
+    test('고른 적이 없으면 배분 화면도 실제 동작을 보이고, 목표가 늘면 다시 읽는다', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await goal('비상금', target: 1000000);
+      expect(
+        await container.read(topSavingStrategyProvider.future),
+        AllocStrategy.waterfall,
+        reason: '하나뿐인 목표를 채운다',
+      );
+      await goal('노트북', target: 2000000);
+      // 목표가 바뀐 곳은 activeGoals 를 무효화한다(invalidateTaskRelated 등).
+      container.invalidate(activeGoalsProvider);
+      expect(
+        await container.read(topSavingStrategyProvider.future),
+        AllocStrategy.manual,
+        reason: '여럿이면 고르기 전까지 나누지 않는다',
+      );
+      expect(await container.read(savingGoalsProvider.future), hasLength(2));
     });
 
     test('수동을 고르면 목표가 하나여도 넣지 않는다', () async {
