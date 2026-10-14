@@ -286,8 +286,12 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
   Future<void> _toggle() async {
     if (_busy) return; // 연타 방지
     _busy = true;
-    // ref 는 dispose 후 사용 불가 — 애니메이션 대기 전에 미리 읽어둔다.
+    // ref 는 dispose 후 사용 불가 — 애니메이션 대기 전에 미리 읽어둔다. 무효화도
+    // 컨테이너로 해서, 커밋 전에 시트를 닫아도 목표 카드·홈이 새 값으로 다시 그려진다.
     final repo = ref.read(tasksRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final goalId = widget.goalId;
+    final taskId = widget.task['id'] as int;
     final next = !_done;
     setState(() => _localDone = next);
     try {
@@ -295,18 +299,17 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
         // 체크 채움·취소선 페이드가 보인 다음 커밋한다.
         await Future.delayed(const Duration(milliseconds: 350));
         // 시트를 350ms 안에 닫아도 탭한 완료는 반드시 DB 에 반영돼야 한다.
-        await repo.completeTask(widget.task['id'] as int);
+        await repo.completeTask(taskId);
+        invalidateTaskRelatedIn(container, goalId: goalId);
         // 방금 완료로 목표가 100% 됐는지 확인해 보상 문구의 격을 나눈다.
-        final all = await repo.getTasksByGoal(widget.goalId);
+        final all = await repo.getTasksByGoal(goalId);
         final goalCompleted =
             all.isNotEmpty && all.every((t) => t['is_done'] == 1);
         if (!mounted) return;
-        invalidateTaskRelated(ref, goalId: widget.goalId);
         showXpSnack(context, goalCompleted: goalCompleted);
       } else {
-        await repo.uncompleteTask(widget.task['id'] as int);
-        if (!mounted) return;
-        invalidateTaskRelated(ref, goalId: widget.goalId);
+        await repo.uncompleteTask(taskId);
+        invalidateTaskRelatedIn(container, goalId: goalId);
       }
     } finally {
       _busy = false;
