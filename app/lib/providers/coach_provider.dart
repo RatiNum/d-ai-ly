@@ -232,16 +232,20 @@ SpreadPlan spreadTemplateTasks(
   if (due == null) {
     totalWeeks = templateWeeks;
   } else {
-    final days = DateTime(
+    // 날짜 차이는 UTC 자정끼리 잰다 — 현지 자정끼리는 서머타임 전환일에 23시간이라
+    // inDays 가 하루 모자란다.
+    final days = DateTime.utc(
       due.year,
       due.month,
       due.day,
-    ).difference(today).inDays;
+    ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
     totalWeeks = days <= 0 ? 1 : (days + 6) ~/ 7;
   }
 
   String dateFor(int week) {
-    var d = today.add(Duration(days: week * 7 - 1));
+    // 달력 날짜로 더한다(24시간 × N 이 아니라) — 서머타임이 끝나는 주를 지나면 하루가
+    // 당겨지던 문제.
+    var d = DateTime(today.year, today.month, today.day + week * 7 - 1);
     if (due != null && d.isAfter(due)) {
       d = DateTime(due.year, due.month, due.day);
     }

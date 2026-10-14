@@ -2,6 +2,7 @@ import '../../../core/database/database_helper.dart';
 import '../../../core/services/coach_api_service.dart';
 import '../../../core/utils/date_keys.dart';
 import 'coach_models.dart';
+import 'goals_repository.dart';
 import 'life_context.dart';
 
 /// COACH 실행 오케스트레이션: 백엔드(LLM 생성) + 로컬 SQLite(영속화).
@@ -41,7 +42,8 @@ class CoachRepository {
     );
   }
 
-  /// 확정: 선택된 태스크로 goals + tasks 를 생성하고 goalId 반환.
+  /// 확정: 선택된 태스크로 goals + tasks 를 한 트랜잭션에서 생성하고 goalId 반환.
+  /// 태스크 저장이 실패하면 목표도 남지 않는다(태스크 없는 '진행 중' 목표 방지).
   Future<int> confirmGoal({
     required String title,
     required String type,
@@ -52,33 +54,34 @@ class CoachRepository {
     required List<GoalTask> tasks,
   }) async {
     final db = await DatabaseHelper.database;
-    final goalId = await db.insert('goals', {
-      'title': title,
-      'type': type,
-      'status': tasks.isEmpty ? 'not_started' : 'active',
-      'deadline': deadline,
-      'progress': 0,
-      'target_value': targetValue,
-      'current_value': 0,
-      'template_key': templateKey,
-      'blocked_dates': blockedDates.isEmpty ? null : blockedDates.join(','),
-      'created_at': DateTime.now().toIso8601String(),
-    });
-
-    final batch = db.batch();
-    for (final t in tasks) {
-      batch.insert('tasks', {
-        'goal_id': goalId,
-        'title': t.title,
-        'scheduled_date': t.scheduledDate,
-        'is_done': 0,
-        'week_number': t.weekNumber,
-        'source': 'ai_recommended',
-        'is_rescheduled': 0,
+    return db.transaction((txn) async {
+      final goalId = await txn.insert('goals', {
+        'title': title,
+        'type': type,
+        'status': tasks.isEmpty ? 'not_started' : 'active',
+        'deadline': deadline,
+        'progress': 0,
+        'target_value': targetValue,
+        'current_value': 0,
+        'template_key': templateKey,
+        'blocked_dates': blockedDates.isEmpty ? null : blockedDates.join(','),
+        'created_at': DateTime.now().toIso8601String(),
       });
-    }
-    await batch.commit(noResult: true);
-    return goalId;
+      final batch = txn.batch();
+      for (final t in tasks) {
+        batch.insert('tasks', {
+          'goal_id': goalId,
+          'title': t.title,
+          'scheduled_date': t.scheduledDate,
+          'is_done': 0,
+          'week_number': t.weekNumber,
+          'source': 'ai_recommended',
+          'is_rescheduled': 0,
+        });
+      }
+      await batch.commit(noResult: true);
+      return goalId;
+    });
   }
 
   Future<RescheduleResult> rescheduleGoal({
@@ -142,5 +145,7 @@ class CoachRepository {
       );
     }
     await batch.commit(noResult: true);
+    // 남은 태스크 수가 바뀌었다 — 카드의 %(goals.progress)가 상세 시트와 같아지게.
+    await GoalsRepository().recomputeProgress(goalId);
   }
 }

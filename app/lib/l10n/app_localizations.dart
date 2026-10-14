@@ -974,6 +974,18 @@ abstract class AppLocalizations {
   /// **'입금'**
   String get savingDeposit;
 
+  /// No description provided for @savingDepositNotSplit.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동으로 나누지 않았어요. 하위 목표를 눌러 직접 입금해 주세요.'**
+  String get savingDepositNotSplit;
+
+  /// No description provided for @savingDepositFull.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 목표 금액을 다 모았어요.'**
+  String get savingDepositFull;
+
   /// No description provided for @savingSubBtn.
   ///
   /// In ko, this message translates to:
@@ -1807,6 +1819,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'목표 제목을 입력해 주세요.'**
   String get enterGoalTitle;
+
+  /// No description provided for @enterTargetAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'저축 목표는 목표 금액을 입력해 주세요.'**
+  String get enterTargetAmount;
 
   /// No description provided for @overdueBannerN.
   ///

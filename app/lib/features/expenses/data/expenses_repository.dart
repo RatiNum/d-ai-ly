@@ -35,23 +35,6 @@ class ExpensesRepository {
     );
   }
 
-  Future<bool> expenseExistsByDateCategory(
-    String date,
-    String? category, {
-    double? amount,
-  }) async {
-    final db = await DatabaseHelper.database;
-    final rows = await db.query(
-      'expenses',
-      where:
-          "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
-          "${amount != null ? ' AND amount = ?' : ''}",
-      whereArgs: [date, category, ?amount],
-      limit: 1,
-    );
-    return rows.isNotEmpty;
-  }
-
   Future<int> insertIncome({
     required double amount,
     String? category,

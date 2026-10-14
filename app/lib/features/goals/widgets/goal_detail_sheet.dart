@@ -397,43 +397,37 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
 
   int get _goalId => widget.goal['id'] as int;
 
-  Future<void> _deposit() async {
-    final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
+  /// 입금이 반영되지 않은 까닭(시트 안에 보인다 — 스낵바는 시트 뒤에 뜬다).
+  String? _notice;
+
+  /// [into] 가 있으면 그 하위 목표에 바로 넣는다(수동 배분 그룹의 입금 경로).
+  Future<void> _deposit({int? into}) async {
+    final amount = await showDialog<double>(
       context: context,
       useRootNavigator: false,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)!.savingDeposit),
-        content: TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.amountLabel,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(AppLocalizations.of(context)!.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(AppLocalizations.of(context)!.savingDeposit),
-          ),
-        ],
-      ),
+      builder: (context) => const _AmountDialog(),
     );
-    if (ok == true) {
-      final amount = double.tryParse(ctrl.text.trim());
-      if (amount != null && amount > 0) {
-        await ref.read(savingServiceProvider).depositTo(_goalId, amount);
-        // 하위 목표에 분배된 금액·부모 진행률·XP(목표 완료 가능)까지 갱신
-        ref.invalidate(subGoalsProvider(_goalId));
-        invalidateTaskRelated(ref, goalId: _goalId);
-        if (mounted) Navigator.of(context).pop();
-      }
+    if (amount == null || amount <= 0) return;
+    final deposited = await ref
+        .read(savingServiceProvider)
+        .depositTo(into ?? _goalId, amount);
+    if (!deposited) {
+      // 수동 배분·채울 칸 없음·이미 다 모음 — 아무것도 바뀌지 않았다.
+      if (!mounted) return;
+      final l = AppLocalizations.of(context)!;
+      final group =
+          into == null &&
+          (ref.read(subGoalsProvider(_goalId)).asData?.value ?? const [])
+              .isNotEmpty;
+      setState(
+        () => _notice = group ? l.savingDepositNotSplit : l.savingDepositFull,
+      );
+      return;
     }
-    ctrl.dispose();
+    // 하위 목표에 분배된 금액·부모 진행률·XP(목표 완료 가능)까지 갱신
+    ref.invalidate(subGoalsProvider(_goalId));
+    invalidateTaskRelated(ref, goalId: _goalId);
+    if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _addSubGoal() async {
@@ -530,6 +524,14 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
               ),
             ],
           ),
+          if (_notice != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                keepAll(_notice!),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           if (children.isNotEmpty) ...[
             const SizedBox(height: 6),
             Wrap(
@@ -551,6 +553,8 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
             for (final c in children)
               ListTile(
                 dense: true,
+                // 하위 목표를 누르면 그 목표에 바로 입금한다(수동 배분이면 이 길뿐).
+                onTap: () => _deposit(into: c['id'] as int),
                 title: Text(c['title'] as String? ?? ''),
                 subtitle: LinearProgressIndicator(
                   value: ((c['progress'] as num?)?.toDouble() ?? 0) / 100,
@@ -578,6 +582,49 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// 입금액 입력. 컨트롤러를 대화상자가 가진다 — 닫히는 애니메이션 동안에도 칸이 그려져
+/// 호출부에서 바로 dispose 하면 '해제된 컨트롤러 사용' 오류가 난다.
+class _AmountDialog extends StatefulWidget {
+  const _AmountDialog();
+
+  @override
+  State<_AmountDialog> createState() => _AmountDialogState();
+}
+
+class _AmountDialogState extends State<_AmountDialog> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l.savingDeposit),
+      content: TextField(
+        controller: _ctrl,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(labelText: l.amountLabel),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.pop(context, double.tryParse(_ctrl.text.trim())),
+          child: Text(l.savingDeposit),
+        ),
+      ],
     );
   }
 }

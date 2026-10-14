@@ -55,17 +55,6 @@ class CalendarRepository {
     );
   }
 
-  Future<bool> existsByTitleDate(String title, String date) async {
-    final db = await DatabaseHelper.database;
-    final rows = await db.query(
-      'calendar',
-      where: 'title = ? AND date = ?',
-      whereArgs: [title, date],
-      limit: 1,
-    );
-    return rows.isNotEmpty;
-  }
-
   Future<List<Map<String, dynamic>>> getAllEvents() async {
     final db = await DatabaseHelper.database;
     return db.query('calendar', orderBy: 'date ASC, time ASC');

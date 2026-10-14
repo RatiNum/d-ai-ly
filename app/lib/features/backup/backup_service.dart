@@ -1,12 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/database/database_helper.dart';
 import '../../core/utils/category.dart';
 import '../../core/utils/date_keys.dart';
+import '../calendar/data/calendar_reminders.dart';
+import '../calendar/data/calendar_repository.dart';
+import '../insights/data/weekly_report.dart';
 import 'backup_crypto.dart';
 
 /// 로컬 데이터 백업/복원(JSON). 기기 분실 대비 — 전체 테이블을 파일로 내보낸 뒤
@@ -39,7 +43,8 @@ class BackupService {
   }
 
   /// 전체 테이블 스냅샷 JSON(비밀번호가 있으면 암호화 포맷으로 감싼다).
-  Future<String> _snapshotJson({String? passphrase}) async {
+  @visibleForTesting
+  Future<String> snapshotJson({String? passphrase}) async {
     final db = await DatabaseHelper.database;
     final data = <String, dynamic>{
       'version': 1,
@@ -57,7 +62,7 @@ class BackupService {
   /// [passphrase] 지정 시 암호화 포맷(daily-backup-enc-v1)으로 저장.
   Future<String> exportToFile({String? passphrase}) async {
     final path = await backupPath();
-    await File(path).writeAsString(await _snapshotJson(passphrase: passphrase));
+    await File(path).writeAsString(await snapshotJson(passphrase: passphrase));
     return path;
   }
 
@@ -72,6 +77,10 @@ class BackupService {
   /// 백업 JSON 문자열에서 복원(기존 데이터 대체). 형식이 다르면 FormatException.
   /// 암호화 백업(fmt 필드)이면 [passphrase] 로 복호화 후 동일 검증을 재사용 —
   /// 비밀번호 없음/불일치는 BackupPassphraseException 으로 구분한다.
+  ///
+  /// 백업 테이블은 백업에 없어도 모두 비운다(예전 백업에 없는 예산·원장이 이 기기 것으로
+  /// 남아 섞이지 않게). 복원 뒤에는 이 기기 일정에 걸려 있던 알림을 지우고 복원한 일정
+  /// 기준으로 다시 걸며, 예전 데이터로 만든 주간 회고도 지운다(다음 점검 때 다시 만든다).
   Future<void> importFromJson(String jsonString, {String? passphrase}) async {
     var raw = jsonString;
     if (BackupCrypto.isEncrypted(raw)) {
@@ -86,10 +95,19 @@ class BackupService {
     }
     final data = decoded;
     final db = await DatabaseHelper.database;
+    // 알림 ID 가 일정 id 에서 나온다 — 복원으로 행이 바뀌기 전에 지금 걸린 것을 적어 둔다.
+    final staleReminders = [
+      for (final r in await db.query(
+        'calendar',
+        columns: ['id'],
+        where: 'alarm_yn = 1',
+      ))
+        r['id'] as int,
+    ];
     await db.transaction((txn) async {
       for (final t in _tables) {
-        if (!data.containsKey(t)) continue;
         await txn.delete(t);
+        if (!data.containsKey(t)) continue;
         for (final row in (data[t] as List)) {
           final m = Map<String, dynamic>.from(row as Map);
           // v10 이전 백업은 미분류를 '기타' 문자열로 담고 있다 — 복원 경로도 같은
@@ -101,6 +119,12 @@ class BackupService {
         }
       }
     });
+    for (final id in staleReminders) {
+      await CalendarReminders.cancel(id);
+    }
+    await CalendarRepository().resyncReminders();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(WeeklyReportStore.prefsKey);
   }
 
   // ---- 백업 설정(자동 백업 스위치 · 비밀번호 검증값) ----
@@ -147,7 +171,7 @@ class BackupService {
     // 날짜 키 조립은 date_keys 단일 경로 — 파일명용이라 구분자만 뗀다.
     final stamp = ymd(DateTime.now()).replaceAll('-', '');
     final path = '${dir.path}${Platform.pathSeparator}daily_backup_$stamp.json';
-    await File(path).writeAsString(await _snapshotJson());
+    await File(path).writeAsString(await snapshotJson());
     await _pruneAutoBackups(dir);
     return path;
   }

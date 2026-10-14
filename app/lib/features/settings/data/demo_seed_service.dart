@@ -108,31 +108,11 @@ class DemoSeedService {
       'memo': marker,
       'created_at': createdAt,
     });
+    // 월급 템플릿은 가장 최근 급여일에 둔다. 그래서 이번 달 회차는 템플릿 행 자신(25일
+    // 이후)이거나 아직 오지 않은 25일이라, 앱 시작 때 260만원이 시드의 저축 목표를 채워
+    // 목표 칸에서 사라지는 일(10-06 리허설 결함 2)이 없다. 앞으로의 월급은 '예정 수입'으로
+    // 보이고, 배분은 그날이 된 뒤에 한다(10-06 결정).
     await batch.commit(noResult: true);
-
-    // 월급의 이번 달 회차(25일)가 이미 지났으면 원장에 '이미 만듦'으로 적는다. 앱 시작 때
-    // 지난 회차는 만들자마자 저축에 배분하는데, 260만원이 시드의 저축 목표(남은 90만원)를
-    // 채워 달성 처리돼 목표 칸에서 사라졌다(10-06 리허설 결함 2). 25일 전이면 그대로 둔다 —
-    // 앞으로의 월급이 '예정 수입'으로 보이고, 배분은 그날이 된 뒤에 한다(10-06 결정).
-    final salaryId = Sqflite.firstIntValue(
-      await db.rawQuery(
-        "SELECT id FROM incomes WHERE memo = ? AND is_recurring = 1",
-        [marker],
-      ),
-    );
-    final dim = DateTime(today.year, today.month + 1, 0).day;
-    final thisPayday = DateTime(today.year, today.month, 25 <= dim ? 25 : dim);
-    final thisMonthIsTemplate =
-        salaryDay.year == today.year && salaryDay.month == today.month;
-    if (salaryId != null &&
-        !thisMonthIsTemplate &&
-        !thisPayday.isAfter(DateTime(today.year, today.month, today.day))) {
-      await db.insert('recurrence_log', {
-        'kind': 'income',
-        'template_id': salaryId,
-        'occ_date': ymd(thisPayday),
-      }, conflictAlgorithm: ConflictAlgorithm.ignore);
-    }
 
     // 예산 — 전체 + 카테고리 2개(가계부 예산 바가 채워져 보이도록).
     await _upsertBudget(db, null, 900000);
