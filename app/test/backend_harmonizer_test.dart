@@ -1,5 +1,6 @@
 // 백엔드 응답에 앱의 결정적 규칙을 덧입히는 후처리 — 클라우드 경로와 온디바이스
 // 경로가 같은 날짜·시각 규칙을 지나야 한다(리허설에서 갈라졌던 두 사례를 고정).
+import 'package:daily_app/core/services/rule_based_offline_llm.dart';
 import 'package:daily_app/features/input/data/backend_harmonizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -135,6 +136,40 @@ void main() {
         now: DateTime(2026, 9, 30),
       );
       expect(out.single['arguments']['date'], '2026-09-30');
+    });
+
+    test("'N월 N일'이 지났으면 내년 — 온라인과 규칙 파서가 같은 해를 저장한다", () async {
+      final may = DateTime(2026, 5, 1);
+      const text = '3월 5일 오후 2시 건강검진';
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '건강검진',
+            'date': '2027-03-05',
+            'time': '14:00',
+          }),
+        ],
+        text,
+        now: may,
+      );
+      final offline = await RuleBasedOfflineLlm(now: may).parse(text);
+      expect(out.single['arguments']['date'], '2027-03-05');
+      expect(offline.single['arguments']['date'], '2027-03-05');
+    });
+
+    test('지난 월·일에 쓴 돈은 올해 그 날 — 온라인·오프라인 같게', () async {
+      final may = DateTime(2026, 5, 1);
+      const text = '3월 5일에 커피 4500원 썼어';
+      final out = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 4500, 'date': '2026-03-05'}),
+        ],
+        text,
+        now: may,
+      );
+      final offline = await RuleBasedOfflineLlm(now: may).parse(text);
+      expect(out.single['arguments']['date'], '2026-03-05');
+      expect(offline.single['arguments']['date'], '2026-03-05');
     });
 
     test('연도를 말한 문장은 그대로 둔다', () {

@@ -286,6 +286,38 @@ void main() {
       expect(sanitizeYear('2025-12-25', '작년 크리스마스 지출', now: wed), '2025-12-25');
       expect(sanitizeYear('내일', '내일', now: wed), '내일');
     });
+
+    test("포스터에 적힌 연도('2027. 6. 20', '2027학년도')는 그대로", () {
+      final oct = DateTime(2026, 10, 14);
+      expect(
+        sanitizeYear('2027-06-20', '신입생 오리엔테이션 2027. 6. 20(일)', now: oct),
+        '2027-06-20',
+      );
+      expect(
+        sanitizeYear('2027-03-02', '2027학년도 1학기 개강 3월 2일', now: oct),
+        '2027-03-02',
+      );
+      expect(
+        sanitizeYear('2027-05-20', '축제 2027-05-20 오후 6시', now: oct),
+        '2027-05-20',
+      );
+    });
+
+    test("적힌 월·일은 '지났으면 내년' 규칙 그대로 — 롤오버를 되돌리지 않는다", () {
+      final may = DateTime(2026, 5, 1);
+      expect(sanitizeYear('2027-03-05', '3월 5일 건강검진', now: may), '2027-03-05');
+      expect(
+        sanitizeYear('2026-03-05', '3월 5일 건강검진', now: may),
+        '2027-03-05',
+        reason: 'extractKoreanDate 와 같은 해',
+      );
+      expect(extractKoreanDate('3월 5일 건강검진', now: may), '2027-03-05');
+      expect(
+        sanitizeYear('2026-06-20', '개강 6. 20', now: DateTime(2026, 10, 14)),
+        '2027-06-20',
+        reason: '반년 넘게 남은 포스터 일정을 지난 날짜로 두지 않는다',
+      );
+    });
   });
 
   group('intentSegments — 복합 의도 조각(compare_50 D 유형)', () {

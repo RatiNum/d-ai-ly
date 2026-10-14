@@ -532,16 +532,31 @@ String flipAmPm(String hhmm) {
 ///
 /// 비교 실험에서 '월요일 아침 9시 회의'의 날짜가 2025-10-06(작년의 같은 요일)으로
 /// 돌아왔다. 사용자가 연도를 말하지 않았으면 한 해 넘게 떨어진 날짜는 오독이다.
-/// 오늘에 가장 가까운 해(작년·올해·내년)로 옮긴다. 연도·작년·내년을 말한 문장은
-/// 그대로 둔다. 형식이 아니면 그대로.
+///   · 연도를 적었으면('2027년', '2027. 6. 20', '2027학년도')이나 작년·내년을 말했으면
+///     그대로 둔다.
+///   · 그 월·일을 적었으면('3월 5일', '6. 20', '10/20') [extractKoreanDate] 와 같은
+///     규칙 — 올해, 이미 지났으면 내년. 온라인·오프라인이 같은 해를 고른다.
+///   · 아니면 오늘에 가장 가까운 해(작년·올해·내년).
+/// 형식이 아니면 그대로.
 String sanitizeYear(String date, String text, {DateTime? now}) {
   final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(date);
   if (m == null) return date;
-  if (RegExp(r'\d{4}\s*년|작년|내년|재작년|후년').hasMatch(text)) return date;
+  if (RegExp(r'작년|내년|재작년|후년').hasMatch(text)) return date;
+  if (RegExp('(?<!\\d)${m.group(1)}(?!\\d)').hasMatch(text) ||
+      RegExp(r'(?<!\d)(?:19|20)\d{2}\s*(?:년|학년도|[./-]\s*\d)').hasMatch(text)) {
+    return date;
+  }
   final base = now ?? DateTime.now();
   final today = DateTime(base.year, base.month, base.day);
   final month = int.parse(m.group(2)!);
   final day = int.parse(m.group(3)!);
+  final written = RegExp(
+    '(?<!\\d)0?$month\\s*(?:월|[./])\\s*0?$day(?!\\d)',
+  ).hasMatch(text);
+  if (written && DateTime(today.year, month, day).month == month) {
+    final d = DateTime(today.year, month, day);
+    return ymd(d.isBefore(today) ? DateTime(today.year + 1, month, day) : d);
+  }
   DateTime? best;
   for (final y in [today.year - 1, today.year, today.year + 1]) {
     final d = DateTime(y, month, day);
