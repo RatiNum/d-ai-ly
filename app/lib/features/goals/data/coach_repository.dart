@@ -16,6 +16,8 @@ class CoachRepository {
   CoachRepository({CoachApiService? api}) : api = api ?? CoachApiService();
 
   /// 목표를 주차별 태스크로 분해 추천(아직 저장하지 않음).
+  ///
+  /// 시작일은 기기의 오늘이다 — 서버 시계(UTC)로 잡으면 한국 아침에는 어제부터 계획된다.
   Future<DecomposeResult> decomposePlan({
     required String title,
     required String type,
@@ -31,6 +33,7 @@ class CoachRepository {
       type: type,
       deadline: deadline,
       targetValue: targetValue,
+      startDate: todayYmd(),
       blockedDates: blockedDates,
       templateKey: templateKey,
       frequency: frequency,

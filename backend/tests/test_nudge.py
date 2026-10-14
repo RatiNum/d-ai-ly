@@ -19,11 +19,16 @@ def test_thresholds_match_sot():
     assert nudge_service.deviation_threshold(None) == nudge_service.DEFAULT_THRESHOLD
 
 
-def test_is_deviating_boundary():
-    assert nudge_service.is_deviating("daily", 2) is True
-    assert nudge_service.is_deviating("daily", 1) is False
-    assert nudge_service.is_deviating("1x_week", 6) is False
-    assert nudge_service.is_deviating("1x_week", 7) is True
+def test_deviation_boundary_is_inclusive():
+    """임계치와 같은 날수부터 이탈이다 — 라우터가 쓰는 detect_deviations 로 직접 본다."""
+    goals = [
+        {"goal_id": 1, "frequency": "daily", "days_inactive": 2},
+        {"goal_id": 2, "frequency": "daily", "days_inactive": 1},
+        {"goal_id": 3, "frequency": "1x_week", "days_inactive": 6},
+        {"goal_id": 4, "frequency": "1x_week", "days_inactive": 7},
+        {"goal_id": 5, "frequency": None, "days_inactive": nudge_service.DEFAULT_THRESHOLD},
+    ]
+    assert [d["goal_id"] for d in nudge_service.detect_deviations(goals)] == [1, 4, 5]
 
 
 def test_detect_deviations_filters_and_skips():

@@ -16,7 +16,7 @@ uvicorn main:app --reload --port 8000
 배포: Railway(Root Directory=backend) — `d-ai-ly-production-826a.up.railway.app`.
 환경변수(전체 목록·설명은 `.env.example`): `GEMINI_API_KEY`(필수) ·
 `BACKEND_API_KEY`(x-api-key 인증) · `ADMIN_TOKEN`(/ops) · `RATE_LIMIT_RPM` ·
-`FIREBASE_CREDENTIALS_JSON`(FCM) · `GEMINI_MODEL`/`GEMINI_FALLBACK_MODEL`(라우팅 오버라이드) ·
+`FIREBASE_CREDENTIALS_JSON`(FCM) · `PUSH_ADMIN_KEY`(/push/send, 미설정이면 발송 꺼짐) · `GEMINI_MODEL`/`GEMINI_FALLBACK_MODEL`(라우팅 오버라이드) · `LLM_ATTEMPT_TIMEOUT_SECONDS`(시도별 상한, 기본 15초) ·
 `FEATURE_GATES_DISABLED`(게이트 킬스위치) · SQLite 3종 `USAGE_DB_PATH`/`AUTH_DB_PATH`/
 `PUSH_DB_PATH`(미설정 시 Railway 볼륨 자동 감지 — auth.db 도 볼륨 대상).
 
@@ -40,6 +40,12 @@ uvicorn main:app --reload --port 8000
 
 부수 정리: `_hits` 는 만료 항목을 주기적으로 걷어내고 상한(1만 키)을 지킨다(장기 구동
 메모리 누수 차단). API 키 비교는 `secrets.compare_digest` 로 상수 시간 처리.
+
+IP 는 직접 접속한 상대 주소다. `X-Forwarded-For` 는 클라이언트도 쓸 수 있으므로, 상대가
+`TRUSTED_PROXY_IPS`(IP·CIDR 목록)에 든 프록시일 때만 읽고 오른쪽부터 믿을 프록시를
+건너뛴 첫 주소를 쓴다. uvicorn 의 헤더 해석은 Procfile 에서 끈다(`--no-proxy-headers`).
+Railway 에서 실 클라이언트 IP 버킷이 필요하면 에지 프록시 주소 대역을 이 변수에 넣는다 —
+미설정이면 IP 버킷은 전 사용자 공용(분당 한도 ×20)이 된다.
 
 ## 기능 게이트 (요금제별 접근 제어)
 

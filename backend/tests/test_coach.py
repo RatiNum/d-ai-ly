@@ -186,3 +186,220 @@ def test_decompose_without_context_is_unchanged(monkeypatch):
     out = asyncio.run(cs.CoachService(api_key="k").decompose(title="x", start_date="2026-10-12"))
     assert out["tasks"][0]["scheduled_date"] == "2026-10-13"
     assert out["context_note"] == ""
+
+
+# ── 날짜 기준: 서버 UTC 가 아니라 기기의 오늘 → 한국 날짜 ─────────────────────
+def test_kst_today_is_the_korean_date_not_utc():
+    from datetime import datetime, timezone
+
+    from services.coach_service import kst_today
+
+    # UTC 10-13 16:00 = 한국 10-14 01:00 — UTC 로 잡으면 계획이 어제부터 시작된다.
+    assert kst_today(datetime(2026, 10, 13, 16, 0, tzinfo=timezone.utc)) == date(2026, 10, 14)
+    assert kst_today(datetime(2026, 10, 13, 14, 59, tzinfo=timezone.utc)) == date(2026, 10, 13)
+
+
+def _fake_tasks(monkeypatch, tasks, seen=None):
+    from types import SimpleNamespace
+
+    from services import coach_service as cs
+
+    async def fake_call_llm(**kwargs):
+        if seen is not None:
+            seen["prompt"] = kwargs["contents"]
+            seen["feature"] = kwargs["feature"]
+        return SimpleNamespace(text=json.dumps({"tasks": tasks}))
+
+    monkeypatch.setattr(cs, "call_llm", fake_call_llm)
+    return cs.CoachService(api_key="test-key")
+
+
+def test_decompose_starts_from_the_app_date_or_korean_today(monkeypatch):
+    import asyncio
+
+    from services import coach_service as cs
+
+    seen = {}
+    svc = _fake_tasks(monkeypatch, [{"week_number": 1, "title": "기출 1회"}], seen)
+    asyncio.run(svc.decompose(title="정보처리기사", start_date="2026-10-14"))
+    assert "Start date: 2026-10-14" in seen["prompt"]
+
+    monkeypatch.setattr(cs, "kst_today", lambda: date(2026, 10, 15))
+    asyncio.run(svc.decompose(title="정보처리기사"))
+    assert "Start date: 2026-10-15" in seen["prompt"]
+    # 깨진 값도 전체를 실패시키지 않고 한국 날짜로 대신한다.
+    asyncio.run(svc.decompose(title="정보처리기사", start_date="내일"))
+    assert "Start date: 2026-10-15" in seen["prompt"]
+
+
+def test_one_malformed_model_date_does_not_fail_the_whole_decompose(monkeypatch):
+    """apply_context_placement 가 날짜 하나 때문에 예외를 던지면 분해 전체가 실패했다."""
+    import asyncio
+
+    svc = _fake_tasks(monkeypatch, [
+        {"week_number": 1, "title": "기출 1회", "scheduled_date": "2026-10-13"},
+        {"week_number": 1, "title": "오답 정리", "scheduled_date": "10월 14일"},
+        {"week_number": 2, "title": "모의고사", "scheduled_date": "2026-13-40"},
+    ])
+    out = asyncio.run(svc.decompose(
+        title="정보처리기사", deadline="2026-11-30", start_date="2026-10-12",
+        context={"busy_weekdays": [2], "preferred_weekdays": [1]},
+    ))
+    dates = {t["title"]: t["scheduled_date"] for t in out["tasks"]}
+    assert dates == {"기출 1회": "2026-10-12", "오답 정리": None, "모의고사": None}
+
+
+def test_apply_context_placement_survives_malformed_date():
+    from services.coach_service import apply_context_placement
+
+    tasks = [
+        {"week_number": 1, "title": "a", "scheduled_date": "2026/10/13"},
+        {"week_number": 1, "title": "b", "scheduled_date": "2026-10-13"},
+    ]
+    out = apply_context_placement(
+        tasks, {"busy_weekdays": [2]}, blocked_dates=[],
+        start=date(2026, 10, 12), deadline=None,
+    )
+    by_title = {t["title"]: t["scheduled_date"] for t in out}
+    assert by_title["a"] == "2026/10/13"  # 읽을 수 없는 날짜는 그 태스크만 그대로 둔다
+    assert by_title["b"] == "2026-10-12"  # 나머지는 평소처럼 옮긴다
+
+
+# ── /coach/reschedule: 모델 날짜를 그대로 넘기지 않는다 ───────────────────────
+_REMAINING = [
+    {"week_number": 2, "title": "10km 달리기", "scheduled_date": "2026-10-01"},
+    {"week_number": 3, "title": "15km 달리기", "scheduled_date": None},
+]
+
+
+def test_reschedule_clamps_past_after_deadline_blocked_and_bad_dates(monkeypatch):
+    import asyncio
+
+    seen = {}
+    svc = _fake_tasks(monkeypatch, [
+        {"week_number": 1, "title": "지난 날", "scheduled_date": "2026-10-01"},
+        {"week_number": 1, "title": "정상", "scheduled_date": "2026-10-16"},
+        {"week_number": 2, "title": "막힌 날", "scheduled_date": "2026-10-20"},
+        {"week_number": 3, "title": "마감 뒤", "scheduled_date": "2026-11-15"},
+        {"week_number": 3, "title": "형식 깨짐", "scheduled_date": "10/25"},
+        {"week_number": 3, "title": "날짜 없음"},
+    ], seen)
+    out = asyncio.run(svc.reschedule(
+        title="러닝 100km", mode="redistribute", remaining_tasks=_REMAINING,
+        deadline="2026-10-31", blocked_dates=["2026-10-20", "2026-10-31"],
+        today="2026-10-14",
+    ))
+    assert seen["feature"] == "coach_reschedule"
+    assert "Today: 2026-10-14" in seen["prompt"] and "10km 달리기" in seen["prompt"]
+    dates = {t["title"]: t["scheduled_date"] for t in out["tasks"]}
+    assert dates == {
+        "지난 날": "2026-10-14",   # 과거 → 오늘
+        "정상": "2026-10-16",
+        "막힌 날": "2026-10-21",   # 막힌 날 → 가장 가까운 빈 날(뒤쪽 먼저)
+        "마감 뒤": "2026-10-30",   # 마감(10-31)으로 당겼는데 막힌 날이라 하루 앞
+        "형식 깨짐": None,
+        "날짜 없음": None,
+    }
+    assert out["mode"] == "redistribute"
+
+
+def test_reschedule_extend_uses_new_deadline_and_normalizes_it(monkeypatch):
+    import asyncio
+
+    svc = _fake_tasks(monkeypatch, [
+        {"week_number": 1, "title": "a", "scheduled_date": "2026-11-20"},
+        {"week_number": 2, "title": "b", "scheduled_date": "2026-12-25"},
+    ])
+    out = asyncio.run(svc.reschedule(
+        title="러닝", mode="extend", remaining_tasks=_REMAINING,
+        deadline="2026-10-31", new_deadline="2026-11-30", today="2026-10-14",
+    ))
+    assert [t["scheduled_date"] for t in out["tasks"]] == ["2026-11-20", "2026-11-30"]
+    assert out["new_deadline"] == "2026-11-30"
+
+    bad = asyncio.run(svc.reschedule(
+        title="러닝", mode="extend", remaining_tasks=_REMAINING,
+        new_deadline="다음 달 말", today="2026-10-14",
+    ))
+    assert bad["new_deadline"] is None, "깨진 마감일을 앱으로 돌려보내지 않는다"
+
+
+def test_reschedule_overdue_goal_is_not_pulled_into_the_past(monkeypatch):
+    """마감이 이미 지난 목표는 마감 제한 없이 오늘 이후로만 맞춘다."""
+    import asyncio
+
+    svc = _fake_tasks(monkeypatch, [
+        {"week_number": 1, "title": "a", "scheduled_date": "2026-10-20"},
+    ])
+    out = asyncio.run(svc.reschedule(
+        title="러닝", mode="unknown-mode", remaining_tasks=_REMAINING,
+        deadline="2026-10-01", today="2026-10-14",
+    ))
+    assert out["tasks"][0]["scheduled_date"] == "2026-10-20"
+    assert out["mode"] == "redistribute", "모르는 모드는 프롬프트와 같은 redistribute 로 답한다"
+
+
+def test_reschedule_blocked_with_no_open_day_left_is_unscheduled():
+    from services.coach_service import validate_reschedule_dates
+
+    out = validate_reschedule_dates(
+        [{"week_number": 1, "title": "a", "scheduled_date": "2026-10-15"}],
+        today=date(2026, 10, 14), deadline=date(2026, 10, 15),
+        blocked_dates=["2026-10-14", "2026-10-15"],
+    )
+    assert out[0]["scheduled_date"] is None
+
+
+def test_reschedule_without_today_uses_korean_date(monkeypatch):
+    import asyncio
+
+    from services import coach_service as cs
+
+    seen = {}
+    svc = _fake_tasks(monkeypatch, [], seen)
+    monkeypatch.setattr(cs, "kst_today", lambda: date(2026, 10, 15))
+    asyncio.run(svc.reschedule(title="러닝", remaining_tasks=_REMAINING))
+    assert "Today: 2026-10-15" in seen["prompt"]
+
+
+def test_reschedule_router_maps_service_output(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+    from routers import coach as coach_router
+
+    seen = {}
+
+    async def fake_reschedule(**kwargs):
+        seen.update(kwargs)
+        return {
+            "mode": "sprint",
+            "tasks": [{"week_number": 1, "title": "핵심만", "scheduled_date": "2026-10-15", "is_done": False}],
+            "new_deadline": None,
+        }
+
+    monkeypatch.setattr(coach_router.coach, "reschedule", fake_reschedule)
+    r = TestClient(main.app).post("/coach/reschedule", json={
+        "title": "러닝 100km", "mode": "sprint", "today": "2026-10-14",
+        "remaining_tasks": [{"week_number": 2, "title": "10km 달리기", "scheduled_date": "2026-10-01"}],
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["success"] is True and body["mode"] == "sprint"
+    assert [t["title"] for t in body["tasks"]] == ["핵심만"]
+    assert seen["remaining_tasks"][0]["title"] == "10km 달리기" and seen["today"] == "2026-10-14"
+
+
+def test_reschedule_router_failure_is_an_envelope_not_500(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+    from routers import coach as coach_router
+
+    async def boom(**kwargs):
+        raise RuntimeError("model down")
+
+    monkeypatch.setattr(coach_router.coach, "reschedule", boom)
+    r = TestClient(main.app).post("/coach/reschedule", json={"title": "러닝"})
+    assert r.status_code == 200
+    assert r.json()["success"] is False and r.json()["error_code"] == "RESCHEDULE_FAILED"

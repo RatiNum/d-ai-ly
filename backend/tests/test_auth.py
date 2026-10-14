@@ -218,6 +218,85 @@ def test_usage_ledger_survives_account_deletion(monkeypatch):
     assert len(rows) == 1, "회계 기록이 사라졌다"
 
 
+def _insight_rows(subject_type, subject_id):
+    from core import insights_store, sqlite_store
+
+    with sqlite_store.open_db(insights_store.db_path(), insights_store._SCHEMA) as conn:
+        return conn.execute(
+            "SELECT COUNT(*) FROM insight_events WHERE subject_type = ? AND subject_id = ?",
+            (subject_type, subject_id),
+        ).fetchone()[0]
+
+
+def _save_insight(subject_type, subject_id):
+    from core import insights_store
+
+    insights_store.save(
+        subject_type,
+        subject_id,
+        [{"client_id": 1, "occurred_hour": "2026-10-02T21", "functions": "[]", "topics": "[]"}],
+    )
+
+
+def test_owned_subjects_cover_linked_installs_but_not_others():
+    """철회·삭제 범위: 계정 + 그 계정에 연결된 설치 + 요청 기기(남의 소유가 아니면)."""
+    auth.upsert_user(_decoded(uid="u1"))
+    auth.upsert_user(_decoded(uid="u2"))
+    auth.link_install("u1", "inst-1")
+    auth.link_install("u1", "inst-2")
+    auth.link_install("u2", "inst-3")
+
+    assert auth.owned_subjects("user", "u1", "inst-1") == [
+        ("install", "inst-1"), ("install", "inst-2"), ("user", "u1"),
+    ]
+    # 요청 기기가 다른 계정 소유면 넣지 않는다.
+    assert ("install", "inst-3") not in auth.owned_subjects("user", "u1", "inst-3")
+    # 연결된 적 없는 설치는 그 설치만.
+    assert auth.owned_subjects("install", "inst-9", "inst-9") == [("install", "inst-9")]
+    assert auth.owned_subjects("install", "anonymous", None) == []
+
+
+def test_delete_account_removes_pre_login_insights_and_warm_caches(monkeypatch):
+    """로그인 전 설치 주체로 올린 사본까지 지우고, 데운 캐시도 바로 비운다 — 남겨 두면
+    60초 동안 로그아웃 요청이 지워진 uid 앞으로 귀속돼 지울 수 없는 행을 새로 만든다."""
+    from fastapi import Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from core.request_context import caller_dependency, current_caller
+    from routers import account
+
+    monkeypatch.setattr(auth, "_verify_id_token", lambda t: _decoded(uid="u1"))
+    auth.upsert_user(_decoded(uid="u1"))
+    auth.upsert_user(_decoded(uid="u2"))
+    auth.link_install("u1", "inst-1")
+    auth.link_install("u1", "inst-2")
+    auth.link_install("u2", "inst-3")
+    for subject in (("install", "inst-1"), ("install", "inst-2"),
+                    ("install", "inst-3"), ("user", "u1")):
+        _save_insight(*subject)
+
+    app = FastAPI()
+    app.include_router(account.router)
+
+    @app.get("/who", dependencies=[Depends(caller_dependency)])
+    async def who():
+        c = current_caller()
+        return {"type": c.subject_type, "id": c.subject_id}
+
+    client = TestClient(app)
+    install = {"x-install-id": "inst-1"}
+    assert client.get("/who", headers=install).json() == {"type": "user", "id": "u1"}
+
+    r = client.delete("/account", headers={"Authorization": "Bearer good", **install})
+    assert r.status_code == 200
+    assert _insight_rows("user", "u1") == 0
+    assert _insight_rows("install", "inst-1") == 0
+    assert _insight_rows("install", "inst-2") == 0
+    assert _insight_rows("install", "inst-3") == 1, "다른 계정의 설치는 건드리지 않는다"
+    # 캐시가 남아 있으면 60초 동안 여전히 user/u1 로 귀속된다.
+    assert client.get("/who", headers=install).json() == {"type": "install", "id": "inst-1"}
+
+
 def test_linked_install_is_promoted_without_token():
     """로그아웃 상태(토큰 없음)의 요청도 연결된 설치면 계정 주체로 귀속된다."""
     from fastapi import Depends, FastAPI

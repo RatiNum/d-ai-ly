@@ -19,8 +19,14 @@ llm_call.py — 모든 LLM 호출이 지나는 단 하나의 관문.
 부담이 아니므로 `estimated_cost` 를 0 이 아니라 **None** 으로 둔다 — 0 은 '공짜로
 썼다'는 뜻이 되어 원가 집계를 오염시킨다.
 BYOK 사용자가 게이트(상한)를 우회하는지는 **정책 미결** — 이 모듈은 관여하지 않는다.
+
+■ 시도별 타임아웃
+업스트림 연결이 멎으면 SDK 호출은 끝나지 않는다 — 요청이 영원히 붙잡히고 폴백 체인도
+못 탄다. 시도마다 LLM_ATTEMPT_TIMEOUT_SECONDS(기본 15초)를 걸어, 넘기면 그 시도를
+실패(TimeoutError)로 계량하고 체인의 다음 모델로 넘어간다.
 """
 import asyncio
+import os
 import time
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -46,6 +52,18 @@ class LlmCredentials:
     @property
     def is_byok(self) -> bool:
         return self.source != "server"
+
+
+_DEFAULT_ATTEMPT_TIMEOUT = 15.0
+
+
+def attempt_timeout() -> float:
+    """시도 1회의 상한(초). 매 호출 읽어 재배포 없이 조정할 수 있게 한다."""
+    try:
+        value = float(os.getenv("LLM_ATTEMPT_TIMEOUT_SECONDS", _DEFAULT_ATTEMPT_TIMEOUT))
+    except ValueError:
+        return _DEFAULT_ATTEMPT_TIMEOUT
+    return value if value > 0 else _DEFAULT_ATTEMPT_TIMEOUT
 
 
 def _token_counts(response: Any) -> tuple[int, int]:
@@ -121,8 +139,12 @@ async def call_llm(
 
         started = time.perf_counter()
         try:
-            response = await active_client.aio.models.generate_content(
-                model=model, contents=contents, config=cfg
+            # 멎은 연결이 요청을 영원히 붙잡지 않게 — 시간이 넘으면 다음 모델로 넘어간다.
+            response = await asyncio.wait_for(
+                active_client.aio.models.generate_content(
+                    model=model, contents=contents, config=cfg
+                ),
+                timeout=attempt_timeout(),
             )
         except Exception as e:  # noqa: BLE001
             last_err = e

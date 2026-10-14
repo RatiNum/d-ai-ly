@@ -30,7 +30,6 @@ _Type = types.Type
 BASIC = "basic"
 COACH = "coach"
 DIARY = "diary"
-INPUT_ASSIST = "input_assist"
 
 
 # ── 기본 함수 (BASIC) ───────────────────────────────────────────────────────
@@ -358,7 +357,6 @@ ALL_DECLARATIONS = [*BASIC_FUNCTIONS, *COACH_FUNCTIONS, RECORD_MOOD, REQUEST_CLA
 
 DECLARATIONS_BY_NAME = {d.name: d for d in ALL_DECLARATIONS}
 BASIC_FUNCTION_NAMES = {d.name for d in BASIC_FUNCTIONS}
-COACH_FUNCTION_NAMES = {d.name for d in COACH_FUNCTIONS}
 
 
 def get_declarations(mode: str = COACH, *, offline: bool = False) -> list[types.FunctionDeclaration]:
