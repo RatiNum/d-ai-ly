@@ -76,7 +76,19 @@ List<SavingAllocation> allocateByStrategy(
   }
 }
 
+/// 목표액이 있는 저축 목표인가 — 진척을 금액으로 재는 목표.
+///
+/// 저축 목표에 코치 태스크가 붙어 있어도 진척(%)은 금액이고, 완료는 금액이 목표액에
+/// 닿고 태스크도 모두 끝났을 때다. 입금(여기)과 태스크 완료(GoalsRepository) 두 경로가
+/// 이 규칙 하나를 쓴다. 목표액이 없으면 금액으로 잴 수 없어 일반 목표처럼 태스크로 잰다.
+bool isAmountGoal(Map<String, dynamic> g) =>
+    g['type'] == 'saving' && ((g['target_value'] as num?)?.toDouble() ?? 0) > 0;
+
 /// 저축 목표 분배/입금 처리(계층형 하위 목표 + 다중 분배 방식).
+///
+/// 하위 목표가 있는 목표(그룹)의 금액·목표액은 자식 합계다. 그룹 자신에게는 돈을 두지
+/// 않는다 — 그래서 첫 하위 목표를 만들 때 그룹에 모아 둔 돈을 그 하위 목표로 옮기고
+/// ([addSubGoal]), 나눌 곳이 없는 입금은 받지 않는다([depositTo] 가 false).
 class SavingService {
   Future<Database> get _db => DatabaseHelper.database;
 
@@ -100,10 +112,11 @@ class SavingService {
     );
   }
 
-  Future<bool> hasChildren(int goalId) async =>
-      (await subGoals(goalId)).isNotEmpty;
-
   /// 목표의 (목표액, 현재액) — 하위가 있으면 합산.
+  ///
+  /// 하위 목표는 목표액까지만 센다. 목표액이 없는 하위 목표의 돈은 합계에서 빠진다 —
+  /// 세면 그 돈이 형제의 빈칸을 대신 채워 부모가 100%를 넘고, 형제가 비어 있는데도
+  /// 완료된다. 그 돈은 하위 목표 줄에 그대로 보인다.
   Future<({double target, double current})> aggregate(
     Map<String, dynamic> g,
   ) async {
@@ -117,28 +130,29 @@ class SavingService {
     double t = 0, c = 0;
     for (final k in kids) {
       final a = await aggregate(k);
+      if (a.target <= 0) continue;
       t += a.target;
-      c += a.current;
+      c += a.current < a.target ? a.current : a.target;
     }
     return (target: t, current: c);
   }
 
   /// 수입 발생 시 최상위 저축 그룹에 분배. 반영되면 true.
+  /// '수동'이면 목표가 하나여도 넣지 않는다([topStrategy]).
   Future<bool> allocateIncome(double amount) async {
     if (amount <= 0) return false;
     final tops = await topLevelSavingGoals();
     if (tops.isEmpty) return false;
-    if (tops.length == 1) {
-      await depositTo(tops.first['id'] as int, amount);
-      return true;
-    }
-    final strategy = await _topStrategy();
-    return _distribute(tops, strategy, amount);
+    return _distribute(tops, await topStrategy(), amount);
   }
 
   /// 특정 목표에 입금. 하위가 있으면 그 목표의 alloc_strategy 로 자식에 분배.
-  Future<void> depositTo(int goalId, double amount) async {
-    if (amount <= 0) return;
+  ///
+  /// 돈이 실제로 들어갔으면 true. 수동 배분 그룹, 채울 칸이 없는 그룹, 이미 목표액을
+  /// 다 모은 목표는 아무것도 바꾸지 않고 false 다 — 그룹의 금액은 자식 합계라 그룹에
+  /// 직접 둘 수 없어서, 들어간 척하면 돈이 사라진다.
+  Future<bool> depositTo(int goalId, double amount) async {
+    if (amount <= 0) return false;
     final db = await _db;
     final rows = await db.query(
       'goals',
@@ -146,18 +160,19 @@ class SavingService {
       whereArgs: [goalId],
       limit: 1,
     );
-    if (rows.isEmpty) return;
+    if (rows.isEmpty) return false;
     final g = rows.first;
     final kids = await subGoals(goalId);
     if (kids.isEmpty) {
-      await _depositLeaf(db, g, amount);
+      if (!await _depositLeaf(db, g, amount)) return false;
       final parentId = g['parent_id'] as int?;
       if (parentId != null) await recomputeParent(parentId);
-    } else {
-      final strat = (g['alloc_strategy'] as String?) ?? AllocStrategy.even;
-      await _distribute(kids, strat, amount);
-      await recomputeParent(goalId);
+      return true;
     }
+    final strat = (g['alloc_strategy'] as String?) ?? AllocStrategy.even;
+    final ok = await _distribute(kids, strat, amount);
+    if (ok) await recomputeParent(goalId);
+    return ok;
   }
 
   Future<bool> _distribute(
@@ -168,6 +183,12 @@ class SavingService {
     if (strategy == AllocStrategy.manual) return false;
     final recs = <SavingRec>[];
     for (final g in goals) {
+      // 수동 배분 그룹은 자동 분배를 받지 않는다 — 받아도 나눌 곳이 없다.
+      // 건너뛰면 워터폴의 다음 목표가 그 몫을 받는다.
+      if (g['alloc_strategy'] == AllocStrategy.manual &&
+          (await subGoals(g['id'] as int)).isNotEmpty) {
+        continue;
+      }
       final agg = await aggregate(g);
       recs.add((
         id: g['id'] as int,
@@ -176,11 +197,12 @@ class SavingService {
         weight: (g['alloc_ratio'] as num?)?.toDouble() ?? 1,
       ));
     }
-    final allocs = allocateByStrategy(strategy, recs, amount);
-    for (final a in allocs) {
-      await depositTo(a.goalId, a.amount); // 자식이 또 있으면 재귀 분배
+    var any = false;
+    for (final a in allocateByStrategy(strategy, recs, amount)) {
+      // 자식이 또 있으면 재귀 분배
+      if (await depositTo(a.goalId, a.amount)) any = true;
     }
-    return allocs.isNotEmpty;
+    return any;
   }
 
   /// 부모의 current/target/progress 를 자식 합산으로 갱신.
@@ -200,9 +222,12 @@ class SavingService {
       'target_value': agg.target,
       'progress': progress,
     };
-    if (agg.target > 0 && agg.current >= agg.target) {
+    final reached = agg.target > 0 && agg.current >= agg.target;
+    final status = rows.first['status'];
+    if (reached && await _openTaskCount(db, parentId) == 0) {
       updates['status'] = 'completed';
-    } else if (rows.first['status'] == 'not_started') {
+    } else if (status == 'not_started' || status == 'completed') {
+      // 하위 목표가 늘어 다시 모자라면 진행 중으로 돌아온다.
       updates['status'] = 'active';
     }
     await db.update('goals', updates, where: 'id = ?', whereArgs: [parentId]);
@@ -217,13 +242,28 @@ class SavingService {
     double ratio = 1,
   }) async {
     final db = await _db;
+    // 첫 하위 목표를 만들면 부모는 자식 합계가 된다. 부모에 이미 모은 돈은 그 첫 하위
+    // 목표로 옮긴다 — 그대로 두면 합계를 다시 낼 때 0원으로 덮여 사라진다. 목표액보다
+    // 많아도 전부 옮긴다(넘친 몫은 부모 합계에 세지 않을 뿐 하위 목표에 남는다).
+    final parent = await db.query(
+      'goals',
+      columns: ['current_value'],
+      where: 'id = ?',
+      whereArgs: [parentId],
+      limit: 1,
+    );
+    final carried = parent.isNotEmpty && (await subGoals(parentId)).isEmpty
+        ? (parent.first['current_value'] as num?)?.toDouble() ?? 0.0
+        : 0.0;
+    final target = targetValue != null && targetValue > 0 ? targetValue : null;
+    final full = target != null && carried >= target;
     final id = await db.insert('goals', {
       'title': title,
       'type': 'saving',
-      'status': 'active',
-      'progress': 0,
+      'status': full ? 'completed' : 'active',
+      'progress': full ? 100.0 : (target == null ? 0 : carried / target * 100),
       'target_value': targetValue,
-      'current_value': 0,
+      'current_value': carried,
       'parent_id': parentId,
       'alloc_ratio': ratio,
       'created_at': DateTime.now().toIso8601String(),
@@ -294,39 +334,56 @@ class SavingService {
   // 최상위 저축 그룹의 분배 전략은 SharedPreferences 에 보관.
   static const _topStrategyKey = 'saving_top_strategy';
 
+  /// 최상위 분배 방식. 고른 적이 없으면 지금 실제로 일어나는 일을 돌려준다 — 목표가
+  /// 하나면 그 목표를 채우고(워터폴과 같다, 10-06 결정), 여럿이면 나누지 않는다(수동).
+  /// 사용자가 '수동'을 고르면 목표가 하나여도 수입을 넣지 않는다.
   Future<String> topStrategy() async {
     final p = await SharedPreferences.getInstance();
-    return p.getString(_topStrategyKey) ?? AllocStrategy.manual;
+    final chosen = p.getString(_topStrategyKey);
+    if (chosen != null) return chosen;
+    return (await topLevelSavingGoals()).length == 1
+        ? AllocStrategy.waterfall
+        : AllocStrategy.manual;
   }
-
-  Future<String> _topStrategy() => topStrategy();
 
   Future<void> _setTopStrategy(String s) async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_topStrategyKey, s);
   }
 
-  Future<void> _depositLeaf(
+  Future<int> _openTaskCount(Database db, int goalId) async =>
+      Sqflite.firstIntValue(
+        await db.rawQuery(
+          'SELECT COUNT(*) FROM tasks WHERE goal_id = ? AND is_done = 0',
+          [goalId],
+        ),
+      ) ??
+      0;
+
+  /// 목표액까지만 더한다. 실제로 늘었으면 true. 목표액이 없으면(0 포함) 제한 없이
+  /// 더하되 진척은 태스크 기준 값을 그대로 둔다([isAmountGoal]).
+  Future<bool> _depositLeaf(
     Database db,
     Map<String, dynamic> g,
     double amount,
   ) async {
-    final target = (g['target_value'] as num?)?.toDouble();
+    final raw = (g['target_value'] as num?)?.toDouble();
+    final target = raw != null && raw > 0 ? raw : null;
     final current = (g['current_value'] as num?)?.toDouble() ?? 0;
     var next = current + amount;
     if (target != null && next > target) next = target;
-    final progress = (target != null && target > 0)
-        ? (next / target * 100)
-        : 0.0;
-    final updates = <String, Object?>{
-      'current_value': next,
-      'progress': progress,
-    };
-    if (target != null && next >= target) {
+    if (next <= current) return false;
+    final updates = <String, Object?>{'current_value': next};
+    if (target != null) updates['progress'] = next / target * 100;
+    // 금액이 다 차도 코치 태스크가 남았으면 완료하지 않는다.
+    if (target != null &&
+        next >= target &&
+        await _openTaskCount(db, g['id'] as int) == 0) {
       updates['status'] = 'completed';
     } else if (g['status'] == 'not_started') {
       updates['status'] = 'active';
     }
     await db.update('goals', updates, where: 'id = ?', whereArgs: [g['id']]);
+    return true;
   }
 }

@@ -492,6 +492,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savingDeposit => 'Deposit';
 
   @override
+  String get savingDepositNotSplit =>
+      'Nothing was split automatically. Tap a sub-goal to deposit into it directly.';
+
+  @override
+  String get savingDepositFull => 'This goal is already fully saved.';
+
+  @override
   String get savingSubBtn => 'Sub';
 
   @override
@@ -960,6 +967,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enterGoalTitle => 'Please enter a goal title.';
+
+  @override
+  String get enterTargetAmount => 'Saving goals need a target amount.';
 
   @override
   String overdueBannerN(int n) {

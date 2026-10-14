@@ -24,6 +24,7 @@ class GoalFormSheet extends ConsumerStatefulWidget {
 
 class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   final _title = TextEditingController();
+  final _target = TextEditingController();
   String _type = 'project';
   DateTime? _deadline;
 
@@ -36,6 +37,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   @override
   void dispose() {
     _title.dispose();
+    _target.dispose();
     super.dispose();
   }
 
@@ -53,11 +55,25 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
   /// 입력 검증 오류는 칸 아래에 바로 보인다. 시트 안에는 Scaffold 가 없어 스낵바가
   /// 시트 뒤(앱 화면)에 떠서 보이지 않았다.
   String? _error;
+  String? _targetError;
 
   Future<void> _save() async {
+    final l = AppLocalizations.of(context)!;
     final title = _title.text.trim();
-    if (title.isEmpty) {
-      setState(() => _error = AppLocalizations.of(context)!.enterGoalTitle);
+    // 저축 목표는 목표 금액이 있어야 한다 — 없으면 진척이 늘 0%인 채로 모든 수입을
+    // 받아 버린다. 쉼표·'원'은 떼고 읽는다.
+    final target = _type == 'saving'
+        ? double.tryParse(_target.text.replaceAll(RegExp(r'[,\s원]'), ''))
+        : null;
+    final titleError = title.isEmpty ? l.enterGoalTitle : null;
+    final targetError = _type == 'saving' && (target == null || target <= 0)
+        ? l.enterTargetAmount
+        : null;
+    if (titleError != null || targetError != null) {
+      setState(() {
+        _error = titleError;
+        _targetError = targetError;
+      });
       return;
     }
     await ref
@@ -66,6 +82,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
           title: title,
           type: _type,
           deadline: _deadline == null ? null : ymd(_deadline!),
+          targetValue: target,
         );
     ref.invalidate(activeGoalsProvider);
     if (mounted) Navigator.of(context).pop();
@@ -108,7 +125,10 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
                   for (final t in _types(l))
                     DropdownMenuItem(value: t.$1, child: Text(t.$2)),
                 ],
-                onChanged: (v) => setState(() => _type = v ?? 'project'),
+                onChanged: (v) => setState(() {
+                  _type = v ?? 'project';
+                  _targetError = null;
+                }),
               ),
               const Spacer(),
               TextButton.icon(
@@ -120,6 +140,18 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
               ),
             ],
           ),
+          if (_type == 'saving')
+            TextField(
+              controller: _target,
+              keyboardType: TextInputType.number,
+              onChanged: (_) {
+                if (_targetError != null) setState(() => _targetError = null);
+              },
+              decoration: InputDecoration(
+                errorText: _targetError,
+                labelText: l.targetAmount,
+              ),
+            ),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,

@@ -224,6 +224,8 @@
   "abandon": "포기",
   "reschedule": "재조정",
   "savingDeposit": "입금",
+  "savingDepositNotSplit": "자동으로 나누지 않았어요. 하위 목표를 눌러 직접 입금해 주세요.",
+  "savingDepositFull": "이미 목표 금액을 다 모았어요.",
   "savingSubBtn": "하위",
   "addSubGoal": "하위 목표 추가",
   "subTitleHint": "제목 (예: 항공)",
@@ -505,6 +507,7 @@
   "typePrefix": "유형: ",
   "deadlineBtn": "마감일",
   "enterGoalTitle": "목표 제목을 입력해 주세요.",
+  "enterTargetAmount": "저축 목표는 목표 금액을 입력해 주세요.",
   "overdueBannerN": "밀린 태스크 {n}개",
   "@overdueBannerN": {
     "placeholders": {

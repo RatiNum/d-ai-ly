@@ -224,6 +224,8 @@
   "abandon": "Abandon",
   "reschedule": "Reschedule",
   "savingDeposit": "Deposit",
+  "savingDepositNotSplit": "Nothing was split automatically. Tap a sub-goal to deposit into it directly.",
+  "savingDepositFull": "This goal is already fully saved.",
   "savingSubBtn": "Sub",
   "addSubGoal": "Add sub-goal",
   "subTitleHint": "Title (e.g. Flights)",
@@ -504,6 +506,7 @@
   "typePrefix": "Type: ",
   "deadlineBtn": "Deadline",
   "enterGoalTitle": "Please enter a goal title.",
+  "enterTargetAmount": "Saving goals need a target amount.",
   "overdueBannerN": "{n} overdue tasks",
   "@overdueBannerN": {
     "placeholders": {

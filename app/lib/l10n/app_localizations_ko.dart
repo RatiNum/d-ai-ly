@@ -481,6 +481,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get savingDeposit => '입금';
 
   @override
+  String get savingDepositNotSplit => '자동으로 나누지 않았어요. 하위 목표를 눌러 직접 입금해 주세요.';
+
+  @override
+  String get savingDepositFull => '이미 목표 금액을 다 모았어요.';
+
+  @override
   String get savingSubBtn => '하위';
 
   @override
@@ -946,6 +952,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get enterGoalTitle => '목표 제목을 입력해 주세요.';
+
+  @override
+  String get enterTargetAmount => '저축 목표는 목표 금액을 입력해 주세요.';
 
   @override
   String overdueBannerN(int n) {
