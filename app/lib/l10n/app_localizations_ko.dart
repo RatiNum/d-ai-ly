@@ -170,7 +170,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backupAutoTitle => '자동 백업';
 
   @override
-  String get backupAutoSub => '매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요';
+  String get backupAutoSub =>
+      '매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요 · 비밀번호와 상관없이 암호화하지 않아요';
 
   @override
   String get commonCancel => '취소';

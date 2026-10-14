@@ -61,4 +61,17 @@ void main() {
     expect(find.text('1. 기기에만 저장되는 것'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('백업 암호화를 실제대로 말한다 — 자동 백업은 평문, 내보내기는 비밀번호가 있을 때만', () {
+    final policy = File(
+      'assets/privacy_ko.md',
+    ).readAsStringSync().replaceAll('\n', ' ');
+    expect(policy, isNot(contains('비밀번호로 암호화됩니다')));
+    expect(policy, contains('백업 비밀번호를 정해 두었을 때만 암호화되고'));
+    expect(policy, contains('비밀번호를 정해 두어도 암호화되지 않은 채'));
+    expect(
+      lookupAppLocalizations(const Locale('ko')).backupAutoSub,
+      contains('암호화하지 않아요'),
+    );
+  });
 }

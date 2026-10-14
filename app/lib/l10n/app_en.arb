@@ -60,7 +60,7 @@
   "backupPassSaved": "Backup password set.",
   "backupPassCleared": "Backup password removed.",
   "backupAutoTitle": "Auto backup",
-  "backupAutoSub": "Daily automatic backup · kept on device (last 7)",
+  "backupAutoSub": "Daily automatic backup · kept on device (last 7) · not encrypted, even with a password",
   "commonCancel": "Cancel",
   "setDiagnostics": "Diagnostic log",
   "setDiagnosticsSub": "Errors recorded on this device (never sent automatically)",

@@ -60,7 +60,7 @@
   "backupPassSaved": "백업 비밀번호를 설정했어요.",
   "backupPassCleared": "백업 비밀번호를 해제했어요.",
   "backupAutoTitle": "자동 백업",
-  "backupAutoSub": "매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요",
+  "backupAutoSub": "매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요 · 비밀번호와 상관없이 암호화하지 않아요",
   "commonCancel": "취소",
   "setDiagnostics": "진단 로그",
   "setDiagnosticsSub": "이 기기에 쌓인 오류 기록이에요. 저절로 보내지 않아요",

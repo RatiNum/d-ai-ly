@@ -177,7 +177,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupAutoSub =>
-      'Daily automatic backup · kept on device (last 7)';
+      'Daily automatic backup · kept on device (last 7) · not encrypted, even with a password';
 
   @override
   String get commonCancel => 'Cancel';

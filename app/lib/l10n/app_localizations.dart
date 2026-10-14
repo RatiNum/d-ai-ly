@@ -419,7 +419,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupAutoSub.
   ///
   /// In ko, this message translates to:
-  /// **'매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요'**
+  /// **'매일 자동으로 저장하고 최근 7개를 이 기기에 보관해요 · 비밀번호와 상관없이 암호화하지 않아요'**
   String get backupAutoSub;
 
   /// No description provided for @commonCancel.
