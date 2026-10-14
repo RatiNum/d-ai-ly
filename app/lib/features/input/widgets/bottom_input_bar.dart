@@ -1,6 +1,7 @@
 import 'dart:async' show Timer, unawaited;
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
@@ -519,6 +520,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     );
   }
 
+  static bool get _keepsFocusOnSubmit => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
+
   /// 탭별 컨텍스트 힌트 — 각 탭에서 무엇을 말할 수 있는지 예시로 학습시킨다.
   String _hintFor(AppLocalizations l) {
     switch (widget.contextTab) {
@@ -639,6 +647,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                           ),
                         ),
                         onSubmitted: (_) => _onSubmit(),
+                        // 데스크톱은 보낸 뒤에도 입력창에 남는다 — 키보드로 연달아 입력하고
+                        // 최근 입력 칩도 바로 다시 뜬다. 휴대폰은 기본대로 키보드를 내린다.
+                        onEditingComplete: _keepsFocusOnSubmit ? () {} : null,
                         textInputAction: TextInputAction.send,
                       ),
                     ),

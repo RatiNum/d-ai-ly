@@ -263,6 +263,23 @@ void main() {
     expect(api.texts, isEmpty);
   }, variant: macOS);
 
+  testWidgets('Enter 로 보낸 뒤에도 입력창에 남아 최근 입력 칩이 다시 뜬다', (tester) async {
+    await pump(tester);
+    await focusField(tester);
+    await tester.enterText(find.byType(TextField), '점심 9000');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+
+    expect(api.texts, ['점심 9000']);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.focusNode!.hasFocus, isTrue);
+    expect(field.controller!.text, isEmpty);
+    // 저장 직후에는 고치기 칩이 먼저, 그 시간이 지나면 최근 입력 칩이 돌아온다.
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pumpAndSettle();
+    expect(find.text('커피 4500'), findsOneWidget);
+  }, variant: macOS);
+
   testWidgets('끝에서 → 로 받고, Esc 로 닫으면 그 글자에서는 다시 뜨지 않는다', (tester) async {
     await pump(tester);
     await focusField(tester);
