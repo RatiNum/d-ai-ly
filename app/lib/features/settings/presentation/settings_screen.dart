@@ -66,11 +66,19 @@ class SettingsScreen extends ConsumerWidget {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
+          // 고른 줄은 체크 아이콘과 함께 선택 상태로 알린다(팔레트 줄과 같다).
           for (final c in ThemeChoice.values)
-            ListTile(
-              title: Text(_themeLabel(l, c)),
-              trailing: c == theme ? const Icon(Icons.check) : null,
-              onTap: () => ref.read(themeControllerProvider.notifier).set(c),
+            MergeSemantics(
+              child: Semantics(
+                selected: c == theme,
+                inMutuallyExclusiveGroup: true,
+                child: ListTile(
+                  title: Text(_themeLabel(l, c)),
+                  trailing: c == theme ? const Icon(Icons.check) : null,
+                  onTap: () =>
+                      ref.read(themeControllerProvider.notifier).set(c),
+                ),
+              ),
             ),
           // 색 팔레트 — 밝기와 별개로 고른다. 견본 원은 그 팔레트의 primary·primaryContainer.
           ListTile(
@@ -103,14 +111,21 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           for (final c in LanguageChoice.values)
-            ListTile(
-              title: Text(switch (c) {
-                LanguageChoice.ko => l.langKorean,
-                LanguageChoice.en => l.langEnglish,
-                LanguageChoice.system => l.langSystem,
-              }),
-              trailing: c == language ? const Icon(Icons.check) : null,
-              onTap: () => ref.read(languageControllerProvider.notifier).set(c),
+            MergeSemantics(
+              child: Semantics(
+                selected: c == language,
+                inMutuallyExclusiveGroup: true,
+                child: ListTile(
+                  title: Text(switch (c) {
+                    LanguageChoice.ko => l.langKorean,
+                    LanguageChoice.en => l.langEnglish,
+                    LanguageChoice.system => l.langSystem,
+                  }),
+                  trailing: c == language ? const Icon(Icons.check) : null,
+                  onTap: () =>
+                      ref.read(languageControllerProvider.notifier).set(c),
+                ),
+              ),
             ),
           const Divider(),
           ListTile(

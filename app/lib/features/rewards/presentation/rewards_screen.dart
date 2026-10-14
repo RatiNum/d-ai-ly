@@ -14,6 +14,7 @@ class RewardsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(rewardStatsProvider);
     final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(l.rewardsTitle)),
       body: stats.when(
@@ -57,19 +58,21 @@ class RewardsScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
+              // 잠긴 배지는 보조 잉크(onSurfaceVariant) — 회색(Colors.grey)은 라이트 배경에서
+              // 2.5:1 로 흐렸다.
               for (final b in badges)
                 ListTile(
                   leading: Icon(
                     b.unlocked ? Icons.emoji_events : Icons.lock_outline,
-                    color: b.unlocked ? Colors.amber : Colors.grey,
+                    color: b.unlocked ? Colors.amber : scheme.onSurfaceVariant,
                   ),
                   title: Text(badgeLabel(l, b.key)),
                   trailing: Text(
                     b.unlocked ? l.badgeUnlocked : l.badgeLocked,
                     style: TextStyle(
                       color: b.unlocked
-                          ? Theme.of(context).colorScheme.primary
-                          : Colors.grey,
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
                     ),
                   ),
                 ),

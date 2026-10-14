@@ -8,6 +8,8 @@
 //
 // ②는 저시력 사용자가 실제로 쓰는 설정이다. 오버플로는 예외로 잡히므로
 // pumpWidget 이후 takeException 으로 검출한다.
+import 'package:daily_app/core/services/rewards_service.dart';
+import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/features/calendar/widgets/event_form.dart';
 import 'package:daily_app/features/calendar/widgets/month_calendar.dart';
 import 'package:daily_app/features/expenses/widgets/expense_form.dart';
@@ -17,11 +19,15 @@ import 'package:daily_app/features/goals/data/goals_repository.dart';
 import 'package:daily_app/features/goals/widgets/goal_detail_sheet.dart';
 import 'package:daily_app/features/goals/widgets/goal_form.dart';
 import 'package:daily_app/features/home/widgets/hero_card.dart';
+import 'package:daily_app/features/home/widgets/overdue_banner.dart';
 import 'package:daily_app/features/home/widgets/today_card.dart';
+import 'package:daily_app/features/rewards/presentation/rewards_screen.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/providers/mood_provider.dart';
+import 'package:daily_app/providers/rewards_provider.dart';
+import 'package:daily_app/providers/settings_provider.dart';
 import 'package:daily_app/providers/streak_provider.dart';
 import 'package:daily_app/providers/today_provider.dart';
 import 'package:daily_app/shared/round_check.dart';
@@ -445,5 +451,84 @@ void main() {
         expect(tester.getSize(circle), const Size(20, 20));
       }
     });
+  });
+
+  testWidgets(
+    "지난 할 일 배너의 '오늘로' 버튼은 보이는 크기는 촘촘해도 탭 영역이 48 이다",
+    (tester) async {
+      await tester.pumpWidget(
+        _wrap(
+          const OverdueBanner(),
+          overrides: [
+            overdueTasksProvider.overrideWith(
+              (ref) async => [
+                {'id': 1, 'title': '단어 외우기', 'scheduled_date': '2026-10-01'},
+              ],
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final button = find.widgetWithText(FilledButton, '오늘로');
+      final size = tester.getSize(button);
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(48));
+      final visible = find.descendant(
+        of: button,
+        matching: find.byType(Material),
+      );
+      expect(tester.getSize(visible).height, 32, reason: '보이는 버튼은 그대로');
+    },
+    // 데스크톱은 테마 밀도가 compact, 탭 영역 기본이 shrinkWrap 이다.
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  group('보상 화면 잠김 표시 대비', () {
+    double contrast(Color a, Color b) {
+      final x = a.computeLuminance(), y = b.computeLuminance();
+      return (x > y ? x + 0.05 : y + 0.05) / (x > y ? y + 0.05 : x + 0.05);
+    }
+
+    for (final palette in ThemePalette.values) {
+      for (final (name, theme) in [
+        ('light', AppTheme.light(palette: palette)),
+        ('dark', AppTheme.dark(palette: palette)),
+      ]) {
+        testWidgets('${palette.name} $name: 4.5:1 이상', (tester) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                rewardStatsProvider.overrideWith(
+                  (ref) async => const RewardStats(),
+                ),
+              ],
+              child: MaterialApp(
+                theme: theme,
+                locale: const Locale('ko'),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: const RewardsScreen(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final bg = theme.scaffoldBackgroundColor;
+          final locked = find.text('미획득');
+          expect(locked, findsWidgets);
+          for (final t in tester.widgetList<Text>(locked)) {
+            final r = contrast(t.style!.color!, bg);
+            expect(r, greaterThanOrEqualTo(4.5), reason: '글자 $r');
+          }
+          for (final icon in tester.widgetList<Icon>(
+            find.byIcon(Icons.lock_outline),
+          )) {
+            expect(icon.color, theme.colorScheme.onSurfaceVariant);
+          }
+        });
+      }
+    }
   });
 }

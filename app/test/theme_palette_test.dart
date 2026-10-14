@@ -156,6 +156,52 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets('밝기·언어도 고른 줄이 선택됨으로 읽힌다', (tester) async {
+      SharedPreferences.setMockInitialValues({'theme_choice': 'light'});
+      await tester.pumpWidget(const ProviderScope(child: DailyApp()));
+      await tester.pumpAndSettle();
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+      await tester.pumpAndSettle();
+
+      final handle = tester.ensureSemantics();
+      // 기본 언어는 한국어.
+      for (final (picked, other) in [('라이트', '다크'), ('한국어', 'English')]) {
+        await tester.ensureVisible(find.text(picked));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(find.text(picked)),
+          isSemantics(
+            label: picked,
+            isSelected: true,
+            isInMutuallyExclusiveGroup: true,
+            hasTapAction: true,
+          ),
+          reason: picked,
+        );
+        expect(
+          tester.getSemantics(find.text(other)),
+          isSemantics(isSelected: false, isInMutuallyExclusiveGroup: true),
+          reason: other,
+        );
+      }
+
+      // 다크를 고르면 선택이 옮겨 간다.
+      await tester.scrollUntilVisible(find.text('라이트'), -200);
+      await tester.tap(find.text('다크'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.text('다크')),
+        isSemantics(isSelected: true),
+      );
+      expect(
+        tester.getSemantics(find.text('라이트')),
+        isSemantics(isSelected: false),
+      );
+      handle.dispose();
+    });
   });
 
   group('첫 프레임부터 저장한 색', () {
