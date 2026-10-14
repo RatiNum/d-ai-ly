@@ -1,7 +1,10 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/alarm_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/input_provider.dart';
 import '../../../shared/app_snack.dart';
@@ -42,6 +45,12 @@ void showAmpmCorrection({
             .read(ampmCorrectionServiceProvider)
             .flip(a, inputText: inputText);
         if (a.kind == 'calendar') invalidateCalendarRelatedIn(container);
+        if (a.kind == 'alarm') {
+          // 맞춘 알람 목록도 정정한 시각으로(기록은 부가 정보라 기다리지 않는다).
+          unawaited(
+            container.read(alarmStoreProvider).updateTime(a.id, next.time),
+          );
+        }
         // 다음 제출부터 배운 선호가 적용되도록 캐시를 버린다.
         container.invalidate(ampmPreferenceProvider);
         // 영문 로케일은 조사 자리가 비어 있다(빈 문자열).

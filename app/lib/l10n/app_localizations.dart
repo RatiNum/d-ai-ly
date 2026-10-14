@@ -254,6 +254,18 @@ abstract class AppLocalizations {
   /// **'다음에 앱을 열면 소개 화면이 나와요.'**
   String get setReplayOnboardingDone;
 
+  /// No description provided for @setAlarms.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞춘 알람'**
+  String get setAlarms;
+
+  /// No description provided for @setAlarmsSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력으로 맞춘 알람을 보고 끌 수 있어요'**
+  String get setAlarmsSub;
+
   /// No description provided for @setExport.
   ///
   /// In ko, this message translates to:
@@ -2239,6 +2251,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'알람'**
   String get inputAlarmDefaultLabel;
+
+  /// No description provided for @alarmsEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞춰 둔 알람이 없어요'**
+  String get alarmsEmpty;
+
+  /// No description provided for @alarmsEmptySub.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'7시에 깨워줘\'처럼 입력하면 여기에 보여요'**
+  String get alarmsEmptySub;
+
+  /// No description provided for @alarmTurnOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람 끄기'**
+  String get alarmTurnOff;
+
+  /// No description provided for @alarmTurnedOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람을 껐어요.'**
+  String get alarmTurnedOff;
 
   /// No description provided for @photoScheduleTooltip.
   ///

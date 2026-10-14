@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/notification_service.dart';
+import '../../../providers/alarm_provider.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/mood_provider.dart';
+import '../../alarms/data/alarm_store.dart';
 import 'applied_record.dart';
 
 /// 알람 알림 취소(기본값 NotificationService.cancel) — 테스트에서 교체 가능.
@@ -38,10 +40,11 @@ Future<void> undoApplied(
         invalidateMoneyRelatedIn(container, expense: false);
       case 'alarm':
         // 요일 반복 알람은 요일마다 id*10+요일로 예약된다 — 있을 수 있는 id 를 모두 취소.
-        await cancel(id);
-        for (var d = 1; d <= 7; d++) {
-          await cancel(id * 10 + d);
-        }
+        await turnOffAlarm(
+          id,
+          store: container.read(alarmStoreProvider),
+          cancel: cancel,
+        );
       case 'mood':
         await container.read(moodRepositoryProvider).deleteMood(id);
         container

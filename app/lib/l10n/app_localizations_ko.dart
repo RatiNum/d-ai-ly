@@ -87,6 +87,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setReplayOnboardingDone => '다음에 앱을 열면 소개 화면이 나와요.';
 
   @override
+  String get setAlarms => '맞춘 알람';
+
+  @override
+  String get setAlarmsSub => '입력으로 맞춘 알람을 보고 끌 수 있어요';
+
+  @override
   String get setExport => '데이터 내보내기';
 
   @override
@@ -1213,6 +1219,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get inputAlarmDefaultLabel => '알람';
+
+  @override
+  String get alarmsEmpty => '맞춰 둔 알람이 없어요';
+
+  @override
+  String get alarmsEmptySub => '\'7시에 깨워줘\'처럼 입력하면 여기에 보여요';
+
+  @override
+  String get alarmTurnOff => '알람 끄기';
+
+  @override
+  String get alarmTurnedOff => '알람을 껐어요.';
 
   @override
   String get photoScheduleTooltip => '사진으로 일정 추가';

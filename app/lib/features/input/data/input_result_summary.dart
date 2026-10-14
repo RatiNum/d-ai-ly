@@ -27,6 +27,17 @@ String? summarizeApplied(
   return _tidy(l.resMany(shown.length, list));
 }
 
+/// 알람 하나가 언제 울리는지('매일 오전 7:00', '10월 19일(월) 오후 8:00') — 맞춘 알람
+/// 목록이 결과 문장과 같은 표기를 쓰게 한다.
+String describeAlarmWhen(
+  AppliedRecord alarm,
+  AppLocalizations l, {
+  required bool korean,
+  DateTime? now,
+}) => _tidy(
+  _Fmt(l, korean: korean, now: now ?? DateTime.now())._alarmWhen(alarm),
+);
+
 /// 빈 자리(날짜 없음 등)가 남긴 겹친 공백을 하나로.
 String _tidy(String s) => s.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
 
