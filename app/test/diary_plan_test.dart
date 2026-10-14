@@ -133,5 +133,60 @@ void main() {
       expect(completedActivity('드디어 보고서 끝냈다'), '보고서');
       expect(completedActivity('내일 9시 회의'), isNull);
     });
+
+    test('부정한 완료는 끝낸 일이 아니다 — 단서 \'안\'으로 엉뚱한 할 일을 고르지 않는다', () async {
+      expect(completedActivity('운동 안 했다'), isNull);
+      expect(completedActivity('운동 못 했다'), isNull);
+      expect(completedActivity('헬스 못 다녀왔다'), isNull);
+      expect(completedActivity('보고서 끝내지 못했다'), isNull);
+      expect(completedActivity('공부 별로 안 했다'), isNull);
+      final hints = <String>[];
+      final plan = await analyzeDiary(
+        '오늘 운동 안 했다',
+        online: false,
+        now: _fri,
+        // 어떤 단서든 맞는 할 일이 있다고 답한다 — 단서가 나가면 바로 보인다.
+        matchTask: (hint) async {
+          hints.add(hint);
+          return '안경 맞추기';
+        },
+        serverParse: (_) async => fail('오프라인은 서버를 부르지 않는다'),
+      );
+      expect(plan.items, isEmpty);
+      expect(hints, isEmpty);
+    });
+
+    test('부정한 기분은 뒤집는다 — 행복하지 않았다·안 좋았다는 낮음', () {
+      expect(moodFromText('행복하지 않았다')?.level, 2);
+      expect(moodFromText('오늘 기분 안 좋았다')?.level, 2);
+      expect(moodFromText('오늘 기분이 안좋았다')?.level, 2);
+      expect(moodFromText('좋지 않은 하루였다')?.level, 2);
+      expect(moodFromText('별로 좋지 않았다')?.level, 2);
+      expect(moodFromText('너무 좋지는 않았다')?.level, 2);
+      expect(moodFromText('최고는 아니었다')?.level, 2);
+      expect(moodFromText('하나도 안 피곤했다')?.level, 3);
+      expect(moodFromText('행복했다')?.level, 5, reason: '부정 없는 기분은 그대로');
+      expect(moodFromText('보고서 끝내서 뿌듯했다')?.level, 4);
+    });
+
+    test('기분 표현만 떼고 같은 조각의 끝낸 일·지출은 남긴다', () async {
+      Future<List<String>> items(String text) async => [
+        for (final i in (await analyzeDiary(
+          text,
+          online: false,
+          now: _fri,
+          matchTask: _tasks,
+          serverParse: (_) async => fail('오프라인은 서버를 부르지 않는다'),
+        )).items)
+          '${i.kind.name} ${i.label}',
+      ];
+
+      expect(await items('피곤했지만 헬스 다녀왔다'), ['task 헬스장 가기', 'mood 2']);
+      expect(await items('행복하게 영어 단어 외웠다'), ['task 영어 단어 50개', 'mood 5']);
+      expect(await items('너무 좋은 날 커피 5천원'), ['expense 5,000원 커피', 'mood 5']);
+      expect(await items('오늘 기분 안 좋았다'), [
+        'mood 2',
+      ], reason: "남은 '오늘 기분 안'이 오늘 일정이 되지 않는다");
+    });
   });
 }

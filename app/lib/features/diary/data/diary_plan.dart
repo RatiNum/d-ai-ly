@@ -120,18 +120,18 @@ Future<DiaryPlan> planFromCalls(
   return DiaryPlan(source: source, items: items, calls: kept);
 }
 
-/// 조각에서 기분 단어부터 끝까지를 떼고, 끝에 남은 '좀·너무' 같은 부사도 뗀다.
+/// 조각에서 기분 표현('좀 힘들다'·'피곤했지만'·'안 좋았다')만 떼고 나머지는 남긴다 —
+/// '피곤했지만 보고서 끝냈다'의 끝낸 일, '너무 좋은 날 커피 5천원'의 지출이 산다.
 String _stripMood(String segment) {
+  var s = segment;
   for (final (_, pattern) in _moodLexicon) {
-    final m = RegExp(pattern).firstMatch(segment);
-    if (m != null) {
-      return segment
-          .substring(0, m.start)
-          .replaceAll(RegExp(r'\s*(좀|너무|진짜|정말|조금|많이)\s*$'), '')
-          .trim();
+    final re = RegExp(pattern);
+    for (var m = re.firstMatch(s); m != null; m = re.firstMatch(s)) {
+      final span = _moodSpan(s, m);
+      s = '${s.substring(0, span.start)} ${s.substring(span.end)}'.trim();
     }
   }
-  return segment;
+  return s.replaceAll(RegExp(r'\s+'), ' ');
 }
 
 /// 기분 어휘 사전 — 오프라인 경로의 record_mood. 센 표현부터 본다.
@@ -139,42 +139,91 @@ const _moodLexicon = <(int, String)>[
   (1, r'최악|우울|비참|슬펐|슬프|절망'),
   (5, r'최고|신났|신난|행복|너무 좋|완벽'),
   (2, r'힘들|지쳤|지친|피곤|짜증|속상|스트레스|별로'),
-  (4, r'좋았|좋다|뿌듯|괜찮았|즐거|기뻤|기쁘|만족|상쾌'),
+  (4, r'좋았|좋다|좋지|좋진|뿌듯|괜찮았|괜찮지|즐거|기뻤|기쁘|만족|상쾌'),
   (3, r'그저 그|무난|평범|그냥 그'),
 ];
 
+/// 기분 단어 앞에 붙는 말 — 함께 떼어 낸다. '안·못·전혀·하나도'는 부정이다.
+final _moodLead = RegExp(
+  r'(?<!\S)(?:(?:기분|마음|하루)(?:이|은|는|도|가)?|좀|너무|진짜|정말|조금|많이|꽤|별로|전혀|하나도|안|못)\s+$',
+);
+
+/// 기분 단어 뒤의 부정 — '행복하지 않았다'·'좋지는 못했다'·'최고는 아니었다'.
+final _moodNegTail = RegExp(r'\S*?(?:지|진)\s*(?:는|도|만)?\s*(?:않|못)|\S*\s+아니');
+
+/// 기분 단어 [m] 이 든 표현의 범위 — 어절 전체와 앞의 '기분이·좀·안', 뒤의 '않았다'까지.
+({int start, int end, bool negated}) _moodSpan(String text, RegExpMatch m) {
+  bool space(int i) => text[i].trim().isEmpty;
+  var start = m.start;
+  while (start > 0 && !space(start - 1)) {
+    start--;
+  }
+  var end = m.end;
+  while (end < text.length && !space(end)) {
+    end++;
+  }
+  // '안좋았다'처럼 붙여 쓴 부정.
+  var negated = RegExp(r'^(안|못)$').hasMatch(text.substring(start, m.start));
+  for (
+    var lead = _moodLead.firstMatch(text.substring(0, start));
+    lead != null;
+    lead = _moodLead.firstMatch(text.substring(0, start))
+  ) {
+    final word = lead.group(0)!.trim();
+    if (const {'안', '못', '전혀', '하나도'}.contains(word)) negated = true;
+    start = lead.start;
+  }
+  // 부정 꼬리는 기분 단어가 끝나는 어절부터 본다('너무 좋지는 않았다').
+  var last = m.end - 1;
+  while (last > 0 && !space(last - 1)) {
+    last--;
+  }
+  final tail = _moodNegTail.matchAsPrefix(text, last);
+  if (tail != null) {
+    negated = true;
+    end = tail.end;
+    while (end < text.length && !space(end)) {
+      end++;
+    }
+  }
+  return (start: start, end: end, negated: negated);
+}
+
 /// 일기 문장의 기분(1~5)과 그 이유 조각. 기분 표현이 없으면 null.
+/// 부정된 기분은 뒤집는다 — '행복하지 않았다'·'안 좋았다'는 2, '안 힘들었다'는 3.
 ({int level, String note})? moodFromText(String text) {
+  final segments = intentSegments(text);
   for (final (level, pattern) in _moodLexicon) {
-    final m = RegExp(pattern).firstMatch(text);
-    if (m == null) continue;
-    // 이유: 기분 단어가 든 조각(쉼표·'~고' 경계)에서 기분 단어 앞까지.
-    final seg = intentSegments(
-      text,
-    ).firstWhere((s) => s.contains(m.group(0)!), orElse: () => text);
-    final cut = seg.indexOf(m.group(0)!);
-    final note = seg
-        .substring(0, cut < 0 ? seg.length : cut)
-        .replaceAll(RegExp(r'\s*(좀|너무|진짜|정말|조금|많이)\s*$'), '')
-        .trim();
-    return (level: level, note: note.isEmpty ? m.group(0)! : note);
+    for (final seg in segments) {
+      final m = RegExp(pattern).firstMatch(seg);
+      if (m == null) continue;
+      final span = _moodSpan(seg, m);
+      // 이유: 기분 단어가 든 조각(쉼표·'~고' 경계)에서 기분 표현 앞까지.
+      final note = seg.substring(0, span.start).trim();
+      return (
+        level: span.negated ? (level >= 4 ? 2 : 3) : level,
+        note: note.isEmpty ? seg.substring(span.start, span.end).trim() : note,
+      );
+    }
   }
   return null;
 }
 
 /// '헬스 다녀왔고' · '영어 단어 외웠다' · '보고서 끝냈다' → 활동 명사. 없으면 null.
+/// '운동 안 했다'·'헬스 못 다녀왔다'·'하지 못했다'처럼 부정이면 끝낸 일이 아니다(null).
 String? completedActivity(String segment) {
   final m = RegExp(
     r'([가-힣A-Za-z0-9 ]{1,20}?)\s*(다녀왔|갔다 왔|갔다왔|끝냈|마쳤|완료했|외웠|읽었|했다|했고|했어)',
   ).firstMatch(segment);
   if (m == null) return null;
+  if (RegExp(r'(?:^|\s|지)(?:안|못)\s*$').hasMatch(m.group(1)!)) return null;
   final words = m
       .group(1)!
       .trim()
       .split(RegExp(r'\s+'))
       .where(
         (w) => !RegExp(
-          r'^(오늘|어제|아침|점심|저녁|밤|에는|엔|에|은|는|도|그리고|좀|다|겨우|드디어)$',
+          r'^(오늘|어제|아침|점심|저녁|밤|에는|엔|에|은|는|도|그리고|좀|다|겨우|드디어|안|못|별로)$',
         ).hasMatch(w),
       )
       .map((w) => w.replaceAll(RegExp(r'(엔|에는|에|을|를|은|는|도)$'), ''))
