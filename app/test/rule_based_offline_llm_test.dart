@@ -51,6 +51,12 @@ void main() {
       expect(a.single['arguments']['ampm_inferred'], isNull);
     });
 
+    test('존댓말 요청(-습니다·-ㅂ니다)도 일정을 만든다', () async {
+      final r = await rules.parse('내일 오후 3시 치과 예약 부탁드립니다');
+      expect(r.single['name'], 'add_calendar');
+      expect(r.single['arguments']['time'], '15:00');
+    });
+
     test('시각만 있어도 일정 어휘가 있으면 오늘 일정', () async {
       final r = await rules.parse('금요일 7시 회식');
       expect(r.single['name'], 'add_calendar');

@@ -400,6 +400,16 @@ void main() {
       expect(looksLikeChatter('내일 오후 3시 치과'), isFalse);
       expect(looksLikeChatter('금요일 7시 회식'), isFalse);
     });
+
+    test('존댓말 -습니다·-ㅂ니다 요청은 잡담이 아니다', () {
+      expect(looksLikeChatter('내일 오후 3시 치과 예약 부탁드립니다'), isFalse);
+      expect(looksLikeChatter('금요일 오전 10시 회의 잡아 주시기 바랍니다'), isFalse);
+      expect(looksLikeChatter('내일 오후 2시에 회의가 있습니다'), isFalse);
+      expect(looksLikeChatter('오늘 회의 끝났다'), isTrue, reason: '반말 서술은 그대로');
+      expect(looksLikeChatter('그건 내가 하지'), isTrue);
+      expect(koreanTitleFallback('내일 오후 3시 치과 예약 부탁드립니다'), '치과 예약');
+      expect(koreanTitleFallback('금요일 오전 10시 회의 잡아 주시기 바랍니다'), '회의');
+    });
   });
 
   group('extractKoreanDate — N월 N일', () {

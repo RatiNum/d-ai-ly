@@ -572,10 +572,11 @@ String sanitizeYear(String date, String text, {DateTime? now}) {
 
 /// 요청이 아니라 잡담·질문으로 보이는 문장인가 — 일정을 만들면 할루시네이션이다.
 /// ('오늘 점심 뭐 먹지', '내일 뭐 하지', '3시라는 숫자가 좋아', '오늘 날씨 진짜 좋다').
-/// 서술형 어미 '~다'로 끝나는 감상도 요청이 아니다.
+/// 서술형 어미 '~다'로 끝나는 감상도 요청이 아니다. 단 '-습니다·-ㅂ니다'는 존댓말
+/// 요청·알림이다('회의 잡아 주시기 바랍니다', '치과 예약 부탁드립니다').
 bool looksLikeChatter(String text) => RegExp(
-  r'뭐|무엇|어때|어떻|할까|하지\b|하지$|좋아|싫어|\?|인가|일까|같아|생각|라는|이라는|하네|'
-  r'날씨|진짜|너무|재밌|맛있|피곤|졸리|힘들|귀찮|다\s*$',
+  r'뭐|무엇|어때|어떻|할까|하지$|좋아|싫어|\?|인가|일까|같아|생각|라는|이라는|하네|'
+  r'날씨|진짜|너무|재밌|맛있|피곤|졸리|힘들|귀찮|(?<!니)다\s*$',
 ).hasMatch(text.trim());
 
 final _titleDateWords = RegExp(
@@ -589,8 +590,11 @@ final _titleTimeWords = RegExp(
 final _titleParticles = RegExp(r'(^|\s)(에|에는|엔|에서|부터|까지|쯤|께|이랑|랑)(?=\s|$)');
 final _titleTailVerbs = RegExp(
   r'\s*(일정|스케줄|캘린더에)?\s*(잡아|넣어|등록해|등록|추가해|추가|기록해|기록|만들어|맞춰|해)\s*'
-  r'(줘|주세요|달라|주라|놔|라)?\s*$',
+  r'(줘|주세요|달라|주라|놔|라|주십시오|주시기\s*바랍니다)?\s*$',
 );
+
+/// 존댓말 요청 꼬리('부탁드립니다', '부탁합니다').
+final _titleTailPolite = RegExp(r'\s*부탁\s*(드립니다|드려요|합니다|해요|해)?\s*$');
 final _titleTailChat = RegExp(r'\s*(있음|있어|있다|임|ㄱㄱ|ㅇㅇ|ㅇㅋ|ㅇ|~|\.|!)+\s*$');
 
 /// 날짜·시각 표현과 요청 어미를 벗겨 남는 명사구 — 규칙 파서와 온디바이스 재배정의
@@ -610,6 +614,7 @@ String? koreanTitleFallback(String text) {
   t = t.replaceAll(_titleDateWords, ' ');
   t = t.replaceAll(_titleParticles, ' ');
   t = t.replaceAll(_titleTailChat, '');
+  t = t.replaceAll(_titleTailPolite, '');
   t = t.replaceAll(_titleTailVerbs, '');
   t = t.replaceAll(_titleTailChat, '');
   t = t.replaceAll(RegExp(r'[,.!~]'), ' ');
