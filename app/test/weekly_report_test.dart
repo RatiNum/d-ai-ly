@@ -115,6 +115,27 @@ void main() {
     expect(s.toJson()['week_end'], '2026-10-04');
   });
 
+  test('computeWeeklyStats — 포기한 목표의 태스크는 계획한 일로 세지 않는다', () async {
+    await _seed();
+    final db = await DatabaseHelper.database;
+    final dropped = await db.insert('goals', {
+      'title': '독서',
+      'type': 'habit',
+      'status': 'abandoned',
+      'created_at': '2026-09-01',
+    });
+    for (final d in ['2026-09-29', '2026-09-30', '2026-09-22']) {
+      await db.insert('tasks', {
+        'goal_id': dropped,
+        'title': '책 읽기',
+        'scheduled_date': d,
+        'is_done': 0,
+      });
+    }
+    final s = await computeWeeklyStats(db, monday);
+    expect((s.tasksPlanned, s.tasksDone, s.completionPrev), (4, 1, 1.0));
+  });
+
   test('templateReport — 바쁜 날과 기분 낮은 날이 같으면 그 요일을 제안', () async {
     await _seed();
     final s = await computeWeeklyStats(await DatabaseHelper.database, monday);

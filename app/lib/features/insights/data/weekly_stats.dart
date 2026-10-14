@@ -263,12 +263,12 @@ Future<WeeklyStats> computeWeeklyStats(Database db, DateTime weekStart) async {
       where: 'date BETWEEN ? AND ?',
       whereArgs: range,
     ),
-    tasks: await db.query(
-      'tasks',
-      columns: ['scheduled_date', 'is_done'],
-      where: 'scheduled_date BETWEEN ? AND ?',
-      whereArgs: range,
-    ),
+    // 포기한 목표의 태스크는 계획한 일로 세지 않는다(밀림 배너·오늘 할 일과 같은 기준).
+    tasks: await db.rawQuery('''
+      SELECT t.scheduled_date, t.is_done FROM tasks t
+      JOIN goals g ON t.goal_id = g.id
+      WHERE t.scheduled_date BETWEEN ? AND ? AND g.status != 'abandoned'
+      ''', range),
     events: await db.query(
       'calendar',
       columns: ['date'],
