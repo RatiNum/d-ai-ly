@@ -2755,6 +2755,56 @@
    }
   },
   {
+   "text": "택시비 1.5만원 썼어",
+   "splitClauses": [
+    "택시비 1.5만원 썼어"
+   ],
+   "actionClauses": [
+    "택시비 1.5만원 썼어"
+   ],
+   "hasContent": true,
+   "amountCount": 1,
+   "amountValues": [
+    15000
+   ],
+   "amount": 15000,
+   "dateCount": 0,
+   "date": null,
+   "timeCount": 0,
+   "time": null,
+   "timeIntent": "calendar",
+   "timeInferred": null,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "splitClauses": [
+    "2.5천원 결제"
+   ],
+   "actionClauses": [
+    "2.5천원 결제"
+   ],
+   "hasContent": true,
+   "amountCount": 1,
+   "amountValues": [
+    2500
+   ],
+   "amount": 2500,
+   "dateCount": 0,
+   "date": null,
+   "timeCount": 0,
+   "time": null,
+   "timeIntent": "calendar",
+   "timeInferred": null,
+   "ampmInferred": {
+    "add_calendar": false,
+    "set_alarm": false
+   }
+  },
+  {
    "text": "",
    "splitClauses": [
     ""
@@ -7678,6 +7728,80 @@
      "name": "add_expense",
      "arguments": {
       "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 15000
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 15000
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ]
+  },
+  {
+   "text": "2.5천원 결제",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 2500
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 999999
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "무관"
+     }
+    }
+   ],
+   "kept": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 2500
      }
     },
     {
@@ -22597,6 +22721,258 @@
   },
   {
    "text": "내일 2시간 등산",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 15000
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 15000
+    }
+   }
+  },
+  {
+   "text": "택시비 1.5만원 썼어",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "name": "add_calendar",
+   "args": {
+    "title": "고정제목",
+    "date": "1999-01-01",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_calendar",
+    "arguments": {
+     "title": "고정제목",
+     "date": "1999-01-01",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "name": "set_alarm",
+   "args": {
+    "label": "고정라벨",
+    "time": "00:00"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "set_alarm",
+    "arguments": {
+     "label": "고정라벨",
+     "time": "00:00"
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 2500
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "name": "add_expense",
+   "args": {
+    "amount": 1,
+    "date": "1999-01-01"
+   },
+   "totalCalls": 2,
+   "out": {
+    "name": "add_expense",
+    "arguments": {
+     "amount": 1
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
+   "name": "add_income",
+   "args": {
+    "amount": 1
+   },
+   "totalCalls": 1,
+   "out": {
+    "name": "add_income",
+    "arguments": {
+     "amount": 2500
+    }
+   }
+  },
+  {
+   "text": "2.5천원 결제",
    "name": "add_income",
    "args": {
     "amount": 1

@@ -260,13 +260,13 @@ List<String> splitKoreanClauses(String text) {
 // 한글 수사(오만원 등)는 값이 모호해 모델에 맡긴다 — 숫자 기반 표기만 결정적 파싱.
 final _amountExpr = RegExp(
   r'\d*\s*만\s*\d+\s*천\s*원' // 3만 5천원 · 만 2천원(만 앞 생략=1만)
-  r'|\d[\d,]*\s*만\s*원' // 45만원 · 280만원
+  r'|\d[\d,]*(?:\.\d+)?\s*만\s*원' // 45만원 · 280만원 · 1.5만원
   r'|(?<![일이삼사오육칠팔구십백천\d,])만\s*원' // 만원 단독(=1만)
-  r'|\d[\d,]*\s*천\s*원' // 8천원
+  r'|\d[\d,]*(?:\.\d+)?\s*천\s*원' // 8천원 · 2.5천원
   r'|\d[\d,]*\s*원', // 4500원 · 4,500원
 );
 
-/// '만 2천원' '8천원' '45만원' '4,500원' → 원 단위 정수. 표현이 없으면 null.
+/// '만 2천원' '8천원' '45만원' '1.5만원' '4,500원' → 원 단위 정수. 표현이 없으면 null.
 /// 270M 모델이 압축 표기의 자릿수 산술을 자주 틀려 코드로 보정한다(날짜와 동일 철학).
 int? extractKoreanAmount(String text) {
   final m = _amountExpr.firstMatch(text);
@@ -277,24 +277,67 @@ int? extractKoreanAmount(String text) {
     final man = compound.group(1)!.isEmpty ? 1 : int.parse(compound.group(1)!);
     return man * 10000 + int.parse(compound.group(2)!) * 1000;
   }
-  final man = RegExp(r'(\d*)\s*만').firstMatch(s);
+  final man = RegExp(r'(\d*(?:\.\d+)?)\s*만').firstMatch(s);
   if (man != null) {
-    return (man.group(1)!.isEmpty ? 1 : int.parse(man.group(1)!)) * 10000;
+    final v = man.group(1)!.isEmpty ? 1 : double.parse(man.group(1)!);
+    return (v * 10000).round();
   }
-  final chun = RegExp(r'(\d+)\s*천').firstMatch(s);
-  if (chun != null) return int.parse(chun.group(1)!) * 1000;
+  final chun = RegExp(r'(\d+(?:\.\d+)?)\s*천').firstMatch(s);
+  if (chun != null) return (double.parse(chun.group(1)!) * 1000).round();
   return int.parse(RegExp(r'\d+').firstMatch(s)!.group(0)!);
 }
 
 /// 텍스트 안의 금액 표현 개수. 보정 적용 판단용(방해 숫자 문장 오염 방지).
 int countKoreanAmountExprs(String text) => _amountExpr.allMatches(text).length;
 
-/// 문장에 금액이 하나라도 있는가 — 숫자 금액('4500원', '만 원')과 한글 수사 금액
-/// ('삼만원'), 원화 기호까지. 없는데 지출·수입 호출이 나오면 금액을 지어낸 것이다
-/// ('월세 송금' → 5만 원, '야근 끝' → 0원).
+/// 단위 없는 숫자 금액('택시비 15000 썼어', '커피 4500'). 세 자리 이상이거나 콤마로
+/// 끊은 숫자만 — 시각(15:00)·소수·전화번호 조각이나, 수량·시각·날짜 단위('3000보',
+/// '120분', '2026년')가 붙은 숫자는 금액이 아니다. '원'이 붙은 숫자는 [_amountExpr] 몫.
+final _bareAmountExpr = RegExp(
+  r'(?<![\d,.:\-/~A-Za-z])(?!0)(\d{1,3}(?:,\d{3})+|\d{3,})(?![\d,.:\-/~%])'
+  r'(?!\s*(?:시|분|초|일|주|개|명|번|층|호|살|세|회|차|등|위|점|장|권|병|잔|대|곳|'
+  r'마리|보|걸음|평|인분|원|만|천|백|억|년|월|칼로리|킬로|키로|미터|그램|[A-Za-z]))',
+);
+
+/// 문장의 첫 단위 없는 숫자 금액. 없으면 null. 금액 문맥(지출 동사·짧은 지출 메모)은
+/// 부르는 쪽이 본다 — 숫자만으로는 금액인지 모른다('2026 프로젝트').
+int? bareKoreanAmount(String text) {
+  final m = _bareAmountExpr.firstMatch(text);
+  return m == null ? null : int.parse(m.group(1)!.replaceAll(',', ''));
+}
+
+/// 문장 끝의 금액 — '커피 4500' '점심 9000원' 의 (금액, 앞말). 금액 뒤에 마침표·
+/// 느낌표 말고 다른 말이 있으면 null. 짧은 지출 메모를 가르는 데 쓴다.
+({int amount, String head})? trailingKoreanAmount(String text) {
+  final t = text.trim().replaceFirst(RegExp(r'[.!~]+$'), '').trimRight();
+  for (final expr in [_amountExpr, _bareAmountExpr]) {
+    final all = expr.allMatches(t);
+    if (all.isEmpty || all.last.end != t.length) continue;
+    final m = all.last;
+    final v = expr == _amountExpr
+        ? extractKoreanAmount(m.group(0)!)
+        : int.parse(m.group(1)!.replaceAll(',', ''));
+    if (v == null || v <= 0) continue;
+    return (amount: v, head: t.substring(0, m.start).trim());
+  }
+  return null;
+}
+
+/// 문장에 금액이 하나라도 있는가 — 숫자 금액('4500원', '만 원', 단위 없는 '15000')과
+/// 한글 수사 금액('삼만원'), 원화 기호까지. 없는데 지출·수입 호출이 나오면 금액을 지어낸
+/// 것이다('월세 송금' → 5만 원, '야근 끝' → 0원).
 bool textHasAmount(String text) =>
     countKoreanAmountExprs(text) > 0 ||
+    _bareAmountExpr.hasMatch(text) ||
     RegExp(r'[일이삼사오육칠팔구십백천만]+\s*원|₩').hasMatch(text);
+
+/// '매월 25일'·'매달 10일' 의 반복일(1~31). 없으면 null.
+int? monthlyRecurDay(String text) {
+  final m = RegExp(r'(매월|매달|다달이)\s*(\d{1,2})\s*일').firstMatch(text);
+  if (m == null) return null;
+  final day = int.parse(m.group(2)!);
+  return day >= 1 && day <= 31 ? day : null;
+}
 
 /// 본문에 실제로 등장한 금액 값 집합. 유령 금액 호출 판정용.
 Set<int> koreanAmountValues(String text) {
@@ -598,9 +641,11 @@ List<String> intentSegments(String text) {
       .toList();
 }
 
-/// 조각이 독립 의도일 근거 — 날짜·시각·금액, 또는 때를 가리키는 말(아침·저녁·점심).
+/// 조각이 독립 의도일 근거 — 날짜·시각·금액(단위 없는 '4500' 포함), 또는 때를 가리키는
+/// 말(아침·저녁·점심).
 bool segmentHasContent(String text) =>
     clauseHasContent(text) ||
+    _bareAmountExpr.hasMatch(text) ||
     RegExp(r'아침|점심|저녁|밤|새벽|오전|오후|정오|자정').hasMatch(text);
 
 /// 앞 조각의 날짜를 기준으로 한 상대 날짜 — '하루 전 저녁 8시에 알림'의 하루 전.

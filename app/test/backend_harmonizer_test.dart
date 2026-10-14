@@ -359,6 +359,77 @@ void main() {
       expect(out.single['arguments']['ampm_inferred'], isNull);
     });
 
+    test('짧은 입력은 서버 결과 그대로 — 단위 없는 금액·완료·내일 3시 회의', () {
+      final taxi = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 15000, 'merchant': '택시'}),
+        ],
+        '택시비 15000 썼어',
+        now: sunday,
+      );
+      expect(taxi.single['name'], 'add_expense', reason: '금액 없음으로 버리지 않는다');
+      expect(taxi.single['arguments']['amount'], 15000);
+      final yesterday = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 15000, 'date': '2026-09-26'}),
+        ],
+        '어제 택시비 15000 썼어',
+        now: sunday,
+      );
+      expect(yesterday.single['name'], 'add_expense', reason: '일정으로 바꾸지 않는다');
+      expect(yesterday.single['arguments']['date'], '2026-09-26');
+      final coffee = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 4500, 'category': '카페'}),
+        ],
+        '커피 4500',
+        now: sunday,
+      );
+      expect(coffee.single['name'], 'add_expense');
+      expect(coffee.single['arguments']['amount'], 4500);
+      final lunch = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 9000}),
+        ],
+        '점심 9000원',
+        now: sunday,
+      );
+      expect(lunch.single['arguments']['amount'], 9000);
+      final done = [
+        call('complete_task', {'task_hint': '헬스'}),
+      ];
+      expect(harmonizeBackendCalls(done, '헬스 완료', now: sunday), done);
+      final meeting = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '회의',
+            'date': '2026-09-28',
+            'time': '03:00',
+          }),
+        ],
+        '내일 3시 회의',
+        now: sunday,
+      );
+      expect(meeting.single['arguments']['date'], '2026-09-28');
+      expect(meeting.single['arguments']['time'], '15:00');
+      expect(meeting.single['arguments']['ampm_inferred'], isNull);
+    });
+
+    test('정기 수입에 서버가 빠뜨린 반복일을 채운다', () {
+      final out = harmonizeBackendCalls(
+        [
+          call('add_income', {
+            'amount': 3000000,
+            'category': '급여',
+            'is_recurring': 1,
+          }),
+        ],
+        '매월 25일 월급 300만원 들어와',
+        now: sunday,
+      );
+      expect(out.single['arguments']['recur_day'], 25);
+    });
+
     test('금액·다른 함수는 건드리지 않는다', () {
       final calls = [
         call('add_expense', {'amount': 9000, 'date': '2026-09-27'}),

@@ -585,6 +585,13 @@ void main() {
       expect(extractKoreanAmount('4,500원 결제'), 4500);
     });
 
+    test('소수 만·천 금액', () {
+      expect(extractKoreanAmount('택시비 1.5만원 썼어'), 15000);
+      expect(extractKoreanAmount('2.5천원 결제'), 2500);
+      expect(koreanAmountValues('1.5만원 나왔어'), {15000});
+      expect(countKoreanAmountExprs('1.5만원'), 1);
+    });
+
     test('한글 수사는 모델 담당(null) — 오파싱 방지', () {
       expect(extractKoreanAmount('오만원 냈어'), isNull);
       expect(extractKoreanAmount('천오백원'), isNull);
@@ -596,6 +603,50 @@ void main() {
       expect(countKoreanAmountExprs('만 2천원 나옴'), 1);
       expect(countKoreanAmountExprs('45만원'), 1);
       expect(countKoreanAmountExprs('숫자 없음'), 0);
+    });
+  });
+
+  group('단위 없는 숫자 금액 · 문장 끝 금액 · 반복일', () {
+    test('세 자리 이상이고 단위가 붙지 않은 숫자는 금액 후보', () {
+      expect(bareKoreanAmount('택시비 15000 썼어'), 15000);
+      expect(bareKoreanAmount('커피 4,500'), 4500);
+      expect(bareKoreanAmount('커피 4500'), 4500);
+    });
+
+    test('시각·기간·수량·연도·소수·짧은 숫자는 금액이 아니다', () {
+      expect(bareKoreanAmount('3000보 걷기'), isNull);
+      expect(bareKoreanAmount('15:00 회의'), isNull);
+      expect(bareKoreanAmount('2026년 계획'), isNull);
+      expect(bareKoreanAmount('120분 운동'), isNull);
+      expect(bareKoreanAmount('7016번 버스'), isNull);
+      expect(bareKoreanAmount('1.5 킬로 달리기'), isNull);
+      expect(bareKoreanAmount('팔굽혀펴기 50'), isNull);
+      expect(bareKoreanAmount('내일 3시 회의'), isNull);
+    });
+
+    test('textHasAmount 는 단위 없는 금액도 금액으로 본다', () {
+      expect(textHasAmount('택시비 15000 썼어'), isTrue);
+      expect(textHasAmount('커피 4500'), isTrue);
+      expect(textHasAmount('월세 송금'), isFalse);
+      expect(textHasAmount('3000보 걷기'), isFalse);
+    });
+
+    test('문장 끝 금액과 그 앞말', () {
+      expect(trailingKoreanAmount('커피 4500'), (amount: 4500, head: '커피'));
+      expect(trailingKoreanAmount('점심 9000원'), (amount: 9000, head: '점심'));
+      expect(trailingKoreanAmount('어제 택시 15000.'), (
+        amount: 15000,
+        head: '어제 택시',
+      ));
+      expect(trailingKoreanAmount('택시비 15000 썼어'), isNull);
+      expect(trailingKoreanAmount('4500 커피'), isNull);
+    });
+
+    test('매월 N일 반복일', () {
+      expect(monthlyRecurDay('매월 25일 월급 300만원'), 25);
+      expect(monthlyRecurDay('매달 10일에 용돈 들어와'), 10);
+      expect(monthlyRecurDay('25일에 월급'), isNull);
+      expect(monthlyRecurDay('매월 32일'), isNull);
     });
   });
 

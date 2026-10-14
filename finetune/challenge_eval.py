@@ -338,9 +338,9 @@ def count_date_exprs(text):
 # 앱 extractKoreanAmount 미러 — 숫자 기반 표기만(한글 수사는 모델 담당).
 _AMOUNT_EXPR = re.compile(
     r"\d*\s*만\s*\d+\s*천\s*원"
-    r"|\d[\d,]*\s*만\s*원"
+    r"|\d[\d,]*(?:\.\d+)?\s*만\s*원"
     r"|(?<![일이삼사오육칠팔구십백천\d,])만\s*원"
-    r"|\d[\d,]*\s*천\s*원"
+    r"|\d[\d,]*(?:\.\d+)?\s*천\s*원"
     r"|\d[\d,]*\s*원"
 )
 
@@ -353,12 +353,12 @@ def extract_korean_amount(text):
     c = re.search(r"(\d*)\s*만\s*(\d+)\s*천", s)
     if c:
         return (int(c.group(1)) if c.group(1) else 1) * 10000 + int(c.group(2)) * 1000
-    man = re.search(r"(\d*)\s*만", s)
+    man = re.search(r"(\d*(?:\.\d+)?)\s*만", s)
     if man:
-        return (int(man.group(1)) if man.group(1) else 1) * 10000
-    chun = re.search(r"(\d+)\s*천", s)
+        return int((float(man.group(1)) if man.group(1) else 1) * 10000 + 0.5)  # Dart round() 미러
+    chun = re.search(r"(\d+(?:\.\d+)?)\s*천", s)
     if chun:
-        return int(chun.group(1)) * 1000
+        return int(float(chun.group(1)) * 1000 + 0.5)
     return int(re.search(r"\d+", s).group(0))
 
 

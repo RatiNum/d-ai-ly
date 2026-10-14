@@ -139,6 +139,72 @@ void main() {
     });
   });
 
+  group('RuleBasedOfflineLlm — 짧은 입력(최근 입력 칩)', () {
+    final wed = RuleBasedOfflineLlm(now: DateTime(2026, 9, 30, 10));
+
+    test("'커피 4500' · '점심 9000원'은 동사 없이도 지출", () async {
+      final coffee = await wed.parse('커피 4500');
+      expect(coffee.single['name'], 'add_expense');
+      expect(coffee.single['arguments']['amount'], 4500);
+      expect(coffee.single['arguments']['merchant'], '커피');
+      expect(coffee.single['arguments'].containsKey('date'), isFalse);
+      final lunch = await wed.parse('점심 9000원');
+      expect(lunch.single['name'], 'add_expense');
+      expect(lunch.single['arguments']['amount'], 9000);
+    });
+
+    test("'택시비 15000 썼어'는 단위 없는 금액의 지출, 어제면 어제 날짜", () async {
+      final taxi = await wed.parse('택시비 15000 썼어');
+      expect(taxi.single['name'], 'add_expense');
+      expect(taxi.single['arguments']['amount'], 15000);
+      final y = await wed.parse('어제 택시 15000');
+      expect(y.single['name'], 'add_expense');
+      expect(y.single['arguments']['date'], '2026-09-29');
+      expect(
+        (await wed.parse('택시비 1.5만원 썼어')).single['arguments']['amount'],
+        15000,
+      );
+    });
+
+    test("'내일 3시 회의'는 내일 15:00 회의", () async {
+      final r = await wed.parse('내일 3시 회의');
+      expect(r.single['name'], 'add_calendar');
+      expect(r.single['arguments']['title'], '회의');
+      expect(r.single['arguments']['date'], '2026-10-01');
+      expect(r.single['arguments']['time'], '15:00');
+    });
+
+    test("'헬스 완료'는 기록·일정을 지어내지 않는다", () async {
+      expect(await wed.parse('헬스 완료'), isEmpty);
+    });
+
+    test('숫자만으로는 지출이 아니다 — 미래 날짜·수량 단위·문장 중간 숫자', () async {
+      expect(await wed.parse('내일 헬스장 30000'), isEmpty);
+      expect(await wed.parse('3000보 걷기'), isEmpty);
+      final kickoff = await wed.parse('내일 2026 프로젝트 킥오프');
+      expect(kickoff.single['name'], 'add_calendar');
+    });
+
+    test('일정과 짧은 지출 메모가 이어지면 둘 다', () async {
+      final r = await wed.parse('내일 3시 회의하고 커피 4500');
+      expect(r.map((c) => c['name']), ['add_calendar', 'add_expense']);
+      expect(r[1]['arguments']['amount'], 4500);
+      expect(
+        r[1]['arguments'].containsKey('date'),
+        isFalse,
+        reason: '내일을 물려받지 않는다',
+      );
+    });
+
+    test("'매월 25일 월급'은 반복일까지 채운 정기 수입", () async {
+      final r = await wed.parse('매월 25일 월급 300만원 들어와');
+      expect(r.single['name'], 'add_income');
+      expect(r.single['arguments']['is_recurring'], 1);
+      expect(r.single['arguments']['recur_day'], 25);
+      expect(r.single['arguments']['category'], '급여');
+    });
+  });
+
   group('RuleBasedOfflineLlm — 기존 경로 유지', () {
     test('지출·수입·알람 우선순위', () async {
       expect((await rules.parse('어제 택시비 9500원')).single['name'], 'add_expense');

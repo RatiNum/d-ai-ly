@@ -24,7 +24,9 @@ import '../../../core/services/relative_time.dart';
 ///     에서 이 유형이 온라인 할루시네이션의 전부였다.
 ///   · 금액 없는 지출·수입 — 문장에 금액이 하나도 없는데 지출·수입 호출이 오면(
 ///     '금요일 밤 열한시 반 야근 끝' → 0원 지출, 10-03 비교 실험 44번) 금액을 지어낸
-///     것이다. 날짜나 시각이 있으면 일정으로 바꾸고, 없으면 버린다.
+///     것이다. 날짜나 시각이 있으면 일정으로 바꾸고, 없으면 버린다. 단위 없는 숫자
+///     ('택시비 15000 썼어', '커피 4500')도 금액이다.
+///   · 정기 수입의 반복일 — '매월 25일'인데 서버가 recur_day 를 빠뜨리면 채운다.
 /// 금액 값은 건드리지 않는다 — '커피 4500원 두 잔' 처럼 모델이 곱셈을 맡는 문장이 있다.
 List<Map<String, dynamic>> harmonizeBackendCalls(
   List<Map<String, dynamic>> calls,
@@ -41,6 +43,7 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
   // 날짜 없는 조각은 앞 조각 날짜를 물려받는다('내일 10시 치과, 오후 3시 은행').
   final segments = intentSegments(text);
   final aligned = !single && segments.length == calls.length;
+  final incomeCalls = calls.where((c) => c['name'] == 'add_income').length;
   final out = <Map<String, dynamic>>[];
   String? prevDate;
 
@@ -102,6 +105,16 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
             name == 'set_alarm') &&
         args['date'] is String) {
       args['date'] = sanitizeYear(args['date'] as String, text, now: base);
+    }
+
+    // '매월 25일 월급' — 서버가 반복일을 빠뜨리면 반복 회차가 생기지 않는다(규칙 파서와
+    // 같은 값을 채운다).
+    if (name == 'add_income' &&
+        incomeCalls == 1 &&
+        num.tryParse('${args['is_recurring']}') == 1 &&
+        args['recur_day'] == null) {
+      final day = monthlyRecurDay(text);
+      if (day != null) args['recur_day'] = day;
     }
 
     if (name == 'add_calendar' || name == 'set_alarm') {
