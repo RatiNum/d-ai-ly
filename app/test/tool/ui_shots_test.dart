@@ -19,7 +19,9 @@ import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/presentation/calendar_screen.dart';
 import 'package:daily_app/features/calendar/widgets/event_actions.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
+import 'package:daily_app/features/expenses/data/quick_money_catalog.dart';
 import 'package:daily_app/features/expenses/widgets/budget_card.dart';
+import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
 import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
 import 'package:daily_app/features/insights/data/weekly_report.dart';
@@ -36,6 +38,7 @@ import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/providers/mood_provider.dart';
 import 'package:daily_app/providers/nudge_provider.dart';
+import 'package:daily_app/providers/quick_money_provider.dart';
 import 'package:daily_app/providers/rewards_provider.dart';
 import 'package:daily_app/providers/settings_provider.dart';
 import 'package:daily_app/providers/today_provider.dart';
@@ -1068,6 +1071,119 @@ void main() {
         );
         await tester.pumpAndSettle();
         await shot(tester, 'calendar_delete_dialog_coral_light_360');
+      });
+    });
+
+    // 간편 입력 — 가계부 위로 뜬 시트(분류 → 금액)와 분류 편집. 파일명은 quick_<장면>_<밝기>_<폭>.
+    // 간편 입력이 없던 커밋에서 돌릴 때는 이 그룹과 그 import 셋을 지운다.
+    group('간편 입력', () {
+      final frequent = quickFrequentAmountsProvider.overrideWith(
+        (ref, key) async => switch (key.name) {
+          '카페' => [4500, 5000],
+          '월급' => [3200000],
+          _ => <int>[],
+        },
+      );
+
+      Future<void> open(
+        WidgetTester tester, {
+        QuickMoneyKind kind = QuickMoneyKind.expense,
+        bool dark = false,
+        ThemePalette palette = ThemePalette.classic,
+        double textScale = 1,
+      }) async {
+        await tester.pumpWidget(
+          _app(
+            const ExpensesScreen(),
+            [...ledgerOverrides, frequent],
+            dark: dark,
+            palette: palette,
+            textScale: textScale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        unawaited(
+          QuickMoneySheet.show(
+            tester.element(find.byType(ExpensesScreen)),
+            kind: kind,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Finder inSheet(Finder f) =>
+          find.descendant(of: find.byType(QuickMoneySheet), matching: f);
+
+      /// 분류를 고르고 숫자판으로 금액을 넣은 뒤 메모를 적는다(숫자판이 다시 펴지게 칸은 놓는다).
+      Future<void> fill(
+        WidgetTester tester,
+        String category,
+        List<String> keys, {
+        String? memo,
+      }) async {
+        await tester.tap(inSheet(find.widgetWithText(InkWell, category)));
+        await tester.pumpAndSettle();
+        for (final k in keys) {
+          // 좁은 화면·큰 글자에서는 숫자판이 굴러 내려가 있다.
+          final key = inSheet(find.widgetWithText(InkWell, k));
+          await tester.ensureVisible(key);
+          await tester.pumpAndSettle();
+          await tester.tap(key);
+          await tester.pump();
+        }
+        if (memo != null) {
+          await tester.enterText(inSheet(find.byType(TextField)), memo);
+          FocusManager.instance.primaryFocus?.unfocus();
+        }
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('지출 1단계 light 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester);
+        await shot(tester, 'quick_step1_expense_light_390');
+      });
+
+      testWidgets('지출 2단계 금액·메모 light 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester);
+        await fill(tester, '카페', ['4', '5', '00'], memo: '스타벅스');
+        await shot(tester, 'quick_step2_expense_light_390');
+      });
+
+      testWidgets('수입 1단계 light 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester, kind: QuickMoneyKind.income);
+        await shot(tester, 'quick_step1_income_light_390');
+      });
+
+      testWidgets('수입 2단계 금액·메모 light 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester, kind: QuickMoneyKind.income);
+        await fill(tester, '월급', ['3', '2', '00', '00', '0'], memo: '10월 월급');
+        await shot(tester, 'quick_step2_income_light_390');
+      });
+
+      testWidgets('분류 편집 light 390', (tester) async {
+        size(tester, 390, 1400);
+        await open(tester);
+        await tester.tap(find.byTooltip('분류 편집'));
+        await tester.pumpAndSettle();
+        await shot(tester, 'quick_categories_light_390');
+      });
+
+      testWidgets('지출 2단계 coral dark 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester, dark: true, palette: ThemePalette.coralMocha);
+        await fill(tester, '식비', ['1', '2', '00', '0'], memo: '김밥천국');
+        await shot(tester, 'quick_step2_coral_dark_390');
+      });
+
+      testWidgets('지출 2단계 light 320 글자 2배', (tester) async {
+        size(tester, 320, 640);
+        await open(tester, textScale: 2);
+        await fill(tester, '생활용품', ['5']);
+        await shot(tester, 'quick_step2_expense_light_320_x2');
       });
     });
   }, skip: _on ? false : _skip);
