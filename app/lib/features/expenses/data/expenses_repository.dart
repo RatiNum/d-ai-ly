@@ -76,6 +76,29 @@ class ExpensesRepository {
     );
   }
 
+  /// [since]('YYYY-MM-DD') 이후 이 분류로 자주 저장한 금액 — 많이 쓴 순(같으면 최근에
+  /// 쓴 순) 최대 [limit]개. [categories] 가 비어 있으면 미분류(NULL) 행을 센다.
+  Future<List<int>> frequentAmounts({
+    required bool income,
+    required List<String> categories,
+    required String since,
+    int limit = 3,
+  }) async {
+    final db = await DatabaseHelper.database;
+    final table = income ? 'incomes' : 'expenses';
+    final byCategory = categories.isEmpty
+        ? 'category IS NULL'
+        : 'category IN (${List.filled(categories.length, '?').join(', ')})';
+    final rows = await db.rawQuery(
+      'SELECT CAST(ROUND(amount) AS INTEGER) AS won, COUNT(*) AS n, '
+      'MAX(date) AS last FROM $table '
+      'WHERE $byCategory AND date >= ? AND amount >= 1 '
+      'GROUP BY won ORDER BY n DESC, last DESC, won ASC LIMIT ?',
+      [...categories, since, limit],
+    );
+    return [for (final r in rows) (r['won'] as num).toInt()];
+  }
+
   /// null 인 인자는 건드리지 않는다. 분류·사용처를 비우려면 [clearCategory]·[clearMerchant].
   Future<void> updateExpense(
     int id, {

@@ -12,6 +12,30 @@
 String? normalizeCategory(String? raw) {
   final v = raw?.trim();
   if (v == null || v.isEmpty) return null;
-  const uncategorized = {'기타', 'other', 'others', 'etc', 'misc', 'uncategorized'};
+  const uncategorized = {
+    '기타',
+    'other',
+    'others',
+    'etc',
+    'misc',
+    'uncategorized',
+  };
   return uncategorized.contains(v.toLowerCase()) ? null : v;
 }
+
+/// 월급의 저장 이름. 다른 이름(급여·봉급)으로 들어온 수입도 이 이름으로 저장한다.
+const salaryCategory = '월급';
+const _salaryAliases = {'급여', '봉급'};
+
+/// 수입 분류 저장 정규화 — [normalizeCategory] 에 더해 월급의 다른 이름을 '월급' 하나로
+/// 모은다. 규칙 파서는 '급여', 서버·기기 모델은 그때그때 다른 이름을 돌려줘 같은 월급이
+/// 목록·자주 쓴 금액에서 갈라졌다. 새로 저장할 때만 쓴다(이미 저장된 행은 그대로 둔다 —
+/// 정기 수입 회차는 템플릿의 분류 이름으로 이미 만든 회차를 찾는다).
+String? normalizeIncomeCategory(String? raw) {
+  final v = normalizeCategory(raw);
+  return _salaryAliases.contains(v) ? salaryCategory : v;
+}
+
+/// 같은 수입 분류로 보는 저장 이름들 — 월급은 옛 이름(급여·봉급)으로 저장된 행도 포함.
+List<String> incomeCategoryNames(String name) =>
+    name == salaryCategory ? [salaryCategory, ..._salaryAliases] : [name];

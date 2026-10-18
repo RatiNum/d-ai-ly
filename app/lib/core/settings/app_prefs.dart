@@ -129,4 +129,22 @@ class AppPrefs {
     final p = await SharedPreferences.getInstance();
     await p.setString('view_$tab', value);
   }
+
+  /// 간편 입력에 보이는 분류 열쇠(순서대로). [kind] 는 'expense' | 'income'.
+  /// 저장한 적 없으면 null(기본 목록).
+  Future<List<String>?> quickCategories(String kind) async {
+    final p = await SharedPreferences.getInstance();
+    return p.getStringList('quick_${kind}_categories');
+  }
+
+  Future<void> setQuickCategories(String kind, List<String> ids) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setStringList('quick_${kind}_categories', ids);
+  }
+
+  /// 기본 목록으로 — 저장값을 지워 다음 버전의 기본 목록도 따라가게 한다.
+  Future<void> clearQuickCategories(String kind) async {
+    final p = await SharedPreferences.getInstance();
+    await p.remove('quick_${kind}_categories');
+  }
 }
