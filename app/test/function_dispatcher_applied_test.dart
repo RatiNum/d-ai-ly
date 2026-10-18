@@ -71,7 +71,16 @@ class _FakeSaving extends SavingService {
   bool allocate = false;
 
   @override
-  Future<bool> allocateIncome(double amount) async => allocate;
+  Future<SavingReceipt?> allocateIncomeTracked(double amount) async => allocate
+      ? SavingReceipt([
+          SavingDeposit(
+            goalId: 9,
+            added: amount,
+            statusBefore: 'active',
+            statusAfter: 'completed',
+          ),
+        ])
+      : null;
 }
 
 class _FakeTasks extends TasksRepository {
@@ -235,7 +244,7 @@ void main() {
       expect(d.applied.single.month, isNull);
     });
 
-    testWidgets('수입은 저축 목표에 배분되면 되돌릴 수 없다', (tester) async {
+    testWidgets('저축 목표에 배분된 수입은 영수증을 남겨 함께 되돌린다', (tester) async {
       await boot(tester);
       final d = make();
       await d.apply('add_income', {'amount': 50000, 'category': '용돈'});
@@ -245,8 +254,10 @@ void main() {
       expect((plain.kind, plain.id, plain.title), ('income', 301, '용돈'));
       expect(plain.amount, 50000);
       expect(plain.undoable, isTrue);
-      expect(allocated.undoable, isFalse);
-      expect(canUndoAll(d.applied), isFalse);
+      expect(plain.saving, isNull);
+      expect(allocated.undoable, isTrue);
+      expect(allocated.saving!.total, 3000000);
+      expect(canUndoAll(d.applied), isTrue);
     });
   });
 

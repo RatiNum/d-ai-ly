@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -10,6 +11,33 @@ class SavingAllocation {
 }
 
 typedef SavingRec = ({int id, double target, double current, double weight});
+
+/// 목표 하나에 실제로 들어간 돈과 그때 바뀐 상태 — 되돌리기의 재료.
+@immutable
+class SavingDeposit {
+  const SavingDeposit({
+    required this.goalId,
+    required this.added,
+    required this.statusBefore,
+    required this.statusAfter,
+  });
+
+  final int goalId;
+  final double added;
+  final String statusBefore;
+  final String statusAfter;
+}
+
+/// 수입 한 건의 자동 배분 영수증 — 어느 목표에 얼마가 들어갔는지. 수입을 되돌릴 때
+/// [SavingService.undoReceipt] 가 이만큼만 뺀다(그 사이 다른 입금이 있어도 남는다).
+@immutable
+class SavingReceipt {
+  const SavingReceipt(this.deposits);
+
+  final List<SavingDeposit> deposits;
+
+  double get total => deposits.fold(0, (s, d) => s + d.added);
+}
 
 /// 분배 방식.
 class AllocStrategy {
@@ -139,11 +167,58 @@ class SavingService {
 
   /// 수입 발생 시 최상위 저축 그룹에 분배. 반영되면 true.
   /// '수동'이면 목표가 하나여도 넣지 않는다([topStrategy]).
-  Future<bool> allocateIncome(double amount) async {
-    if (amount <= 0) return false;
+  Future<bool> allocateIncome(double amount) async =>
+      (await allocateIncomeTracked(amount)) != null;
+
+  /// [allocateIncome] 과 같고, 들어간 곳을 영수증으로 돌려준다(안 들어갔으면 null).
+  Future<SavingReceipt?> allocateIncomeTracked(double amount) async {
+    if (amount <= 0) return null;
     final tops = await topLevelSavingGoals();
-    if (tops.isEmpty) return false;
-    return _distribute(tops, await topStrategy(), amount);
+    if (tops.isEmpty) return null;
+    final log = <SavingDeposit>[];
+    await _distribute(tops, await topStrategy(), amount, log: log);
+    return log.isEmpty ? null : SavingReceipt(List.unmodifiable(log));
+  }
+
+  /// 영수증만큼 목표에서 뺀다 — 수입 되돌리기. 이 배분이 완료시킨 목표는 다시 진행
+  /// 중으로, 처음 돈이 들어가 시작된 목표는 시작 전으로 돌린다(그 뒤 상태가 또 바뀌었으면
+  /// 건드리지 않는다). 지워진 목표는 건너뛴다. 부모(그룹) 합계는 다시 계산한다.
+  Future<void> undoReceipt(SavingReceipt receipt) async {
+    final db = await _db;
+    final parents = <int>{};
+    for (final d in receipt.deposits.reversed) {
+      final rows = await db.query(
+        'goals',
+        where: 'id = ?',
+        whereArgs: [d.goalId],
+        limit: 1,
+      );
+      if (rows.isEmpty) continue;
+      final g = rows.first;
+      final current = (g['current_value'] as num?)?.toDouble() ?? 0;
+      final next = current - d.added < 0 ? 0.0 : current - d.added;
+      final raw = (g['target_value'] as num?)?.toDouble();
+      final target = raw != null && raw > 0 ? raw : null;
+      final updates = <String, Object?>{'current_value': next};
+      if (target != null) updates['progress'] = next / target * 100;
+      final status = g['status'] as String?;
+      // 그 사이 다른 입금으로 돈이 남아 있으면 '시작 전'으로 돌리지 않는다.
+      final reverts =
+          status == d.statusAfter &&
+          d.statusAfter != d.statusBefore &&
+          !(d.statusBefore == 'not_started' && next > 0);
+      if (reverts) {
+        updates['status'] = d.statusBefore;
+      } else if (status == 'completed' && target != null && next < target) {
+        updates['status'] = 'active';
+      }
+      await db.update('goals', updates, where: 'id = ?', whereArgs: [d.goalId]);
+      final parentId = g['parent_id'] as int?;
+      if (parentId != null) parents.add(parentId);
+    }
+    for (final p in parents) {
+      await recomputeParent(p);
+    }
   }
 
   /// 특정 목표에 입금. 하위가 있으면 그 목표의 alloc_strategy 로 자식에 분배.
@@ -151,7 +226,11 @@ class SavingService {
   /// 돈이 실제로 들어갔으면 true. 수동 배분 그룹, 채울 칸이 없는 그룹, 이미 목표액을
   /// 다 모은 목표는 아무것도 바꾸지 않고 false 다 — 그룹의 금액은 자식 합계라 그룹에
   /// 직접 둘 수 없어서, 들어간 척하면 돈이 사라진다.
-  Future<bool> depositTo(int goalId, double amount) async {
+  Future<bool> depositTo(
+    int goalId,
+    double amount, {
+    List<SavingDeposit>? log,
+  }) async {
     if (amount <= 0) return false;
     final db = await _db;
     final rows = await db.query(
@@ -164,13 +243,13 @@ class SavingService {
     final g = rows.first;
     final kids = await subGoals(goalId);
     if (kids.isEmpty) {
-      if (!await _depositLeaf(db, g, amount)) return false;
+      if (!await _depositLeaf(db, g, amount, log: log)) return false;
       final parentId = g['parent_id'] as int?;
       if (parentId != null) await recomputeParent(parentId);
       return true;
     }
     final strat = (g['alloc_strategy'] as String?) ?? AllocStrategy.even;
-    final ok = await _distribute(kids, strat, amount);
+    final ok = await _distribute(kids, strat, amount, log: log);
     if (ok) await recomputeParent(goalId);
     return ok;
   }
@@ -178,8 +257,9 @@ class SavingService {
   Future<bool> _distribute(
     List<Map<String, dynamic>> goals,
     String strategy,
-    double amount,
-  ) async {
+    double amount, {
+    List<SavingDeposit>? log,
+  }) async {
     if (strategy == AllocStrategy.manual) return false;
     final recs = <SavingRec>[];
     for (final g in goals) {
@@ -200,7 +280,7 @@ class SavingService {
     var any = false;
     for (final a in allocateByStrategy(strategy, recs, amount)) {
       // 자식이 또 있으면 재귀 분배
-      if (await depositTo(a.goalId, a.amount)) any = true;
+      if (await depositTo(a.goalId, a.amount, log: log)) any = true;
     }
     return any;
   }
@@ -365,8 +445,9 @@ class SavingService {
   Future<bool> _depositLeaf(
     Database db,
     Map<String, dynamic> g,
-    double amount,
-  ) async {
+    double amount, {
+    List<SavingDeposit>? log,
+  }) async {
     final raw = (g['target_value'] as num?)?.toDouble();
     final target = raw != null && raw > 0 ? raw : null;
     final current = (g['current_value'] as num?)?.toDouble() ?? 0;
@@ -384,6 +465,15 @@ class SavingService {
       updates['status'] = 'active';
     }
     await db.update('goals', updates, where: 'id = ?', whereArgs: [g['id']]);
+    final before = (g['status'] as String?) ?? 'not_started';
+    log?.add(
+      SavingDeposit(
+        goalId: g['id'] as int,
+        added: next - current,
+        statusBefore: before,
+        statusAfter: (updates['status'] as String?) ?? before,
+      ),
+    );
     return true;
   }
 }

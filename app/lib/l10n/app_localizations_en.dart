@@ -1294,6 +1294,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resUndone => 'Undid what was just saved';
 
   @override
+  String resUndoneWithSaving(String amount) {
+    return 'Undid it, including $amount put into savings goals';
+  }
+
+  @override
   String gateLimitDaily(String time) {
     return 'Daily limit reached. Resets at $time.';
   }

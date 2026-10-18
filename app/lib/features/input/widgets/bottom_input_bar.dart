@@ -493,7 +493,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                 await undoApplied(container, records);
                 // 지운 것의 고치기 칩은 내린다.
                 if (mounted) _setFix(null);
-                showAppSnack(messenger, l.resUndone, replace: true);
+                showAppSnack(
+                  messenger,
+                  undoneMessage(l, records),
+                  replace: true,
+                );
               } catch (e) {
                 debugPrint('input undo error: $e');
                 showAppSnack(

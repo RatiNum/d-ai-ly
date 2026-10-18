@@ -275,10 +275,10 @@ class FunctionDispatcher {
         // 수입은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 → 이번 달 무효화.
         invalidateMoneyRelated(_ref, expense: false);
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
-        final allocated = await _ref
+        final receipt = await _ref
             .read(savingServiceProvider)
-            .allocateIncome(incomeAmount);
-        if (allocated) invalidateTaskRelated(_ref);
+            .allocateIncomeTracked(incomeAmount);
+        if (receipt != null) invalidateTaskRelated(_ref);
         applied.add(
           AppliedRecord(
             kind: 'income',
@@ -292,8 +292,8 @@ class FunctionDispatcher {
                 asInt(args['is_recurring']) == 1 && args['recur_day'] != null
                 ? asInt(args['recur_day'])
                 : null,
-            // 저축 목표에 배분된 돈은 수입 행만 지워서는 돌아오지 않는다.
-            undoable: !allocated,
+            // 저축 목표에 배분된 돈은 되돌리기가 영수증대로 뺀다.
+            saving: receipt,
           ),
         );
         break;

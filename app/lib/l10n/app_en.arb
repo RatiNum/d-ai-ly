@@ -785,6 +785,14 @@
     }
   },
   "resUndone": "Undid what was just saved",
+  "resUndoneWithSaving": "Undid it, including {amount} put into savings goals",
+  "@resUndoneWithSaving": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "gateLimitDaily": "Daily limit reached. Resets at {time}.",
   "@gateLimitDaily": {
     "placeholders": {

@@ -91,12 +91,25 @@ class _FakeMoney extends ExpensesRepository {
 class _FakeSaving extends SavingService {
   bool allocate = false;
   final calls = <double>[];
+  final undone = <SavingReceipt>[];
 
   @override
-  Future<bool> allocateIncome(double amount) async {
+  Future<SavingReceipt?> allocateIncomeTracked(double amount) async {
     calls.add(amount);
-    return allocate;
+    return allocate
+        ? SavingReceipt([
+            SavingDeposit(
+              goalId: 7,
+              added: amount,
+              statusBefore: 'active',
+              statusAfter: 'active',
+            ),
+          ])
+        : null;
   }
+
+  @override
+  Future<void> undoReceipt(SavingReceipt receipt) async => undone.add(receipt);
 }
 
 late _FakeMoney _money;
@@ -359,7 +372,7 @@ void main() {
       expect(_money.deletedIncomes, [201]);
     });
 
-    testWidgets('저축 목표에 배분된 수입은 되돌리기를 띄우지 않는다', (tester) async {
+    testWidgets('저축 목표에 배분된 수입도 되돌리면 넣은 돈까지 뺀다', (tester) async {
       _saving.allocate = true;
       await _open(tester, kind: QuickMoneyKind.income);
       await tester.tap(_tile('용돈'));
@@ -370,7 +383,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(_saving.calls, [50000.0]);
       expect(find.text(keepAll('용돈 50,000원을 기록했어요')), findsOneWidget);
-      expect(find.text('되돌리기'), findsNothing);
+      await tester.tap(find.text('되돌리기'));
+      await tester.pumpAndSettle();
+      expect(_money.deletedIncomes, [201]);
+      expect(_saving.undone.single.total, 50000);
+      expect(find.text(keepAll('저축 목표에 넣은 50,000원까지 되돌렸어요')), findsOneWidget);
     });
 
     testWidgets('지출 ↔ 수입 전환은 제목과 분류를 바꾼다', (tester) async {

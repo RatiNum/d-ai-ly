@@ -14,7 +14,7 @@ class QuickSaved {
     required this.category,
     required this.amount,
     required this.date,
-    this.allocated = false,
+    this.saving,
   });
 
   final QuickMoneyKind kind;
@@ -25,8 +25,10 @@ class QuickSaved {
   /// 'YYYY-MM-DD'.
   final String date;
 
-  /// 수입이 저축 목표에 자동 배분됐는가(그러면 행만 지워서는 되돌릴 수 없다).
-  final bool allocated;
+  /// 수입이 저축 목표에 자동 배분된 내역 — 되돌리기가 이만큼 뺀다. 배분이 없으면 null.
+  final SavingReceipt? saving;
+
+  bool get allocated => saving != null;
 
   /// 가계부 무효화 대상 월('YYYY-MM').
   String get month => date.substring(0, 7);
@@ -69,13 +71,13 @@ Future<QuickSaved> saveQuickMoney({
     memo: note.isEmpty ? null : note,
     date: day,
   );
-  final allocated = await saving.allocateIncome(amount.toDouble());
+  final receipt = await saving.allocateIncomeTracked(amount.toDouble());
   return QuickSaved(
     kind: kind,
     id: id,
     category: category,
     amount: amount,
     date: day,
-    allocated: allocated,
+    saving: receipt,
   );
 }

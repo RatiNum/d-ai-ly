@@ -1,5 +1,3 @@
-import 'dart:async' show unawaited;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +14,7 @@ import '../../../providers/quick_money_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
 import '../../input/data/applied_record.dart';
+import '../../input/data/input_result_summary.dart' show undoneMessage;
 import '../../input/data/input_undo.dart';
 import '../data/quick_amount.dart';
 import '../data/quick_money_catalog.dart';
@@ -68,8 +67,8 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
     }
   }
 
-  /// '간식 3,500원을 기록했어요' + 되돌리기. 저축 목표에 배분된 수입은 행만 지워서는
-  /// 돈이 돌아오지 않아 입력바와 같은 규칙으로 되돌리기를 띄우지 않는다.
+  /// '간식 3,500원을 기록했어요' + 되돌리기. 저축 목표에 배분된 수입은 되돌리면 넣은
+  /// 돈도 영수증대로 뺀다.
   static void _announce(
     ScaffoldMessengerState messenger,
     ProviderContainer container,
@@ -84,7 +83,7 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
         amount: saved.amount,
         month: saved.month,
         category: saved.category.name,
-        undoable: !saved.allocated,
+        saving: saved.saving,
       ),
     ];
     final undo = canUndoAll(records);
@@ -96,7 +95,26 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
       ),
       replace: true,
       actionLabel: undo ? l.commonUndo : null,
-      onAction: undo ? () => unawaited(undoApplied(container, records)) : null,
+      onAction: undo
+          ? () async {
+              try {
+                await undoApplied(container, records);
+                showAppSnack(
+                  messenger,
+                  undoneMessage(l, records),
+                  replace: true,
+                );
+              } catch (e) {
+                debugPrint('quick money undo error: $e');
+                showAppSnack(
+                  messenger,
+                  l.errorMsg,
+                  tone: SnackTone.error,
+                  replace: true,
+                );
+              }
+            }
+          : null,
     );
   }
 

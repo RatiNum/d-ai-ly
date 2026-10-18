@@ -38,6 +38,12 @@ Future<void> undoApplied(
       case 'income':
         await container.read(expensesRepositoryProvider).deleteIncome(id);
         invalidateMoneyRelatedIn(container, month: r.month, expense: false);
+        // 저축 목표에 나눠 넣은 돈도 뺀다(목표 완료가 풀리면 XP 도 바뀐다).
+        final receipt = r.saving;
+        if (receipt != null) {
+          await container.read(savingServiceProvider).undoReceipt(receipt);
+          invalidateTaskRelatedIn(container);
+        }
       case 'alarm':
         // 요일 반복 알람은 요일마다 id*10+요일로 예약된다 — 있을 수 있는 id 를 모두 취소.
         await turnOffAlarm(

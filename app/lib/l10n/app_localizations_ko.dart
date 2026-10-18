@@ -1277,6 +1277,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resUndone => '방금 저장한 것을 되돌렸어요';
 
   @override
+  String resUndoneWithSaving(String amount) {
+    return '저축 목표에 넣은 $amount까지 되돌렸어요';
+  }
+
+  @override
   String gateLimitDaily(String time) {
     return '오늘 사용 한도를 넘었어요. $time에 다시 열려요.';
   }

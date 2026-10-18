@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../goals/data/saving_service.dart';
+
 /// 디스패처가 실제로 저장한 것 한 건 — 결과 문구와 '되돌리기'의 재료.
 ///
 /// 모델이 부른 함수가 아니라 **저장된 값**을 담는다. 0원 지출처럼 디스패처가 걸러 낸
@@ -18,6 +20,7 @@ class AppliedRecord {
     this.goalId,
     this.recurDay,
     this.category,
+    this.saving,
     this.undoable = true,
   });
 
@@ -53,8 +56,11 @@ class AppliedRecord {
   /// 지출의 저장된 분류(미분류면 null) — 저장 직후 분류 고치기 칩이 보여 준다.
   final String? category;
 
-  /// 같은 내용을 깨끗이 지울 수 있는가. 반복 일정(회차가 펼쳐짐), 저축 목표에
-  /// 자동 배분된 수입, 확정 시트를 거친 목표는 한 번에 되돌릴 수 없다.
+  /// 수입이 저축 목표에 자동 배분된 내역 — 되돌리기가 수입 행과 함께 이만큼 뺀다.
+  final SavingReceipt? saving;
+
+  /// 같은 내용을 깨끗이 지울 수 있는가. 반복 일정(회차가 펼쳐짐), 확정 시트를 거친
+  /// 목표는 한 번에 되돌릴 수 없다.
   final bool undoable;
 
   /// 저장 직후 고친 값(날짜·분류)으로 바꾼 사본. [clearCategory] 면 분류를 비운다.
@@ -75,6 +81,7 @@ class AppliedRecord {
     goalId: goalId,
     recurDay: recurDay,
     category: clearCategory ? null : (category ?? this.category),
+    saving: saving,
     undoable: undoable,
   );
 }

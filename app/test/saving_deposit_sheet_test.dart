@@ -14,7 +14,11 @@ class _Saving extends SavingService {
   final deposits = <(int, double)>[];
 
   @override
-  Future<bool> depositTo(int goalId, double amount) async {
+  Future<bool> depositTo(
+    int goalId,
+    double amount, {
+    List<SavingDeposit>? log,
+  }) async {
     deposits.add((goalId, amount));
     return goalId != 1; // 1번(수동 배분 그룹)은 나눌 곳이 없다
   }

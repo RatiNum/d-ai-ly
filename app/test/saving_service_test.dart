@@ -130,6 +130,82 @@ void main() {
     });
   });
 
+  group('배분 되돌리기', () {
+    test('워터폴로 하위 목표까지 넣은 돈을 영수증대로 빼고, 완료도 풀고, 합계를 다시 낸다', () async {
+      final trip = await goal('여행', target: 1000, priority: 0);
+      final flight = await svc.addSubGoal(
+        parentId: trip,
+        title: '항공',
+        targetValue: 600,
+      );
+      final hotel = await svc.addSubGoal(
+        parentId: trip,
+        title: '숙소',
+        targetValue: 400,
+      );
+      await svc.setPriorities([flight, hotel]);
+      final db = await DatabaseHelper.database;
+      await db.update(
+        'goals',
+        {'alloc_strategy': AllocStrategy.waterfall},
+        where: 'id = ?',
+        whereArgs: [trip],
+      );
+      final laptop = await goal('노트북', target: 5000, priority: 1);
+      await svc.setStrategy(strategy: AllocStrategy.waterfall);
+
+      final receipt = (await svc.allocateIncomeTracked(1300))!;
+      expect(receipt.total, 1300);
+      expect(await saved(flight), 600);
+      expect((await row(flight))['status'], 'completed');
+      expect(await saved(hotel), 400);
+      expect((await row(trip))['status'], 'completed');
+      expect(await saved(laptop), 300);
+
+      await svc.undoReceipt(receipt);
+      expect(await saved(flight), 0);
+      expect(await saved(hotel), 0);
+      expect(await saved(laptop), 0);
+      expect((await row(flight))['status'], 'active');
+      expect((await row(flight))['progress'], 0);
+      expect(await saved(trip), 0, reason: '그룹 합계도 다시 계산한다');
+      expect((await row(trip))['status'], 'active', reason: '배분이 완료시킨 그룹도 풀린다');
+    });
+
+    test('되돌리기 전에 따로 넣은 돈은 남고, 처음 돈이 든 목표는 시작 전으로 돌아간다', () async {
+      final db = await DatabaseHelper.database;
+      final g = await goal('비상금', target: 1000);
+      await db.update(
+        'goals',
+        {'status': 'not_started'},
+        where: 'id = ?',
+        whereArgs: [g],
+      );
+      final receipt = (await svc.allocateIncomeTracked(300))!;
+      expect((await row(g))['status'], 'active');
+      expect(receipt.deposits.single.statusBefore, 'not_started');
+
+      await svc.undoReceipt(receipt);
+      expect(await saved(g), 0);
+      expect((await row(g))['status'], 'not_started');
+
+      final again = (await svc.allocateIncomeTracked(300))!;
+      expect(await svc.depositTo(g, 200), isTrue);
+      await svc.undoReceipt(again);
+      expect(await saved(g), 200, reason: '그 사이 직접 넣은 돈은 그대로');
+      expect((await row(g))['status'], 'active', reason: '돈이 남아 있으면 시작 전이 아니다');
+    });
+
+    test('넣을 곳이 없으면 영수증이 없고, 지워진 목표는 건너뛴다', () async {
+      expect(await svc.allocateIncomeTracked(1000), isNull);
+      final g = await goal('비상금', target: 1000);
+      final receipt = (await svc.allocateIncomeTracked(500))!;
+      final db = await DatabaseHelper.database;
+      await db.delete('goals', where: 'id = ?', whereArgs: [g]);
+      await svc.undoReceipt(receipt); // 던지지 않는다
+    });
+  });
+
   group('그룹 입금', () {
     test('수동 배분 그룹에 넣으면 거절하고 아무것도 바꾸지 않는다', () async {
       final group = await goal('여행', strategy: AllocStrategy.manual);

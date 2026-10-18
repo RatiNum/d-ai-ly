@@ -38,6 +38,14 @@ String describeAlarmWhen(
   _Fmt(l, korean: korean, now: now ?? DateTime.now())._alarmWhen(alarm),
 );
 
+/// 되돌린 뒤의 알림 — 저축 목표에 나눠 넣은 돈도 뺐으면 그 금액을 함께 알린다.
+String undoneMessage(AppLocalizations l, List<AppliedRecord> records) {
+  final saving = records.fold<double>(0, (s, r) => s + (r.saving?.total ?? 0));
+  return saving > 0
+      ? l.resUndoneWithSaving(l.amountWon(saving.round()))
+      : l.resUndone;
+}
+
 /// 빈 자리(날짜 없음 등)가 남긴 겹친 공백을 하나로.
 String _tidy(String s) => s.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
 

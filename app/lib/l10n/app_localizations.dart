@@ -2360,6 +2360,12 @@ abstract class AppLocalizations {
   /// **'방금 저장한 것을 되돌렸어요'**
   String get resUndone;
 
+  /// No description provided for @resUndoneWithSaving.
+  ///
+  /// In ko, this message translates to:
+  /// **'저축 목표에 넣은 {amount}까지 되돌렸어요'**
+  String resUndoneWithSaving(String amount);
+
   /// No description provided for @gateLimitDaily.
   ///
   /// In ko, this message translates to:

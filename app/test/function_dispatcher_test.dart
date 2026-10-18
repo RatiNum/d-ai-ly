@@ -99,9 +99,9 @@ class _FakeSaving extends SavingService {
   final allocated = <double>[];
 
   @override
-  Future<bool> allocateIncome(double amount) async {
+  Future<SavingReceipt?> allocateIncomeTracked(double amount) async {
     allocated.add(amount);
-    return false; // 저축 목표 없음 — 무효화 분기는 타지 않는다
+    return null; // 저축 목표 없음 — 무효화 분기는 타지 않는다
   }
 }
 
