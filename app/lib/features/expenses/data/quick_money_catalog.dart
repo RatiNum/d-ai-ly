@@ -471,7 +471,8 @@ IconData? quickIconForName(String? name, {required QuickMoneyKind kind}) {
   return null;
 }
 
-/// 금액 버튼 글자. 한국어는 '+1천'·'+5만'·'+100만', 그 밖에는 '+1K'·'+1M'.
+/// 금액 버튼 글자. 한국어는 '+1천'·'+5만'·'+100만', 그 밖에는 '+1k'·'+1M'(폼의
+/// '+10만'·'+10k' 칩과 같은 표기).
 String quickStepLabel(int step, {required bool korean}) {
   if (korean) {
     if (step >= 10000 && step % 10000 == 0) return '+${step ~/ 10000}만';
@@ -479,6 +480,6 @@ String quickStepLabel(int step, {required bool korean}) {
     return '+$step';
   }
   if (step >= 1000000 && step % 1000000 == 0) return '+${step ~/ 1000000}M';
-  if (step >= 1000 && step % 1000 == 0) return '+${step ~/ 1000}K';
+  if (step >= 1000 && step % 1000 == 0) return '+${step ~/ 1000}k';
   return '+$step';
 }

@@ -1574,6 +1574,240 @@ abstract class AppLocalizations {
   /// **'+10만'**
   String get quickAdd100k;
 
+  /// No description provided for @quickEntry.
+  ///
+  /// In ko, this message translates to:
+  /// **'간편 입력'**
+  String get quickEntry;
+
+  /// No description provided for @quickExpenseTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어디에 썼나요?'**
+  String get quickExpenseTitle;
+
+  /// No description provided for @quickIncomeTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어디서 들어왔나요?'**
+  String get quickIncomeTitle;
+
+  /// No description provided for @quickEditCategories.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 편집'**
+  String get quickEditCategories;
+
+  /// No description provided for @quickDetailEntry.
+  ///
+  /// In ko, this message translates to:
+  /// **'자세히 입력'**
+  String get quickDetailEntry;
+
+  /// No description provided for @quickBackToCategories.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 다시 고르기'**
+  String get quickBackToCategories;
+
+  /// No description provided for @quickChangeDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 바꾸기'**
+  String get quickChangeDate;
+
+  /// No description provided for @quickPickDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 고르기…'**
+  String get quickPickDate;
+
+  /// No description provided for @quickAmountLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액 {amount}'**
+  String quickAmountLabel(String amount);
+
+  /// No description provided for @quickFrequentAmounts.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓴 금액'**
+  String get quickFrequentAmounts;
+
+  /// No description provided for @quickAddAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{amount} 더하기'**
+  String quickAddAmount(String amount);
+
+  /// No description provided for @quickMemoHintExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'무엇에 썼나요? (선택)'**
+  String get quickMemoHintExpense;
+
+  /// No description provided for @quickMemoHintIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'메모 (선택)'**
+  String get quickMemoHintIncome;
+
+  /// No description provided for @quickBackspace.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 자리 지우기'**
+  String get quickBackspace;
+
+  /// No description provided for @quickClearAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 지우기'**
+  String get quickClearAmount;
+
+  /// No description provided for @quickSaveButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'{amount} 기록하기'**
+  String quickSaveButton(String amount);
+
+  /// No description provided for @quickEnterAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액을 입력해 주세요'**
+  String get quickEnterAmount;
+
+  /// No description provided for @quickSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} {amount}을 기록했어요'**
+  String quickSaved(String label, String amount);
+
+  /// No description provided for @quickVisibleSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'보이는 분류'**
+  String get quickVisibleSection;
+
+  /// No description provided for @quickVisibleHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'끌어서 순서를 바꿀 수 있어요'**
+  String get quickVisibleHint;
+
+  /// No description provided for @quickAddSection.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 더하기'**
+  String get quickAddSection;
+
+  /// No description provided for @quickAddHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'누르면 보이는 분류 끝에 더하고, 다시 누르면 빼요'**
+  String get quickAddHint;
+
+  /// No description provided for @quickResetDefaults.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본으로 되돌리기'**
+  String get quickResetDefaults;
+
+  /// No description provided for @quickRemoveCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} 빼기'**
+  String quickRemoveCategory(String label);
+
+  /// No description provided for @quickReorder.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} 순서 바꾸기'**
+  String quickReorder(String label);
+
+  /// No description provided for @quickMoveUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'위로 옮기기'**
+  String get quickMoveUp;
+
+  /// No description provided for @quickMoveDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'아래로 옮기기'**
+  String get quickMoveDown;
+
+  /// No description provided for @quickKeepOne.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류는 하나 이상 남겨야 해요'**
+  String get quickKeepOne;
+
+  /// No description provided for @quickGroupFood.
+  ///
+  /// In ko, this message translates to:
+  /// **'식생활'**
+  String get quickGroupFood;
+
+  /// No description provided for @quickGroupTransport.
+  ///
+  /// In ko, this message translates to:
+  /// **'교통·차량'**
+  String get quickGroupTransport;
+
+  /// No description provided for @quickGroupShopping.
+  ///
+  /// In ko, this message translates to:
+  /// **'쇼핑'**
+  String get quickGroupShopping;
+
+  /// No description provided for @quickGroupHome.
+  ///
+  /// In ko, this message translates to:
+  /// **'주거·통신'**
+  String get quickGroupHome;
+
+  /// No description provided for @quickGroupHealth.
+  ///
+  /// In ko, this message translates to:
+  /// **'건강'**
+  String get quickGroupHealth;
+
+  /// No description provided for @quickGroupLeisure.
+  ///
+  /// In ko, this message translates to:
+  /// **'여가'**
+  String get quickGroupLeisure;
+
+  /// No description provided for @quickGroupEducation.
+  ///
+  /// In ko, this message translates to:
+  /// **'교육'**
+  String get quickGroupEducation;
+
+  /// No description provided for @quickGroupRelations.
+  ///
+  /// In ko, this message translates to:
+  /// **'관계'**
+  String get quickGroupRelations;
+
+  /// No description provided for @quickGroupWork.
+  ///
+  /// In ko, this message translates to:
+  /// **'근로'**
+  String get quickGroupWork;
+
+  /// No description provided for @quickGroupGifts.
+  ///
+  /// In ko, this message translates to:
+  /// **'용돈·선물'**
+  String get quickGroupGifts;
+
+  /// No description provided for @quickGroupFinance.
+  ///
+  /// In ko, this message translates to:
+  /// **'금융'**
+  String get quickGroupFinance;
+
   /// No description provided for @budgetSectionTitle.
   ///
   /// In ko, this message translates to:

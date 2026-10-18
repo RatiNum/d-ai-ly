@@ -817,6 +817,135 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickAdd100k => '+10만';
 
   @override
+  String get quickEntry => '간편 입력';
+
+  @override
+  String get quickExpenseTitle => '어디에 썼나요?';
+
+  @override
+  String get quickIncomeTitle => '어디서 들어왔나요?';
+
+  @override
+  String get quickEditCategories => '분류 편집';
+
+  @override
+  String get quickDetailEntry => '자세히 입력';
+
+  @override
+  String get quickBackToCategories => '분류 다시 고르기';
+
+  @override
+  String get quickChangeDate => '날짜 바꾸기';
+
+  @override
+  String get quickPickDate => '날짜 고르기…';
+
+  @override
+  String quickAmountLabel(String amount) {
+    return '금액 $amount';
+  }
+
+  @override
+  String get quickFrequentAmounts => '자주 쓴 금액';
+
+  @override
+  String quickAddAmount(String amount) {
+    return '$amount 더하기';
+  }
+
+  @override
+  String get quickMemoHintExpense => '무엇에 썼나요? (선택)';
+
+  @override
+  String get quickMemoHintIncome => '메모 (선택)';
+
+  @override
+  String get quickBackspace => '한 자리 지우기';
+
+  @override
+  String get quickClearAmount => '모두 지우기';
+
+  @override
+  String quickSaveButton(String amount) {
+    return '$amount 기록하기';
+  }
+
+  @override
+  String get quickEnterAmount => '금액을 입력해 주세요';
+
+  @override
+  String quickSaved(String label, String amount) {
+    return '$label $amount을 기록했어요';
+  }
+
+  @override
+  String get quickVisibleSection => '보이는 분류';
+
+  @override
+  String get quickVisibleHint => '끌어서 순서를 바꿀 수 있어요';
+
+  @override
+  String get quickAddSection => '분류 더하기';
+
+  @override
+  String get quickAddHint => '누르면 보이는 분류 끝에 더하고, 다시 누르면 빼요';
+
+  @override
+  String get quickResetDefaults => '기본으로 되돌리기';
+
+  @override
+  String quickRemoveCategory(String label) {
+    return '$label 빼기';
+  }
+
+  @override
+  String quickReorder(String label) {
+    return '$label 순서 바꾸기';
+  }
+
+  @override
+  String get quickMoveUp => '위로 옮기기';
+
+  @override
+  String get quickMoveDown => '아래로 옮기기';
+
+  @override
+  String get quickKeepOne => '분류는 하나 이상 남겨야 해요';
+
+  @override
+  String get quickGroupFood => '식생활';
+
+  @override
+  String get quickGroupTransport => '교통·차량';
+
+  @override
+  String get quickGroupShopping => '쇼핑';
+
+  @override
+  String get quickGroupHome => '주거·통신';
+
+  @override
+  String get quickGroupHealth => '건강';
+
+  @override
+  String get quickGroupLeisure => '여가';
+
+  @override
+  String get quickGroupEducation => '교육';
+
+  @override
+  String get quickGroupRelations => '관계';
+
+  @override
+  String get quickGroupWork => '근로';
+
+  @override
+  String get quickGroupGifts => '용돈·선물';
+
+  @override
+  String get quickGroupFinance => '금융';
+
+  @override
   String get budgetSectionTitle => '이번 달 예산';
 
   @override

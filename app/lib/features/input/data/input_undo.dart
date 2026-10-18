@@ -37,7 +37,7 @@ Future<void> undoApplied(
         invalidateMoneyRelatedIn(container, month: r.month, income: false);
       case 'income':
         await container.read(expensesRepositoryProvider).deleteIncome(id);
-        invalidateMoneyRelatedIn(container, expense: false);
+        invalidateMoneyRelatedIn(container, month: r.month, expense: false);
       case 'alarm':
         // 요일 반복 알람은 요일마다 id*10+요일로 예약된다 — 있을 수 있는 id 를 모두 취소.
         await turnOffAlarm(

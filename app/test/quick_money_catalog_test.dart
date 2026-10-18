@@ -98,7 +98,7 @@ void main() {
       );
     });
 
-    test('금액 버튼 글자 — 한국어는 천·만, 영어는 K·M', () {
+    test('금액 버튼 글자 — 한국어는 천·만, 영어는 k·M', () {
       final ko = [
         for (final v in [10, 100, 500, 1000, 5000, 10000, 50000, 100000])
           quickStepLabel(v, korean: true),
@@ -117,7 +117,7 @@ void main() {
         '+50만',
         '+100만',
       ]);
-      expect(quickStepLabel(5000, korean: false), '+5K');
+      expect(quickStepLabel(5000, korean: false), '+5k');
       expect(quickStepLabel(1000000, korean: false), '+1M');
       expect(quickStepLabel(500, korean: false), '+500');
     });

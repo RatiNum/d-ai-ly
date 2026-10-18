@@ -828,6 +828,136 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickAdd100k => '+100k';
 
   @override
+  String get quickEntry => 'Quick entry';
+
+  @override
+  String get quickExpenseTitle => 'What did you spend on?';
+
+  @override
+  String get quickIncomeTitle => 'Where did it come from?';
+
+  @override
+  String get quickEditCategories => 'Edit categories';
+
+  @override
+  String get quickDetailEntry => 'Full form';
+
+  @override
+  String get quickBackToCategories => 'Back to categories';
+
+  @override
+  String get quickChangeDate => 'Change date';
+
+  @override
+  String get quickPickDate => 'Pick a date…';
+
+  @override
+  String quickAmountLabel(String amount) {
+    return 'Amount $amount';
+  }
+
+  @override
+  String get quickFrequentAmounts => 'Frequent';
+
+  @override
+  String quickAddAmount(String amount) {
+    return 'Add $amount';
+  }
+
+  @override
+  String get quickMemoHintExpense => 'What was it for? (optional)';
+
+  @override
+  String get quickMemoHintIncome => 'Memo (optional)';
+
+  @override
+  String get quickBackspace => 'Delete last digit';
+
+  @override
+  String get quickClearAmount => 'Clear amount';
+
+  @override
+  String quickSaveButton(String amount) {
+    return 'Log $amount';
+  }
+
+  @override
+  String get quickEnterAmount => 'Enter an amount';
+
+  @override
+  String quickSaved(String label, String amount) {
+    return 'Logged $label $amount';
+  }
+
+  @override
+  String get quickVisibleSection => 'Shown categories';
+
+  @override
+  String get quickVisibleHint => 'Drag to reorder';
+
+  @override
+  String get quickAddSection => 'Add categories';
+
+  @override
+  String get quickAddHint =>
+      'Tap to add to the end of the list, tap again to remove';
+
+  @override
+  String get quickResetDefaults => 'Reset to default';
+
+  @override
+  String quickRemoveCategory(String label) {
+    return 'Remove $label';
+  }
+
+  @override
+  String quickReorder(String label) {
+    return 'Reorder $label';
+  }
+
+  @override
+  String get quickMoveUp => 'Move up';
+
+  @override
+  String get quickMoveDown => 'Move down';
+
+  @override
+  String get quickKeepOne => 'Keep at least one category';
+
+  @override
+  String get quickGroupFood => 'Food';
+
+  @override
+  String get quickGroupTransport => 'Transport';
+
+  @override
+  String get quickGroupShopping => 'Shopping';
+
+  @override
+  String get quickGroupHome => 'Home & bills';
+
+  @override
+  String get quickGroupHealth => 'Health';
+
+  @override
+  String get quickGroupLeisure => 'Leisure';
+
+  @override
+  String get quickGroupEducation => 'Education';
+
+  @override
+  String get quickGroupRelations => 'People';
+
+  @override
+  String get quickGroupWork => 'Work';
+
+  @override
+  String get quickGroupGifts => 'Allowance & gifts';
+
+  @override
+  String get quickGroupFinance => 'Finance';
+
+  @override
   String get budgetSectionTitle => 'Monthly budget';
 
   @override

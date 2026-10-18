@@ -429,6 +429,90 @@
   "quickAdd10k": "+10k",
   "quickAdd50k": "+50k",
   "quickAdd100k": "+100k",
+  "quickEntry": "Quick entry",
+  "quickExpenseTitle": "What did you spend on?",
+  "quickIncomeTitle": "Where did it come from?",
+  "quickEditCategories": "Edit categories",
+  "quickDetailEntry": "Full form",
+  "quickBackToCategories": "Back to categories",
+  "quickChangeDate": "Change date",
+  "quickPickDate": "Pick a date…",
+  "quickAmountLabel": "Amount {amount}",
+  "@quickAmountLabel": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickFrequentAmounts": "Frequent",
+  "quickAddAmount": "Add {amount}",
+  "@quickAddAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickMemoHintExpense": "What was it for? (optional)",
+  "quickMemoHintIncome": "Memo (optional)",
+  "quickBackspace": "Delete last digit",
+  "quickClearAmount": "Clear amount",
+  "quickSaveButton": "Log {amount}",
+  "@quickSaveButton": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickEnterAmount": "Enter an amount",
+  "quickSaved": "Logged {label} {amount}",
+  "@quickSaved": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickVisibleSection": "Shown categories",
+  "quickVisibleHint": "Drag to reorder",
+  "quickAddSection": "Add categories",
+  "quickAddHint": "Tap to add to the end of the list, tap again to remove",
+  "quickResetDefaults": "Reset to default",
+  "quickRemoveCategory": "Remove {label}",
+  "@quickRemoveCategory": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "quickReorder": "Reorder {label}",
+  "@quickReorder": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "quickMoveUp": "Move up",
+  "quickMoveDown": "Move down",
+  "quickKeepOne": "Keep at least one category",
+  "quickGroupFood": "Food",
+  "quickGroupTransport": "Transport",
+  "quickGroupShopping": "Shopping",
+  "quickGroupHome": "Home & bills",
+  "quickGroupHealth": "Health",
+  "quickGroupLeisure": "Leisure",
+  "quickGroupEducation": "Education",
+  "quickGroupRelations": "People",
+  "quickGroupWork": "Work",
+  "quickGroupGifts": "Allowance & gifts",
+  "quickGroupFinance": "Finance",
   "budgetSectionTitle": "Monthly budget",
   "budgetSetCta": "Set a budget",
   "budgetOverLabel": "Over budget",

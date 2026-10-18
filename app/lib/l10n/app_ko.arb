@@ -429,6 +429,90 @@
   "quickAdd10k": "+1만",
   "quickAdd50k": "+5만",
   "quickAdd100k": "+10만",
+  "quickEntry": "간편 입력",
+  "quickExpenseTitle": "어디에 썼나요?",
+  "quickIncomeTitle": "어디서 들어왔나요?",
+  "quickEditCategories": "분류 편집",
+  "quickDetailEntry": "자세히 입력",
+  "quickBackToCategories": "분류 다시 고르기",
+  "quickChangeDate": "날짜 바꾸기",
+  "quickPickDate": "날짜 고르기…",
+  "quickAmountLabel": "금액 {amount}",
+  "@quickAmountLabel": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickFrequentAmounts": "자주 쓴 금액",
+  "quickAddAmount": "{amount} 더하기",
+  "@quickAddAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickMemoHintExpense": "무엇에 썼나요? (선택)",
+  "quickMemoHintIncome": "메모 (선택)",
+  "quickBackspace": "한 자리 지우기",
+  "quickClearAmount": "모두 지우기",
+  "quickSaveButton": "{amount} 기록하기",
+  "@quickSaveButton": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickEnterAmount": "금액을 입력해 주세요",
+  "quickSaved": "{label} {amount}을 기록했어요",
+  "@quickSaved": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "quickVisibleSection": "보이는 분류",
+  "quickVisibleHint": "끌어서 순서를 바꿀 수 있어요",
+  "quickAddSection": "분류 더하기",
+  "quickAddHint": "누르면 보이는 분류 끝에 더하고, 다시 누르면 빼요",
+  "quickResetDefaults": "기본으로 되돌리기",
+  "quickRemoveCategory": "{label} 빼기",
+  "@quickRemoveCategory": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "quickReorder": "{label} 순서 바꾸기",
+  "@quickReorder": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "quickMoveUp": "위로 옮기기",
+  "quickMoveDown": "아래로 옮기기",
+  "quickKeepOne": "분류는 하나 이상 남겨야 해요",
+  "quickGroupFood": "식생활",
+  "quickGroupTransport": "교통·차량",
+  "quickGroupShopping": "쇼핑",
+  "quickGroupHome": "주거·통신",
+  "quickGroupHealth": "건강",
+  "quickGroupLeisure": "여가",
+  "quickGroupEducation": "교육",
+  "quickGroupRelations": "관계",
+  "quickGroupWork": "근로",
+  "quickGroupGifts": "용돈·선물",
+  "quickGroupFinance": "금융",
   "budgetSectionTitle": "이번 달 예산",
   "budgetSetCta": "예산 설정하기",
   "budgetOverLabel": "예산 초과",
