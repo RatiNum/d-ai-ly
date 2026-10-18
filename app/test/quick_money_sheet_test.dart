@@ -501,6 +501,64 @@ void main() {
       await tester.pump();
       expect(find.text(keepAll('37원 기록하기')), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('한글 조합 중에는 숫자·Esc 도 앱이 쓰지 않고 IME 에 돌려준다', (tester) async {
+      await _open(tester);
+      await tester.tap(_tile('간식'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '과',
+          selection: TextSelection.collapsed(offset: 1),
+          composing: TextRange(start: 0, end: 1),
+        ),
+      );
+      await tester.pump();
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.digit7), isFalse);
+      await tester.pump();
+      expect(find.text(keepAll('금액을 입력해 주세요')), findsOneWidget);
+      // 조합이 끝나지 않았으면 Esc 로 칸을 놓지도 않는다(조합 취소는 IME 몫).
+      expect(await simulateKeyDownEvent(LogicalKeyboardKey.escape), isFalse);
+      await simulateKeyUpEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('날짜 메뉴가 열려 있으면 Esc 는 메뉴만 닫는다', (tester) async {
+      await _open(tester);
+      await tester.tap(_tile('카페'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ActionChip, '오늘'));
+      await tester.pumpAndSettle();
+      expect(find.text('어제'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('어제'), findsNothing);
+      expect(find.byTooltip('분류 다시 고르기'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('Tab 은 숫자판을 건너뛰고 메모·기록 버튼으로 간다', (tester) async {
+      await _open(tester);
+      await tester.tap(_tile('카페'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+1천'));
+      await tester.pump();
+      final seen = <String?>[];
+      for (var i = 0; i < 12; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final label = FocusManager.instance.primaryFocus?.debugLabel;
+        seen.add(label);
+        if (label == 'quickMemo') break;
+      }
+      // 숫자판 키(열두 칸)를 지나지 않고 몇 번 만에 메모 칸에 닿는다.
+      expect(seen.length, lessThanOrEqualTo(8), reason: '$seen');
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+        isTrue,
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 
   testWidgets('메모 칸에 들어가면 숫자판을 접고, 나오면 다시 편다', (tester) async {

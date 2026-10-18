@@ -15,6 +15,7 @@ import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
+import 'package:daily_app/shared/widgets/demo_stage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -235,4 +236,49 @@ void main() {
     expect(find.byTooltip('간편 입력').hitTestable(), findsOneWidget);
     expect(find.byType(TextField).hitTestable(), findsOneWidget);
   });
+
+  testWidgets('시연 레이아웃 — 시트와 결과 스낵바는 누른 칸 안에만 뜬다', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    _money = _Money();
+    tester.view.physicalSize = const Size(863, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Widget pane(String name) => Scaffold(
+      body: Center(child: Text(name)),
+      bottomNavigationBar: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => QuickMoneySheet.show(context),
+          child: Text('$name 간편'),
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [expensesRepositoryProvider.overrideWithValue(_money)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('ko'),
+          home: DemoStage(panes: [pane('왼쪽'), pane('오른쪽')]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('왼쪽 간편'));
+    await tester.pumpAndSettle();
+    final sheet = tester.getRect(find.byType(QuickMoneySheet));
+    expect(sheet.right, lessThanOrEqualTo(431));
+
+    await tester.tap(find.widgetWithText(InkWell, '교통'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+1천'));
+    await tester.pump();
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    final snack = find.text(keepAll('교통 1,000원을 기록했어요'));
+    expect(snack, findsOneWidget);
+    expect(tester.getRect(snack).right, lessThanOrEqualTo(431));
+    // 오른쪽 칸은 그대로 누를 수 있다.
+    expect(find.text('오른쪽 간편').hitTestable(), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

@@ -116,6 +116,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
 
   /// 시트 전체의 키 처리 자리. 메모 칸 밖에서는 여기에 초점을 둔다.
   final _root = FocusNode(debugLabel: 'quickMoney');
+  final _dateMenu = MenuController();
   bool _saving = false;
   String? _error;
 
@@ -203,13 +204,14 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (_memoFocus.hasFocus) {
-      // 메모 칸은 글자 입력이 먼저다. Esc 만 칸을 놓는 데 쓰고(시트가 닫혀 넣던 금액을
-      // 잃지 않게), 한글 조합 중이면 그것도 IME 에 맡긴다.
+      // 메모 칸은 글자 입력이 먼저다. Esc 만 칸을 놓는 데 쓴다(시트가 닫혀 넣던 금액을
+      // 잃지 않게). 한글 조합 중에는 어떤 키도 앱이 쓰지 않고 IME 에 돌려준다 — 그냥
+      // 흘려보내면 위의 Esc(시트 닫기) 같은 단축키가 조합을 끝내는 키를 먹는다.
       final v = _memo.value;
-      final composing = v.composing.isValid && !v.composing.isCollapsed;
-      if (!composing &&
-          event is KeyDownEvent &&
-          key == LogicalKeyboardKey.escape) {
+      if (v.composing.isValid && !v.composing.isCollapsed) {
+        return KeyEventResult.skipRemainingHandlers;
+      }
+      if (event is KeyDownEvent && key == LogicalKeyboardKey.escape) {
         _root.requestFocus();
         return KeyEventResult.handled;
       }
@@ -224,7 +226,10 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
       return KeyEventResult.ignored;
     }
     if (key == LogicalKeyboardKey.escape) {
-      if (event is KeyDownEvent) _back();
+      // 날짜 메뉴가 열려 있으면 메뉴만 닫는다.
+      if (event is KeyDownEvent) {
+        _dateMenu.isOpen ? _dateMenu.close() : _back();
+      }
       return KeyEventResult.handled;
     }
     final digit = _digitKeys[key];
@@ -477,6 +482,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
               Padding(
                 padding: const EdgeInsets.only(left: 8, right: 8),
                 child: MenuAnchor(
+                  controller: _dateMenu,
                   menuChildren: [
                     MenuItemButton(
                       onPressed: () => _setDate(_today),
