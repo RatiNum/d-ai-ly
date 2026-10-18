@@ -34,6 +34,7 @@ class DeviceDataWiper {
     'nudge_log',
     'user_rewards',
     'recurrence_log',
+    'saving_deposits',
     'interaction_log',
     'interaction_meta',
     'search_fts',

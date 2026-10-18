@@ -778,6 +778,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String moneyDeleteSavingNote(String amount) {
+    return '이 수입으로 저축 목표에 넣은 $amount도 함께 빠져요.';
+  }
+
+  @override
   String get expenseDeleted => '지출을 지웠어요.';
 
   @override

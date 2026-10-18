@@ -71,7 +71,10 @@ class _FakeSaving extends SavingService {
   bool allocate = false;
 
   @override
-  Future<SavingReceipt?> allocateIncomeTracked(double amount) async => allocate
+  Future<SavingReceipt?> allocateIncomeTracked(
+    double amount, {
+    int? incomeId,
+  }) async => allocate
       ? SavingReceipt([
           SavingDeposit(
             goalId: 9,

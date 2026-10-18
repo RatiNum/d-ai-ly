@@ -38,10 +38,15 @@ Future<void> undoApplied(
       case 'income':
         await container.read(expensesRepositoryProvider).deleteIncome(id);
         invalidateMoneyRelatedIn(container, month: r.month, expense: false);
-        // 저축 목표에 나눠 넣은 돈도 뺀다(목표 완료가 풀리면 XP 도 바뀐다).
+        // 저축 목표에 나눠 넣은 돈도 뺀다(목표 완료가 풀리면 XP 도 바뀐다). DB 기록이
+        // 우선이고, 기록이 없으면 저장 때 받은 영수증으로 뺀다.
+        final saving = container.read(savingServiceProvider);
+        final released = await saving.releaseIncome(id);
         final receipt = r.saving;
-        if (receipt != null) {
-          await container.read(savingServiceProvider).undoReceipt(receipt);
+        if (released == null && receipt != null) {
+          await saving.undoReceipt(receipt);
+        }
+        if (released != null || receipt != null) {
           invalidateTaskRelatedIn(container);
         }
       case 'alarm':

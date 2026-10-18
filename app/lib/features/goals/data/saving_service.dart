@@ -171,13 +171,105 @@ class SavingService {
       (await allocateIncomeTracked(amount)) != null;
 
   /// [allocateIncome] 과 같고, 들어간 곳을 영수증으로 돌려준다(안 들어갔으면 null).
-  Future<SavingReceipt?> allocateIncomeTracked(double amount) async {
+  /// [incomeId] 를 주면 영수증을 그 수입에 묶어 DB 에 남긴다 — 나중에 목록에서 그 수입을
+  /// 지워도 [releaseIncome] 이 배분을 뺀다.
+  Future<SavingReceipt?> allocateIncomeTracked(
+    double amount, {
+    int? incomeId,
+  }) async {
     if (amount <= 0) return null;
     final tops = await topLevelSavingGoals();
     if (tops.isEmpty) return null;
     final log = <SavingDeposit>[];
     await _distribute(tops, await topStrategy(), amount, log: log);
-    return log.isEmpty ? null : SavingReceipt(List.unmodifiable(log));
+    if (log.isEmpty) return null;
+    if (incomeId != null) await _record(incomeId, log);
+    return SavingReceipt(List.unmodifiable(log));
+  }
+
+  /// 수입 [incomeId] 가 저축 목표에 넣은 돈(기록이 없으면 null).
+  Future<SavingReceipt?> receiptOf(int incomeId) async {
+    final db = await _db;
+    final rows = await db.query(
+      'saving_deposits',
+      where: 'income_id = ?',
+      whereArgs: [incomeId],
+      orderBy: 'id',
+    );
+    if (rows.isEmpty) return null;
+    return SavingReceipt(
+      List.unmodifiable([
+        for (final r in rows)
+          SavingDeposit(
+            goalId: r['goal_id'] as int,
+            added: (r['amount'] as num).toDouble(),
+            statusBefore: r['status_before'] as String,
+            statusAfter: r['status_after'] as String,
+          ),
+      ]),
+    );
+  }
+
+  /// 수입 [incomeId] 를 지우거나 되돌릴 때 — 그 수입이 넣은 돈을 목표에서 빼고 기록을
+  /// 지운다. 뺀 영수증을 돌려준다(지우기를 되돌리면 [reapply] 가 다시 넣는다).
+  Future<SavingReceipt?> releaseIncome(int incomeId) async {
+    final receipt = await receiptOf(incomeId);
+    if (receipt == null) return null;
+    await undoReceipt(receipt);
+    final db = await _db;
+    await db.delete(
+      'saving_deposits',
+      where: 'income_id = ?',
+      whereArgs: [incomeId],
+    );
+    return receipt;
+  }
+
+  /// 뺐던 영수증을 같은 목표에 다시 넣는다 — 수입 지우기 되돌리기. 되살린 수입은 id 가
+  /// 새로 나서 [incomeId] 에 다시 묶는다. 그 사이 목표가 지워졌거나 그룹이 됐거나 다
+  /// 찼으면 그만큼은 넣지 않는다. 실제로 넣은 영수증을 돌려준다.
+  Future<SavingReceipt?> reapply(
+    SavingReceipt receipt, {
+    required int incomeId,
+  }) async {
+    final db = await _db;
+    final log = <SavingDeposit>[];
+    final parents = <int>{};
+    for (final d in receipt.deposits) {
+      final rows = await db.query(
+        'goals',
+        where: 'id = ?',
+        whereArgs: [d.goalId],
+        limit: 1,
+      );
+      if (rows.isEmpty || (await subGoals(d.goalId)).isNotEmpty) continue;
+      if (!await _depositLeaf(db, rows.first, d.added, log: log)) continue;
+      final parentId = rows.first['parent_id'] as int?;
+      if (parentId != null) parents.add(parentId);
+    }
+    for (final p in parents) {
+      await recomputeParent(p);
+    }
+    if (log.isEmpty) return null;
+    await _record(incomeId, log);
+    return SavingReceipt(List.unmodifiable(log));
+  }
+
+  Future<void> _record(int incomeId, List<SavingDeposit> log) async {
+    final db = await _db;
+    final now = DateTime.now().toIso8601String();
+    final batch = db.batch();
+    for (final d in log) {
+      batch.insert('saving_deposits', {
+        'income_id': incomeId,
+        'goal_id': d.goalId,
+        'amount': d.added,
+        'status_before': d.statusBefore,
+        'status_after': d.statusAfter,
+        'created_at': now,
+      });
+    }
+    await batch.commit(noResult: true);
   }
 
   /// 영수증만큼 목표에서 뺀다 — 수입 되돌리기. 이 배분이 완료시킨 목표는 다시 진행

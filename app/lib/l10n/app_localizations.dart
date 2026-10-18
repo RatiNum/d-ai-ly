@@ -1514,6 +1514,12 @@ abstract class AppLocalizations {
   /// **'\'{label}\' {amount} 내역을 지울까요?'**
   String moneyDeleteConfirmBody(String label, String amount);
 
+  /// No description provided for @moneyDeleteSavingNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 수입으로 저축 목표에 넣은 {amount}도 함께 빠져요.'**
+  String moneyDeleteSavingNote(String amount);
+
   /// No description provided for @expenseDeleted.
   ///
   /// In ko, this message translates to:

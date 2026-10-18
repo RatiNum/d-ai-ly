@@ -71,7 +71,10 @@ Future<QuickSaved> saveQuickMoney({
     memo: note.isEmpty ? null : note,
     date: day,
   );
-  final receipt = await saving.allocateIncomeTracked(amount.toDouble());
+  final receipt = await saving.allocateIncomeTracked(
+    amount.toDouble(),
+    incomeId: id,
+  );
   return QuickSaved(
     kind: kind,
     id: id,

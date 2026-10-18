@@ -196,6 +196,44 @@ void main() {
       expect((await row(g))['status'], 'active', reason: '돈이 남아 있으면 시작 전이 아니다');
     });
 
+    test('수입에 묶은 영수증은 DB 에 남아, 지울 때 빼고 되돌리면 새 id 로 다시 넣는다', () async {
+      final g = await goal('비상금', target: 1000);
+      final first = (await svc.allocateIncomeTracked(400, incomeId: 5))!;
+      expect((await svc.receiptOf(5))!.total, first.total);
+      expect(await svc.receiptOf(6), isNull);
+
+      final released = (await svc.releaseIncome(5))!;
+      expect(released.total, 400);
+      expect(await saved(g), 0);
+      expect(await svc.receiptOf(5), isNull, reason: '뺀 기록은 지운다');
+      expect(await svc.releaseIncome(5), isNull, reason: '두 번 빼지 않는다');
+
+      final again = (await svc.reapply(released, incomeId: 9))!;
+      expect(again.total, 400);
+      expect(await saved(g), 400);
+      expect((await svc.receiptOf(9))!.total, 400);
+    });
+
+    test('다시 넣을 때 그 사이 다 찬 목표에는 남은 칸만큼만 넣고 그만큼만 기록한다', () async {
+      final g = await goal('비상금', target: 1000);
+      await svc.allocateIncomeTracked(600, incomeId: 1);
+      final released = (await svc.releaseIncome(1))!;
+      expect(await svc.depositTo(g, 700), isTrue);
+      final again = (await svc.reapply(released, incomeId: 2))!;
+      expect(await saved(g), 1000);
+      expect(again.total, 300);
+      expect((await row(g))['status'], 'completed');
+    });
+
+    test('DB 를 12 로 올리면 배분 기록 테이블이 생긴다', () async {
+      final db = await DatabaseHelper.database;
+      expect(await db.getVersion(), 12);
+      final t = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='saving_deposits'",
+      );
+      expect(t, hasLength(1));
+    });
+
     test('넣을 곳이 없으면 영수증이 없고, 지워진 목표는 건너뛴다', () async {
       expect(await svc.allocateIncomeTracked(1000), isNull);
       final g = await goal('비상금', target: 1000);

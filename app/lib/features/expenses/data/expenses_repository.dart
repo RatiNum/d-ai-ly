@@ -212,6 +212,15 @@ class ExpensesRepository {
     String date,
     String? category, {
     double? amount,
+  }) async =>
+      await incomeIdByDateCategory(date, category, amount: amount) != null;
+
+  /// [incomeExistsByDateCategory] 의 행 id(없으면 null) — 정기 수입 회차의 저축 배분을
+  /// 그 회차에 묶을 때 쓴다.
+  Future<int?> incomeIdByDateCategory(
+    String date,
+    String? category, {
+    double? amount,
   }) async {
     final db = await DatabaseHelper.database;
     // NOTE: SQLite 문자열 리터럴은 작은따옴표(큰따옴표는 식별자로 해석돼 DQS off 빌드에서 실패)
@@ -221,9 +230,10 @@ class ExpensesRepository {
           "date = ? AND IFNULL(category, '') = IFNULL(?, '')"
           "${amount != null ? ' AND amount = ?' : ''}",
       whereArgs: [date, category, ?amount],
+      columns: ['id'],
       limit: 1,
     );
-    return rows.isNotEmpty;
+    return rows.isEmpty ? null : rows.first['id'] as int;
   }
 
   // ── 월 예산 ──────────────────────────────────────────────

@@ -401,6 +401,14 @@
       }
     }
   },
+  "moneyDeleteSavingNote": "The {amount} it put into savings goals will be taken out too.",
+  "@moneyDeleteSavingNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "expenseDeleted": "Expense deleted.",
   "incomeDeleted": "Income deleted.",
   "recurringMonthlyIncome": "Monthly recurring",

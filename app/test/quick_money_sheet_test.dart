@@ -94,7 +94,10 @@ class _FakeSaving extends SavingService {
   final undone = <SavingReceipt>[];
 
   @override
-  Future<SavingReceipt?> allocateIncomeTracked(double amount) async {
+  Future<SavingReceipt?> allocateIncomeTracked(
+    double amount, {
+    int? incomeId,
+  }) async {
     calls.add(amount);
     return allocate
         ? SavingReceipt([
@@ -110,6 +113,10 @@ class _FakeSaving extends SavingService {
 
   @override
   Future<void> undoReceipt(SavingReceipt receipt) async => undone.add(receipt);
+
+  /// DB 기록 없이 저장 때 받은 영수증으로 되돌리는 길을 본다.
+  @override
+  Future<SavingReceipt?> releaseIncome(int incomeId) async => null;
 }
 
 late _FakeMoney _money;

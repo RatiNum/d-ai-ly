@@ -52,7 +52,7 @@ void main() {
 
     await DatabaseHelper.resetForTest(path: path);
     final db = await DatabaseHelper.database;
-    expect(await db.getVersion(), 11);
+    expect(await db.getVersion(), 12);
     final exp = await db.query('expenses', orderBy: 'id');
     expect(exp.map((r) => r['category']), [null, '커피']);
     final inc = await db.query('incomes');

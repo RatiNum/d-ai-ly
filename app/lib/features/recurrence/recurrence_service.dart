@@ -217,12 +217,15 @@ class RecurrenceService {
       );
       if (tpl.isNotEmpty) {
         final amount = (tpl.first['amount'] as num?)?.toDouble() ?? 0;
-        final stillThere = await _expenses.incomeExistsByDateCategory(
+        final occId = await _expenses.incomeIdByDateCategory(
           occ,
           tpl.first['category'] as String?,
           amount: amount,
         );
-        if (stillThere) await SavingService().allocateIncome(amount);
+        // 회차에 묶어 두면 그 회차를 지울 때 배분도 빠진다.
+        if (occId != null) {
+          await SavingService().allocateIncomeTracked(amount, incomeId: occId);
+        }
       }
       await db.delete(
         'recurrence_log',

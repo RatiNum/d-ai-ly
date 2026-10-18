@@ -32,7 +32,7 @@ class DatabaseHelper {
     if (override != null) {
       return openDatabase(
         override,
-        version: 11,
+        version: 12,
         onCreate: _createTables,
         onUpgrade: _onUpgrade,
       );
@@ -41,7 +41,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 11,
+      version: 12,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -78,6 +78,27 @@ class DatabaseHelper {
         // FTS5 자체 미지원 → 폴백
       }
     }
+  }
+
+  /// 수입이 저축 목표에 나눠 넣은 돈 — 목표마다 한 행. 그 수입을 지우거나 되돌리면
+  /// 이만큼 목표에서 빼고(SavingService.releaseIncome), 지우기를 되돌리면 다시 넣는다.
+  /// 배분이 바꾼 목표 상태도 남겨, 그 배분이 완료시킨 목표만 진행 중으로 돌린다.
+  static Future<void> _createSavingDeposits(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS saving_deposits (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        income_id     INTEGER NOT NULL,
+        goal_id       INTEGER NOT NULL,
+        amount        REAL NOT NULL,
+        status_before TEXT NOT NULL,
+        status_after  TEXT NOT NULL,
+        created_at    TEXT NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_saving_deposits_income '
+      'ON saving_deposits(income_id)',
+    );
   }
 
   /// 월 예산: category NULL 행이 '전체 월 예산', 나머지는 카테고리별 예산.
@@ -145,6 +166,10 @@ class DatabaseHelper {
     if (oldVersion < 11) {
       // 끝 시각(시간표 사진의 칸 범위). 없으면 시작 시각만 있는 일정.
       await db.execute('ALTER TABLE calendar ADD COLUMN end_time TEXT');
+    }
+    if (oldVersion < 12) {
+      // 수입별 저축 배분 기록 — 그 전 수입은 기록이 없어 지워도 배분이 남는다.
+      await _createSavingDeposits(db);
     }
   }
 
@@ -335,5 +360,6 @@ class DatabaseHelper {
     await _createRecurrenceLog(db);
     await _createBudgets(db);
     await _createInteractionLog(db);
+    await _createSavingDeposits(db);
   }
 }

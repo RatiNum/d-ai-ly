@@ -128,7 +128,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
       }
       invalidateMoneyRelated(ref, month: date.substring(0, 7), expense: false);
     } else {
-      await repo.insertIncome(
+      final id = await repo.insertIncome(
         amount: amount,
         category: category.isEmpty ? null : category,
         date: date,
@@ -136,7 +136,10 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
         recurDay: recurDay,
       );
       invalidateMoneyRelated(ref, month: date.substring(0, 7), expense: false);
-      if (await ref.read(savingServiceProvider).allocateIncome(amount)) {
+      final receipt = await ref
+          .read(savingServiceProvider)
+          .allocateIncomeTracked(amount, incomeId: id);
+      if (receipt != null) {
         invalidateTaskRelated(ref); // 목표 완료 가능 → XP 포함
       }
     }

@@ -789,6 +789,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String moneyDeleteSavingNote(String amount) {
+    return 'The $amount it put into savings goals will be taken out too.';
+  }
+
+  @override
   String get expenseDeleted => 'Expense deleted.';
 
   @override

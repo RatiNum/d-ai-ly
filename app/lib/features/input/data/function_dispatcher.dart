@@ -277,7 +277,7 @@ class FunctionDispatcher {
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
         final receipt = await _ref
             .read(savingServiceProvider)
-            .allocateIncomeTracked(incomeAmount);
+            .allocateIncomeTracked(incomeAmount, incomeId: incomeId);
         if (receipt != null) invalidateTaskRelated(_ref);
         applied.add(
           AppliedRecord(

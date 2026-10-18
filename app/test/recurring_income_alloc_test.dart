@@ -1,6 +1,7 @@
 // 정기 수입(10-06 결정) — 회차는 그 달 첫 실행 때 미리 만들고, 저축 배분은 회차 날짜가 된
 // 뒤에 한 번만 한다. 날짜 전에 사용자가 지운 회차는 배분하지 않는다.
 import 'package:daily_app/core/database/database_helper.dart';
+import 'package:daily_app/features/goals/data/saving_service.dart';
 import 'package:daily_app/features/recurrence/recurrence_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,6 +67,21 @@ void main() {
     await service.run(now: DateTime(2026, 11, 28));
     expect(await saved(), 300000, reason: '한 번만');
     expect(await instances(), 1, reason: '회차도 한 번만');
+  });
+
+  test('회차의 배분은 그 회차에 묶여, 회차를 지우면 저축에서도 빠진다', () async {
+    await RecurrenceService().run(now: DateTime(2026, 11, 25));
+    expect(await saved(), 300000);
+    final db = await DatabaseHelper.database;
+    final occ = await db.query(
+      'incomes',
+      where: "is_recurring = 0 AND date = '2026-11-25'",
+    );
+    final occId = occ.single['id'] as int;
+    final saving = SavingService();
+    expect((await saving.receiptOf(occId))!.total, 300000);
+    await saving.releaseIncome(occId);
+    expect(await saved(), 0);
   });
 
   test('월급날 전에 지운 회차는 배분하지 않는다', () async {

@@ -401,6 +401,14 @@
       }
     }
   },
+  "moneyDeleteSavingNote": "이 수입으로 저축 목표에 넣은 {amount}도 함께 빠져요.",
+  "@moneyDeleteSavingNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "expenseDeleted": "지출을 지웠어요.",
   "incomeDeleted": "수입을 지웠어요.",
   "recurringMonthlyIncome": "매월 정기 수입",
