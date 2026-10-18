@@ -211,7 +211,7 @@ void main() {
       expect(r.single['name'], 'add_income');
       expect(r.single['arguments']['is_recurring'], 1);
       expect(r.single['arguments']['recur_day'], 25);
-      expect(r.single['arguments']['category'], '급여');
+      expect(r.single['arguments']['category'], '월급');
     });
   });
 

@@ -1487,7 +1487,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoryHintIncome.
   ///
   /// In ko, this message translates to:
-  /// **'분류 (예: 급여)'**
+  /// **'분류 (예: 월급)'**
   String get categoryHintIncome;
 
   /// No description provided for @editIncome.

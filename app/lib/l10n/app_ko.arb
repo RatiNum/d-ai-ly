@@ -386,7 +386,7 @@
   "invalidRecurDay": "1~31 사이의 날짜를 입력해 주세요.",
   "invalidAmount": "금액을 올바르게 입력해 주세요.",
   "addIncomeTitle": "수입 추가",
-  "categoryHintIncome": "분류 (예: 급여)",
+  "categoryHintIncome": "분류 (예: 월급)",
   "editIncome": "수입 수정",
   "wonSuffix": "원",
   "moneyDeleteConfirmTitle": "내역 삭제",

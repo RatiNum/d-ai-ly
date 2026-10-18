@@ -283,7 +283,10 @@ class FunctionDispatcher {
           AppliedRecord(
             kind: 'income',
             id: incomeId,
-            title: _nonEmpty(args['category']),
+            // 저장한 이름으로 알린다(급여 → 월급). 미분류는 들은 말 그대로.
+            title:
+                normalizeIncomeCategory(args['category'] as String?) ??
+                _nonEmpty(args['category']),
             amount: incomeAmount.round(),
             recurDay:
                 asInt(args['is_recurring']) == 1 && args['recur_day'] != null

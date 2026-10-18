@@ -35,9 +35,27 @@ class ExpensesRepository {
     );
   }
 
+  /// 분류는 [normalizeIncomeCategory] 로 저장한다(급여·봉급 → 월급) — 폼·간편 입력·
+  /// 자연어 입력이 같은 이름으로 쌓이게.
   Future<int> insertIncome({
     required double amount,
     String? category,
+    String? date,
+    int isRecurring = 0,
+    int? recurDay,
+    String? memo,
+  }) => _insertIncomeRow(
+    amount: amount,
+    category: normalizeIncomeCategory(category),
+    date: date,
+    isRecurring: isRecurring,
+    recurDay: recurDay,
+    memo: memo,
+  );
+
+  Future<int> _insertIncomeRow({
+    required double amount,
+    required String? category,
     String? date,
     int isRecurring = 0,
     int? recurDay,
@@ -46,7 +64,7 @@ class ExpensesRepository {
     final db = await DatabaseHelper.database;
     return db.insert('incomes', {
       'amount': amount,
-      'category': normalizeCategory(category),
+      'category': category,
       'date': date ?? todayYmd(),
       'is_recurring': isRecurring,
       'recur_day': recurDay,
@@ -170,9 +188,11 @@ class ExpensesRepository {
   );
 
   /// 지운 수입을 같은 내용으로 되살린다(삭제 되돌리기). id 는 새로 난다.
-  Future<int> restoreIncome(Map<String, dynamic> row) => insertIncome(
+  /// 분류 이름도 그대로 둔다 — 옛 '급여' 정기 수입이 '월급'으로 바뀌면 이미 만든 회차를
+  /// 못 알아보고 다시 만든다.
+  Future<int> restoreIncome(Map<String, dynamic> row) => _insertIncomeRow(
     amount: (row['amount'] as num?)?.toDouble() ?? 0,
-    category: row['category'] as String?,
+    category: normalizeCategory(row['category'] as String?),
     date: row['date'] as String?,
     isRecurring: row['is_recurring'] == 1 ? 1 : 0,
     recurDay: row['recur_day'] as int?,

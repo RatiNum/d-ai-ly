@@ -1,3 +1,4 @@
+import '../utils/category.dart';
 import '../utils/date_keys.dart';
 import 'korean_datetime.dart';
 import 'relative_time.dart';
@@ -151,7 +152,8 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
           'name': 'add_income',
           'arguments': {
             'amount': amount,
-            if (_hasAny(t, ['월급', '급여'])) 'category': '급여',
+            // 간편 입력과 같은 이름(월급)으로 — 저장할 때도 급여·봉급은 월급으로 모은다.
+            if (_hasAny(t, ['월급', '급여'])) 'category': salaryCategory,
             if (recurring) 'is_recurring': 1,
             // '매월 25일 월급' — 반복일이 없으면 반복 회차가 생기지 않는다.
             'recur_day': ?recurDay,

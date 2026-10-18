@@ -761,7 +761,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addIncomeTitle => '수입 추가';
 
   @override
-  String get categoryHintIncome => '분류 (예: 급여)';
+  String get categoryHintIncome => '분류 (예: 월급)';
 
   @override
   String get editIncome => '수입 수정';
