@@ -25,6 +25,7 @@ import '../widgets/income_form.dart';
 import '../widgets/money_actions.dart';
 import '../widgets/money_view_widgets.dart';
 import '../widgets/monthly_trend.dart';
+import '../widgets/quick_money_sheet.dart';
 import '../../../providers/view_mode_provider.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../shared/layout.dart';
@@ -438,7 +439,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         BudgetCard(expenses: expList),
                       ],
                       const SizedBox(height: 10),
-                      // 등록 버튼(명확한 CTA) — 폼 date 기본값이 오늘이라 과거 월 조회 중엔 숨김.
+                      // 등록 버튼(명확한 CTA) — 간편 입력을 그 종류로 연다(전체 폼은 시트의
+                      // '자세히 입력'). 날짜 기본값이 오늘이라 과거 월 조회 중엔 숨김.
                       if (isCurrentMonth) ...[
                         Row(
                           children: [
@@ -458,8 +460,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     tt.bodyMedium,
                                   ).copyWith(fontWeight: FontWeight.w700),
                                 ),
-                                onPressed: () =>
-                                    IncomeFormSheet.show(context, month),
+                                onPressed: () => QuickMoneySheet.show(
+                                  context,
+                                  kind: QuickMoneyKind.income,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -482,8 +486,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     tt.bodyMedium,
                                   ).copyWith(fontWeight: FontWeight.w700),
                                 ),
-                                onPressed: () =>
-                                    ExpenseFormSheet.show(context, month),
+                                onPressed: () => QuickMoneySheet.show(context),
                               ),
                             ),
                           ],
@@ -731,9 +734,12 @@ class _EmptyHistory extends StatelessWidget {
               label: Text(
                 filter == 'income' ? l.addIncomeBtn : l.addExpenseBtn,
               ),
-              onPressed: () => filter == 'income'
-                  ? IncomeFormSheet.show(context, month)
-                  : ExpenseFormSheet.show(context, month),
+              onPressed: () => QuickMoneySheet.show(
+                context,
+                kind: filter == 'income'
+                    ? QuickMoneyKind.income
+                    : QuickMoneyKind.expense,
+              ),
             ),
           ],
         ],

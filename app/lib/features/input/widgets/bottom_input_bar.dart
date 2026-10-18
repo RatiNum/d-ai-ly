@@ -22,6 +22,7 @@ import '../../../providers/today_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
+import '../../expenses/widgets/quick_money_sheet.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../data/applied_record.dart';
 import '../data/clarification.dart';
@@ -629,7 +630,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                 if (_draft != null) _draftStrip(scheme),
                 Row(
                   children: [
-                    const SizedBox(width: 4),
+                    // 간편 입력(분류 → 금액) — 어느 탭에서든 지출로 연다.
+                    IconButton.filledTonal(
+                      tooltip: AppLocalizations.of(context)!.quickEntry,
+                      icon: const Icon(Icons.grid_view_rounded, size: 20),
+                      onPressed: () => QuickMoneySheet.show(context),
+                    ),
+                    const SizedBox(width: 6),
                     _sparkleIcon(scheme),
                     const SizedBox(width: 8),
                     Expanded(
