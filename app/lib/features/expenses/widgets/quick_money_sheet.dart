@@ -512,6 +512,38 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
               ),
             ],
           ),
+          // 금액은 굴러가지 않는다 — 큰 글씨·좁은 화면에서 숫자판을 누르는 동안에도 보인다.
+          const SizedBox(height: 8),
+          Semantics(
+            container: true,
+            liveRegion: true,
+            label: l.quickAmountLabel(l.amountWon(_amount)),
+            excludeSemantics: true,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    nf.format(_amount),
+                    style: tt.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                      color: scheme.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    l.wonSuffix,
+                    style: tt.titleLarge?.copyWith(color: scheme.onSurface),
+                  ),
+                ],
+              ),
+            ),
+          ),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -519,40 +551,6 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 8),
-                  Semantics(
-                    liveRegion: true,
-                    label: l.quickAmountLabel(l.amountWon(_amount)),
-                    excludeSemantics: true,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            nf.format(_amount),
-                            style: tt.displaySmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
-                              color: scheme.onSurface,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            l.wonSuffix,
-                            style: tt.titleLarge?.copyWith(
-                              color: scheme.onSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                   if (frequent.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Wrap(

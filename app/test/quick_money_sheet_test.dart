@@ -620,6 +620,12 @@ void main() {
         await tester.tap(find.text('+5만'));
         await tester.pump();
         expect(_saveButton.hitTestable(), findsOneWidget);
+        // 숫자판까지 굴려 눌러도 금액은 보인다.
+        await tester.ensureVisible(find.text('5'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('5'));
+        await tester.pump();
+        expect(find.text('500,005').hitTestable(), findsOneWidget);
         await tester.tap(find.byType(TextField));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
