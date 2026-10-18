@@ -215,8 +215,8 @@ void main() {
       expect(ids(c, QuickMoneyKind.expense), ['meal', 'cafe', 'snack', 'pets']);
       ctrl.remove('cafe');
       expect(ids(c, QuickMoneyKind.expense), ['meal', 'snack', 'pets']);
-      // 아래로: ReorderableList 규칙(newIndex 는 빼기 전 기준).
-      ctrl.move(0, 3);
+      // 옮긴 뒤의 자리로 받는다.
+      ctrl.move(0, 2);
       expect(ids(c, QuickMoneyKind.expense), ['snack', 'pets', 'meal']);
       ctrl.move(2, 0);
       expect(ids(c, QuickMoneyKind.expense), ['meal', 'snack', 'pets']);

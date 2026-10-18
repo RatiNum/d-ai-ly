@@ -60,12 +60,11 @@ class QuickCategoriesController extends StateNotifier<List<QuickCategory>> {
     return true;
   }
 
-  /// [from] 자리의 분류를 [to] 자리로 옮긴다(ReorderableList 의 newIndex 규칙 —
-  /// 아래로 옮길 때 [to] 는 빼기 전 기준이다).
+  /// [from] 자리의 분류를 옮겨 [to] 자리에 둔다([to] 는 옮긴 뒤의 자리 —
+  /// SliverReorderableList.onReorderItem 과 같은 규칙).
   void move(int from, int to) {
     if (from < 0 || from >= state.length) return;
-    var target = to > from ? to - 1 : to;
-    target = target.clamp(0, state.length - 1);
+    final target = to.clamp(0, state.length - 1);
     if (target == from) return;
     final next = [...state];
     final c = next.removeAt(from);

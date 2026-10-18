@@ -20,6 +20,7 @@ import '../../input/data/input_undo.dart';
 import '../data/quick_amount.dart';
 import '../data/quick_money_catalog.dart';
 import '../data/quick_money_saver.dart';
+import '../presentation/quick_category_editor.dart';
 import 'expense_form.dart';
 import 'income_form.dart';
 
@@ -356,9 +357,20 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
                 ),
                 style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(_kind),
-                child: Text(l.quickDetailEntry),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l.quickEditCategories,
+                    icon: const Icon(Icons.edit_rounded, size: 20),
+                    onPressed: () =>
+                        QuickCategoryEditor.open(context, kind: _kind),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(_kind),
+                    child: Text(l.quickDetailEntry),
+                  ),
+                ],
               ),
             ],
           ),
