@@ -17,6 +17,7 @@ import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
 import '../../input/data/function_dispatcher.dart';
+import '../data/quick_money_catalog.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
@@ -798,8 +799,10 @@ class _ExpenseTile extends ConsumerWidget {
                 ? t.withValues(alpha: isDark ? 0.26 : 0.14)
                 : scheme.secondaryContainer.withValues(alpha: 0.55),
           ),
+          // 간편 입력의 분류면 그 그림(1단계 타일과 같게), 아니면 낱말로 고른다.
           child: Icon(
-            _categoryIcon(category),
+            quickIconForName(category, kind: QuickMoneyKind.expense) ??
+                _categoryIcon(category),
             size: 20,
             color: t ?? scheme.onSecondaryContainer,
           ),
@@ -906,6 +909,8 @@ class _IncomeTile extends ConsumerWidget {
     final money = MoneyColors.of(context);
     final (bg, fg) = (money.incomeBg, money.incomeFg);
     final recurring = income['is_recurring'] == 1;
+    final category = income['category'] as String?;
+    final memo = (income['memo'] as String?)?.trim() ?? '';
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -917,13 +922,18 @@ class _IncomeTile extends ConsumerWidget {
             borderRadius: BorderRadius.circular(AppRadius.md),
             color: bg,
           ),
-          child: Icon(Icons.payments, size: 20, color: fg),
+          child: Icon(
+            quickIconForName(category, kind: QuickMoneyKind.income) ??
+                Icons.payments,
+            size: 20,
+            color: fg,
+          ),
         ),
         title: Row(
           children: [
             Flexible(
               child: Text(
-                (income['category'] as String?) ?? l.incomeLabel,
+                category ?? l.incomeLabel,
                 style: const TextStyle(fontWeight: FontWeight.w600),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -939,7 +949,15 @@ class _IncomeTile extends ConsumerWidget {
             ],
           ],
         ),
-        // 날짜는 그룹 헤더가 담당 — subtitle 제거.
+        // 날짜는 그룹 헤더가 담당 — subtitle 은 메모(간편 입력·자연어 입력이 남긴 것)만.
+        subtitle: memo.isEmpty
+            ? null
+            : Text(
+                memo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.size(Theme.of(context).textTheme.bodySmall),
+              ),
         onTap: () => _edit(context, ref),
         onLongPress: () => _showActions(context, ref),
         // 금액 단독 트레일링(케밥 제거) — 탭=수정 시트, 롱프레스=액션.

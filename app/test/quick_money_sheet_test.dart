@@ -2,6 +2,8 @@
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/data/quick_money_catalog.dart';
+import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
+import 'package:daily_app/features/expenses/widgets/budget_card.dart';
 import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
 import 'package:daily_app/features/goals/data/saving_service.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
@@ -309,6 +311,123 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(QuickMoneySheet), findsNothing);
     expect(find.text('지출 추가'), findsOneWidget);
+  });
+
+  group('수입', () {
+    testWidgets('분류·금액·메모로 기록하고 수입 폼처럼 저축 목표에 배분한다', (tester) async {
+      await _open(tester, kind: QuickMoneyKind.income);
+      expect(find.text(keepAll('어디서 들어왔나요?')), findsOneWidget);
+      for (final name in [
+        '월급',
+        '상여금',
+        '용돈',
+        '알바',
+        '부수입',
+        '투자',
+        '이자',
+        '환급',
+        '기타',
+      ]) {
+        expect(_tile(name), findsOneWidget, reason: name);
+      }
+      await tester.tap(_tile('월급'));
+      await tester.pumpAndSettle();
+      expect(find.text('메모 (선택)'), findsOneWidget);
+      for (final s in ['+100만', '+100만', '+100만', '+10만', '+10만']) {
+        await tester.tap(find.text(s));
+        await tester.pump();
+      }
+      expect(find.text('3,200,000'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '10월 월급');
+      await tester.tap(_saveButton);
+      await tester.pumpAndSettle();
+
+      expect(_money.incomes.single, {
+        'amount': 3200000.0,
+        'category': '월급',
+        'date': '2026-10-18',
+        'memo': '10월 월급',
+      });
+      expect(_saving.calls, [3200000.0]);
+      expect(find.text(keepAll('월급 3,200,000원을 기록했어요')), findsOneWidget);
+
+      await tester.tap(find.text('되돌리기'));
+      await tester.pumpAndSettle();
+      expect(_money.deletedIncomes, [201]);
+    });
+
+    testWidgets('저축 목표에 배분된 수입은 되돌리기를 띄우지 않는다', (tester) async {
+      _saving.allocate = true;
+      await _open(tester, kind: QuickMoneyKind.income);
+      await tester.tap(_tile('용돈'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+5만'));
+      await tester.pump();
+      await tester.tap(_saveButton);
+      await tester.pumpAndSettle();
+      expect(_saving.calls, [50000.0]);
+      expect(find.text(keepAll('용돈 50,000원을 기록했어요')), findsOneWidget);
+      expect(find.text('되돌리기'), findsNothing);
+    });
+
+    testWidgets('지출 ↔ 수입 전환은 제목과 분류를 바꾼다', (tester) async {
+      await _open(tester);
+      await tester.tap(find.text('수입'));
+      await tester.pumpAndSettle();
+      expect(find.text(keepAll('어디서 들어왔나요?')), findsOneWidget);
+      expect(_tile('월급'), findsOneWidget);
+      expect(_tile('식비'), findsNothing);
+      await tester.tap(find.text('자세히 입력'));
+      await tester.pumpAndSettle();
+      expect(find.text('수입 추가'), findsOneWidget);
+    });
+
+    testWidgets('가계부 수입 줄은 메모를 부제로 보여 준다', (tester) async {
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            expensesProvider.overrideWith((ref, m) async => []),
+            // 화면은 지금 달을 연다 — 어느 달을 물어도 같은 한 줄을 준다.
+            incomesProvider.overrideWith(
+              (ref, m) async => [
+                {
+                  'id': 1,
+                  'amount': 3200000,
+                  'category': '월급',
+                  'memo': '10월 월급',
+                  'date': '$m-01',
+                  'created_at': '$m-01 09:00:00',
+                },
+              ],
+            ),
+            budgetsProvider.overrideWith((ref) async => []),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('ko'),
+            home: const ExpensesScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final row = find.ancestor(
+        of: find.text('10월 월급'),
+        matching: find.byType(ListTile),
+      );
+      expect(row, findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.text('월급')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.byIcon(Icons.payments_rounded)),
+        findsOneWidget,
+      );
+    });
   });
 
   group('맥 키보드', () {
