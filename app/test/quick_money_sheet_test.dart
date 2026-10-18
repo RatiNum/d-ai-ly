@@ -173,11 +173,14 @@ void main() {
   testWidgets('지출 — 분류·금액·메모·날짜로 기록하고 시트를 닫으며 알린다', (tester) async {
     await _open(tester);
     expect(find.text(keepAll('어디에 썼나요?')), findsOneWidget);
-    // 기본 9개 분류가 보인다.
+    // 기본 12개 분류가 보인다.
     for (final name in [
       '식비',
       '카페',
       '간식',
+      '배달',
+      '편의점',
+      '장보기',
       '교통',
       '쇼핑',
       '생활용품',
@@ -614,6 +617,9 @@ void main() {
       ) async {
         await _open(tester, size: Size(w, h), textScale: 2);
         expect(tester.takeException(), isNull);
+        // 분류 12개는 큰 글씨에서 한 화면을 넘어 격자가 굴러간다.
+        await tester.ensureVisible(_tile('생활용품'));
+        await tester.pumpAndSettle();
         await tester.tap(_tile('생활용품'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

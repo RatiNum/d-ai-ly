@@ -17,18 +17,44 @@ QuickCategory _byName(QuickMoneyKind kind, String? name) =>
 
 void main() {
   group('분류 목록', () {
-    test('지출 기본 9개는 식비·카페·간식·교통·쇼핑·생활용품·문화·의료·기타 순서', () {
+    test('지출 기본 12개 — 한 줄 4칸에 맞는다', () {
       final names = [
         for (final c in resolveVisible(QuickMoneyKind.expense, null)) c.name,
       ];
-      expect(names, ['식비', '카페', '간식', '교통', '쇼핑', '생활용품', '문화', '의료', null]);
+      expect(names, [
+        '식비',
+        '카페',
+        '간식',
+        '배달',
+        '편의점',
+        '장보기',
+        '교통',
+        '쇼핑',
+        '생활용품',
+        '문화',
+        '의료',
+        null,
+      ]);
     });
 
-    test('수입 기본 9개는 월급·상여금·용돈·알바·부수입·투자·이자·환급·기타 순서', () {
+    test('수입 기본 12개 — 한 줄 4칸에 맞는다', () {
       final names = [
         for (final c in resolveVisible(QuickMoneyKind.income, null)) c.name,
       ];
-      expect(names, ['월급', '상여금', '용돈', '알바', '부수입', '투자', '이자', '환급', null]);
+      expect(names, [
+        '월급',
+        '상여금',
+        '알바',
+        '용돈',
+        '부수입',
+        '투자',
+        '이자',
+        '환급',
+        '중고판매',
+        '축하금',
+        '장학금',
+        null,
+      ]);
     });
 
     test('분류마다 금액 버튼이 네 개이고 커지는 순서다', () {

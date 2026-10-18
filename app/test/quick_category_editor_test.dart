@@ -95,6 +95,9 @@ void main() {
       '식비',
       '카페',
       '간식',
+      '배달',
+      '편의점',
+      '장보기',
       '교통',
       '쇼핑',
       '생활용품',
@@ -205,10 +208,10 @@ void main() {
     for (final g in ['근로', '용돈·선물', '금융']) {
       expect(find.text(g), findsOneWidget, reason: g);
     }
-    await tester.scrollUntilVisible(_chip('중고판매'), 200);
-    await tester.tap(_chip('중고판매'));
+    await tester.scrollUntilVisible(_chip('배당'), 200);
+    await tester.tap(_chip('배당'));
     await tester.pumpAndSettle();
-    expect((await _saved('income'))!.last, 'resale');
+    expect((await _saved('income'))!.last, 'dividend');
     expect(await _saved('expense'), isNull);
   });
 

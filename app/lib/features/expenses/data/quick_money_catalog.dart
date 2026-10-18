@@ -411,11 +411,14 @@ const incomeCatalog = <QuickCategory>[
   ),
 ];
 
-/// 처음 보이는 분류(순서 그대로).
+/// 처음 보이는 분류(순서 그대로). 한 줄 4칸에 딱 맞게 12개씩.
 const defaultExpenseIds = [
   'meal',
   'cafe',
   'snack',
+  'delivery',
+  'convenience',
+  'grocery',
   'transit',
   'shopping',
   'household',
@@ -427,12 +430,15 @@ const defaultExpenseIds = [
 const defaultIncomeIds = [
   'salary',
   'bonus',
-  'allowance',
   'parttime',
+  'allowance',
   'sidejob',
   'investment',
   'interest',
   'refund',
+  'resale',
+  'giftmoney',
+  'scholarship',
   _other,
 ];
 
