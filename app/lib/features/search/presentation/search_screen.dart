@@ -54,7 +54,10 @@ class _SearchScreenState extends State<SearchScreen> {
                 final h = _hits[i];
                 return ListTile(
                   leading: Chip(label: Text(_kindLabel(l, h.type))),
-                  title: Text(h.title),
+                  // 메모·분류가 모두 없는 수입·지출은 종류 이름으로 보인다.
+                  title: Text(
+                    h.title.isEmpty ? _kindLabel(l, h.type) : h.title,
+                  ),
                   subtitle: Text(h.subtitle),
                 );
               },
@@ -64,9 +67,10 @@ class _SearchScreenState extends State<SearchScreen> {
 }
 
 String _kindLabel(AppLocalizations l, String code) => switch (code) {
-      'event' => l.kindEvent,
-      'expense' => l.kindExpense,
-      'goal' => l.kindGoal,
-      'task' => l.kindTask,
-      final c => c,
-    };
+  'event' => l.kindEvent,
+  'expense' => l.kindExpense,
+  'income' => l.kindIncome,
+  'goal' => l.kindGoal,
+  'task' => l.kindTask,
+  final c => c,
+};

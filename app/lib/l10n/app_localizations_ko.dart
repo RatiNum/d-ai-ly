@@ -1041,6 +1041,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get kindExpense => '지출';
 
   @override
+  String get kindIncome => '수입';
+
+  @override
   String get kindGoal => '목표';
 
   @override

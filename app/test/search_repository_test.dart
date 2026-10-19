@@ -31,6 +31,18 @@ void main() {
       'category': '편의점',
       'date': '2026-10-08',
     });
+    await db.insert('incomes', {
+      'amount': 50000.0,
+      'category': '용돈',
+      'memo': '할머니 추석 용돈',
+      'date': '2026-10-05',
+    });
+    await db.insert('incomes', {
+      'amount': 3000000.0,
+      'category': '월급',
+      'date': '2026-10-25',
+    });
+    await db.insert('incomes', {'amount': 1200.0, 'date': '2026-10-09'});
   });
 
   final repo = SearchRepository();
@@ -84,5 +96,25 @@ void main() {
     for (final r in results) {
       expect(r.where((h) => h.type == 'expense'), hasLength(1));
     }
+  });
+
+  test('수입도 찾는다 — 메모 부분검색, 분류 이름, 두 글자 앞부분', () async {
+    final memo = (await repo.search('추석 용')).where((h) => h.type == 'income');
+    expect(memo, hasLength(1));
+    expect(memo.single.title, '할머니 추석 용돈');
+    expect(memo.single.subtitle, '50000 · 2026-10-05 · 용돈');
+
+    for (final q in ['월급', '월']) {
+      final salary = (await repo.search(q)).where((h) => h.type == 'income');
+      expect(salary, hasLength(1), reason: q);
+      expect(salary.single.title, '월급', reason: '메모가 없으면 분류가 이름');
+      expect(salary.single.subtitle, '3000000 · 2026-10-25');
+    }
+
+    // 분류로도 메모가 있는 수입을 찾는다(분류가 부제에 들어 있다).
+    final byCategory = (await repo.search(
+      '용돈',
+    )).where((h) => h.type == 'income');
+    expect(byCategory.map((h) => h.title), ['할머니 추석 용돈']);
   });
 }

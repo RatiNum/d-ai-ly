@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../../core/database/database_helper.dart';
 
 class SearchHit {
-  final String type; // event / expense / goal / task (표시는 화면에서 로컬라이즈)
+  final String type; // event / expense / income / goal / task (표시는 화면에서 로컬라이즈)
   final String title;
   final String subtitle;
 
@@ -127,6 +127,17 @@ class SearchRepository {
         });
       }
       for (final r in await txn.query(
+        'incomes',
+        columns: ['id', 'memo', 'category', 'amount', 'date'],
+      )) {
+        batch.insert('search_fts', {
+          'kind': 'income',
+          'ref_id': r['id'],
+          'label': _incomeLabel(r),
+          'sub': _incomeSub(r),
+        });
+      }
+      for (final r in await txn.query(
         'goals',
         columns: ['id', 'title', 'status'],
         where: "status != 'abandoned'",
@@ -167,6 +178,21 @@ class SearchRepository {
     ].join(' · ');
   }
 
+  /// 수입 결과의 이름: 메모('할머니 용돈')가 있으면 메모, 없으면 분류('월급').
+  static String _incomeLabel(Map<String, Object?> r) =>
+      (r['memo'] as String?) ?? (r['category'] as String?) ?? '';
+
+  /// 수입 결과의 부제: 금액 · 날짜, 이름이 메모면 분류도 붙인다(지출과 같은 모양이고,
+  /// 분류 이름으로도 찾게 색인에 들어간다).
+  static String _incomeSub(Map<String, Object?> r) {
+    final category = r['category'] as String?;
+    return [
+      '${(r['amount'] as num?)?.round() ?? 0}',
+      '${r['date'] ?? ''}',
+      if (r['memo'] != null && category != null) category,
+    ].join(' · ');
+  }
+
   Future<List<SearchHit>> _likeSearch(Database db, String q) async {
     final like = '%$q%';
     final hits = <SearchHit>[];
@@ -191,6 +217,14 @@ class SearchRepository {
       limit: 20,
     )) {
       hits.add(SearchHit('expense', _expenseLabel(r), _expenseSub(r)));
+    }
+    for (final r in await db.query(
+      'incomes',
+      where: 'memo LIKE ? OR category LIKE ?',
+      whereArgs: [like, like],
+      limit: 20,
+    )) {
+      hits.add(SearchHit('income', _incomeLabel(r), _incomeSub(r)));
     }
     for (final r in await db.query(
       'goals',

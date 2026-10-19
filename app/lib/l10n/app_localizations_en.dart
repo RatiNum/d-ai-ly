@@ -1054,6 +1054,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindExpense => 'Expense';
 
   @override
+  String get kindIncome => 'Income';
+
+  @override
   String get kindGoal => 'Goal';
 
   @override

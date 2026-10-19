@@ -1946,6 +1946,12 @@ abstract class AppLocalizations {
   /// **'지출'**
   String get kindExpense;
 
+  /// No description provided for @kindIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입'**
+  String get kindIncome;
+
   /// No description provided for @kindGoal.
   ///
   /// In ko, this message translates to:

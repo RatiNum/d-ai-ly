@@ -594,6 +594,7 @@
   "searchEmptySub": "일정·지출·목표·태스크를 단어 일부로 찾아보세요.",
   "kindEvent": "일정",
   "kindExpense": "지출",
+  "kindIncome": "수입",
   "kindGoal": "목표",
   "kindTask": "태스크",
   "rewardsTitle": "보상",

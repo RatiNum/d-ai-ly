@@ -594,6 +594,7 @@
   "searchEmptySub": "Find events, expenses, goals, and tasks by partial words.",
   "kindEvent": "Event",
   "kindExpense": "Expense",
+  "kindIncome": "Income",
   "kindGoal": "Goal",
   "kindTask": "Task",
   "rewardsTitle": "Rewards",

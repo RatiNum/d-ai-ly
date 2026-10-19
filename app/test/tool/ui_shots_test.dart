@@ -792,6 +792,42 @@ void main() {
       await shot(tester, 'search_empty_light_360');
     });
 
+    // 검색 결과 — 지출·수입이 섞여 나온다(메모 '할머니 추석 용돈'과 분류 '용돈').
+    testWidgets('검색 결과 light 390', (tester) async {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      await tester.runAsync(() async {
+        await DatabaseHelper.resetForTest();
+        final db = await DatabaseHelper.database;
+        await db.insert('incomes', {
+          'amount': 50000.0,
+          'category': '용돈',
+          'memo': '할머니 추석 용돈',
+          'date': day(5),
+        });
+        await db.insert('incomes', {
+          'amount': 30000.0,
+          'category': '용돈',
+          'date': monthAgo(1, 5),
+        });
+        await db.insert('expenses', {
+          'amount': 12000.0,
+          'merchant': '조카 용돈 봉투',
+          'category': '경조사',
+          'date': day(6),
+        });
+      });
+      size(tester, 390, 600);
+      await tester.pumpWidget(_app(const SearchScreen(), const []));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.enterText(find.byType(TextField), '용돈');
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pumpAndSettle();
+      await shot(tester, 'search_results_light_390');
+    });
+
     // 빈 상태 — 라이트·다크 360, 그리고 좁은 화면(320)·글자 2배에서 넘치지 않는지.
     for (final (theme, w, scale) in [
       ('light', 360.0, 1.0),
