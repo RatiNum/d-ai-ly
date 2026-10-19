@@ -125,7 +125,7 @@ void main() {
   testWidgets('배분된 수입은 미리 알리고, 금액을 고치면 다시 나눈 결과를 알린다', (tester) async {
     await pump(tester, receipt: _receipt);
     expect(
-      find.text(keepAll('금액을 바꾸면 저축 목표에 넣은 50,000원도 새 금액에 맞춰 다시 나눠요')),
+      find.text(keepAll('금액을 바꾸면 저축 목표에 넣은 50,000원도 다시 나눠요')),
       findsOneWidget,
     );
 
@@ -134,7 +134,7 @@ void main() {
     expect(repo.updated.single, (42, 80000.0));
     expect(saving.reallocated.single, (42, 80000.0));
     expect(
-      find.text(keepAll('저축 목표에 넣은 돈을 50,000원에서 80,000원으로 다시 나눴어요')),
+      find.text(keepAll('저축 목표 배분을 50,000원에서 80,000원으로 바꿨어요')),
       findsOneWidget,
     );
   });
@@ -152,6 +152,6 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '80000');
     await save(tester);
     expect(saving.reallocated.single, (42, 80000.0));
-    expect(find.textContaining('다시 나눴어요'), findsNothing);
+    expect(find.textContaining('저축 목표 배분을'), findsNothing);
   });
 }

@@ -1517,13 +1517,13 @@ abstract class AppLocalizations {
   /// No description provided for @incomeEditSavingNote.
   ///
   /// In ko, this message translates to:
-  /// **'금액을 바꾸면 저축 목표에 넣은 {amount}도 새 금액에 맞춰 다시 나눠요'**
+  /// **'금액을 바꾸면 저축 목표에 넣은 {amount}도 다시 나눠요'**
   String incomeEditSavingNote(String amount);
 
   /// No description provided for @incomeSavingReallocated.
   ///
   /// In ko, this message translates to:
-  /// **'저축 목표에 넣은 돈을 {before}에서 {after}으로 다시 나눴어요'**
+  /// **'저축 목표 배분을 {before}에서 {after}으로 바꿨어요'**
   String incomeSavingReallocated(String before, String after);
 
   /// No description provided for @moneyDeleteSavingNote.

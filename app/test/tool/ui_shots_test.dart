@@ -18,10 +18,13 @@ import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/presentation/calendar_screen.dart';
 import 'package:daily_app/features/calendar/widgets/event_actions.dart';
+import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
 import 'package:daily_app/features/expenses/data/quick_money_catalog.dart';
 import 'package:daily_app/features/expenses/widgets/budget_card.dart';
+import 'package:daily_app/features/expenses/widgets/income_form.dart';
 import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
+import 'package:daily_app/features/goals/data/saving_service.dart';
 import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
 import 'package:daily_app/features/insights/data/weekly_report.dart';
@@ -300,6 +303,47 @@ class _TypeScale extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 수입 수정 장면 — 저장은 하지 않고, 저축 배분은 50,000원이 들어가 있던 것으로 친다.
+class _ShotExpenses extends ExpensesRepository {
+  @override
+  Future<void> updateIncome(
+    int id, {
+    double? amount,
+    String? category,
+    bool clearCategory = false,
+    String? date,
+  }) async {}
+}
+
+class _ShotSaving extends SavingService {
+  static const _deposit = SavingDeposit(
+    goalId: 1,
+    added: 50000,
+    statusBefore: 'active',
+    statusAfter: 'active',
+  );
+
+  @override
+  Future<SavingReceipt?> receiptOf(int incomeId) async =>
+      const SavingReceipt([_deposit]);
+
+  @override
+  Future<({SavingReceipt before, SavingReceipt? after})?> reallocateIncome(
+    int incomeId,
+    double amount,
+  ) async => (
+    before: const SavingReceipt([_deposit]),
+    after: SavingReceipt([
+      SavingDeposit(
+        goalId: 1,
+        added: amount,
+        statusBefore: 'active',
+        statusAfter: 'active',
+      ),
+    ]),
+  );
 }
 
 void main() {
@@ -1184,6 +1228,82 @@ void main() {
         await open(tester, textScale: 2);
         await fill(tester, '생활용품', ['5']);
         await shot(tester, 'quick_step2_expense_light_320_x2');
+      });
+    });
+
+    // 수입 수정 — 저축 목표에 배분된 수입의 수정 시트(금액 칸 아래 안내)와 저장 뒤 알림.
+    // 파일명은 income_edit_<장면>_<밝기>_<폭>.
+    group('수입 수정', () {
+      Future<void> open(
+        WidgetTester tester, {
+        bool dark = false,
+        ThemePalette palette = ThemePalette.classic,
+      }) async {
+        await tester.pumpWidget(
+          _app(
+            const ExpensesScreen(),
+            [
+              ...ledgerOverrides,
+              expensesRepositoryProvider.overrideWithValue(_ShotExpenses()),
+              savingServiceProvider.overrideWithValue(_ShotSaving()),
+            ],
+            dark: dark,
+            palette: palette,
+          ),
+        );
+        await tester.pumpAndSettle();
+        unawaited(
+          IncomeFormSheet.show(
+            tester.element(find.byType(ExpensesScreen)),
+            month,
+            income: incomes[month]![1],
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Finder amountField() => find
+          .descendant(
+            of: find.byType(IncomeFormSheet),
+            matching: find.byType(TextField),
+          )
+          .first;
+
+      testWidgets('수정 시트 light 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester);
+        await shot(tester, 'income_edit_sheet_light_390');
+      });
+
+      testWidgets('금액을 고친 시트 light 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester);
+        await tester.enterText(amountField(), '80000');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await shot(tester, 'income_edit_changed_light_390');
+      });
+
+      testWidgets('저장 뒤 알림 light 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester);
+        await tester.enterText(amountField(), '80000');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(
+            of: find.byType(IncomeFormSheet),
+            matching: find.widgetWithText(FilledButton, '저장'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'income_edit_saved_light_390');
+      });
+
+      testWidgets('수정 시트 coral dark 390', (tester) async {
+        size(tester, 390, 844);
+        await open(tester, dark: true, palette: ThemePalette.coralMocha);
+        await shot(tester, 'income_edit_sheet_coral_dark_390');
       });
     });
   }, skip: _on ? false : _skip);
