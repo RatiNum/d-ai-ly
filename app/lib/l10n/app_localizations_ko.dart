@@ -778,6 +778,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String incomeEditSavingNote(String amount) {
+    return '금액을 바꾸면 저축 목표에 넣은 $amount도 새 금액에 맞춰 다시 나눠요';
+  }
+
+  @override
+  String incomeSavingReallocated(String before, String after) {
+    return '저축 목표에 넣은 돈을 $before에서 $after으로 다시 나눴어요';
+  }
+
+  @override
   String moneyDeleteSavingNote(String amount) {
     return '이 수입으로 저축 목표에 넣은 $amount도 함께 빠져요.';
   }

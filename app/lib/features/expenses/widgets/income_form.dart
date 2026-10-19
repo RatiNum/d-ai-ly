@@ -9,12 +9,16 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../shared/app_snack.dart';
+import '../../../shared/keep_all.dart';
+import '../../goals/data/saving_service.dart';
 import 'money_actions.dart';
 
 /// 수입 폼 시트 — 새 수입 추가(정기 수입·저축 자동 배분 연동)와 기존 수입 수정.
 ///
 /// 수정 모드([income] 있음)는 금액·분류·날짜를 채워 보여 주고 하단에 삭제 버튼을 둔다.
-/// 수정은 저축 배분을 다시 돌리지 않는다(이미 배분된 금액을 되감을 수 없다).
+/// 금액을 고치면 그 수입이 저축 목표에 넣은 돈을 빼고 새 금액으로 다시 나눈다(배분
+/// 기록이 있는 수입만 — [SavingService.reallocateIncome]).
 class IncomeFormSheet extends ConsumerStatefulWidget {
   const IncomeFormSheet({super.key, required this.month, this.income});
 
@@ -56,6 +60,11 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
   late DateTime _date = _initialDate();
 
   bool get _editing => widget.income != null;
+
+  /// 수정하는 수입이 저축 목표에 넣은 돈 — 금액 칸 아래 안내.
+  late final Future<SavingReceipt?> _receipt = _editing
+      ? ref.read(savingServiceProvider).receiptOf(widget.income!['id'] as int)
+      : Future.value(null);
 
   DateTime _initialDate() {
     final raw = widget.income?['date'] as String?;
@@ -115,8 +124,11 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
     final repo = ref.read(expensesRepositoryProvider);
     final date = ymd(_date);
     if (_editing) {
+      final id = widget.income!['id'] as int;
+      final l = AppLocalizations.of(context)!;
+      final messenger = ScaffoldMessenger.of(context);
       await repo.updateIncome(
-        widget.income!['id'] as int,
+        id,
         amount: amount,
         category: category.isEmpty ? null : category,
         clearCategory: category.isEmpty,
@@ -127,6 +139,22 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
         invalidateMoneyRelated(ref, month: oldMonth, expense: false);
       }
       invalidateMoneyRelated(ref, month: date.substring(0, 7), expense: false);
+      final oldAmount = (widget.income!['amount'] as num?)?.toDouble();
+      if (oldAmount != amount) {
+        final moved = await ref
+            .read(savingServiceProvider)
+            .reallocateIncome(id, amount);
+        if (moved != null) {
+          invalidateTaskRelated(ref); // 목표 완료가 바뀔 수 있다 → XP 포함
+          showAppSnack(
+            messenger,
+            l.incomeSavingReallocated(
+              l.amountWon(moved.before.total.round()),
+              l.amountWon((moved.after?.total ?? 0).round()),
+            ),
+          );
+        }
+      }
     } else {
       final id = await repo.insertIncome(
         amount: amount,
@@ -182,6 +210,26 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
                 prefixIcon: const Icon(Icons.payments_outlined),
                 suffixText: l.wonSuffix,
               ),
+            ),
+            FutureBuilder<SavingReceipt?>(
+              future: _receipt,
+              builder: (context, snap) {
+                final receipt = snap.data;
+                if (receipt == null) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 12, right: 12),
+                  child: Text(
+                    keepAll(
+                      l.incomeEditSavingNote(
+                        l.amountWon(receipt.total.round()),
+                      ),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              },
             ),
             // 만원 단위 퀵 가산 칩 — 큰 금액 입력 축약.
             Padding(

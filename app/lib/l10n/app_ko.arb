@@ -401,6 +401,25 @@
       }
     }
   },
+  "incomeEditSavingNote": "금액을 바꾸면 저축 목표에 넣은 {amount}도 새 금액에 맞춰 다시 나눠요",
+  "@incomeEditSavingNote": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "incomeSavingReallocated": "저축 목표에 넣은 돈을 {before}에서 {after}으로 다시 나눴어요",
+  "@incomeSavingReallocated": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
   "moneyDeleteSavingNote": "이 수입으로 저축 목표에 넣은 {amount}도 함께 빠져요.",
   "@moneyDeleteSavingNote": {
     "placeholders": {

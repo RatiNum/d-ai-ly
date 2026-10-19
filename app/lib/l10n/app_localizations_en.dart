@@ -789,6 +789,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String incomeEditSavingNote(String amount) {
+    return 'Changing the amount re-splits the $amount put into savings goals';
+  }
+
+  @override
+  String incomeSavingReallocated(String before, String after) {
+    return 'Savings goals now hold $after from this income instead of $before';
+  }
+
+  @override
   String moneyDeleteSavingNote(String amount) {
     return 'The $amount it put into savings goals will be taken out too.';
   }

@@ -225,6 +225,19 @@ class SavingService {
     return receipt;
   }
 
+  /// 수입 금액을 고쳤을 때 — 그 수입이 넣은 돈을 빼고 새 금액으로 지금 배분 방식대로
+  /// 다시 나눈다. 배분 기록이 없는 수입(넣지 않았거나 v12 이전)은 건드리지 않고 null —
+  /// 기록 없이 새로 넣으면 이미 들어간 돈과 겹칠 수 있다.
+  Future<({SavingReceipt before, SavingReceipt? after})?> reallocateIncome(
+    int incomeId,
+    double amount,
+  ) async {
+    final before = await releaseIncome(incomeId);
+    if (before == null) return null;
+    final after = await allocateIncomeTracked(amount, incomeId: incomeId);
+    return (before: before, after: after);
+  }
+
   /// 뺐던 영수증을 같은 목표에 다시 넣는다 — 수입 지우기 되돌리기. 되살린 수입은 id 가
   /// 새로 나서 [incomeId] 에 다시 묶는다. 그 사이 목표가 지워졌거나 그룹이 됐거나 다
   /// 찼으면 그만큼은 넣지 않는다. 실제로 넣은 영수증을 돌려준다.

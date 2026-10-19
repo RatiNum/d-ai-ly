@@ -225,6 +225,30 @@ void main() {
       expect((await row(g))['status'], 'completed');
     });
 
+    test('수입 금액을 고치면 넣은 돈을 빼고 새 금액으로 다시 나눈다', () async {
+      final g = await goal('비상금', target: 1000);
+      await svc.allocateIncomeTracked(1000, incomeId: 5);
+      expect((await row(g))['status'], 'completed');
+
+      final down = (await svc.reallocateIncome(5, 300))!;
+      expect(down.before.total, 1000);
+      expect(down.after!.total, 300);
+      expect(await saved(g), 300);
+      expect((await row(g))['status'], 'active', reason: '모자라면 완료가 풀린다');
+      expect((await svc.receiptOf(5))!.total, 300, reason: '기록도 새 금액으로');
+
+      final up = (await svc.reallocateIncome(5, 800))!;
+      expect(up.after!.total, 800);
+      expect(await saved(g), 800);
+    });
+
+    test('배분 기록이 없는 수입은 고쳐도 저축을 건드리지 않는다', () async {
+      final g = await goal('비상금', target: 1000, current: 200);
+      expect(await svc.reallocateIncome(77, 500), isNull);
+      expect(await saved(g), 200);
+      expect(await svc.receiptOf(77), isNull);
+    });
+
     test('DB 를 12 로 올리면 배분 기록 테이블이 생긴다', () async {
       final db = await DatabaseHelper.database;
       expect(await db.getVersion(), 12);
