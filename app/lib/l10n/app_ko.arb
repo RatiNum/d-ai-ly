@@ -483,6 +483,7 @@
   },
   "quickMemoHintExpense": "무엇에 썼나요? (선택)",
   "quickMemoHintIncome": "메모 (선택)",
+  "incomeMemoLabel": "메모 (선택)",
   "quickBackspace": "한 자리 지우기",
   "quickClearAmount": "모두 지우기",
   "quickSaveButton": "{amount} 기록하기",

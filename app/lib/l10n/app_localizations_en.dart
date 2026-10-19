@@ -886,6 +886,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickMemoHintIncome => 'Memo (optional)';
 
   @override
+  String get incomeMemoLabel => 'Memo (optional)';
+
+  @override
   String get quickBackspace => 'Delete last digit';
 
   @override

@@ -314,6 +314,8 @@ class _ShotExpenses extends ExpensesRepository {
     String? category,
     bool clearCategory = false,
     String? date,
+    String? memo,
+    bool clearMemo = false,
   }) async {}
 }
 
@@ -411,6 +413,7 @@ void main() {
         'amount': 50000,
         'category': '용돈',
         'date': day(5),
+        'memo': '할머니 용돈',
         'created_at': '${day(5)} 18:00:00',
       },
     ],

@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _FakeExpenses extends ExpensesRepository {
   final updated = <(int, double?)>[];
+  final memos = <(String?, bool)>[];
 
   @override
   Future<void> updateIncome(
@@ -22,7 +23,12 @@ class _FakeExpenses extends ExpensesRepository {
     String? category,
     bool clearCategory = false,
     String? date,
-  }) async => updated.add((id, amount));
+    String? memo,
+    bool clearMemo = false,
+  }) async {
+    updated.add((id, amount));
+    memos.add((memo, clearMemo));
+  }
 
   @override
   Future<List<Map<String, dynamic>>> getIncomesByMonth(String month) async =>
@@ -81,6 +87,7 @@ void main() {
     'amount': 50000,
     'category': '용돈',
     'date': '2026-10-10',
+    'memo': '할머니 용돈',
   };
 
   Future<void> pump(WidgetTester tester, {SavingReceipt? receipt}) async {
@@ -153,5 +160,24 @@ void main() {
     await save(tester);
     expect(saving.reallocated.single, (42, 80000.0));
     expect(find.textContaining('저축 목표 배분을'), findsNothing);
+  });
+
+  testWidgets('메모를 채워 보여 주고, 고치면 고친 메모를, 비우면 메모를 지운다', (tester) async {
+    await pump(tester);
+    final memo = find.widgetWithText(TextField, '메모 (선택)');
+    expect(
+      tester.widget<TextField>(memo).controller!.text,
+      '할머니 용돈',
+      reason: '간편 입력이 남긴 메모를 수정 화면에서 본다',
+    );
+    await tester.enterText(memo, '  추석 용돈 ');
+    await save(tester);
+    expect(repo.memos.single, ('추석 용돈', false));
+
+    await tester.tap(find.text('고치기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, '메모 (선택)'), ' ');
+    await save(tester);
+    expect(repo.memos.last, (null, true));
   });
 }

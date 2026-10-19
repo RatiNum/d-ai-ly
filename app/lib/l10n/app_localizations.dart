@@ -1670,6 +1670,12 @@ abstract class AppLocalizations {
   /// **'메모 (선택)'**
   String get quickMemoHintIncome;
 
+  /// No description provided for @incomeMemoLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'메모 (선택)'**
+  String get incomeMemoLabel;
+
   /// No description provided for @quickBackspace.
   ///
   /// In ko, this message translates to:

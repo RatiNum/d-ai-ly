@@ -875,6 +875,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickMemoHintIncome => '메모 (선택)';
 
   @override
+  String get incomeMemoLabel => '메모 (선택)';
+
+  @override
   String get quickBackspace => '한 자리 지우기';
 
   @override

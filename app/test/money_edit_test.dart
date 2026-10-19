@@ -57,6 +57,24 @@ void main() {
     expect(row['category'], '월급');
   });
 
+  test('updateIncome — 메모를 고치고, 비우면 지우고, 주지 않으면 그대로 둔다', () async {
+    final id = await repo.insertIncome(
+      amount: 50000,
+      category: '용돈',
+      date: '2026-10-05',
+      memo: '할머니 용돈',
+    );
+    Future<Object?> memo() async =>
+        (await repo.getIncomesByMonth('2026-10')).single['memo'];
+
+    await repo.updateIncome(id, memo: '추석 용돈');
+    expect(await memo(), '추석 용돈');
+    await repo.updateIncome(id, amount: 60000);
+    expect(await memo(), '추석 용돈', reason: '금액만 고치면 메모는 남는다');
+    await repo.updateIncome(id, clearMemo: true);
+    expect(await memo(), isNull);
+  });
+
   test(
     'restoreExpense / restoreIncome — 지운 행을 같은 내용으로 되살린다(출처·정기 포함)',
     () async {

@@ -151,6 +151,8 @@ class ExpensesRepository {
     String? category,
     bool clearCategory = false,
     String? date,
+    String? memo,
+    bool clearMemo = false,
   }) async {
     final db = await DatabaseHelper.database;
     final values = <String, Object?>{};
@@ -161,6 +163,11 @@ class ExpensesRepository {
       values['category'] = normalizeCategory(category);
     }
     if (date != null) values['date'] = date;
+    if (clearMemo) {
+      values['memo'] = null;
+    } else if (memo != null) {
+      values['memo'] = memo;
+    }
     if (values.isEmpty) return;
     await db.update('incomes', values, where: 'id = ?', whereArgs: [id]);
   }

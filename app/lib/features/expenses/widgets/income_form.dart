@@ -16,7 +16,7 @@ import 'money_actions.dart';
 
 /// 수입 폼 시트 — 새 수입 추가(정기 수입·저축 자동 배분 연동)와 기존 수입 수정.
 ///
-/// 수정 모드([income] 있음)는 금액·분류·날짜를 채워 보여 주고 하단에 삭제 버튼을 둔다.
+/// 수정 모드([income] 있음)는 금액·분류·메모·날짜를 채워 보여 주고 하단에 삭제 버튼을 둔다.
 /// 금액을 고치면 그 수입이 저축 목표에 넣은 돈을 빼고 새 금액으로 다시 나눈다(배분
 /// 기록이 있는 수입만 — [SavingService.reallocateIncome]).
 class IncomeFormSheet extends ConsumerStatefulWidget {
@@ -55,6 +55,11 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
   late final TextEditingController _category = TextEditingController(
     text: widget.income?['category'] as String? ?? '',
   );
+
+  /// 간편 입력이 남긴 메모('10월 월급')도 여기서 보고 고친다.
+  late final TextEditingController _memo = TextEditingController(
+    text: widget.income?['memo'] as String? ?? '',
+  );
   final _recurDay = TextEditingController();
   bool _recurring = false;
   late DateTime _date = _initialDate();
@@ -76,6 +81,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
   void dispose() {
     _amount.dispose();
     _category.dispose();
+    _memo.dispose();
     _recurDay.dispose();
     super.dispose();
   }
@@ -121,6 +127,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
       return;
     }
     final category = _category.text.trim();
+    final memo = _memo.text.trim();
     final repo = ref.read(expensesRepositoryProvider);
     final date = ymd(_date);
     if (_editing) {
@@ -133,6 +140,8 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
         category: category.isEmpty ? null : category,
         clearCategory: category.isEmpty,
         date: date,
+        memo: memo.isEmpty ? null : memo,
+        clearMemo: memo.isEmpty,
       );
       final oldMonth = (widget.income!['date'] as String?)?.substring(0, 7);
       if (oldMonth != null && oldMonth != date.substring(0, 7)) {
@@ -162,6 +171,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
         date: date,
         isRecurring: _recurring ? 1 : 0,
         recurDay: recurDay,
+        memo: memo.isEmpty ? null : memo,
       );
       invalidateMoneyRelated(ref, month: date.substring(0, 7), expense: false);
       final receipt = await ref
@@ -255,11 +265,20 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
             const SizedBox(height: 8),
             TextField(
               controller: _category,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _save(),
+              textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: l.categoryHintIncome,
                 prefixIcon: const Icon(Icons.label_outline),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _memo,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(
+                labelText: l.incomeMemoLabel,
+                prefixIcon: const Icon(Icons.edit_note_rounded),
               ),
             ),
             const SizedBox(height: 12),

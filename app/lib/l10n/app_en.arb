@@ -483,6 +483,7 @@
   },
   "quickMemoHintExpense": "What was it for? (optional)",
   "quickMemoHintIncome": "Memo (optional)",
+  "incomeMemoLabel": "Memo (optional)",
   "quickBackspace": "Delete last digit",
   "quickClearAmount": "Clear amount",
   "quickSaveButton": "Log {amount}",
