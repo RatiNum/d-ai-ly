@@ -431,6 +431,82 @@
   "expenseDeleted": "Expense deleted.",
   "incomeDeleted": "Income deleted.",
   "recurringMonthlyIncome": "Monthly recurring",
+  "recurringLearnTitle": "Monthly repeats",
+  "recurringLearnDesc": "When the same amount goes out or comes in around the same day every month, asks whether to make it a monthly repeat.",
+  "recurringSuggestExpense": "{name} {amount} goes out around day {day} every month. Make it a monthly repeat?",
+  "@recurringSuggestExpense": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringSuggestIncome": "{name} {amount} comes in around day {day} every month. Make it a monthly repeat?",
+  "@recurringSuggestIncome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringRegister": "Repeat",
+  "recurringDecline": "No",
+  "recurringRegistered": "{name} {amount} now repeats on day {day} every month",
+  "@recurringRegistered": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringRegisterUndone": "Undid the monthly repeat",
+  "recurringDeclined": "Won't ask about this one again",
+  "recurringFactRegistered": "{name} {amount} on day {day} every month (repeating)",
+  "@recurringFactRegistered": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringFactSuggested": "{name} {amount} around day {day} every month (asking)",
+  "@recurringFactSuggested": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "todayLabel": "Today",
   "yesterdayLabel": "Yesterday",
   "dateHeaderMd": "{m}/{d}",

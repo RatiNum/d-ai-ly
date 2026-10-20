@@ -37,7 +37,9 @@ class RecurrenceService {
   final CalendarRepository _calendar;
   final ExpensesRepository _expenses;
 
-  static const _allocPending = 'income_alloc_pending';
+  /// 배분을 기다리는 수입 회차의 원장 종류(정기 등록 되돌리기가 함께 지운다).
+  static const allocPendingKind = 'income_alloc_pending';
+  static const _allocPending = allocPendingKind;
 
   /// 앱을 오래 열지 않았을 때 거슬러 만들 매월 회차의 최대 개월 수(이번 달 포함).
   static const _backfillMonths = 12;

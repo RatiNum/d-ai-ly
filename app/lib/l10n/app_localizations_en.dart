@@ -813,6 +813,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringMonthlyIncome => 'Monthly recurring';
 
   @override
+  String get recurringLearnTitle => 'Monthly repeats';
+
+  @override
+  String get recurringLearnDesc =>
+      'When the same amount goes out or comes in around the same day every month, asks whether to make it a monthly repeat.';
+
+  @override
+  String recurringSuggestExpense(String name, String amount, int day) {
+    return '$name $amount goes out around day $day every month. Make it a monthly repeat?';
+  }
+
+  @override
+  String recurringSuggestIncome(String name, String amount, int day) {
+    return '$name $amount comes in around day $day every month. Make it a monthly repeat?';
+  }
+
+  @override
+  String get recurringRegister => 'Repeat';
+
+  @override
+  String get recurringDecline => 'No';
+
+  @override
+  String recurringRegistered(int day, String name, String amount) {
+    return '$name $amount now repeats on day $day every month';
+  }
+
+  @override
+  String get recurringRegisterUndone => 'Undid the monthly repeat';
+
+  @override
+  String get recurringDeclined => 'Won\'t ask about this one again';
+
+  @override
+  String recurringFactRegistered(int day, String name, String amount) {
+    return '$name $amount on day $day every month (repeating)';
+  }
+
+  @override
+  String recurringFactSuggested(int day, String name, String amount) {
+    return '$name $amount around day $day every month (asking)';
+  }
+
+  @override
   String get todayLabel => 'Today';
 
   @override

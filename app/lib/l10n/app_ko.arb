@@ -431,6 +431,82 @@
   "expenseDeleted": "지출을 지웠어요.",
   "incomeDeleted": "수입을 지웠어요.",
   "recurringMonthlyIncome": "매월 정기 수입",
+  "recurringLearnTitle": "매달 반복 찾기",
+  "recurringLearnDesc": "같은 돈이 매달 비슷한 날에 나가거나 들어오면 매달 반복으로 등록하자고 물어봐요.",
+  "recurringSuggestExpense": "{name} {amount}이 매달 {day}일쯤 나가요. 매달 반복으로 등록할까요?",
+  "@recurringSuggestExpense": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringSuggestIncome": "{name} {amount}이 매달 {day}일쯤 들어와요. 매달 반복으로 등록할까요?",
+  "@recurringSuggestIncome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringRegister": "등록",
+  "recurringDecline": "아니요",
+  "recurringRegistered": "매달 {day}일 {name} {amount}을 반복으로 등록했어요",
+  "@recurringRegistered": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringRegisterUndone": "반복 등록을 되돌렸어요",
+  "recurringDeclined": "이 반복은 다시 묻지 않을게요",
+  "recurringFactRegistered": "매달 {day}일 {name} {amount} (등록함)",
+  "@recurringFactRegistered": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringFactSuggested": "매달 {day}일쯤 {name} {amount} (물어보는 중)",
+  "@recurringFactSuggested": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "todayLabel": "오늘",
   "yesterdayLabel": "어제",
   "dateHeaderMd": "{m}월 {d}일",

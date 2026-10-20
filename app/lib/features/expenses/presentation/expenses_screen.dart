@@ -17,6 +17,7 @@ import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
 import '../../input/data/function_dispatcher.dart';
+import '../../recurrence/widgets/recurring_suggestion_card.dart';
 import '../data/quick_money_catalog.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
@@ -546,6 +547,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                 sliver: SliverList.list(
                   children: [
                     if (view == MoneyView.list) ...[
+                      // 매달 같은 돈이 보이면 반복 등록을 묻는 카드(이번 달만, 하나씩).
+                      if (isCurrentMonth) const RecurringSuggestionCard(),
                       if (_filter != 'income') ...[
                         CategoryPie(expenses: expList),
                         const SizedBox(height: 8),

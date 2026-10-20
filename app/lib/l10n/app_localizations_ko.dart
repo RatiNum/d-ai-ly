@@ -802,6 +802,50 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recurringMonthlyIncome => '매월 정기 수입';
 
   @override
+  String get recurringLearnTitle => '매달 반복 찾기';
+
+  @override
+  String get recurringLearnDesc =>
+      '같은 돈이 매달 비슷한 날에 나가거나 들어오면 매달 반복으로 등록하자고 물어봐요.';
+
+  @override
+  String recurringSuggestExpense(String name, String amount, int day) {
+    return '$name $amount이 매달 $day일쯤 나가요. 매달 반복으로 등록할까요?';
+  }
+
+  @override
+  String recurringSuggestIncome(String name, String amount, int day) {
+    return '$name $amount이 매달 $day일쯤 들어와요. 매달 반복으로 등록할까요?';
+  }
+
+  @override
+  String get recurringRegister => '등록';
+
+  @override
+  String get recurringDecline => '아니요';
+
+  @override
+  String recurringRegistered(int day, String name, String amount) {
+    return '매달 $day일 $name $amount을 반복으로 등록했어요';
+  }
+
+  @override
+  String get recurringRegisterUndone => '반복 등록을 되돌렸어요';
+
+  @override
+  String get recurringDeclined => '이 반복은 다시 묻지 않을게요';
+
+  @override
+  String recurringFactRegistered(int day, String name, String amount) {
+    return '매달 $day일 $name $amount (등록함)';
+  }
+
+  @override
+  String recurringFactSuggested(int day, String name, String amount) {
+    return '매달 $day일쯤 $name $amount (물어보는 중)';
+  }
+
+  @override
   String get todayLabel => '오늘';
 
   @override
