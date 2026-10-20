@@ -95,9 +95,13 @@ class RecurringDetectLearning extends LearningSource {
     final out = <RecurringSeries>[];
     for (final income in const [false, true]) {
       final table = income ? 'incomes' : 'expenses';
+      // 정기 템플릿이 펼친 지출 회차(source='recurring')는 사용자가 적은 기록이 아니다 —
+      // 템플릿을 지운 뒤 남은 회차가 다시 반복으로 보이면 안 된다.
       final rows = await db.query(
         table,
-        where: 'IFNULL(is_recurring, 0) = 0 AND date >= ?',
+        where:
+            'IFNULL(is_recurring, 0) = 0 AND date >= ?'
+            "${income ? '' : " AND IFNULL(source, '') != 'recurring'"}",
         whereArgs: [from],
       );
       final templates = await db.query(table, where: 'is_recurring = 1');

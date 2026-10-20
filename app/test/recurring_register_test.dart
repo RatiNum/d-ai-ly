@@ -148,6 +148,22 @@ void main() {
     expect(await rows('recurrence_log'), isEmpty);
   });
 
+  test('정기 템플릿이 펼친 지출 회차는 반복의 근거로 보지 않는다(템플릿을 지운 뒤에도)', () async {
+    final db = await DatabaseHelper.database;
+    for (final d in ['2026-08-15', '2026-09-15', '2026-10-15']) {
+      await db.insert('expenses', {
+        'amount': 13500,
+        'category': '구독',
+        'merchant': '넷플릭스',
+        'date': d,
+        'source': 'recurring',
+        'is_recurring': 0,
+        'created_at': '${d}T09:00:00',
+      });
+    }
+    expect(await learning.detect(now: today), isEmpty);
+  });
+
   test('학습을 끄면 아무것도 묻지 않는다', () async {
     await expense('2026-08-15', 13500);
     await expense('2026-09-15', 13500);
