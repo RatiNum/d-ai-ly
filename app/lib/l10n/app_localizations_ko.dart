@@ -438,6 +438,63 @@ class AppLocalizationsKo extends AppLocalizations {
   String get suggestAccept => 'Tab 키로 채우기';
 
   @override
+  String timePatternPrompt(String slot, String what, String amount) {
+    return '평소 이 시간쯤 — $slot $what $amount 기록할까요?';
+  }
+
+  @override
+  String timePatternChip(String slot, String what, String amount) {
+    return '$slot $what $amount';
+  }
+
+  @override
+  String get timePatternChipTooltip => '평소 이 시간쯤 기록해요 · 누르면 바로 기록';
+
+  @override
+  String get timePatternRecord => '기록';
+
+  @override
+  String get timePatternNotToday => '오늘은 아니에요';
+
+  @override
+  String timePatternMuted(int days) {
+    return '이 제안은 $days일 동안 쉬어요';
+  }
+
+  @override
+  String timePatternFact(String day, String time, String what, String amount) {
+    return '$day $time쯤 $what $amount';
+  }
+
+  @override
+  String get learnTimePatternsTitle => '이 시간쯤 기록 제안';
+
+  @override
+  String get learnTimePatternsDesc =>
+      '평소 같은 시간에 기록하던 지출을 그 시간쯤 홈과 입력창에서 먼저 물어봐요';
+
+  @override
+  String get slotMorning => '아침';
+
+  @override
+  String get slotLunch => '점심';
+
+  @override
+  String get slotAfternoon => '오후';
+
+  @override
+  String get slotEvening => '저녁';
+
+  @override
+  String get slotNight => '밤';
+
+  @override
+  String get dayKindWeekday => '평일';
+
+  @override
+  String get dayKindWeekend => '주말';
+
+  @override
   String get moodDialogTitle => '오늘 기분은 어때요?';
 
   @override

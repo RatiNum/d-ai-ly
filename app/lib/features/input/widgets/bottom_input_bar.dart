@@ -24,6 +24,9 @@ import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
 import '../../expenses/widgets/quick_money_sheet.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
+import '../../suggestions/data/time_patterns.dart';
+import '../../suggestions/suggestion_actions.dart';
+import '../../suggestions/suggestion_providers.dart';
 import '../data/applied_record.dart';
 import '../data/clarification.dart';
 import '../data/function_dispatcher.dart';
@@ -65,7 +68,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     skipTraversal: true,
   );
 
-  /// 최근 입력 칩의 첫 칸 — 빈 입력창에서 ↑ 로 옮겨 간다.
+  /// 칩 줄(시간대 제안·최근 입력)의 첫 칸 — 빈 입력창에서 ↑ 로 옮겨 간다.
   final FocusNode _firstChipFocus = FocusNode(debugLabel: 'firstSuggestion');
 
   /// Esc 로 닫은 이어 쓰기 제안의 글자. 입력창이 이 글자 그대로인 동안은 다시 띄우지 않는다.
@@ -190,7 +193,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 입력창의 키(macOS 키보드).
   ///   · Esc — 되묻기를 내려놓거나, 이어 쓰기 제안을 닫는다.
   ///   · Tab, 끝에서 → — 이어 쓰기 제안을 받아 입력창을 채운다.
-  ///   · 빈 입력창에서 ↑ — 최근 입력 칩으로 옮겨 간다(←/→ 로 고르고 ↓·Esc 로 돌아온다).
+  ///   · 빈 입력창에서 ↑ — 칩 줄로 옮겨 간다(←/→ 로 고르고 ↓·Esc 로 돌아온다).
   ///
   /// 한글 조합 중에는 어떤 키도 가로채지 않는다 — 조합을 끝내거나 취소하는 키를 앱이
   /// 먹으면 IME 가 글자를 마무리하지 못한다.
@@ -220,7 +223,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         return KeyEventResult.handled;
       }
     }
-    if (key == LogicalKeyboardKey.arrowUp && _recent().isNotEmpty) {
+    if (key == LogicalKeyboardKey.arrowUp && _hasChipRow) {
       _firstChipFocus.requestFocus();
       return KeyEventResult.handled;
     }
@@ -231,12 +234,26 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   List<InputSuggestion> _ranked() =>
       ref.read(inputSuggestionsProvider).asData?.value ?? const [];
 
-  /// 빈 입력창에 띄울 최근 입력 칩(지금 탭에 맞는 것부터). 되묻기 중·제출 중엔 없다.
+  /// 칩 줄을 띄울 때 — 입력바에 포커스가 있고 입력창이 비었을 때. 되묻기 중·제출 중엔 없다.
+  bool get _chipRowOpen =>
+      _pending == null &&
+      !_isLoading &&
+      _barFocus.hasFocus &&
+      _controller.text.trim().isEmpty;
+
+  /// 빈 입력창에 띄울 최근 입력 칩(지금 탭에 맞는 것부터).
   List<InputSuggestion> _recent() {
-    if (_pending != null || _isLoading || !_barFocus.hasFocus) return const [];
-    if (_controller.text.trim().isNotEmpty) return const [];
+    if (!_chipRowOpen) return const [];
     return suggestionsForTab(_ranked(), widget.contextTab);
   }
+
+  /// 칩 줄 맨 앞의 시간대 제안(평소 이 시간쯤 기록하던 지출, 최대 2개).
+  List<TimePattern> _patterns() {
+    if (!_chipRowOpen) return const [];
+    return ref.read(timePatternSuggestionsProvider).valueOrNull ?? const [];
+  }
+
+  bool get _hasChipRow => _patterns().isNotEmpty || _recent().isNotEmpty;
 
   /// 치는 중인 말을 이어 줄 제안 하나.
   ({String completion, InputSuggestion suggestion})? _completion() {
@@ -258,23 +275,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 최근 입력 칩의 오른쪽 클릭·길게 누르기 — 고쳐서 입력 / 이 제안 숨기기.
   Future<void> _suggestionMenu(InputSuggestion s, Offset at) async {
     final l = AppLocalizations.of(context)!;
-    final overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (overlay == null) return;
-    final local = overlay.globalToLocal(at);
-    final choice = await showMenu<String>(
-      context: context,
-      position: RelativeRect.fromLTRB(
-        local.dx,
-        local.dy,
-        overlay.size.width - local.dx,
-        overlay.size.height - local.dy,
-      ),
-      items: [
-        PopupMenuItem(value: 'edit', child: Text(l.suggestEdit)),
-        PopupMenuItem(value: 'hide', child: Text(l.suggestHide)),
-      ],
-    );
+    final choice = await _menuAt(at, [
+      PopupMenuItem(value: 'edit', child: Text(l.suggestEdit)),
+      PopupMenuItem(value: 'hide', child: Text(l.suggestHide)),
+    ]);
     if (!mounted) return;
     if (choice == 'edit') _fill(s.text);
     if (choice == 'hide') await _hideSuggestion(s);
@@ -283,6 +287,34 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   Future<void> _hideSuggestion(InputSuggestion s) async {
     await ref.read(inputSuggestionStoreProvider).hide(s.key);
     ref.invalidate(inputSuggestionsProvider);
+  }
+
+  /// 시간대 제안 칩의 오른쪽 클릭·길게 누르기 — 오늘은 아니에요.
+  Future<void> _patternMenu(TimePattern p, Offset at) async {
+    final l = AppLocalizations.of(context)!;
+    final choice = await _menuAt(at, [
+      PopupMenuItem(value: 'dismiss', child: Text(l.timePatternNotToday)),
+    ]);
+    if (!mounted) return;
+    if (choice == 'dismiss') await dismissTimePattern(context, p);
+  }
+
+  /// 누른 자리(전역 좌표)에 메뉴를 띄운다.
+  Future<String?> _menuAt(Offset at, List<PopupMenuEntry<String>> items) {
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return Future.value();
+    final local = overlay.globalToLocal(at);
+    return showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        local.dx,
+        local.dy,
+        overlay.size.width - local.dx,
+        overlay.size.height - local.dy,
+      ),
+      items: items,
+    );
   }
 
   /// 문장 한 건을 평소 경로로 보낸다. [fromField] 면 입력창이 그 문장의 출처라 소비되면
@@ -571,8 +603,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isLight = Theme.of(context).brightness == Brightness.light;
-    // 최근 입력 순위가 다시 계산되면 칩을 다시 그린다(키 처리는 같은 값을 읽는다).
+    // 최근 입력 순위·시간대 제안이 다시 계산되면 칩을 다시 그린다(키 처리는 같은 값을
+    // 읽는다).
     ref.watch(inputSuggestionsProvider);
+    ref.watch(timePatternSuggestionsProvider);
     final focused = _barFocus.hasFocus;
     final assist = _assistArea(scheme);
     // 최외곽 1.4px 레이어가 보더 역할: 포커스 시 그라데이션, 평시 outlineVariant.
@@ -688,8 +722,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     );
   }
 
-  /// 입력창 위 한 줄 — 되묻기 > 이어 쓰기 제안 > 방금 저장한 것 고치기 > 최근 입력 순으로
-  /// 하나만 띄운다.
+  /// 입력창 위 한 줄 — 되묻기 > 이어 쓰기 제안 > 방금 저장한 것 고치기 > 칩 줄(시간대
+  /// 제안·최근 입력) 순으로 하나만 띄운다.
   Widget? _assistArea(ColorScheme scheme) {
     final pending = _pending;
     if (pending != null) return _clarifyPanel(pending);
@@ -699,8 +733,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     }
     final fix = _fix;
     if (fix != null && !_isLoading) return _fixRow(scheme, fix);
+    final patterns = _patterns();
     final recent = _recent();
-    if (recent.isNotEmpty) return _recentRow(scheme, recent);
+    if (patterns.isNotEmpty || recent.isNotEmpty) {
+      return _recentRow(scheme, patterns, recent);
+    }
     return null;
   }
 
@@ -880,10 +917,54 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     );
   }
 
-  /// 빈 입력창의 최근·자주 쓰는 입력. 누르면 바로 보내고(되돌리기는 그대로),
-  /// 오른쪽 클릭·길게 누르기로 고쳐서 입력하거나 숨긴다.
-  Widget _recentRow(ColorScheme scheme, List<InputSuggestion> recent) {
+  /// 빈 입력창의 칩 줄. 맨 앞은 시간대 제안 — 누르면 바로 기록하고(되돌리기 스낵바),
+  /// 오른쪽 클릭·길게 누르기로 오늘은 숨긴다. 그다음 최근·자주 쓰는 입력 — 누르면 바로
+  /// 보내고(되돌리기는 그대로), 오른쪽 클릭·길게 누르기로 고쳐서 입력하거나 숨긴다.
+  Widget _recentRow(
+    ColorScheme scheme,
+    List<TimePattern> patterns,
+    List<InputSuggestion> recent,
+  ) {
     final l = AppLocalizations.of(context)!;
+    // 첫 칩이 ↑ 로 옮겨 갈 자리다.
+    final chips = <Widget Function(FocusNode?)>[
+      for (final p in patterns)
+        (focus) => AssistChip(
+          focusNode: focus,
+          icon: Icons.schedule_rounded,
+          label: l.timePatternChip(
+            slotLabel(l, p.slot),
+            patternWhat(l, p),
+            l.amountWon(p.amount),
+          ),
+          tooltip: l.timePatternChipTooltip,
+          onPressed: () {
+            _focusNode.requestFocus();
+            recordTimePattern(context, p);
+          },
+          onSecondary: (at) => _patternMenu(p, at),
+          semanticActions: {
+            CustomSemanticsAction(label: l.timePatternNotToday): () =>
+                dismissTimePattern(context, p),
+          },
+        ),
+      for (final s in recent)
+        (focus) => AssistChip(
+          focusNode: focus,
+          label: s.text,
+          onPressed: () {
+            // 보내는 동안 칩 줄이 내려가므로 포커스를 입력창에 돌려 둔다.
+            _focusNode.requestFocus();
+            _submit(s.text, fromField: false);
+          },
+          onSecondary: (at) => _suggestionMenu(s, at),
+          semanticActions: {
+            CustomSemanticsAction(label: l.suggestEdit): () => _fill(s.text),
+            CustomSemanticsAction(label: l.suggestHide): () =>
+                _hideSuggestion(s),
+          },
+        ),
+    ];
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -899,23 +980,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           ),
         ),
         children: [
-          for (final (i, s) in recent.indexed)
-            AssistChip(
-              focusNode: i == 0 ? _firstChipFocus : null,
-              label: s.text,
-              onPressed: () {
-                // 보내는 동안 칩 줄이 내려가므로 포커스를 입력창에 돌려 둔다.
-                _focusNode.requestFocus();
-                _submit(s.text, fromField: false);
-              },
-              onSecondary: (at) => _suggestionMenu(s, at),
-              semanticActions: {
-                CustomSemanticsAction(label: l.suggestEdit): () =>
-                    _fill(s.text),
-                CustomSemanticsAction(label: l.suggestHide): () =>
-                    _hideSuggestion(s),
-              },
-            ),
+          for (final (i, chip) in chips.indexed)
+            chip(i == 0 ? _firstChipFocus : null),
         ],
       ),
     );

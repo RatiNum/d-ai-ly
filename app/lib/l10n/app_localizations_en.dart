@@ -448,6 +448,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get suggestAccept => 'Press Tab to fill in';
 
   @override
+  String timePatternPrompt(String slot, String what, String amount) {
+    return 'Around this time you usually log $slot $what $amount. Log it now?';
+  }
+
+  @override
+  String timePatternChip(String slot, String what, String amount) {
+    return '$what $amount ($slot)';
+  }
+
+  @override
+  String get timePatternChipTooltip =>
+      'You usually log this around now · tap to log it';
+
+  @override
+  String get timePatternRecord => 'Log';
+
+  @override
+  String get timePatternNotToday => 'Not today';
+
+  @override
+  String timePatternMuted(int days) {
+    return 'This suggestion will rest for $days days';
+  }
+
+  @override
+  String timePatternFact(String day, String time, String what, String amount) {
+    return '$day around $time: $what $amount';
+  }
+
+  @override
+  String get learnTimePatternsTitle => 'Time-of-day suggestions';
+
+  @override
+  String get learnTimePatternsDesc =>
+      'Suggests expenses you usually log around this time, on Home and above the input bar';
+
+  @override
+  String get slotMorning => 'morning';
+
+  @override
+  String get slotLunch => 'lunch';
+
+  @override
+  String get slotAfternoon => 'afternoon';
+
+  @override
+  String get slotEvening => 'evening';
+
+  @override
+  String get slotNight => 'late-night';
+
+  @override
+  String get dayKindWeekday => 'Weekdays';
+
+  @override
+  String get dayKindWeekend => 'Weekends';
+
+  @override
   String get moodDialogTitle => 'How do you feel today?';
 
   @override

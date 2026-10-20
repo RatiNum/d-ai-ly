@@ -896,6 +896,102 @@ abstract class AppLocalizations {
   /// **'Tab 키로 채우기'**
   String get suggestAccept;
 
+  /// No description provided for @timePatternPrompt.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 이 시간쯤 — {slot} {what} {amount} 기록할까요?'**
+  String timePatternPrompt(String slot, String what, String amount);
+
+  /// No description provided for @timePatternChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot} {what} {amount}'**
+  String timePatternChip(String slot, String what, String amount);
+
+  /// No description provided for @timePatternChipTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 이 시간쯤 기록해요 · 누르면 바로 기록'**
+  String get timePatternChipTooltip;
+
+  /// No description provided for @timePatternRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록'**
+  String get timePatternRecord;
+
+  /// No description provided for @timePatternNotToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘은 아니에요'**
+  String get timePatternNotToday;
+
+  /// No description provided for @timePatternMuted.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 제안은 {days}일 동안 쉬어요'**
+  String timePatternMuted(int days);
+
+  /// No description provided for @timePatternFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{day} {time}쯤 {what} {amount}'**
+  String timePatternFact(String day, String time, String what, String amount);
+
+  /// No description provided for @learnTimePatternsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 시간쯤 기록 제안'**
+  String get learnTimePatternsTitle;
+
+  /// No description provided for @learnTimePatternsDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 같은 시간에 기록하던 지출을 그 시간쯤 홈과 입력창에서 먼저 물어봐요'**
+  String get learnTimePatternsDesc;
+
+  /// No description provided for @slotMorning.
+  ///
+  /// In ko, this message translates to:
+  /// **'아침'**
+  String get slotMorning;
+
+  /// No description provided for @slotLunch.
+  ///
+  /// In ko, this message translates to:
+  /// **'점심'**
+  String get slotLunch;
+
+  /// No description provided for @slotAfternoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후'**
+  String get slotAfternoon;
+
+  /// No description provided for @slotEvening.
+  ///
+  /// In ko, this message translates to:
+  /// **'저녁'**
+  String get slotEvening;
+
+  /// No description provided for @slotNight.
+  ///
+  /// In ko, this message translates to:
+  /// **'밤'**
+  String get slotNight;
+
+  /// No description provided for @dayKindWeekday.
+  ///
+  /// In ko, this message translates to:
+  /// **'평일'**
+  String get dayKindWeekday;
+
+  /// No description provided for @dayKindWeekend.
+  ///
+  /// In ko, this message translates to:
+  /// **'주말'**
+  String get dayKindWeekend;
+
   /// No description provided for @moodDialogTitle.
   ///
   /// In ko, this message translates to:
