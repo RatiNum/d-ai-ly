@@ -2324,6 +2324,18 @@ abstract class AppLocalizations {
   /// **'내일로 옮겼어요'**
   String get fixMovedTomorrow;
 
+  /// No description provided for @fixClearEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝 시각 빼기'**
+  String get fixClearEnd;
+
+  /// No description provided for @fixEndCleared.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝 시각을 뺐어요'**
+  String get fixEndCleared;
+
   /// No description provided for @fixCategory.
   ///
   /// In ko, this message translates to:
@@ -2383,6 +2395,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{when} {title} 일정을 넣었어요'**
   String resCalendar(String when, String title);
+
+  /// No description provided for @resCalendarUsualLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {title} 일정을 평소처럼 {length}으로 넣었어요'**
+  String resCalendarUsualLength(String when, String title, String length);
+
+  /// No description provided for @resUsualLengthShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소처럼 {length}'**
+  String resUsualLengthShort(String length);
+
+  /// No description provided for @lengthHours.
+  ///
+  /// In ko, this message translates to:
+  /// **'{h}시간'**
+  String lengthHours(int h);
+
+  /// No description provided for @lengthMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{m}분'**
+  String lengthMinutes(int m);
+
+  /// No description provided for @lengthHoursMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{h}시간 {m}분'**
+  String lengthHoursMinutes(int h, int m);
+
+  /// No description provided for @eventLengthLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 길이'**
+  String get eventLengthLearnTitle;
+
+  /// No description provided for @eventLengthLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작 시각만 말한 일정에 평소 걸리던 만큼 끝 시각을 넣어요.'**
+  String get eventLengthLearnDesc;
+
+  /// No description provided for @eventLengthFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title}{particle} 보통 {length}'**
+  String eventLengthFact(String title, String particle, String length);
 
   /// No description provided for @resExpense.
   ///

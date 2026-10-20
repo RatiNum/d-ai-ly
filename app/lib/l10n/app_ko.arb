@@ -754,6 +754,8 @@
   "fixMovedToday": "오늘로 옮겼어요",
   "fixMovedYesterday": "어제로 옮겼어요",
   "fixMovedTomorrow": "내일로 옮겼어요",
+  "fixClearEnd": "끝 시각 빼기",
+  "fixEndCleared": "끝 시각을 뺐어요",
   "fixCategory": "분류: {category}",
   "@fixCategory": {
     "placeholders": {
@@ -797,6 +799,71 @@
         "type": "String"
       },
       "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resCalendarUsualLength": "{when} {title} 일정을 평소처럼 {length}으로 넣었어요",
+  "@resCalendarUsualLength": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "resUsualLengthShort": "평소처럼 {length}",
+  "@resUsualLengthShort": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "lengthHours": "{h}시간",
+  "@lengthHours": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthMinutes": "{m}분",
+  "@lengthMinutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthHoursMinutes": "{h}시간 {m}분",
+  "@lengthHoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "eventLengthLearnTitle": "일정 길이",
+  "eventLengthLearnDesc": "시작 시각만 말한 일정에 평소 걸리던 만큼 끝 시각을 넣어요.",
+  "eventLengthFact": "{title}{particle} 보통 {length}",
+  "@eventLengthFact": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "particle": {
+        "type": "String"
+      },
+      "length": {
         "type": "String"
       }
     }

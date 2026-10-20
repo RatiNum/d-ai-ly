@@ -1249,6 +1249,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fixMovedTomorrow => '내일로 옮겼어요';
 
   @override
+  String get fixClearEnd => '끝 시각 빼기';
+
+  @override
+  String get fixEndCleared => '끝 시각을 뺐어요';
+
+  @override
   String fixCategory(String category) {
     return '분류: $category';
   }
@@ -1285,6 +1291,42 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String resCalendar(String when, String title) {
     return '$when $title 일정을 넣었어요';
+  }
+
+  @override
+  String resCalendarUsualLength(String when, String title, String length) {
+    return '$when $title 일정을 평소처럼 $length으로 넣었어요';
+  }
+
+  @override
+  String resUsualLengthShort(String length) {
+    return '평소처럼 $length';
+  }
+
+  @override
+  String lengthHours(int h) {
+    return '$h시간';
+  }
+
+  @override
+  String lengthMinutes(int m) {
+    return '$m분';
+  }
+
+  @override
+  String lengthHoursMinutes(int h, int m) {
+    return '$h시간 $m분';
+  }
+
+  @override
+  String get eventLengthLearnTitle => '일정 길이';
+
+  @override
+  String get eventLengthLearnDesc => '시작 시각만 말한 일정에 평소 걸리던 만큼 끝 시각을 넣어요.';
+
+  @override
+  String eventLengthFact(String title, String particle, String length) {
+    return '$title$particle 보통 $length';
   }
 
   @override

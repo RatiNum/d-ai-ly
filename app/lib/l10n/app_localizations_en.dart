@@ -1264,6 +1264,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fixMovedTomorrow => 'Moved to tomorrow';
 
   @override
+  String get fixClearEnd => 'Remove end time';
+
+  @override
+  String get fixEndCleared => 'Removed the end time';
+
+  @override
   String fixCategory(String category) {
     return 'Category: $category';
   }
@@ -1302,6 +1308,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String resCalendar(String when, String title) {
     return 'Added $title $when';
+  }
+
+  @override
+  String resCalendarUsualLength(String when, String title, String length) {
+    return 'Added $title $when, $length as usual';
+  }
+
+  @override
+  String resUsualLengthShort(String length) {
+    return '$length as usual';
+  }
+
+  @override
+  String lengthHours(int h) {
+    return '$h hr';
+  }
+
+  @override
+  String lengthMinutes(int m) {
+    return '$m min';
+  }
+
+  @override
+  String lengthHoursMinutes(int h, int m) {
+    return '$h hr $m min';
+  }
+
+  @override
+  String get eventLengthLearnTitle => 'Event length';
+
+  @override
+  String get eventLengthLearnDesc =>
+      'Fills in the end time of an event you gave only a start time for, using how long it usually takes.';
+
+  @override
+  String eventLengthFact(String title, String particle, String length) {
+    return '$title usually takes $length';
   }
 
   @override

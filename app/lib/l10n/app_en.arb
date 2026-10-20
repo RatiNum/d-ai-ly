@@ -753,6 +753,8 @@
   "fixMovedToday": "Moved to today",
   "fixMovedYesterday": "Moved to yesterday",
   "fixMovedTomorrow": "Moved to tomorrow",
+  "fixClearEnd": "Remove end time",
+  "fixEndCleared": "Removed the end time",
   "fixCategory": "Category: {category}",
   "@fixCategory": {
     "placeholders": {
@@ -796,6 +798,71 @@
         "type": "String"
       },
       "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resCalendarUsualLength": "Added {title} {when}, {length} as usual",
+  "@resCalendarUsualLength": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "resUsualLengthShort": "{length} as usual",
+  "@resUsualLengthShort": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "lengthHours": "{h} hr",
+  "@lengthHours": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthMinutes": "{m} min",
+  "@lengthMinutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthHoursMinutes": "{h} hr {m} min",
+  "@lengthHoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "eventLengthLearnTitle": "Event length",
+  "eventLengthLearnDesc": "Fills in the end time of an event you gave only a start time for, using how long it usually takes.",
+  "eventLengthFact": "{title} usually takes {length}",
+  "@eventLengthFact": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "particle": {
+        "type": "String"
+      },
+      "length": {
         "type": "String"
       }
     }

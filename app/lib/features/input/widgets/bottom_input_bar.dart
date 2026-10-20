@@ -24,6 +24,7 @@ import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
 import '../../expenses/widgets/quick_money_sheet.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
+import '../../insights/patterns/event_duration.dart';
 import '../data/applied_record.dart';
 import '../data/clarification.dart';
 import '../data/function_dispatcher.dart';
@@ -304,6 +305,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     // 제출부터 반영된다(첫 제출도 학습값을 기다린다).
     final draftEnabled = await AppPrefs().draftPreview();
     final ampm = await learnedAmpmPreference(ref);
+    // 시작 시각만 말한 일정의 끝을 채울 평소 길이(꺼져 있거나 문장이 길이를 말했으면 null).
+    final lengths = await ref
+        .read(eventDurationLearningProvider)
+        .forSentence(text);
     if (!mounted) return;
 
     // 한 인스턴스 = 제출 한 건(초안 Future 가 제출 간에 새지 않는다).
@@ -318,7 +323,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           null,
     );
     // 제출 한 건에 디스패처 하나 — 이번 제출이 규칙으로 고른 시각(정정 대상)을 모은다.
-    final dispatcher = _dispatcher(ampm);
+    final dispatcher = _dispatcher(ampm, lengths);
     var consumed = false;
     try {
       final outcome = await logic.submit(
@@ -335,6 +340,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           // 표시 여부는 위젯 판단 — 화면이 떠나 있으면 버린다.
           if (mounted && _isLoading) setState(() => _draft = calls);
         },
+      );
+      // 평소 길이로 채운 끝은 다음 학습에서 뺀다.
+      unawaited(
+        container
+            .read(eventDurationLearningProvider)
+            .noteFilled(dispatcher.applied),
       );
       // 화면이 떠났으면 알리지 않는다(예전 _snack 과 같은 규칙). gateMessage 가 context 를 쓴다.
       if (!mounted) return;
@@ -513,12 +524,16 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   }
 
   /// 함수 실행 규칙은 [FunctionDispatcher] 가 갖는다. 위젯은 UI 조각만 주입한다.
-  FunctionDispatcher _dispatcher(Map<int, String> ampmPreference) {
+  FunctionDispatcher _dispatcher(
+    Map<int, String> ampmPreference,
+    EventLengths? lengths,
+  ) {
     final l = AppLocalizations.of(context)!;
     return FunctionDispatcher(
       ref,
       alarmDefaultLabel: l.inputAlarmDefaultLabel,
       ampmPreference: ampmPreference,
+      usualEventMinutes: lengths?.minutesFor,
       confirmTasks: () async {
         if (mounted) await TaskConfirmSheet.show(context);
       },
@@ -748,6 +763,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                 onPressed: () => _pickCategory(chip, fix),
               ),
             ),
+          if (fix.clearEnd)
+            AssistChip(
+              icon: Icons.timer_off_outlined,
+              label: l.fixClearEnd,
+              onPressed: () => _clearEnd(fix),
+            ),
         ],
       ),
     );
@@ -777,6 +798,26 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       );
     } catch (e) {
       debugPrint('quick fix (day) error: $e');
+      showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
+    }
+  }
+
+  /// 끝 시각 빼기 칩 — 평소 길이로 채운 끝을 지우고 시작 시각만 남긴다.
+  Future<void> _clearEnd(QuickFix fix) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final r = fix.record;
+    try {
+      final next = await container
+          .read(recordCorrectionServiceProvider)
+          .clearEnd(r);
+      _refreshAfterFix(container, r, next);
+      final rest = fix.withRecord(next);
+      if (mounted) _setFix(rest.isEmpty ? null : rest);
+      showAppSnack(messenger, l.fixEndCleared, replace: true);
+    } catch (e) {
+      debugPrint('quick fix (end) error: $e');
       showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
     }
   }

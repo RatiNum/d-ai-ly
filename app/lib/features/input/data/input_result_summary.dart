@@ -2,6 +2,7 @@ import '../../../core/services/notification_service.dart'
     show AlarmRepeatKind, parseAlarmRepeat;
 import '../../../core/utils/date_keys.dart' show daysUntil;
 import '../../../l10n/app_localizations.dart';
+import '../../insights/patterns/event_duration.dart' show formatEventLength;
 import 'applied_record.dart';
 
 /// 저장한 것을 한 줄로 알린다 — "내일 오후 3:00 치과 일정을 넣었어요".
@@ -77,6 +78,15 @@ class _Fmt {
   String sentence(AppliedRecord r) {
     switch (r.kind) {
       case 'calendar':
+        // 끝 시각을 평소 길이로 채웠으면 그렇게 넣었다고 밝힌다(문장에 없던 끝이다).
+        final usual = r.usualMinutes;
+        if (usual != null) {
+          return l.resCalendarUsualLength(
+            _eventWhen(r),
+            r.title ?? '',
+            formatEventLength(l, usual),
+          );
+        }
         return l.resCalendar(_eventWhen(r), r.title ?? '');
       case 'expense':
         // 오늘 쓴 돈은 날짜를 말하지 않는다(대부분이 오늘이다).
@@ -106,7 +116,11 @@ class _Fmt {
   String short(AppliedRecord r) {
     switch (r.kind) {
       case 'calendar':
-        return '${_eventWhen(r)} ${r.title ?? ''}';
+        final usual = r.usualMinutes;
+        final event = '${_eventWhen(r)} ${r.title ?? ''}';
+        return usual == null
+            ? event
+            : '$event (${l.resUsualLengthShort(formatEventLength(l, usual))})';
       case 'expense':
         // 오늘이 아닌 지출은 목록에서도 날짜를 붙인다('어제 지출 50,000원').
         final when = _isToday(r.date) ? '' : '${_day(r.date)} ';
