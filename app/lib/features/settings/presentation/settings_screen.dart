@@ -16,6 +16,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../providers/input_provider.dart' show inputSuggestionsProvider;
 import '../../../providers/settings_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../alarms/presentation/alarms_screen.dart';
@@ -740,6 +741,8 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
     // 시드가 예산도 넣는다 — 모두 지우기 뒤 넣으면 예산 카드가 '예산 설정하기'로 남았다
     // (10-06 리허설 결함 7).
     ref.invalidate(budgetsProvider);
+    // 입력 기록도 넣는다 — 입력바의 최근 입력 칩이 바로 보이게.
+    ref.invalidate(inputSuggestionsProvider);
   }
 
   Future<void> _run(Future<String> Function(AppLocalizations l) action) async {

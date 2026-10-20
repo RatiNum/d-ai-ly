@@ -35,6 +35,9 @@ void main() {
       'theme_choice': 'dark',
       'insights_server_sync': true,
       'input_suggestions': false,
+      'learning.time_patterns.since': '2026-10-01T09:00:00.000',
+      'learning.recurring_detect.dismissed': ['{"i":false}'],
+      'learning.quick_order.enabled': false,
     });
   });
 
@@ -75,6 +78,11 @@ void main() {
     expect(prefs.getBool('input_suggestions'), isFalse);
     expect(prefs.getString('theme_choice'), 'dark');
     expect(prefs.getBool('insights_server_sync'), isTrue);
+    // 학습 기록(초기화 시각·거절한 반복)은 지우고, 학습을 끈 설정은 남긴다 — 남으면 다시
+    // 넣은 시연용 데이터가 옛 초기화 시각 앞이라 배운 것에 보이지 않는다.
+    expect(prefs.containsKey('learning.time_patterns.since'), isFalse);
+    expect(prefs.containsKey('learning.recurring_detect.dismissed'), isFalse);
+    expect(prefs.getBool('learning.quick_order.enabled'), isFalse);
   });
 
   test('DB 의 모든 테이블이 지울 목록이나 남길 목록에 있다', () async {
