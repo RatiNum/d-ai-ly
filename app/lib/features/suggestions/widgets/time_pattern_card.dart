@@ -54,11 +54,11 @@ class _LearnedLink extends StatelessWidget {
           foregroundColor: scheme.onSurfaceVariant,
           visualDensity: VisualDensity.compact,
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          textStyle: AppType.size(tt.bodySmall),
         ),
         onPressed: () => LearnedScreen.open(context),
         icon: const Icon(Icons.auto_awesome_outlined, size: 16),
-        label: Text(l.learnedViewLink),
+        // 글자 크기만 줄인다(버튼 글꼴·굵기는 테마 그대로).
+        label: Text(l.learnedViewLink, style: AppType.size(tt.bodySmall)),
       ),
     );
   }

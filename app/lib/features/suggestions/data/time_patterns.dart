@@ -62,6 +62,13 @@ abstract final class TimePatternRules {
   /// 한 번에 띄우는 제안 수.
   static const maxShown = 2;
 
+  /// 배운 것 화면에서 같은 지출(날 종류·분류·사용처)을 한 줄로 묶는 시각 차(분) — 날마다
+  /// 조금씩 다른 시각(8시 40분·9시 40분)이 여러 줄이 되지 않게.
+  static const factMerge = 150;
+
+  /// 배운 것 화면에 보이는 줄 수.
+  static const maxFacts = 10;
+
   /// '오늘은 아니에요'를 연달아 이만큼 누르면 [muteDays]일 쉰다.
   static const muteAfter = 3;
   static const muteDays = 14;
@@ -230,11 +237,16 @@ List<TimePattern> suggestTimePatterns(
 }
 
 /// 하루 전체에서 배운 패턴 — '배운 것' 화면용. 평일·주말의 하루를 15분 간격으로 훑어
-/// [patternsAt] 과 같은 규칙으로 찾고, 같은 지출의 가까운 시각(±45분)은 하나로 친다.
+/// [patternsAt] 과 같은 규칙으로 찾고, 같은 지출의 가까운 시각(±[TimePatternRules.
+/// factMerge]분)은 가장 뚜렷한 하나로 친다. 그 시각은 묶인 기록 시각의 가운데 값이다
+/// (가장 뚜렷한 ±45분 창의 가운데는 한쪽으로 쏠릴 수 있다). [limit] 이 있으면 뚜렷한
+/// 것부터 그만큼만 남긴다(평일이 많아도 주말 패턴이 순서 때문에 잘리지 않게). 평일·주말,
+/// 시각 순으로 준다.
 List<TimePattern> learnedTimePatterns(
   Iterable<PatternRecord> records, {
   required DateTime today,
   DateTime? since,
+  int? limit,
 }) {
   final found = <TimePattern>[];
   for (final kind in DayKind.values) {
@@ -252,9 +264,40 @@ List<TimePattern> learnedTimePatterns(
           k.dayKind == p.dayKind &&
           k.category == p.category &&
           _merchantKey(k.merchant) == _merchantKey(p.merchant) &&
-          minuteGap(k.minute, p.minute) <= TimePatternRules.window,
+          minuteGap(k.minute, p.minute) <= TimePatternRules.factMerge,
     );
     if (!same) kept.add(p);
+    if (limit != null && kept.length >= limit) break;
+  }
+  final start = DateTime(
+    today.year,
+    today.month,
+    today.day - TimePatternRules.lookbackDays,
+  );
+  final end = DateTime(today.year, today.month, today.day);
+  for (var i = 0; i < kept.length; i++) {
+    final p = kept[i];
+    final offsets = <int>[
+      for (final r in records)
+        if (!r.createdAt.isBefore(start) &&
+            r.createdAt.isBefore(end) &&
+            (since == null || !r.createdAt.isBefore(since)) &&
+            r.date == ymd(r.createdAt) &&
+            dayKindOf(r.createdAt) == p.dayKind &&
+            r.category == p.category &&
+            _merchantKey(r.merchant) == _merchantKey(p.merchant))
+          _signedGap(p.minute, minuteOf(r.createdAt)),
+    ].where((o) => o.abs() <= TimePatternRules.factMerge).toList()..sort();
+    if (offsets.isEmpty) continue;
+    kept[i] = TimePattern(
+      category: p.category,
+      merchant: p.merchant,
+      amount: p.amount,
+      dayKind: p.dayKind,
+      minute: (p.minute + offsets[(offsets.length - 1) ~/ 2]) % 1440,
+      days: p.days,
+      count: p.count,
+    );
   }
   kept.sort((a, b) {
     final byKind = a.dayKind.index.compareTo(b.dayKind.index);
@@ -418,9 +461,10 @@ class TimePatternLearning extends LearningSource {
       await _recent(today),
       today: today,
       since: await LearningPrefs.since(id),
+      limit: TimePatternRules.maxFacts,
     );
     return [
-      for (final p in learned.take(8))
+      for (final p in learned)
         LearnedFact(timePatternFact(l, p), icon: Icons.schedule_rounded),
     ];
   }

@@ -298,6 +298,36 @@ void main() {
       expect(en.first.text, 'Weekdays around 8:30 AM: 카페 · 스타벅스 ₩4,500');
     });
 
+    test('날마다 조금씩 다른 시각은 한 줄로, 줄 수가 넘치면 뚜렷한 것부터', () async {
+      // 평일 커피를 8시 20분~9시 55분에 흩어 적었다(두 무리로 보이는 시각).
+      final coffee = [
+        for (final (d, h, m) in [
+          (5, 8, 20),
+          (6, 8, 35),
+          (7, 8, 40),
+          (8, 9, 40),
+          (9, 9, 55),
+          (12, 9, 50),
+        ])
+          _rec(_oct(d, h, m), category: '카페', merchant: '스타벅스', amount: 4500),
+      ];
+      var facts = await learning(data: coffee).facts(ko);
+      expect(facts, hasLength(1));
+
+      // 평일 분류 열한 가지(한 시간씩 떨어진) + 주말 하나 — 주말이 가장 뚜렷하면
+      // 순서(평일 먼저) 때문에 잘리지 않는다.
+      final many = [
+        for (var i = 0; i <= TimePatternRules.maxFacts; i++)
+          for (final d in [13, 14, 15])
+            _rec(_oct(d, 6 + i, 0), category: '분류$i', amount: 1000),
+        for (final d in [10, 11, 17, 18])
+          _rec(_oct(d, 15, 0), category: '배달', amount: 23000),
+      ];
+      facts = await learning(data: many).facts(ko);
+      expect(facts, hasLength(TimePatternRules.maxFacts));
+      expect(facts.last.text, '주말 오후 3시쯤 배달 23,000원');
+    });
+
     test('끄면 제안이 없고, 켜면 돌아온다', () async {
       final s = learning();
       expect(await s.suggestions(), hasLength(1));

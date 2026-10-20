@@ -9,6 +9,18 @@ import '../../../shared/keep_all.dart';
 import '../../../shared/layout.dart';
 import '../learning_registry.dart';
 
+/// 문장형 글의 줄바꿈 — 어절 단위([keepAll])에 더해, 마지막 줄에 한 낱말만 남지 않게
+/// 끝의 두 어절을 붙이고(세 어절 이상일 때), ' · '로 이은 목록은 '·'가 줄 첫머리에 오지
+/// 않게 앞 띄어쓰기를 붙인다(줄을 바꾸지 않는 띄어쓰기 U+00A0).
+String _wrap(String text) {
+  var t = text.replaceAll(' · ', '\u00A0· ');
+  if (' '.allMatches(t).length >= 2) {
+    final i = t.lastIndexOf(' ');
+    t = '${t.substring(0, i)}\u00A0${t.substring(i + 1)}';
+  }
+  return keepAll(t);
+}
+
 /// "D-AI-LY가 배운 것" — 기기 안 기록으로 배운 것을 학습마다 카드 하나로 보여 주고,
 /// 끄고 켜거나 처음부터 다시 배우게 한다.
 ///
@@ -69,7 +81,7 @@ class _PrivacyNote extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              keepAll(l.learnedHeader),
+              _wrap(l.learnedHeader),
               style: AppType.size(
                 tt.bodyMedium,
               ).copyWith(color: scheme.onSurfaceVariant),
@@ -191,7 +203,7 @@ class _LearningCardState extends ConsumerState<_LearningCard> {
       builder: (ctx) => AlertDialog(
         title: Text(keepAll(l.learnedResetConfirmTitle)),
         content: SingleChildScrollView(
-          child: Text(keepAll(l.learnedResetConfirmBody(_source.title(l)))),
+          child: Text(_wrap(l.learnedResetConfirmBody(_source.title(l)))),
         ),
         actions: [
           TextButton(
@@ -229,7 +241,6 @@ class _LearningCardState extends ConsumerState<_LearningCard> {
     final enabled = _enabled;
     final facts = _facts;
     final off = enabled == false;
-    final factColor = off ? scheme.onSurfaceVariant : scheme.onSurface;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
@@ -237,7 +248,8 @@ class _LearningCardState extends ConsumerState<_LearningCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 제목 줄 전체가 스위치다(마우스로 줄 아무 데나 눌러도, 키보드로 초점을 옮겨
-          // 스페이스를 눌러도 켜고 끈다).
+          // 스페이스를 눌러도 켜고 끈다). 설명은 그 아래 카드 폭 그대로 — 스위치 옆에 두면
+          // 칸이 좁아 한 낱말만 남은 줄이 생긴다.
           SwitchListTile(
             contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 0),
             title: Text(
@@ -246,66 +258,62 @@ class _LearningCardState extends ConsumerState<_LearningCard> {
                 tt.titleMedium,
               ).copyWith(fontWeight: FontWeight.w700),
             ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(keepAll(_source.description(l))),
-            ),
             value: enabled ?? true,
             onChanged: enabled == null || _busy ? null : _toggle,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            child: Text(
+              _wrap(_source.description(l)),
+              style: AppType.size(
+                tt.bodyMedium,
+              ).copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: facts == null
                 ? const SizedBox(height: 20)
+                // 꺼 둔 학습은 아래 '꺼 뒀어요' 줄만(배운 게 없다는 말과 겹치지 않게).
+                : facts.isEmpty && off
+                ? const SizedBox.shrink()
                 : facts.isEmpty
-                ? Text(
-                    keepAll(l.learnedEmpty),
-                    style: AppType.size(
-                      tt.bodyMedium,
-                    ).copyWith(color: scheme.onSurfaceVariant),
+                ? _FactRow(
+                    icon: Icons.hourglass_empty_rounded,
+                    text: l.learnedEmpty,
+                    iconColor: scheme.onSurfaceVariant,
+                    textColor: scheme.onSurfaceVariant,
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final f in facts)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(top: 1),
-                                child: Icon(
-                                  f.icon ?? Icons.auto_awesome_outlined,
-                                  size: 18,
-                                  color: off
-                                      ? scheme.onSurfaceVariant
-                                      : scheme.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  keepAll(f.text),
-                                  style: AppType.size(
-                                    tt.bodyMedium,
-                                  ).copyWith(color: factColor),
-                                ),
-                              ),
-                            ],
-                          ),
+                        _FactRow(
+                          icon: f.icon ?? Icons.auto_awesome_outlined,
+                          text: f.text,
+                          iconColor: off
+                              ? scheme.onSurfaceVariant
+                              : scheme.primary,
+                          textColor: off
+                              ? scheme.onSurfaceVariant
+                              : scheme.onSurface,
                         ),
                     ],
                   ),
           ),
           if (off)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                keepAll(l.learnedOffNote),
-                style: AppType.size(
-                  tt.bodySmall,
-                ).copyWith(color: scheme.onSurfaceVariant),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                facts?.isEmpty ?? true ? 0 : 6,
+                16,
+                0,
+              ),
+              child: _FactRow(
+                icon: Icons.pause_circle_outline_rounded,
+                text: l.learnedOffNote,
+                iconColor: scheme.onSurfaceVariant,
+                textColor: scheme.onSurfaceVariant,
               ),
             ),
           Padding(
@@ -317,6 +325,45 @@ class _LearningCardState extends ConsumerState<_LearningCard> {
                 icon: const Icon(Icons.restart_alt_rounded, size: 18),
                 label: Text(keepAll(l.learnedReset)),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 배운 것 한 줄(아이콘 + 문장). 아직 배운 게 없을 때의 안내도 같은 모양이다.
+class _FactRow extends StatelessWidget {
+  const _FactRow({
+    required this.icon,
+    required this.text,
+    required this.iconColor,
+    required this.textColor,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color iconColor;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 18, color: iconColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _wrap(text),
+              style: AppType.size(tt.bodyMedium).copyWith(color: textColor),
             ),
           ),
         ],
