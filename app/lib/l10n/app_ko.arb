@@ -76,6 +76,18 @@
   "setInputSuggestionsSub": "입력창을 누르면 자주 쓰는 입력을 칩으로 보여 줘요. 기기 기록으로만 계산해요",
   "setClipboardSuggest": "복사한 문장 제안",
   "setClipboardSuggestSub": "앱으로 돌아오거나 입력창을 누를 때 복사해 둔 일정·지출 문장을 넣을지 물어요. 복사한 문장은 저장하지 않아요",
+  "learnInputSuggestionsDesc": "입력창에서 저장한 문장을 모아 자주 쓰는 것부터 칩으로 다시 보여 줘요. 설정의 최근 입력 제안과 같은 스위치예요",
+  "learnInputSuggestionsFact": "'{text}' · {count}번 썼어요",
+  "@learnInputSuggestionsFact": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "a11ySend": "보내기",
   "a11yPrevMonth": "이전 달",
   "a11yNextMonth": "다음 달",
@@ -306,6 +318,43 @@
   },
   "learnFavoritesTitle": "즐겨찾기 제안",
   "learnFavoritesDesc": "같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요",
+  "learnedTitle": "D-AI-LY가 배운 것",
+  "learnedHeader": "기기 안 기록으로만 배우고, 서버로 보내지 않아요.",
+  "learnedSectionInput": "입력 습관",
+  "learnedSectionMoney": "가계부",
+  "learnedSectionSchedule": "일정",
+  "learnedEmpty": "아직 배운 게 없어요. 쓰다 보면 여기에 쌓여요.",
+  "learnedOffNote": "꺼 뒀어요. 배운 것은 남아 있고, 다시 켜면 써요.",
+  "learnedReset": "처음부터 다시 배우기",
+  "learnedResetConfirmTitle": "처음부터 다시 배울까요?",
+  "learnedResetConfirmBody": "지금까지 '{title}'에서 배운 것을 잊고 지금부터 다시 배워요. 적어 둔 기록은 지우지 않아요.",
+  "@learnedResetConfirmBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedResetAction": "다시 배우기",
+  "learnedResetDone": "'{title}' 학습을 처음부터 다시 시작했어요",
+  "@learnedResetDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "learnedSettingsSub": "기기 안 기록으로 배운 것을 보고, 끄거나 다시 배우게 해요",
+  "learnedSettingsCount": "{count}가지를 배우는 중",
+  "@learnedSettingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "learnedSettingsAllOff": "모두 꺼 뒀어요",
+  "learnedViewLink": "배운 것 보기",
   "clipboardOffer": "복사한 문장: '{text}'",
   "@clipboardOffer": {
     "placeholders": {
@@ -976,6 +1025,26 @@
       }
     }
   },
+  "learnAmpmTitle": "오전·오후 고르기",
+  "learnAmpmDesc": "결과 알림에서 오전·오후를 고친 시각은 다음부터 고친 쪽으로 넣어요. 문장에 오전·오후를 말하면 그대로 따라요",
+  "learnAmpmFact": "{hour}시는 {when} 봐요",
+  "@learnAmpmFact": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "learnAmpmDawn": "새벽으로",
+  "learnAmpmMorning": "아침으로",
+  "learnAmpmForenoon": "오전으로",
+  "learnAmpmNoon": "낮으로",
+  "learnAmpmAfternoon": "오후로",
+  "learnAmpmEvening": "저녁으로",
+  "learnAmpmNight": "밤으로",
   "offlineDone": "오프라인으로 처리했어요.",
   "offlineFail": "오프라인이라 이해하지 못했어요. 금액·시간을 넣어 다시 입력하거나, 각 탭의 + 버튼을 이용해 주세요.",
   "offlineFallbackDone": "서버에 닿지 못해 기기에서 처리했어요.",

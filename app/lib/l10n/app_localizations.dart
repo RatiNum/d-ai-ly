@@ -512,6 +512,18 @@ abstract class AppLocalizations {
   /// **'앱으로 돌아오거나 입력창을 누를 때 복사해 둔 일정·지출 문장을 넣을지 물어요. 복사한 문장은 저장하지 않아요'**
   String get setClipboardSuggestSub;
 
+  /// No description provided for @learnInputSuggestionsDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력창에서 저장한 문장을 모아 자주 쓰는 것부터 칩으로 다시 보여 줘요. 설정의 최근 입력 제안과 같은 스위치예요'**
+  String get learnInputSuggestionsDesc;
+
+  /// No description provided for @learnInputSuggestionsFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{text}\' · {count}번 썼어요'**
+  String learnInputSuggestionsFact(String text, int count);
+
   /// No description provided for @a11ySend.
   ///
   /// In ko, this message translates to:
@@ -1057,6 +1069,102 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요'**
   String get learnFavoritesDesc;
+
+  /// No description provided for @learnedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'D-AI-LY가 배운 것'**
+  String get learnedTitle;
+
+  /// No description provided for @learnedHeader.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 안 기록으로만 배우고, 서버로 보내지 않아요.'**
+  String get learnedHeader;
+
+  /// No description provided for @learnedSectionInput.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력 습관'**
+  String get learnedSectionInput;
+
+  /// No description provided for @learnedSectionMoney.
+  ///
+  /// In ko, this message translates to:
+  /// **'가계부'**
+  String get learnedSectionMoney;
+
+  /// No description provided for @learnedSectionSchedule.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정'**
+  String get learnedSectionSchedule;
+
+  /// No description provided for @learnedEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 배운 게 없어요. 쓰다 보면 여기에 쌓여요.'**
+  String get learnedEmpty;
+
+  /// No description provided for @learnedOffNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'꺼 뒀어요. 배운 것은 남아 있고, 다시 켜면 써요.'**
+  String get learnedOffNote;
+
+  /// No description provided for @learnedReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'처음부터 다시 배우기'**
+  String get learnedReset;
+
+  /// No description provided for @learnedResetConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'처음부터 다시 배울까요?'**
+  String get learnedResetConfirmTitle;
+
+  /// No description provided for @learnedResetConfirmBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금까지 \'{title}\'에서 배운 것을 잊고 지금부터 다시 배워요. 적어 둔 기록은 지우지 않아요.'**
+  String learnedResetConfirmBody(String title);
+
+  /// No description provided for @learnedResetAction.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 배우기'**
+  String get learnedResetAction;
+
+  /// No description provided for @learnedResetDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{title}\' 학습을 처음부터 다시 시작했어요'**
+  String learnedResetDone(String title);
+
+  /// No description provided for @learnedSettingsSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 안 기록으로 배운 것을 보고, 끄거나 다시 배우게 해요'**
+  String get learnedSettingsSub;
+
+  /// No description provided for @learnedSettingsCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}가지를 배우는 중'**
+  String learnedSettingsCount(int count);
+
+  /// No description provided for @learnedSettingsAllOff.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 꺼 뒀어요'**
+  String get learnedSettingsAllOff;
+
+  /// No description provided for @learnedViewLink.
+  ///
+  /// In ko, this message translates to:
+  /// **'배운 것 보기'**
+  String get learnedViewLink;
 
   /// No description provided for @clipboardOffer.
   ///
@@ -2659,6 +2767,66 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{time}{particle} 바꿨어요'**
   String ampmChanged(String time, String particle);
+
+  /// No description provided for @learnAmpmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전·오후 고르기'**
+  String get learnAmpmTitle;
+
+  /// No description provided for @learnAmpmDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과 알림에서 오전·오후를 고친 시각은 다음부터 고친 쪽으로 넣어요. 문장에 오전·오후를 말하면 그대로 따라요'**
+  String get learnAmpmDesc;
+
+  /// No description provided for @learnAmpmFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{hour}시는 {when} 봐요'**
+  String learnAmpmFact(int hour, String when);
+
+  /// No description provided for @learnAmpmDawn.
+  ///
+  /// In ko, this message translates to:
+  /// **'새벽으로'**
+  String get learnAmpmDawn;
+
+  /// No description provided for @learnAmpmMorning.
+  ///
+  /// In ko, this message translates to:
+  /// **'아침으로'**
+  String get learnAmpmMorning;
+
+  /// No description provided for @learnAmpmForenoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전으로'**
+  String get learnAmpmForenoon;
+
+  /// No description provided for @learnAmpmNoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'낮으로'**
+  String get learnAmpmNoon;
+
+  /// No description provided for @learnAmpmAfternoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후로'**
+  String get learnAmpmAfternoon;
+
+  /// No description provided for @learnAmpmEvening.
+  ///
+  /// In ko, this message translates to:
+  /// **'저녁으로'**
+  String get learnAmpmEvening;
+
+  /// No description provided for @learnAmpmNight.
+  ///
+  /// In ko, this message translates to:
+  /// **'밤으로'**
+  String get learnAmpmNight;
 
   /// No description provided for @offlineDone.
   ///

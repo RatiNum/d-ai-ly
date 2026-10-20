@@ -230,6 +230,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'When you come back to the app or tap the input bar, offers to add a copied schedule or expense sentence · copied text is never stored';
 
   @override
+  String get learnInputSuggestionsDesc =>
+      'Collects sentences you saved from the input bar and shows the frequent ones again as chips. Same switch as Recent input suggestions in Settings';
+
+  @override
+  String learnInputSuggestionsFact(String text, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '\'$text\' · used $count times',
+      one: '\'$text\' · used once',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get a11ySend => 'Send';
 
   @override
@@ -543,6 +558,70 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get learnFavoritesDesc =>
       'When you save the same entry three times within 30 days, we ask once whether to pin it. Favorites show first, with a star, above the input bar, and stay when you reset';
+
+  @override
+  String get learnedTitle => 'What D-AI-LY has learned';
+
+  @override
+  String get learnedHeader =>
+      'Learns only from records on this device and never sends them to a server.';
+
+  @override
+  String get learnedSectionInput => 'Input habits';
+
+  @override
+  String get learnedSectionMoney => 'Money';
+
+  @override
+  String get learnedSectionSchedule => 'Schedule';
+
+  @override
+  String get learnedEmpty =>
+      'Nothing learned yet. It builds up here as you use the app.';
+
+  @override
+  String get learnedOffNote =>
+      'Off. What it learned is kept and used again when you turn it back on.';
+
+  @override
+  String get learnedReset => 'Start learning over';
+
+  @override
+  String get learnedResetConfirmTitle => 'Start learning over?';
+
+  @override
+  String learnedResetConfirmBody(String title) {
+    return 'Forgets what \'$title\' has learned so far and learns again from now on. Your records stay as they are.';
+  }
+
+  @override
+  String get learnedResetAction => 'Start over';
+
+  @override
+  String learnedResetDone(String title) {
+    return '\'$title\' started learning over';
+  }
+
+  @override
+  String get learnedSettingsSub =>
+      'See what the app learned from on-device records, turn it off or start over';
+
+  @override
+  String learnedSettingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Learning $count things',
+      one: 'Learning 1 thing',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get learnedSettingsAllOff => 'All turned off';
+
+  @override
+  String get learnedViewLink => 'What it learned';
 
   @override
   String clipboardOffer(String text) {
@@ -1470,6 +1549,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String ampmChanged(String time, String particle) {
     return 'Changed to $time$particle';
   }
+
+  @override
+  String get learnAmpmTitle => 'AM or PM';
+
+  @override
+  String get learnAmpmDesc =>
+      'When you flip AM/PM from the result notice, that hour goes in the way you chose next time. If the sentence says AM or PM, it follows the sentence';
+
+  @override
+  String learnAmpmFact(int hour, String when) {
+    return 'Reads $hour o\'clock as $when';
+  }
+
+  @override
+  String get learnAmpmDawn => 'early morning';
+
+  @override
+  String get learnAmpmMorning => 'morning';
+
+  @override
+  String get learnAmpmForenoon => 'late morning';
+
+  @override
+  String get learnAmpmNoon => 'noon';
+
+  @override
+  String get learnAmpmAfternoon => 'afternoon';
+
+  @override
+  String get learnAmpmEvening => 'evening';
+
+  @override
+  String get learnAmpmNight => 'night';
 
   @override
   String get offlineDone => 'Saved offline.';

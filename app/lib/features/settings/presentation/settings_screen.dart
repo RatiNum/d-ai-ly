@@ -23,6 +23,7 @@ import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
 import '../../expenses/widgets/budget_card.dart' show budgetsProvider;
 import '../../input/widgets/input_suggestions_tile.dart';
+import '../../learning/widgets/learned_settings_tile.dart';
 import '../../suggestions/widgets/clipboard_suggest_tile.dart';
 import '../../insights/data/insights_uploader.dart';
 import '../data/demo_seed_service.dart';
@@ -164,6 +165,7 @@ class SettingsScreen extends ConsumerWidget {
           const Divider(),
           const _OfflineModelTile(),
           const _DraftPreviewTile(),
+          const LearnedSettingsTile(),
           const InputSuggestionsTile(),
           const ClipboardSuggestTile(),
           const _InsightsSyncTile(),

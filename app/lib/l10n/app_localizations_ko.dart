@@ -222,6 +222,15 @@ class AppLocalizationsKo extends AppLocalizations {
       '앱으로 돌아오거나 입력창을 누를 때 복사해 둔 일정·지출 문장을 넣을지 물어요. 복사한 문장은 저장하지 않아요';
 
   @override
+  String get learnInputSuggestionsDesc =>
+      '입력창에서 저장한 문장을 모아 자주 쓰는 것부터 칩으로 다시 보여 줘요. 설정의 최근 입력 제안과 같은 스위치예요';
+
+  @override
+  String learnInputSuggestionsFact(String text, int count) {
+    return '\'$text\' · $count번 썼어요';
+  }
+
+  @override
   String get a11ySend => '보내기';
 
   @override
@@ -532,6 +541,60 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get learnFavoritesDesc =>
       '같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요';
+
+  @override
+  String get learnedTitle => 'D-AI-LY가 배운 것';
+
+  @override
+  String get learnedHeader => '기기 안 기록으로만 배우고, 서버로 보내지 않아요.';
+
+  @override
+  String get learnedSectionInput => '입력 습관';
+
+  @override
+  String get learnedSectionMoney => '가계부';
+
+  @override
+  String get learnedSectionSchedule => '일정';
+
+  @override
+  String get learnedEmpty => '아직 배운 게 없어요. 쓰다 보면 여기에 쌓여요.';
+
+  @override
+  String get learnedOffNote => '꺼 뒀어요. 배운 것은 남아 있고, 다시 켜면 써요.';
+
+  @override
+  String get learnedReset => '처음부터 다시 배우기';
+
+  @override
+  String get learnedResetConfirmTitle => '처음부터 다시 배울까요?';
+
+  @override
+  String learnedResetConfirmBody(String title) {
+    return '지금까지 \'$title\'에서 배운 것을 잊고 지금부터 다시 배워요. 적어 둔 기록은 지우지 않아요.';
+  }
+
+  @override
+  String get learnedResetAction => '다시 배우기';
+
+  @override
+  String learnedResetDone(String title) {
+    return '\'$title\' 학습을 처음부터 다시 시작했어요';
+  }
+
+  @override
+  String get learnedSettingsSub => '기기 안 기록으로 배운 것을 보고, 끄거나 다시 배우게 해요';
+
+  @override
+  String learnedSettingsCount(int count) {
+    return '$count가지를 배우는 중';
+  }
+
+  @override
+  String get learnedSettingsAllOff => '모두 꺼 뒀어요';
+
+  @override
+  String get learnedViewLink => '배운 것 보기';
 
   @override
   String clipboardOffer(String text) {
@@ -1450,6 +1513,39 @@ class AppLocalizationsKo extends AppLocalizations {
   String ampmChanged(String time, String particle) {
     return '$time$particle 바꿨어요';
   }
+
+  @override
+  String get learnAmpmTitle => '오전·오후 고르기';
+
+  @override
+  String get learnAmpmDesc =>
+      '결과 알림에서 오전·오후를 고친 시각은 다음부터 고친 쪽으로 넣어요. 문장에 오전·오후를 말하면 그대로 따라요';
+
+  @override
+  String learnAmpmFact(int hour, String when) {
+    return '$hour시는 $when 봐요';
+  }
+
+  @override
+  String get learnAmpmDawn => '새벽으로';
+
+  @override
+  String get learnAmpmMorning => '아침으로';
+
+  @override
+  String get learnAmpmForenoon => '오전으로';
+
+  @override
+  String get learnAmpmNoon => '낮으로';
+
+  @override
+  String get learnAmpmAfternoon => '오후로';
+
+  @override
+  String get learnAmpmEvening => '저녁으로';
+
+  @override
+  String get learnAmpmNight => '밤으로';
 
   @override
   String get offlineDone => '오프라인으로 처리했어요.';

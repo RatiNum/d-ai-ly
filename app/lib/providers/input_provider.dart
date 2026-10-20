@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/services/api_service.dart';
-import '../core/settings/app_prefs.dart';
 import '../core/services/connectivity_service.dart';
 import '../core/services/function_gemma_llm.dart';
 import '../core/services/on_device_llm.dart';
@@ -11,8 +10,11 @@ import '../features/input/data/ampm_correction.dart';
 import '../features/input/data/input_suggestions.dart';
 import '../features/input/data/record_correction.dart';
 import '../features/insights/data/interaction_repository.dart';
+import '../features/learning/sources/ampm_learning.dart';
+import '../features/learning/sources/input_suggestions_learning.dart';
 import 'calendar_provider.dart';
 import 'expenses_provider.dart';
+import 'settings_provider.dart';
 
 /// 입력 경로(온라인 /parse ↔ 온디바이스 강등)의 협력자 주입점.
 ///
@@ -61,10 +63,16 @@ final recordCorrectionServiceProvider = Provider<RecordCorrectionService>(
   ),
 );
 
-/// 정정 이력에서 배운 시(1~11)별 오전/오후 선호. 정정할 때마다 invalidate 해
-/// 다음 제출부터 디스패처가 새 선호를 쓴다.
+/// 오전·오후 고친 것 학습(LearningSource 'ampm_preference').
+final ampmLearningProvider = Provider<AmpmLearning>(
+  (ref) => AmpmLearning(ref.watch(interactionRepositoryProvider)),
+);
+
+/// 정정 이력에서 배운 시(1~11)별 오전/오후 선호. 정정할 때마다, 그리고 배운 것 화면에서
+/// 끄거나 초기화하면 invalidate 해 다음 제출부터 디스패처가 새 선호를 쓴다. 꺼져 있으면
+/// 빈 값.
 final ampmPreferenceProvider = FutureProvider<Map<int, String>>(
-  (ref) => ref.read(ampmCorrectionServiceProvider).learnedPreference(),
+  (ref) => ref.read(ampmLearningProvider).preference(),
 );
 
 /// 제출 직전에 쓰는 학습 선호. 캐시가 비었거나(첫 제출) 정정으로 무효화돼 다시 읽는
@@ -79,17 +87,28 @@ Future<Map<int, String>> learnedAmpmPreference(WidgetRef ref) async {
   }
 }
 
-/// 설정 > 최근 입력 제안(기본 on). 토글하면 무효화한다.
-final inputSuggestionsEnabledProvider = FutureProvider<bool>(
-  (_) => AppPrefs().inputSuggestions(),
-);
-
 final inputSuggestionStoreProvider = Provider<InputSuggestionStore>(
   (_) => const InputSuggestionStore(),
 );
 
+/// 최근 입력 제안 학습(LearningSource 'input_suggestions') — 켜짐 값이 곧 설정의 '최근
+/// 입력 제안'이다.
+final inputSuggestionsLearningProvider = Provider<InputSuggestionsLearning>(
+  (ref) => InputSuggestionsLearning(
+    ref.watch(interactionRepositoryProvider),
+    prefs: ref.watch(appPrefsProvider),
+    store: ref.watch(inputSuggestionStoreProvider),
+  ),
+);
+
+/// 설정 > 최근 입력 제안(기본 on). 토글하면 무효화한다.
+final inputSuggestionsEnabledProvider = FutureProvider<bool>(
+  (ref) => ref.read(inputSuggestionsLearningProvider).isEnabled(),
+);
+
 /// 최근·자주 쓰는 입력의 순위(탭 구분 전). 기기 기록 최근 300건만 본다 — 입력바가
-/// 뜰 때마다 계산하지 않고 캐시하며, 제출이 기록된 뒤·제안을 숨긴 뒤 무효화한다.
+/// 뜰 때마다 계산하지 않고 캐시하며, 제출이 기록된 뒤·제안을 숨긴 뒤·학습을 초기화한
+/// 뒤 무효화한다.
 final inputSuggestionsProvider = FutureProvider<List<InputSuggestion>>((
   ref,
 ) async {
@@ -97,11 +116,7 @@ final inputSuggestionsProvider = FutureProvider<List<InputSuggestion>>((
     if (!await ref.watch(inputSuggestionsEnabledProvider.future)) {
       return const [];
     }
-    final rows = await ref
-        .read(interactionRepositoryProvider)
-        .recent(limit: 300);
-    final hidden = await ref.read(inputSuggestionStoreProvider).hidden();
-    return rankSuggestions(rows, now: DateTime.now(), hidden: hidden);
+    return await ref.read(inputSuggestionsLearningProvider).ranked();
   } catch (e) {
     // 제안은 덤이다 — 설정·기록을 못 읽어도 입력바는 그대로 쓴다.
     debugPrint('input suggestions unavailable: $e');
