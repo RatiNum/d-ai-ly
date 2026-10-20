@@ -431,6 +431,82 @@
   "expenseDeleted": "지출을 지웠어요.",
   "incomeDeleted": "수입을 지웠어요.",
   "recurringMonthlyIncome": "매월 정기 수입",
+  "recurringLearnTitle": "매달 반복 찾기",
+  "recurringLearnDesc": "같은 돈이 매달 비슷한 날에 나가거나 들어오면 매달 반복으로 등록하자고 물어봐요.",
+  "recurringSuggestExpense": "{name} {amount}이 매달 {day}일쯤 나가요. 매달 반복으로 등록할까요?",
+  "@recurringSuggestExpense": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringSuggestIncome": "{name} {amount}이 매달 {day}일쯤 들어와요. 매달 반복으로 등록할까요?",
+  "@recurringSuggestIncome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "recurringRegister": "등록",
+  "recurringDecline": "아니요",
+  "recurringRegistered": "매달 {day}일 {name} {amount}을 반복으로 등록했어요",
+  "@recurringRegistered": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringRegisterUndone": "반복 등록을 되돌렸어요",
+  "recurringDeclined": "이 반복은 다시 묻지 않을게요",
+  "recurringFactRegistered": "매달 {day}일 {name} {amount} (등록함)",
+  "@recurringFactRegistered": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringFactSuggested": "매달 {day}일쯤 {name} {amount} (물어보는 중)",
+  "@recurringFactSuggested": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "todayLabel": "오늘",
   "yesterdayLabel": "어제",
   "dateHeaderMd": "{m}월 {d}일",
@@ -762,6 +838,8 @@
   "fixMovedToday": "오늘로 옮겼어요",
   "fixMovedYesterday": "어제로 옮겼어요",
   "fixMovedTomorrow": "내일로 옮겼어요",
+  "fixClearEnd": "끝 시각 빼기",
+  "fixEndCleared": "끝 시각을 뺐어요",
   "fixCategory": "분류: {category}",
   "@fixCategory": {
     "placeholders": {
@@ -805,6 +883,71 @@
         "type": "String"
       },
       "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resCalendarUsualLength": "{when} {title} 일정을 평소처럼 {length}으로 넣었어요",
+  "@resCalendarUsualLength": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "resUsualLengthShort": "평소처럼 {length}",
+  "@resUsualLengthShort": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "lengthHours": "{h}시간",
+  "@lengthHours": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthMinutes": "{m}분",
+  "@lengthMinutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "lengthHoursMinutes": "{h}시간 {m}분",
+  "@lengthHoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "eventLengthLearnTitle": "일정 길이",
+  "eventLengthLearnDesc": "시작 시각만 말한 일정에 평소 걸리던 만큼 끝 시각을 넣어요.",
+  "eventLengthFact": "{title}{particle} 보통 {length}",
+  "@eventLengthFact": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "particle": {
+        "type": "String"
+      },
+      "length": {
         "type": "String"
       }
     }

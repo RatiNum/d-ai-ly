@@ -813,6 +813,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurringMonthlyIncome => 'Monthly recurring';
 
   @override
+  String get recurringLearnTitle => 'Monthly repeats';
+
+  @override
+  String get recurringLearnDesc =>
+      'When the same amount goes out or comes in around the same day every month, asks whether to make it a monthly repeat.';
+
+  @override
+  String recurringSuggestExpense(String name, String amount, int day) {
+    return '$name $amount goes out around day $day every month. Make it a monthly repeat?';
+  }
+
+  @override
+  String recurringSuggestIncome(String name, String amount, int day) {
+    return '$name $amount comes in around day $day every month. Make it a monthly repeat?';
+  }
+
+  @override
+  String get recurringRegister => 'Repeat';
+
+  @override
+  String get recurringDecline => 'No';
+
+  @override
+  String recurringRegistered(int day, String name, String amount) {
+    return '$name $amount now repeats on day $day every month';
+  }
+
+  @override
+  String get recurringRegisterUndone => 'Undid the monthly repeat';
+
+  @override
+  String get recurringDeclined => 'Won\'t ask about this one again';
+
+  @override
+  String recurringFactRegistered(int day, String name, String amount) {
+    return '$name $amount on day $day every month (repeating)';
+  }
+
+  @override
+  String recurringFactSuggested(int day, String name, String amount) {
+    return '$name $amount around day $day every month (asking)';
+  }
+
+  @override
   String get todayLabel => 'Today';
 
   @override
@@ -1299,6 +1343,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fixMovedTomorrow => 'Moved to tomorrow';
 
   @override
+  String get fixClearEnd => 'Remove end time';
+
+  @override
+  String get fixEndCleared => 'Removed the end time';
+
+  @override
   String fixCategory(String category) {
     return 'Category: $category';
   }
@@ -1337,6 +1387,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String resCalendar(String when, String title) {
     return 'Added $title $when';
+  }
+
+  @override
+  String resCalendarUsualLength(String when, String title, String length) {
+    return 'Added $title $when, $length as usual';
+  }
+
+  @override
+  String resUsualLengthShort(String length) {
+    return '$length as usual';
+  }
+
+  @override
+  String lengthHours(int h) {
+    return '$h hr';
+  }
+
+  @override
+  String lengthMinutes(int m) {
+    return '$m min';
+  }
+
+  @override
+  String lengthHoursMinutes(int h, int m) {
+    return '$h hr $m min';
+  }
+
+  @override
+  String get eventLengthLearnTitle => 'Event length';
+
+  @override
+  String get eventLengthLearnDesc =>
+      'Fills in the end time of an event you gave only a start time for, using how long it usually takes.';
+
+  @override
+  String eventLengthFact(String title, String particle, String length) {
+    return '$title usually takes $length';
   }
 
   @override

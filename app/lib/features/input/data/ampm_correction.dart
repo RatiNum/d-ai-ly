@@ -6,6 +6,8 @@ import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/notification_service.dart';
 import '../../calendar/data/calendar_repository.dart';
 import '../../insights/data/interaction_repository.dart';
+import '../../insights/patterns/event_duration.dart'
+    show hhmmPlus, minutesBetween;
 import 'function_dispatcher.dart';
 
 /// 오전/오후를 규칙이 골라 저장한 레코드 — 결과 카드의 원탭 정정 대상.
@@ -21,6 +23,7 @@ class AmbiguousTime {
     required this.label,
     this.repeat,
     this.date,
+    this.endTime,
   });
 
   /// 'calendar' | 'alarm'
@@ -41,6 +44,9 @@ class AmbiguousTime {
   /// 한 번짜리 알람의 날짜('YYYY-MM-DD'). 정정해도 그 날에 다시 건다.
   final String? date;
 
+  /// 일정의 끝 'HH:MM'(없으면 null). 시작을 뒤집으면 길이를 지켜 함께 옮긴다.
+  final String? endTime;
+
   int get hour => int.parse(time.substring(0, 2));
 
   /// 12시간제 시(1~12) — 문구와 학습 키에 쓴다.
@@ -58,7 +64,15 @@ class AmbiguousTime {
     label: label,
     repeat: repeat,
     date: date,
+    endTime: endTime,
   );
+
+  /// [time] 으로 옮긴 시작에 맞춘 끝 — 길이는 그대로. 자정을 넘기면 끝 없이.
+  String? endFor(String time) {
+    final e = endTime;
+    final length = e == null ? null : minutesBetween(this.time, e);
+    return length == null ? null : hhmmPlus(time, length);
+  }
 }
 
 /// 출처 태그 — interaction_log 에서 정정 이력을 골라내는 키.
@@ -96,6 +110,21 @@ class AmpmCorrectionService {
     var next = target.withTime(target.flipped);
     if (target.kind == 'calendar') {
       await calendar.updateEvent(target.id, time: next.time);
+      // 끝이 있던 일정은 끝도 같은 길이로 옮긴다(오후 3~4시 → 오전 3~4시). 그대로 두면
+      // 오전 3시~오후 4시가 된다.
+      if (target.endTime != null) {
+        final end = target.endFor(next.time);
+        await calendar.setEndTime(target.id, end);
+        next = AmbiguousTime(
+          kind: next.kind,
+          id: next.id,
+          time: next.time,
+          label: next.label,
+          repeat: next.repeat,
+          date: next.date,
+          endTime: end,
+        );
+      }
     } else {
       final at = alarmMoment(target.date, next.time);
       final bool scheduled;

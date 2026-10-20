@@ -1550,6 +1550,72 @@ abstract class AppLocalizations {
   /// **'매월 정기 수입'**
   String get recurringMonthlyIncome;
 
+  /// No description provided for @recurringLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'매달 반복 찾기'**
+  String get recurringLearnTitle;
+
+  /// No description provided for @recurringLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 돈이 매달 비슷한 날에 나가거나 들어오면 매달 반복으로 등록하자고 물어봐요.'**
+  String get recurringLearnDesc;
+
+  /// No description provided for @recurringSuggestExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} {amount}이 매달 {day}일쯤 나가요. 매달 반복으로 등록할까요?'**
+  String recurringSuggestExpense(String name, String amount, int day);
+
+  /// No description provided for @recurringSuggestIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} {amount}이 매달 {day}일쯤 들어와요. 매달 반복으로 등록할까요?'**
+  String recurringSuggestIncome(String name, String amount, int day);
+
+  /// No description provided for @recurringRegister.
+  ///
+  /// In ko, this message translates to:
+  /// **'등록'**
+  String get recurringRegister;
+
+  /// No description provided for @recurringDecline.
+  ///
+  /// In ko, this message translates to:
+  /// **'아니요'**
+  String get recurringDecline;
+
+  /// No description provided for @recurringRegistered.
+  ///
+  /// In ko, this message translates to:
+  /// **'매달 {day}일 {name} {amount}을 반복으로 등록했어요'**
+  String recurringRegistered(int day, String name, String amount);
+
+  /// No description provided for @recurringRegisterUndone.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 등록을 되돌렸어요'**
+  String get recurringRegisterUndone;
+
+  /// No description provided for @recurringDeclined.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 반복은 다시 묻지 않을게요'**
+  String get recurringDeclined;
+
+  /// No description provided for @recurringFactRegistered.
+  ///
+  /// In ko, this message translates to:
+  /// **'매달 {day}일 {name} {amount} (등록함)'**
+  String recurringFactRegistered(int day, String name, String amount);
+
+  /// No description provided for @recurringFactSuggested.
+  ///
+  /// In ko, this message translates to:
+  /// **'매달 {day}일쯤 {name} {amount} (물어보는 중)'**
+  String recurringFactSuggested(int day, String name, String amount);
+
   /// No description provided for @todayLabel.
   ///
   /// In ko, this message translates to:
@@ -2384,6 +2450,18 @@ abstract class AppLocalizations {
   /// **'내일로 옮겼어요'**
   String get fixMovedTomorrow;
 
+  /// No description provided for @fixClearEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝 시각 빼기'**
+  String get fixClearEnd;
+
+  /// No description provided for @fixEndCleared.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝 시각을 뺐어요'**
+  String get fixEndCleared;
+
   /// No description provided for @fixCategory.
   ///
   /// In ko, this message translates to:
@@ -2443,6 +2521,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{when} {title} 일정을 넣었어요'**
   String resCalendar(String when, String title);
+
+  /// No description provided for @resCalendarUsualLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {title} 일정을 평소처럼 {length}으로 넣었어요'**
+  String resCalendarUsualLength(String when, String title, String length);
+
+  /// No description provided for @resUsualLengthShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소처럼 {length}'**
+  String resUsualLengthShort(String length);
+
+  /// No description provided for @lengthHours.
+  ///
+  /// In ko, this message translates to:
+  /// **'{h}시간'**
+  String lengthHours(int h);
+
+  /// No description provided for @lengthMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{m}분'**
+  String lengthMinutes(int m);
+
+  /// No description provided for @lengthHoursMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{h}시간 {m}분'**
+  String lengthHoursMinutes(int h, int m);
+
+  /// No description provided for @eventLengthLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 길이'**
+  String get eventLengthLearnTitle;
+
+  /// No description provided for @eventLengthLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작 시각만 말한 일정에 평소 걸리던 만큼 끝 시각을 넣어요.'**
+  String get eventLengthLearnDesc;
+
+  /// No description provided for @eventLengthFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title}{particle} 보통 {length}'**
+  String eventLengthFact(String title, String particle, String length);
 
   /// No description provided for @resExpense.
   ///

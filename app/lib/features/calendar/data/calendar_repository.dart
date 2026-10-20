@@ -106,6 +106,17 @@ class CalendarRepository {
     }
   }
 
+  /// 끝 시각만 바꾼다(null 이면 뺀다) — 평소 길이로 채운 끝 빼기, 오전/오후 정정.
+  Future<void> setEndTime(int id, String? endTime) async {
+    final db = await DatabaseHelper.database;
+    await db.update(
+      'calendar',
+      {'end_time': endTime},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> deleteEvent(int id) async {
     final db = await DatabaseHelper.database;
     await db.delete('calendar', where: 'id = ?', whereArgs: [id]);

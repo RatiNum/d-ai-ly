@@ -14,6 +14,8 @@ class AppliedRecord {
     this.title,
     this.date,
     this.time,
+    this.endTime,
+    this.usualMinutes,
     this.amount,
     this.repeat,
     this.month,
@@ -39,6 +41,13 @@ class AppliedRecord {
   /// 'HH:MM'. 시각 없는 일정은 null.
   final String? time;
 
+  /// 일정의 끝 'HH:MM'. 없으면 null.
+  final String? endTime;
+
+  /// 끝 시각을 문장이 아니라 평소 길이(분)로 채웠으면 그 길이 — 결과 문구가 밝히고
+  /// '끝 시각 빼기' 칩이 뜬다. 문장이 준 끝이거나 끝이 없으면 null.
+  final int? usualMinutes;
+
   final int? amount;
 
   /// 일정 'daily|weekly|monthly', 알람은 모델이 준 반복 문자열.
@@ -63,18 +72,22 @@ class AppliedRecord {
   /// 목표는 한 번에 되돌릴 수 없다.
   final bool undoable;
 
-  /// 저장 직후 고친 값(날짜·분류)으로 바꾼 사본. [clearCategory] 면 분류를 비운다.
+  /// 저장 직후 고친 값(날짜·분류)으로 바꾼 사본. [clearCategory] 면 분류를,
+  /// [clearEnd] 면 끝 시각(과 평소 길이 표시)을 비운다.
   AppliedRecord copyWith({
     String? date,
     String? month,
     String? category,
     bool clearCategory = false,
+    bool clearEnd = false,
   }) => AppliedRecord(
     kind: kind,
     id: id,
     title: title,
     date: date ?? this.date,
     time: time,
+    endTime: clearEnd ? null : endTime,
+    usualMinutes: clearEnd ? null : usualMinutes,
     amount: amount,
     repeat: repeat,
     month: month ?? this.month,

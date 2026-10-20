@@ -15,6 +15,7 @@ import '../../../providers/home_refresh.dart';
 import '../../../providers/mood_provider.dart';
 import '../../alarms/data/alarm_store.dart';
 import '../../goals/data/template_service.dart';
+import '../../insights/patterns/event_duration.dart' show hhmmPlus;
 import '../../recurrence/recurrence_service.dart';
 import 'ampm_correction.dart';
 import 'applied_record.dart';
@@ -73,6 +74,7 @@ class FunctionDispatcher {
     this.dateFromToday = false,
     this.ampmPreference = const {},
     this.skipExistingSeries = false,
+    this.usualEventMinutes,
     AlarmScheduler? scheduleAlarm,
     OneShotAlarmScheduler? scheduleAlarmOnce,
     TemplateMatcher? matchTemplate,
@@ -129,6 +131,10 @@ class FunctionDispatcher {
   /// 이번 applyAll 에서 [skipExistingSeries] 로 건너뛴 일정 수.
   int skippedExisting = 0;
 
+  /// 일정 제목의 평소 길이(분) — 시작 시각만 있는 한 번짜리 일정의 끝 시각을 채운다.
+  /// null 이거나 모르는 제목이면 채우지 않는다(입력바만 넘긴다).
+  final int? Function(String title)? usualEventMinutes;
+
   final AlarmScheduler _scheduleAlarm;
   final OneShotAlarmScheduler _scheduleAlarmOnce;
   final TemplateMatcher _matchTemplate;
@@ -172,6 +178,18 @@ class FunctionDispatcher {
             ? args['repeat'] as String
             : 'none';
         final calDate = (args['date'] as String?) ?? todayYmd();
+        // 시작 시각을 말했는데 끝을 말하지 않은 한 번짜리 일정은 평소 길이만큼 끝을 채운다.
+        // 채우는 것은 끝뿐이다 — 시작 시각·날짜는 문장이 준 것만 쓴다.
+        var calEnd = _validHhmm(args['end_time']);
+        int? usualMinutes;
+        if (calEnd == null && calTime != null && calRepeat == 'none') {
+          final minutes = usualEventMinutes?.call(calTitle);
+          final end = minutes == null ? null : hhmmPlus(calTime, minutes);
+          if (end != null) {
+            calEnd = end;
+            usualMinutes = minutes;
+          }
+        }
         if (calRepeat != 'none' &&
             skipExistingSeries &&
             await _seriesExists(calTitle, calDate, calTime, calRepeat)) {
@@ -186,7 +204,7 @@ class FunctionDispatcher {
               time: calTime,
               alarmYn: asInt(args['alarm_yn']),
               memo: args['memo'] as String?,
-              endTime: _validHhmm(args['end_time']),
+              endTime: calEnd,
               repeat: calRepeat,
             );
         // 반복 일정('매주 월요일 9시 팀 회의')은 저장한 자리에서 다음 회차까지 펼친다 —
@@ -205,6 +223,8 @@ class FunctionDispatcher {
             title: calTitle,
             date: calDate,
             time: calTime,
+            endTime: calEnd,
+            usualMinutes: usualMinutes,
             repeat: calRepeat == 'none' ? null : calRepeat,
             // 반복 일정은 저장 직후 회차가 펼쳐져 한 행만 지워서는 되돌릴 수 없다.
             undoable: calRepeat == 'none',
@@ -217,6 +237,7 @@ class FunctionDispatcher {
               id: calId,
               time: calTime,
               label: calTitle,
+              endTime: calEnd,
             ),
           );
         }
