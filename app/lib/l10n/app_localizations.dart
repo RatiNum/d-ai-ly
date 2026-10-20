@@ -500,6 +500,18 @@ abstract class AppLocalizations {
   /// **'입력창을 누르면 자주 쓰는 입력을 칩으로 보여 줘요. 기기 기록으로만 계산해요'**
   String get setInputSuggestionsSub;
 
+  /// No description provided for @setClipboardSuggest.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 문장 제안'**
+  String get setClipboardSuggest;
+
+  /// No description provided for @setClipboardSuggestSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱으로 돌아오거나 입력창을 누를 때 복사해 둔 일정·지출 문장을 넣을지 물어요. 복사한 문장은 저장하지 않아요'**
+  String get setClipboardSuggestSub;
+
   /// No description provided for @a11ySend.
   ///
   /// In ko, this message translates to:
@@ -1045,6 +1057,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요'**
   String get learnFavoritesDesc;
+
+  /// No description provided for @clipboardOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 문장: \'{text}\''**
+  String clipboardOffer(String text);
+
+  /// No description provided for @clipboardInsert.
+  ///
+  /// In ko, this message translates to:
+  /// **'넣기'**
+  String get clipboardInsert;
+
+  /// No description provided for @clipboardDismiss.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫기'**
+  String get clipboardDismiss;
 
   /// No description provided for @moodDialogTitle.
   ///

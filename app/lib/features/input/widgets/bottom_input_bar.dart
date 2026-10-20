@@ -24,6 +24,7 @@ import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
 import '../../expenses/widgets/quick_money_sheet.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
+import '../../suggestions/clipboard_offer.dart';
 import '../../suggestions/data/favorites.dart';
 import '../../suggestions/data/time_patterns.dart';
 import '../../suggestions/favorite_offers.dart';
@@ -97,10 +98,14 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   @override
   void initState() {
     super.initState();
-    // 포커스 = 곧 제출할 신호 → 백엔드 프리웜(콜드 웨이크업 비용 선지불).
+    // 포커스 = 곧 제출할 신호 → 백엔드 프리웜(콜드 웨이크업 비용 선지불). 복사해 둔
+    // 문장도 이때 한 번 본다(앞에 있을 때만 읽는다).
     // 같은 리스너에서 setState 로 포커스 그라데이션 보더도 토글한다.
     _focusNode.addListener(() {
-      if (_focusNode.hasFocus) PrewarmService.ping();
+      if (_focusNode.hasFocus) {
+        PrewarmService.ping();
+        unawaited(ref.read(clipboardOfferProvider.notifier).check());
+      }
       if (mounted) setState(() {});
     });
     // 이어 쓰기 제안은 친 글자에 따라 바뀐다. 새 문장을 치기 시작하면 앞 저장의 고치기
@@ -226,7 +231,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       }
     }
     if (key == LogicalKeyboardKey.arrowUp &&
-        (_offer() != null || _hasChipRow)) {
+        (_offer() != null || _clip() != null || _hasChipRow)) {
       _firstChipFocus.requestFocus();
       return KeyEventResult.handled;
     }
@@ -265,6 +270,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (_pending != null || _isLoading) return null;
     if (_controller.text.trim().isNotEmpty) return null;
     return ref.read(favoriteOfferProvider);
+  }
+
+  /// 지금 묻고 있는 복사한 문장 — 입력창이 비어 있을 때만 보인다.
+  String? _clip() {
+    if (_pending != null || _isLoading) return null;
+    if (_controller.text.trim().isNotEmpty) return null;
+    return ref.read(clipboardOfferProvider);
   }
 
   /// 칩 줄 맨 앞의 시간대 제안(평소 이 시간쯤 기록하던 지출, 최대 2개).
@@ -396,6 +408,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     _setPending(null);
     _setFix(null);
     container.read(favoriteOfferProvider.notifier).clear();
+    container.read(clipboardOfferProvider.notifier).noteSubmitted(text);
     setState(() => _isLoading = true);
     _sparkleCtrl.repeat(reverse: true); // 로딩 동안 스파클 펄스
 
@@ -685,6 +698,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     ref.watch(timePatternSuggestionsProvider);
     ref.watch(favoritesProvider);
     ref.watch(favoriteOfferProvider);
+    ref.watch(clipboardOfferProvider);
     final focused = _barFocus.hasFocus;
     final assist = _assistArea(scheme);
     // 최외곽 1.4px 레이어가 보더 역할: 포커스 시 그라데이션, 평시 outlineVariant.
@@ -801,7 +815,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   }
 
   /// 입력창 위 한 줄 — 되묻기 > 이어 쓰기 제안 > 즐겨찾기 묻기 > 방금 저장한 것 고치기 >
-  /// 칩 줄(시간대 제안·즐겨찾기·최근 입력) 순으로 하나만 띄운다.
+  /// 복사한 문장 > 칩 줄(시간대 제안·즐겨찾기·최근 입력) 순으로 하나만 띄운다.
   Widget? _assistArea(ColorScheme scheme) {
     final pending = _pending;
     if (pending != null) return _clarifyPanel(pending);
@@ -815,6 +829,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (offer != null) return _offerRow(scheme, offer);
     final fix = _fix;
     if (fix != null && !_isLoading) return _fixRow(scheme, fix);
+    final clip = _clip();
+    if (clip != null) return _clipRow(scheme, clip);
     final patterns = _patterns();
     final favorites = _favorites();
     final recent = _recent();
@@ -1085,6 +1101,77 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         ],
       ),
     );
+  }
+
+  /// "복사한 문장: '내일 7시 강남역 저녁'" [넣기] [×]. [넣기]는 평소 경로로 보내고(되돌리기·
+  /// 고치기 칩이 실수를 덮는다), 오른쪽 클릭·길게 누르기로 고쳐서 입력한다.
+  Widget _clipRow(ColorScheme scheme, String text) {
+    final l = AppLocalizations.of(context)!;
+    final chars = text.characters;
+    final shown = chars.length > 24 ? '${chars.take(24)}…' : text;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            _focusNode.requestFocus(),
+      },
+      child: AssistChipRow(
+        leading: Icon(
+          Icons.content_paste_rounded,
+          size: 16,
+          color: scheme.onSurfaceVariant,
+        ),
+        children: [
+          GestureDetector(
+            onSecondaryTapUp: (d) => _clipMenu(d.globalPosition),
+            onLongPressStart: (d) => _clipMenu(d.globalPosition),
+            child: Text(
+              l.clipboardOffer(shown),
+              style: AppType.size(
+                Theme.of(context).textTheme.labelMedium,
+              ).copyWith(color: scheme.onSurface),
+            ),
+          ),
+          AssistChip(
+            focusNode: _firstChipFocus,
+            icon: Icons.arrow_upward_rounded,
+            label: l.clipboardInsert,
+            onPressed: _insertClip,
+            onSecondary: _clipMenu,
+            semanticActions: {
+              CustomSemanticsAction(label: l.suggestEdit): _editClip,
+            },
+          ),
+          IconButton(
+            tooltip: l.clipboardDismiss,
+            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () =>
+                ref.read(clipboardOfferProvider.notifier).dismiss(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _insertClip() {
+    final text = ref.read(clipboardOfferProvider.notifier).take();
+    if (text == null) return;
+    _focusNode.requestFocus();
+    _submit(text, fromField: false);
+  }
+
+  void _editClip() {
+    final text = ref.read(clipboardOfferProvider.notifier).take();
+    if (text != null) _fill(text);
+  }
+
+  Future<void> _clipMenu(Offset at) async {
+    final l = AppLocalizations.of(context)!;
+    final choice = await _menuAt(at, [
+      PopupMenuItem(value: 'edit', child: Text(l.suggestEdit)),
+    ]);
+    if (mounted && choice == 'edit') _editClip();
   }
 
   /// "'커피 4500'을 즐겨찾기로 둘까요?" [두기] [아니요]. 한 번만 묻는다.

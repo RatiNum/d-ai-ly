@@ -215,6 +215,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '입력창을 누르면 자주 쓰는 입력을 칩으로 보여 줘요. 기기 기록으로만 계산해요';
 
   @override
+  String get setClipboardSuggest => '복사한 문장 제안';
+
+  @override
+  String get setClipboardSuggestSub =>
+      '앱으로 돌아오거나 입력창을 누를 때 복사해 둔 일정·지출 문장을 넣을지 물어요. 복사한 문장은 저장하지 않아요';
+
+  @override
   String get a11ySend => '보내기';
 
   @override
@@ -525,6 +532,17 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get learnFavoritesDesc =>
       '같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요';
+
+  @override
+  String clipboardOffer(String text) {
+    return '복사한 문장: \'$text\'';
+  }
+
+  @override
+  String get clipboardInsert => '넣기';
+
+  @override
+  String get clipboardDismiss => '닫기';
 
   @override
   String get moodDialogTitle => '오늘 기분은 어때요?';

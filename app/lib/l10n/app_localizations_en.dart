@@ -223,6 +223,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show frequent inputs as chips when you tap the input bar · computed only from on-device history';
 
   @override
+  String get setClipboardSuggest => 'Suggest copied text';
+
+  @override
+  String get setClipboardSuggestSub =>
+      'When you come back to the app or tap the input bar, offers to add a copied schedule or expense sentence · copied text is never stored';
+
+  @override
   String get a11ySend => 'Send';
 
   @override
@@ -536,6 +543,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get learnFavoritesDesc =>
       'When you save the same entry three times within 30 days, we ask once whether to pin it. Favorites show first, with a star, above the input bar, and stay when you reset';
+
+  @override
+  String clipboardOffer(String text) {
+    return 'Copied: \'$text\'';
+  }
+
+  @override
+  String get clipboardInsert => 'Add';
+
+  @override
+  String get clipboardDismiss => 'Dismiss';
 
   @override
   String get moodDialogTitle => 'How do you feel today?';
