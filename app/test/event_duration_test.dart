@@ -159,12 +159,27 @@ void main() {
       final facts = (await learning.facts(l)).map((f) => f.text).toList();
       expect(facts, contains('팀 회의는 보통 1시간'));
       expect(facts, contains('헬스는 보통 1시간 30분'));
-      expect(facts, contains('회의는 보통 1시간'), reason: '마지막 낱말도 배운다');
+      expect(
+        facts,
+        isNot(contains('회의는 보통 1시간')),
+        reason: "'팀 회의'와 같은 말은 한 번만",
+      );
       expect(
         facts.where((f) => f.startsWith('헬스')),
         hasLength(1),
         reason: '한 낱말 제목은 한 번만',
       );
+    });
+
+    test('여러 제목을 합친 낱말 길이가 다르면 따로 보인다', () async {
+      await seed();
+      for (final title in ['주간 회의', '주간 회의', '임원 회의', '임원 회의']) {
+        await event(title, '10:00', '10:30');
+      }
+      final l = lookupAppLocalizations(const Locale('ko'));
+      final facts = (await learning.facts(l)).map((f) => f.text).toList();
+      expect(facts, contains('팀 회의는 보통 1시간'));
+      expect(facts, contains('회의는 보통 30분'));
     });
 
     test('끄면 끝 시각을 채우지 않는다, 문장이 길이를 말해도', () async {

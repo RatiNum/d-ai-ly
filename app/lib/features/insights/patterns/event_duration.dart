@@ -155,10 +155,16 @@ class EventDurationLearning extends LearningSource {
       ),
       icon: Icons.timelapse,
     );
+    // '회의는 보통 1시간'은 '팀 회의는 보통 1시간'과 같은 말이면 빼고, 다른 제목들까지
+    // 합쳐 길이가 달라졌을 때만 보인다.
+    bool sameAsTitle(String word, int minutes) => learned.byTitle.entries.any(
+      (t) => eventLengthKeys(t.key).last == word && t.value == minutes,
+    );
     return [
       for (final e in learned.byTitle.entries) fact(e.key, e.value),
       for (final e in learned.byWord.entries)
-        if (learned.byTitle[e.key] == null) fact(e.key, e.value),
+        if (learned.byTitle[e.key] == null && !sameAsTitle(e.key, e.value))
+          fact(e.key, e.value),
     ];
   }
 
