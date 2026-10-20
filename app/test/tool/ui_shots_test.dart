@@ -10,6 +10,7 @@
 // 인자(코랄·모카 팔레트 캡처) — 팔레트가 없던 커밋에서 돌릴 때는 그 인자와 '코랄·모카'
 // 그룹만 지우면 된다.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -27,6 +28,9 @@ import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
 import 'package:daily_app/features/goals/data/saving_service.dart';
 import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
+import 'package:daily_app/features/input/data/ampm_correction.dart';
+import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
+import 'package:daily_app/features/learning/presentation/learned_screen.dart';
 import 'package:daily_app/features/insights/data/weekly_report.dart';
 import 'package:daily_app/features/insights/data/weekly_stats.dart';
 import 'package:daily_app/features/insights/presentation/weekly_report_screen.dart';
@@ -34,7 +38,13 @@ import 'package:daily_app/features/mood/presentation/mood_trend_screen.dart';
 import 'package:daily_app/features/nudge/presentation/nudge_inbox_screen.dart';
 import 'package:daily_app/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:daily_app/features/search/presentation/search_screen.dart';
+import 'package:daily_app/features/settings/data/demo_seed_service.dart';
 import 'package:daily_app/features/settings/presentation/settings_screen.dart';
+import 'package:daily_app/features/suggestions/clipboard_offer.dart';
+import 'package:daily_app/features/suggestions/data/favorites.dart';
+import 'package:daily_app/features/suggestions/data/suggestion_records.dart';
+import 'package:daily_app/features/suggestions/data/time_patterns.dart';
+import 'package:daily_app/features/suggestions/suggestion_providers.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
@@ -1268,6 +1278,220 @@ void main() {
         await fill(tester, '생활용품', ['5']);
         await shot(tester, 'quick_step2_expense_light_320_x2');
       });
+    });
+
+    // 배운 것 — 시연용 데이터(메모리 DB)로 'D-AI-LY가 배운 것' 화면과 학습이 보이는 자리들.
+    // 시간대 제안은 오늘 12시 반으로 고정한다. 파일명은 learned_<장면>_<밝기>_<폭>.
+    // 학습 기능이 없던 커밋에서 돌릴 때는 이 그룹과 그 import 들을 지운다.
+    group('배운 것', () {
+      final lunch = DateTime(today.year, today.month, today.day, 12, 30);
+      final atLunch = timePatternLearningProvider.overrideWith(
+        (ref) => TimePatternLearning(
+          records: const SuggestionRecords(),
+          clock: () => lunch,
+          onChanged: () => ref.read(suggestionRevisionProvider.notifier).bump(),
+        ),
+      );
+      final favorites = <String, Object>{
+        FavoritesStore.favoritesKey: jsonEncode([
+          const Favorite.text('커피 4500').toJson(),
+          const Favorite.quick(
+            money: QuickMoneyKind.expense,
+            categoryId: 'meal',
+            memo: '김밥천국',
+            amount: 9000,
+          ).toJson(),
+        ]),
+      };
+
+      /// 시연용 데이터를 넣은 메모리 DB. [extras] 는 그 장면만의 기록(오전·오후 정정 등).
+      Future<void> seed(
+        WidgetTester tester, {
+        Map<String, Object> prefs = const {},
+        bool ampm = false,
+      }) async {
+        SharedPreferences.setMockInitialValues(prefs);
+        sqfliteFfiInit();
+        databaseFactory = databaseFactoryFfi;
+        await tester.runAsync(() async {
+          await DatabaseHelper.resetForTest();
+          await const DemoSeedService().seed(
+            now: DateTime(today.year, today.month, today.day, 8),
+          );
+          if (!ampm) return;
+          final db = await DatabaseHelper.database;
+          for (final (hour, to, back) in const [
+            (8, 'pm', 3),
+            (8, 'pm', 9),
+            (9, 'am', 12),
+          ]) {
+            await db.insert('interaction_log', {
+              'session_id': 's-shot',
+              'occurred_at': today
+                  .subtract(Duration(days: back))
+                  .toUtc()
+                  .toIso8601String(),
+              'input_text': '$hour시 약속',
+              'source': ampmCorrectionSource,
+              'functions_json': jsonEncode([
+                {
+                  'name': 'ampm_correction',
+                  'arguments': {'kind': 'calendar', 'hour': hour, 'to': to},
+                },
+              ]),
+            });
+          }
+        });
+      }
+
+      /// DB 를 읽는 화면 — 진짜 비동기를 몇 번 돌려 읽기가 끝난 뒤 그린다.
+      Future<void> settle(WidgetTester tester) async {
+        for (var i = 0; i < 12; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)),
+          );
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pumpAndSettle();
+      }
+
+      for (final (tag, w, h, dark, palette, scale, withExtras) in [
+        ('light_390', 390.0, 3600.0, false, ThemePalette.classic, 1.0, true),
+        (
+          'coral_dark_390',
+          390.0,
+          3200.0,
+          true,
+          ThemePalette.coralMocha,
+          1.0,
+          false,
+        ),
+        ('light_320_x2', 320.0, 7600.0, false, ThemePalette.classic, 2.0, true),
+      ]) {
+        testWidgets('배운 것 화면 $tag', (tester) async {
+          // 코랄 다크는 즐겨찾기·오전·오후가 비어 있고(빈 문구), 반복 찾기를 꺼 둔 모습.
+          await seed(
+            tester,
+            prefs: withExtras
+                ? favorites
+                : {'learning.recurring_detect.enabled': false},
+            ampm: withExtras,
+          );
+          size(tester, w, h);
+          await tester.pumpWidget(
+            _app(
+              const LearnedScreen(),
+              const [],
+              dark: dark,
+              palette: palette,
+              textScale: scale,
+            ),
+          );
+          await settle(tester);
+          await shot(tester, 'learned_screen_$tag');
+        });
+      }
+
+      for (final (tag, w, h, scale) in [
+        ('light_390', 390.0, 844.0, 1.0),
+        ('light_320_x2', 320.0, 1100.0, 2.0),
+      ]) {
+        testWidgets('홈 시간대 제안 카드 $tag', (tester) async {
+          await seed(tester);
+          size(tester, w, h);
+          await tester.pumpWidget(
+            _app(const HomeScreen(), [
+              ...homeOverrides,
+              atLunch,
+            ], textScale: scale),
+          );
+          await settle(tester);
+          await shot(tester, 'learned_home_time_card_$tag');
+        });
+      }
+
+      // 입력바 위에는 한 줄만 뜬다 — 복사한 문장이 있으면 그 줄, 없으면 시간대·즐겨찾기·최근
+      // 입력 칩 줄. 둘을 따로 찍는다.
+      for (final (scene, clip, dark, palette) in [
+        ('chips_light_390', null, false, ThemePalette.classic),
+        ('chips_coral_dark_390', null, true, ThemePalette.coralMocha),
+        ('clipboard_light_390', '내일 7시 강남역 저녁', false, ThemePalette.classic),
+      ]) {
+        testWidgets('입력바 $scene', (tester) async {
+          await seed(tester, prefs: favorites);
+          ClipboardOfferController.minGap = Duration.zero;
+          addTearDown(
+            () => ClipboardOfferController.minGap = const Duration(seconds: 1),
+          );
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            (call) async => switch (call.method) {
+              'Clipboard.hasStrings' => {'value': clip != null},
+              'Clipboard.getData' => clip == null ? null : {'text': clip},
+              _ => null,
+            },
+          );
+          addTearDown(
+            () => tester.binding.defaultBinaryMessenger
+                .setMockMethodCallHandler(SystemChannels.platform, null),
+          );
+          size(tester, 390, 844);
+          await tester.pumpWidget(
+            _app(
+              const Scaffold(
+                body: HomeScreen(),
+                bottomNavigationBar: BottomInputBar(),
+              ),
+              [...homeOverrides, atLunch],
+              dark: dark,
+              palette: palette,
+            ),
+          );
+          await settle(tester);
+          await tester.tap(find.byType(TextField));
+          await settle(tester);
+          await shot(tester, 'learned_input_$scene');
+        });
+      }
+
+      testWidgets('가계부 반복 등록 제안 light 390', (tester) async {
+        await seed(tester);
+        size(tester, 390, 844);
+        await tester.pumpWidget(_app(const ExpensesScreen(), const []));
+        await settle(tester);
+        await shot(tester, 'learned_expenses_recurring_light_390');
+      });
+
+      for (final (tag, dark, palette) in [
+        ('light_390', false, ThemePalette.classic),
+        ('coral_dark_390', true, ThemePalette.coralMocha),
+      ]) {
+        testWidgets('간편 입력 2단계 메모 칩·배운 금액 버튼 $tag', (tester) async {
+          await seed(tester);
+          size(tester, 390, 844);
+          await tester.pumpWidget(
+            _app(
+              const ExpensesScreen(),
+              const [],
+              dark: dark,
+              palette: palette,
+            ),
+          );
+          await settle(tester);
+          unawaited(
+            QuickMoneySheet.show(tester.element(find.byType(ExpensesScreen))),
+          );
+          await settle(tester);
+          await tester.tap(
+            find.descendant(
+              of: find.byType(QuickMoneySheet),
+              matching: find.widgetWithText(InkWell, '카페'),
+            ),
+          );
+          await settle(tester);
+          await shot(tester, 'learned_quick_step2_$tag');
+        });
+      }
     });
 
     // 수입 수정 — 저축 목표에 배분된 수입의 수정 시트(금액 칸 아래 안내)와 저장 뒤 알림.
