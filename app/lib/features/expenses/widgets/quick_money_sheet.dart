@@ -16,6 +16,7 @@ import '../../../shared/keep_all.dart';
 import '../../input/data/applied_record.dart';
 import '../../input/data/input_result_summary.dart' show undoneMessage;
 import '../../input/data/input_undo.dart';
+import '../../suggestions/favorite_offers.dart';
 import '../data/quick_amount.dart';
 import '../data/quick_money_catalog.dart';
 import '../data/quick_money_saver.dart';
@@ -345,6 +346,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
         memo: _memo.text,
         date: _date,
       );
+      quickEntrySaved(container, saved, memo: _memo.text); // 즐겨찾기 제안
       final income = saved.kind == QuickMoneyKind.income;
       invalidateMoneyRelatedIn(
         container,

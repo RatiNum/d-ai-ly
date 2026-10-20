@@ -11,6 +11,7 @@ import '../../insights/presentation/weekly_report_screen.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../suggestions/widgets/time_pattern_card.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../widgets/hero_card.dart';
@@ -85,6 +86,8 @@ class HomeScreen extends ConsumerWidget {
             children: [
               const HomeHeroCard(),
               const SizedBox(height: 12),
+              // 평소 이 시간쯤 기록하던 지출(없으면 자리를 차지하지 않는다).
+              const TimePatternCard(),
               const OverdueBanner(),
               // 밀림 배너의 '오늘로 옮기기'와 짝을 이루는 오늘 요약 카드.
               const TodayCard(),

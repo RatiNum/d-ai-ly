@@ -500,6 +500,18 @@ abstract class AppLocalizations {
   /// **'입력창을 누르면 자주 쓰는 입력을 칩으로 보여 줘요. 기기 기록으로만 계산해요'**
   String get setInputSuggestionsSub;
 
+  /// No description provided for @setClipboardSuggest.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 문장 제안'**
+  String get setClipboardSuggest;
+
+  /// No description provided for @setClipboardSuggestSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱으로 돌아오거나 입력창을 누를 때 복사해 둔 일정·지출 문장을 넣을지 물어요. 복사한 문장은 저장하지 않아요'**
+  String get setClipboardSuggestSub;
+
   /// No description provided for @a11ySend.
   ///
   /// In ko, this message translates to:
@@ -895,6 +907,174 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'Tab 키로 채우기'**
   String get suggestAccept;
+
+  /// No description provided for @timePatternPrompt.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 이 시간쯤 — {slot} {what} {amount} 기록할까요?'**
+  String timePatternPrompt(String slot, String what, String amount);
+
+  /// No description provided for @timePatternChip.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot} {what} {amount}'**
+  String timePatternChip(String slot, String what, String amount);
+
+  /// No description provided for @timePatternChipTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 이 시간쯤 기록해요 · 누르면 바로 기록'**
+  String get timePatternChipTooltip;
+
+  /// No description provided for @timePatternRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록'**
+  String get timePatternRecord;
+
+  /// No description provided for @timePatternNotToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘은 아니에요'**
+  String get timePatternNotToday;
+
+  /// No description provided for @timePatternMuted.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 제안은 {days}일 동안 쉬어요'**
+  String timePatternMuted(int days);
+
+  /// No description provided for @timePatternFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{day} {time}쯤 {what} {amount}'**
+  String timePatternFact(String day, String time, String what, String amount);
+
+  /// No description provided for @learnTimePatternsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 시간쯤 기록 제안'**
+  String get learnTimePatternsTitle;
+
+  /// No description provided for @learnTimePatternsDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 같은 시간에 기록하던 지출을 그 시간쯤 홈과 입력창에서 먼저 물어봐요'**
+  String get learnTimePatternsDesc;
+
+  /// No description provided for @slotMorning.
+  ///
+  /// In ko, this message translates to:
+  /// **'아침'**
+  String get slotMorning;
+
+  /// No description provided for @slotLunch.
+  ///
+  /// In ko, this message translates to:
+  /// **'점심'**
+  String get slotLunch;
+
+  /// No description provided for @slotAfternoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후'**
+  String get slotAfternoon;
+
+  /// No description provided for @slotEvening.
+  ///
+  /// In ko, this message translates to:
+  /// **'저녁'**
+  String get slotEvening;
+
+  /// No description provided for @slotNight.
+  ///
+  /// In ko, this message translates to:
+  /// **'밤'**
+  String get slotNight;
+
+  /// No description provided for @dayKindWeekday.
+  ///
+  /// In ko, this message translates to:
+  /// **'평일'**
+  String get dayKindWeekday;
+
+  /// No description provided for @dayKindWeekend.
+  ///
+  /// In ko, this message translates to:
+  /// **'주말'**
+  String get dayKindWeekend;
+
+  /// No description provided for @favoriteOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{label}\'{josa} 즐겨찾기로 둘까요?'**
+  String favoriteOffer(String label, String josa);
+
+  /// No description provided for @favoriteOfferPin.
+  ///
+  /// In ko, this message translates to:
+  /// **'두기'**
+  String get favoriteOfferPin;
+
+  /// No description provided for @favoriteOfferNo.
+  ///
+  /// In ko, this message translates to:
+  /// **'아니요'**
+  String get favoriteOfferNo;
+
+  /// No description provided for @favoriteChipTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기 · 누르면 바로 저장'**
+  String get favoriteChipTooltip;
+
+  /// No description provided for @favoriteAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기에 두기'**
+  String get favoriteAdd;
+
+  /// No description provided for @favoriteRemove.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기에서 빼기'**
+  String get favoriteRemove;
+
+  /// No description provided for @favoriteFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{label}\'{josa} 즐겨찾기로 뒀어요'**
+  String favoriteFact(String label, String josa);
+
+  /// No description provided for @learnFavoritesTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기 제안'**
+  String get learnFavoritesTitle;
+
+  /// No description provided for @learnFavoritesDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요'**
+  String get learnFavoritesDesc;
+
+  /// No description provided for @clipboardOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 문장: \'{text}\''**
+  String clipboardOffer(String text);
+
+  /// No description provided for @clipboardInsert.
+  ///
+  /// In ko, this message translates to:
+  /// **'넣기'**
+  String get clipboardInsert;
+
+  /// No description provided for @clipboardDismiss.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫기'**
+  String get clipboardDismiss;
 
   /// No description provided for @moodDialogTitle.
   ///

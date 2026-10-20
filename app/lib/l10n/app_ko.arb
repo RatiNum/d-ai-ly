@@ -74,6 +74,8 @@
   "setDraftPreviewSub": "보내자마자 기기 모델이 먼저 읽어 초안을 보여 줘요. 저장은 서버 응답으로 해요",
   "setInputSuggestions": "최근 입력 제안",
   "setInputSuggestionsSub": "입력창을 누르면 자주 쓰는 입력을 칩으로 보여 줘요. 기기 기록으로만 계산해요",
+  "setClipboardSuggest": "복사한 문장 제안",
+  "setClipboardSuggestSub": "앱으로 돌아오거나 입력창을 누를 때 복사해 둔 일정·지출 문장을 넣을지 물어요. 복사한 문장은 저장하지 않아요",
   "a11ySend": "보내기",
   "a11yPrevMonth": "이전 달",
   "a11yNextMonth": "다음 달",
@@ -210,6 +212,110 @@
   "suggestEdit": "고쳐서 입력",
   "suggestHide": "이 제안 숨기기",
   "suggestAccept": "Tab 키로 채우기",
+  "timePatternPrompt": "평소 이 시간쯤 — {slot} {what} {amount} 기록할까요?",
+  "@timePatternPrompt": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "timePatternChip": "{slot} {what} {amount}",
+  "@timePatternChip": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "timePatternChipTooltip": "평소 이 시간쯤 기록해요 · 누르면 바로 기록",
+  "timePatternRecord": "기록",
+  "timePatternNotToday": "오늘은 아니에요",
+  "timePatternMuted": "이 제안은 {days}일 동안 쉬어요",
+  "@timePatternMuted": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "timePatternFact": "{day} {time}쯤 {what} {amount}",
+  "@timePatternFact": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "learnTimePatternsTitle": "이 시간쯤 기록 제안",
+  "learnTimePatternsDesc": "평소 같은 시간에 기록하던 지출을 그 시간쯤 홈과 입력창에서 먼저 물어봐요",
+  "slotMorning": "아침",
+  "slotLunch": "점심",
+  "slotAfternoon": "오후",
+  "slotEvening": "저녁",
+  "slotNight": "밤",
+  "dayKindWeekday": "평일",
+  "dayKindWeekend": "주말",
+  "favoriteOffer": "'{label}'{josa} 즐겨찾기로 둘까요?",
+  "@favoriteOffer": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "josa": {
+        "type": "String"
+      }
+    }
+  },
+  "favoriteOfferPin": "두기",
+  "favoriteOfferNo": "아니요",
+  "favoriteChipTooltip": "즐겨찾기 · 누르면 바로 저장",
+  "favoriteAdd": "즐겨찾기에 두기",
+  "favoriteRemove": "즐겨찾기에서 빼기",
+  "favoriteFact": "'{label}'{josa} 즐겨찾기로 뒀어요",
+  "@favoriteFact": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "josa": {
+        "type": "String"
+      }
+    }
+  },
+  "learnFavoritesTitle": "즐겨찾기 제안",
+  "learnFavoritesDesc": "같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요",
+  "clipboardOffer": "복사한 문장: '{text}'",
+  "@clipboardOffer": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardInsert": "넣기",
+  "clipboardDismiss": "닫기",
   "moodDialogTitle": "오늘 기분은 어때요?",
   "moodLogButton": "오늘 기분 기록",
   "moodTrend": "추이 보기",

@@ -223,6 +223,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show frequent inputs as chips when you tap the input bar · computed only from on-device history';
 
   @override
+  String get setClipboardSuggest => 'Suggest copied text';
+
+  @override
+  String get setClipboardSuggestSub =>
+      'When you come back to the app or tap the input bar, offers to add a copied schedule or expense sentence · copied text is never stored';
+
+  @override
   String get a11ySend => 'Send';
 
   @override
@@ -446,6 +453,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get suggestAccept => 'Press Tab to fill in';
+
+  @override
+  String timePatternPrompt(String slot, String what, String amount) {
+    return 'Around this time you usually log $slot $what $amount. Log it now?';
+  }
+
+  @override
+  String timePatternChip(String slot, String what, String amount) {
+    return '$what $amount ($slot)';
+  }
+
+  @override
+  String get timePatternChipTooltip =>
+      'You usually log this around now · tap to log it';
+
+  @override
+  String get timePatternRecord => 'Log';
+
+  @override
+  String get timePatternNotToday => 'Not today';
+
+  @override
+  String timePatternMuted(int days) {
+    return 'This suggestion will rest for $days days';
+  }
+
+  @override
+  String timePatternFact(String day, String time, String what, String amount) {
+    return '$day around $time: $what $amount';
+  }
+
+  @override
+  String get learnTimePatternsTitle => 'Time-of-day suggestions';
+
+  @override
+  String get learnTimePatternsDesc =>
+      'Suggests expenses you usually log around this time, on Home and above the input bar';
+
+  @override
+  String get slotMorning => 'morning';
+
+  @override
+  String get slotLunch => 'lunch';
+
+  @override
+  String get slotAfternoon => 'afternoon';
+
+  @override
+  String get slotEvening => 'evening';
+
+  @override
+  String get slotNight => 'late-night';
+
+  @override
+  String get dayKindWeekday => 'Weekdays';
+
+  @override
+  String get dayKindWeekend => 'Weekends';
+
+  @override
+  String favoriteOffer(String label, String josa) {
+    return 'Pin \'$label\' to your favorites?';
+  }
+
+  @override
+  String get favoriteOfferPin => 'Pin';
+
+  @override
+  String get favoriteOfferNo => 'No thanks';
+
+  @override
+  String get favoriteChipTooltip => 'Favorite · tap to save it now';
+
+  @override
+  String get favoriteAdd => 'Add to favorites';
+
+  @override
+  String get favoriteRemove => 'Remove from favorites';
+
+  @override
+  String favoriteFact(String label, String josa) {
+    return '\'$label\' is pinned to your favorites';
+  }
+
+  @override
+  String get learnFavoritesTitle => 'Favorite suggestions';
+
+  @override
+  String get learnFavoritesDesc =>
+      'When you save the same entry three times within 30 days, we ask once whether to pin it. Favorites show first, with a star, above the input bar, and stay when you reset';
+
+  @override
+  String clipboardOffer(String text) {
+    return 'Copied: \'$text\'';
+  }
+
+  @override
+  String get clipboardInsert => 'Add';
+
+  @override
+  String get clipboardDismiss => 'Dismiss';
 
   @override
   String get moodDialogTitle => 'How do you feel today?';
