@@ -524,6 +524,89 @@ void main() {
     });
   });
 
+  group('메모 자동 완성', () {
+    void coffees() => _money.history.addAll([
+      for (final d in [1, 2, 3]) _rec('카페', 4500, d, 9, note: '스타벅스'),
+      _rec('카페', 5000, 4, 9, note: '스타벅스'),
+      for (final d in [5, 6]) _rec('카페', 2000, d, 9, note: '메가커피'),
+      _rec('카페', 7000, 7, 9, note: '스타벅스 리저브'),
+    ]);
+
+    Finder memoChip(String text) => find.widgetWithText(ActionChip, text);
+
+    testWidgets('자주 쓴 메모를 칩으로 보여 주고, 누르면 메모와 자주 쓴 금액을 채운다', (tester) async {
+      coffees();
+      await _open(tester);
+      await tester.tap(_tile('카페'));
+      await tester.pumpAndSettle();
+      // 두 번 이상 쓴 메모만, 많이 쓴 순.
+      expect(memoChip('스타벅스'), findsOneWidget);
+      expect(memoChip('메가커피'), findsOneWidget);
+      expect(memoChip('스타벅스 리저브'), findsNothing);
+      // 칩은 메모 칸 바로 아래에 있다.
+      expect(
+        tester.getTopLeft(memoChip('스타벅스')).dy,
+        greaterThan(tester.getBottomLeft(find.byType(TextField)).dy),
+      );
+
+      await tester.tap(memoChip('스타벅스'));
+      await tester.pumpAndSettle();
+      expect(find.text('4,500'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '스타벅스',
+      );
+      await tester.tap(_saveButton);
+      await tester.pumpAndSettle();
+      expect(_money.expenses.single['merchant'], '스타벅스');
+      expect(_money.expenses.single['amount'], 4500.0);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('치는 동안 친 글자로 거르고, 금액이 있으면 금액은 그대로 둔다', (tester) async {
+      coffees();
+      await _open(tester);
+      await tester.tap(_tile('카페'));
+      await tester.pumpAndSettle();
+      await _press(tester, ['3', '8', '00']);
+      await tester.enterText(find.byType(TextField), '스타');
+      await tester.pump();
+      expect(memoChip('스타벅스'), findsOneWidget);
+      expect(memoChip('스타벅스 리저브'), findsOneWidget); // 한 번 쓴 것도 친 글자가 맞으면
+      expect(memoChip('메가커피'), findsNothing);
+      await tester.tap(memoChip('스타벅스 리저브'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '스타벅스 리저브',
+      );
+      expect(find.text(keepAll('3,800원 기록하기')), findsOneWidget);
+    });
+
+    testWidgets('수입은 메모 칸의 메모를 칩으로', (tester) async {
+      _money.incomeHistory.addAll([
+        for (final d in [10, 40]) _rec('용돈', 100000, d, 9, note: '엄마'),
+      ]);
+      await _open(tester, kind: QuickMoneyKind.income);
+      await tester.tap(_tile('용돈'));
+      await tester.pumpAndSettle();
+      await tester.tap(memoChip('엄마'));
+      await tester.pumpAndSettle();
+      expect(find.text('100,000'), findsOneWidget);
+    });
+
+    testWidgets('끄면 메모 칩이 없다', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'learning.memo_suggest.enabled': false,
+      });
+      coffees();
+      await _open(tester);
+      await tester.tap(_tile('카페'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ActionChip), findsWidgets); // 날짜 칩
+      expect(memoChip('스타벅스'), findsNothing);
+    });
+  });
+
   group('수입', () {
     testWidgets('분류·금액·메모로 기록하고 수입 폼처럼 저축 목표에 배분한다', (tester) async {
       await _open(tester, kind: QuickMoneyKind.income);

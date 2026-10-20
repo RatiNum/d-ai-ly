@@ -1934,6 +1934,30 @@ abstract class AppLocalizations {
   /// **'{category} 보통 {amount}, 금액 버튼은 {steps}'**
   String amountStepsFact(String category, String amount, String steps);
 
+  /// No description provided for @memoSuggestLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'메모 자동 완성'**
+  String get memoSuggestLearnTitle;
+
+  /// No description provided for @memoSuggestLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류마다 자주 쓰는 메모를 간편 입력 메모 칸 아래에 보여 줘요'**
+  String get memoSuggestLearnDesc;
+
+  /// No description provided for @memoSuggestFactExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓰는 {category}: {memos}'**
+  String memoSuggestFactExpense(String category, String memos);
+
+  /// No description provided for @memoSuggestFactIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓰는 {category} 메모: {memos}'**
+  String memoSuggestFactIncome(String category, String memos);
+
   /// No description provided for @budgetSectionTitle.
   ///
   /// In ko, this message translates to:

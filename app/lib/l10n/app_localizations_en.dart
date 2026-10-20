@@ -1038,6 +1038,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get memoSuggestLearnTitle => 'Memo suggestions';
+
+  @override
+  String get memoSuggestLearnDesc =>
+      'Shows the memos you often use for each category under the quick entry memo field';
+
+  @override
+  String memoSuggestFactExpense(String category, String memos) {
+    return 'Frequent $category: $memos';
+  }
+
+  @override
+  String memoSuggestFactIncome(String category, String memos) {
+    return 'Frequent $category memos: $memos';
+  }
+
+  @override
   String get budgetSectionTitle => 'Monthly budget';
 
   @override

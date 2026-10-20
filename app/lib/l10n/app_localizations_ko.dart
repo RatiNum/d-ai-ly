@@ -1023,6 +1023,22 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get memoSuggestLearnTitle => '메모 자동 완성';
+
+  @override
+  String get memoSuggestLearnDesc => '분류마다 자주 쓰는 메모를 간편 입력 메모 칸 아래에 보여 줘요';
+
+  @override
+  String memoSuggestFactExpense(String category, String memos) {
+    return '자주 쓰는 $category: $memos';
+  }
+
+  @override
+  String memoSuggestFactIncome(String category, String memos) {
+    return '자주 쓰는 $category 메모: $memos';
+  }
+
+  @override
   String get budgetSectionTitle => '이번 달 예산';
 
   @override

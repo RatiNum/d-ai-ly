@@ -19,6 +19,7 @@ import '../../input/data/input_undo.dart';
 import '../data/quick_amount.dart';
 import '../data/quick_money_catalog.dart';
 import '../data/quick_money_saver.dart';
+import '../data/quick_memo_suggest.dart';
 import '../data/quick_order.dart';
 import '../presentation/quick_category_editor.dart';
 import 'expense_form.dart';
@@ -31,7 +32,8 @@ String quickCategoryLabel(AppLocalizations l, QuickCategory c) =>
 /// 간편 입력 시트 — 1단계에서 분류를 고르고, 2단계에서 숫자판·금액 버튼으로 금액을
 /// 넣어 바로 기록한다(지출·수입 공용). 1단계 첫 줄은 시트를 여는 시각에 자주 쓰는
 /// 분류가 앞에 오고(quick_order — 열려 있는 동안은 자리를 바꾸지 않는다), 2단계 금액
-/// 버튼은 그 분류에 자주 쓰는 금액에 맞춘다(amount_steps).
+/// 버튼은 그 분류에 자주 쓰는 금액에 맞추며(amount_steps), 메모 칸 아래에는 그 분류에서
+/// 자주 쓴 메모가 칩으로 뜬다(memo_suggest).
 ///
 /// 데스크톱(맥 시연 빌드)에서는 2단계에서 숫자 키가 금액으로 들어가고, Backspace 는
 /// 한 자리 지우기, Enter 는 기록, Esc 는 1단계로 돌아간다. 메모 칸에 초점이 있거나
@@ -172,6 +174,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
   void initState() {
     super.initState();
     _memoFocus.addListener(_onMemoFocus);
+    _memo.addListener(_onMemoText);
     _loadLearned();
   }
 
@@ -203,6 +206,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
   @override
   void dispose() {
     _memoFocus.removeListener(_onMemoFocus);
+    _memo.removeListener(_onMemoText);
     _memoFocus.dispose();
     _root.dispose();
     _memo.dispose();
@@ -220,6 +224,23 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
         _root.requestFocus();
       }
     });
+  }
+
+  /// 메모 칩이 친 글자를 따라가게 — 글자가 바뀔 때만 다시 그린다(커서 이동은 무시).
+  String _memoText = '';
+
+  void _onMemoText() {
+    if (!mounted || _memo.text == _memoText) return;
+    setState(() => _memoText = _memo.text);
+  }
+
+  /// 메모 칩 — 메모를 채우고, 금액이 아직 0원이면 그 메모로 자주 쓴 금액도 채운다.
+  void _pickMemo(MemoSuggestion m) {
+    _memo.value = TextEditingValue(
+      text: m.text,
+      selection: TextSelection.collapsed(offset: m.text.length),
+    );
+    if (_amount == 0) _setAmount(m.amount);
   }
 
   void _pick(QuickCategory c) {
@@ -503,6 +524,10 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
         const <int>[];
     // 이 분류에 자주 쓰는 금액에 맞춘 버튼(배운 게 없으면 목록의 기본 버튼).
     final steps = _learned[_kind]?.steps[category.id] ?? category.steps;
+    // 이 분류에서 자주 쓴 메모 — 치는 중이면 친 글자로 거른다.
+    final memoChips =
+        _learned[_kind]?.memos[category.id]?.suggest(_memoText) ??
+        const <MemoSuggestion>[];
     final padOpen = !_memoFocus.hasFocus;
 
     return Padding(
@@ -682,6 +707,31 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
                       prefixIcon: const Icon(Icons.edit_note_rounded),
                     ),
                   ),
+                  if (memoChips.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final m in memoChips)
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 200,
+                                ),
+                                child: Text(
+                                  m.text,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              onPressed: () => _pickMemo(m),
+                            ),
+                        ],
+                      ),
+                    ),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOutCubic,

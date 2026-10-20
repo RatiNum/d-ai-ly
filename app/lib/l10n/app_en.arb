@@ -601,6 +601,30 @@
       }
     }
   },
+  "memoSuggestLearnTitle": "Memo suggestions",
+  "memoSuggestLearnDesc": "Shows the memos you often use for each category under the quick entry memo field",
+  "memoSuggestFactExpense": "Frequent {category}: {memos}",
+  "@memoSuggestFactExpense": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "memos": {
+        "type": "String"
+      }
+    }
+  },
+  "memoSuggestFactIncome": "Frequent {category} memos: {memos}",
+  "@memoSuggestFactIncome": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "memos": {
+        "type": "String"
+      }
+    }
+  },
   "budgetSectionTitle": "Monthly budget",
   "budgetSetCta": "Set a budget",
   "budgetOverLabel": "Over budget",

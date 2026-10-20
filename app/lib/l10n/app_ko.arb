@@ -601,6 +601,30 @@
       }
     }
   },
+  "memoSuggestLearnTitle": "메모 자동 완성",
+  "memoSuggestLearnDesc": "분류마다 자주 쓰는 메모를 간편 입력 메모 칸 아래에 보여 줘요",
+  "memoSuggestFactExpense": "자주 쓰는 {category}: {memos}",
+  "@memoSuggestFactExpense": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "memos": {
+        "type": "String"
+      }
+    }
+  },
+  "memoSuggestFactIncome": "자주 쓰는 {category} 메모: {memos}",
+  "@memoSuggestFactIncome": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "memos": {
+        "type": "String"
+      }
+    }
+  },
   "budgetSectionTitle": "이번 달 예산",
   "budgetSetCta": "예산 설정하기",
   "budgetOverLabel": "예산 초과",
