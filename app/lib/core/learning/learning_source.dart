@@ -41,7 +41,7 @@ abstract class LearningSource {
   Future<void> reset() => LearningPrefs.markReset(id);
 }
 
-/// 학습 켜기·끄기와 초기화 시각 — SharedPreferences 'learning.<id>.*'.
+/// 학습 켜기·끄기와 초기화 시각 — SharedPreferences `learning.<id>.*`.
 abstract final class LearningPrefs {
   static String _enabledKey(String id) => 'learning.$id.enabled';
   static String _sinceKey(String id) => 'learning.$id.since';

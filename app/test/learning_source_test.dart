@@ -34,11 +34,11 @@ void main() {
 
   test('초기화는 그 시각부터 다시 배우게 표시한다', () async {
     expect(await LearningPrefs.since('demo'), isNull);
-    await LearningPrefs.markReset('demo', now: DateTime(2026, 10, 20, 9));
-    expect(await LearningPrefs.since('demo'), DateTime(2026, 10, 20, 9));
+    await LearningPrefs.markReset('demo', now: DateTime(2020, 1, 1, 9));
+    expect(await LearningPrefs.since('demo'), DateTime(2020, 1, 1, 9));
     await const _Source().reset();
     expect(
-      (await LearningPrefs.since('demo'))!.isAfter(DateTime(2026, 10, 20, 9)),
+      (await LearningPrefs.since('demo'))!.isAfter(DateTime(2020, 1, 1, 9)),
       isTrue,
     );
   });
