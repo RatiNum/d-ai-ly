@@ -479,6 +479,51 @@ void main() {
     });
   });
 
+  group('금액 버튼 학습', () {
+    // 식비를 보통 32,000원쯤 쓴다(기록 5건).
+    void dinners() => _money.history.addAll([
+      for (final (i, a) in [28000, 30000, 32000, 35000, 41000].indexed)
+        _rec('식비', a, 3 + i, 19),
+    ]);
+
+    testWidgets('자주 쓰는 금액에 맞춘 버튼으로 바뀌고, 누르면 그만큼 더한다', (tester) async {
+      dinners();
+      await _open(tester);
+      await tester.tap(_tile('식비'));
+      await tester.pumpAndSettle();
+      for (final s in ['+1천', '+5천', '+1만', '+5만']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.text('+500'), findsNothing);
+      for (final s in ['+1만', '+1만', '+1만', '+1천', '+1천']) {
+        await tester.tap(find.text(s));
+        await tester.pump();
+      }
+      expect(find.text('32,000'), findsOneWidget);
+      // 배우지 않은 분류는 목록의 기본 버튼.
+      await tester.tap(find.byTooltip('분류 다시 고르기'));
+      await tester.pumpAndSettle();
+      await tester.tap(_tile('간식'));
+      await tester.pumpAndSettle();
+      for (final s in ['+100', '+500', '+1천', '+5천']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+    });
+
+    testWidgets('끄면 목록의 기본 버튼', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'learning.amount_steps.enabled': false,
+      });
+      dinners();
+      await _open(tester);
+      await tester.tap(_tile('식비'));
+      await tester.pumpAndSettle();
+      for (final s in ['+500', '+1천', '+5천', '+1만']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+    });
+  });
+
   group('수입', () {
     testWidgets('분류·금액·메모로 기록하고 수입 폼처럼 저축 목표에 배분한다', (tester) async {
       await _open(tester, kind: QuickMoneyKind.income);

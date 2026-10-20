@@ -30,7 +30,8 @@ String quickCategoryLabel(AppLocalizations l, QuickCategory c) =>
 
 /// 간편 입력 시트 — 1단계에서 분류를 고르고, 2단계에서 숫자판·금액 버튼으로 금액을
 /// 넣어 바로 기록한다(지출·수입 공용). 1단계 첫 줄은 시트를 여는 시각에 자주 쓰는
-/// 분류가 앞에 온다(quick_order — 열려 있는 동안은 자리를 바꾸지 않는다).
+/// 분류가 앞에 오고(quick_order — 열려 있는 동안은 자리를 바꾸지 않는다), 2단계 금액
+/// 버튼은 그 분류에 자주 쓰는 금액에 맞춘다(amount_steps).
 ///
 /// 데스크톱(맥 시연 빌드)에서는 2단계에서 숫자 키가 금액으로 들어가고, Backspace 는
 /// 한 자리 지우기, Enter 는 기록, Esc 는 1단계로 돌아간다. 메모 칸에 초점이 있거나
@@ -500,6 +501,8 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
             .asData
             ?.value ??
         const <int>[];
+    // 이 분류에 자주 쓰는 금액에 맞춘 버튼(배운 게 없으면 목록의 기본 버튼).
+    final steps = _learned[_kind]?.steps[category.id] ?? category.steps;
     final padOpen = !_memoFocus.hasFocus;
 
     return Padding(
@@ -629,7 +632,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      for (var i = 0; i < category.steps.length; i++) ...[
+                      for (var i = 0; i < steps.length; i++) ...[
                         if (i > 0) const SizedBox(width: 8),
                         Expanded(
                           child: FilledButton.tonal(
@@ -644,18 +647,14 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
                                 ),
                               ),
                             ),
-                            onPressed: () => _setAmount(
-                              QuickAmount.add(_amount, category.steps[i]),
-                            ),
+                            onPressed: () =>
+                                _setAmount(QuickAmount.add(_amount, steps[i])),
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
-                                quickStepLabel(
-                                  category.steps[i],
-                                  korean: korean,
-                                ),
+                                quickStepLabel(steps[i], korean: korean),
                                 semanticsLabel: l.quickAddAmount(
-                                  l.amountWon(category.steps[i]),
+                                  l.amountWon(steps[i]),
                                 ),
                                 // 크기만 — 글자색은 버튼(토널)이 정한다.
                                 style: AppType.size(

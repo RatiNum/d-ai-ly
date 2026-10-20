@@ -1026,6 +1026,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get amountStepsLearnTitle => 'Amount buttons';
+
+  @override
+  String get amountStepsLearnDesc =>
+      'Fits the quick entry amount buttons to the amounts you usually log in each category';
+
+  @override
+  String amountStepsFact(String category, String amount, String steps) {
+    return '$category: usually $amount, buttons $steps';
+  }
+
+  @override
   String get budgetSectionTitle => 'Monthly budget';
 
   @override

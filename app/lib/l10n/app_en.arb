@@ -585,6 +585,22 @@
       }
     }
   },
+  "amountStepsLearnTitle": "Amount buttons",
+  "amountStepsLearnDesc": "Fits the quick entry amount buttons to the amounts you usually log in each category",
+  "amountStepsFact": "{category}: usually {amount}, buttons {steps}",
+  "@amountStepsFact": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "steps": {
+        "type": "String"
+      }
+    }
+  },
   "budgetSectionTitle": "Monthly budget",
   "budgetSetCta": "Set a budget",
   "budgetOverLabel": "Over budget",

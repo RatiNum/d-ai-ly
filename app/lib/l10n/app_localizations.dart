@@ -1916,6 +1916,24 @@ abstract class AppLocalizations {
   /// **'수입은 {days} {pairs} 첫 줄 앞에 둬요'**
   String quickOrderFactIncome(String days, String pairs);
 
+  /// No description provided for @amountStepsLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액 버튼'**
+  String get amountStepsLearnTitle;
+
+  /// No description provided for @amountStepsLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류마다 자주 쓰는 금액에 맞춰 간편 입력의 금액 버튼을 바꿔요'**
+  String get amountStepsLearnDesc;
+
+  /// No description provided for @amountStepsFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{category} 보통 {amount}, 금액 버튼은 {steps}'**
+  String amountStepsFact(String category, String amount, String steps);
+
   /// No description provided for @budgetSectionTitle.
   ///
   /// In ko, this message translates to:

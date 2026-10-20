@@ -5,6 +5,7 @@ import '../core/settings/app_prefs.dart';
 import '../core/utils/category.dart';
 import '../core/utils/date_keys.dart';
 import '../features/expenses/data/expenses_repository.dart';
+import '../features/expenses/data/quick_amount_steps.dart';
 import '../features/expenses/data/quick_learning.dart';
 import '../features/expenses/data/quick_money_catalog.dart';
 import '../features/expenses/data/quick_order.dart';
@@ -150,35 +151,56 @@ final quickOrderLearningProvider = Provider<QuickOrderLearning>(
   ),
 );
 
+/// 금액 버튼 학습(`amount_steps`).
+final amountStepsLearningProvider = Provider<AmountStepsLearning>(
+  (ref) => AmountStepsLearning(
+    ref.watch(expensesRepositoryProvider),
+    clock: ref.watch(quickLearningClockProvider),
+  ),
+);
+
 /// 간편 입력 시트가 열릴 때 한 번 계산하는 학습 결과(종류 하나). 학습을 끄면 그 칸은
 /// 비어 있고 시트는 학습 전처럼 동작한다.
 @immutable
 class QuickLearned {
-  const QuickLearned({this.order = const {}});
+  const QuickLearned({this.order = const {}, this.steps = const {}});
 
   /// 첫 줄 정렬 점수(분류 id → 점수) — [orderFirstRow] 에 넘긴다.
   final Map<String, double> order;
+
+  /// 배운 금액 버튼(분류 id → 버튼 네 개). 없는 분류는 목록의 기본 버튼.
+  final Map<String, List<int>> steps;
 }
 
 /// 시트가 열릴 때 지출·수입 행을 한 번 읽어 학습마다 나눠 계산한다.
 class QuickLearnedLoader {
-  const QuickLearnedLoader(this._repo, this._order);
+  const QuickLearnedLoader(
+    this._repo, {
+    required QuickOrderLearning order,
+    required AmountStepsLearning steps,
+  }) : _order = order,
+       _steps = steps;
 
   final ExpensesRepository _repo;
   final QuickOrderLearning _order;
+  final AmountStepsLearning _steps;
 
   Future<QuickLearned> load(
     QuickMoneyKind kind, {
     required DateTime now,
   }) async {
     final records = await loadQuickRecords(_repo, kind, now: now);
-    return QuickLearned(order: await _order.scores(records, now));
+    return QuickLearned(
+      order: await _order.scores(records, now),
+      steps: await _steps.steps(records),
+    );
   }
 }
 
 final quickLearnedLoaderProvider = Provider<QuickLearnedLoader>(
   (ref) => QuickLearnedLoader(
     ref.watch(expensesRepositoryProvider),
-    ref.watch(quickOrderLearningProvider),
+    order: ref.watch(quickOrderLearningProvider),
+    steps: ref.watch(amountStepsLearningProvider),
   ),
 );

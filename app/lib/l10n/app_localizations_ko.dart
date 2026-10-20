@@ -1012,6 +1012,17 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get amountStepsLearnTitle => '금액 버튼';
+
+  @override
+  String get amountStepsLearnDesc => '분류마다 자주 쓰는 금액에 맞춰 간편 입력의 금액 버튼을 바꿔요';
+
+  @override
+  String amountStepsFact(String category, String amount, String steps) {
+    return '$category 보통 $amount, 금액 버튼은 $steps';
+  }
+
+  @override
   String get budgetSectionTitle => '이번 달 예산';
 
   @override
