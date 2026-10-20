@@ -85,6 +85,16 @@ final favoritesLearningProvider = Provider<FavoritesLearning>(
   ),
 );
 
+/// 즐겨찾기 제안이 켜져 있는가 — 꺼져 있으면 최근 입력 메뉴에 '즐겨찾기에 두기'도 없다.
+final favoritesEnabledProvider = FutureProvider<bool>((ref) async {
+  ref.watch(suggestionRevisionProvider);
+  try {
+    return await ref.watch(favoritesLearningProvider).isEnabled();
+  } catch (_) {
+    return false;
+  }
+});
+
 /// 입력바 칩 줄 맨 앞의 즐겨찾기(순서대로). 학습을 끄면 비어 있다. 더하고 뺀 뒤
 /// 무효화한다.
 final favoritesProvider = FutureProvider<List<Favorite>>((ref) async {

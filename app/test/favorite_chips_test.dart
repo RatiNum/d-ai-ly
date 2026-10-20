@@ -331,9 +331,36 @@ void main() {
         ]),
       },
     );
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(chipLabels(tester), ['커피 4500', '점심 9000']);
+    await tester.tap(find.text('점심 9000'), buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    expect(find.text('고쳐서 입력'), findsOneWidget);
+    expect(find.text('즐겨찾기에 두기'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
     await send(tester, '커피 4500');
     expect(find.text(offer), findsNothing);
-    expect(chipLabels(tester), isNot(contains('헬스 완료')));
+  }, variant: macOS);
+
+  testWidgets('간편 입력 즐겨찾기를 연달아 눌러도 한 번만 저장한다', (tester) async {
+    await pump(
+      tester,
+      prefs: {
+        FavoritesStore.favoritesKey: jsonEncode([
+          {'k': 'expense', 'c': 'cafe', 'm': '스타벅스', 'a': 4500},
+        ]),
+      },
+    );
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    final chip = find.widgetWithText(ActionChip, '스타벅스 4,500원');
+    await tester.tap(chip);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(expenses.saved, hasLength(1));
   }, variant: macOS);
 }
 

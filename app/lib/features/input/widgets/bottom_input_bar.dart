@@ -95,6 +95,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 화면에 떠 있는 초안(확정 전). DB 에는 절대 쓰지 않는다.
   List<Map<String, dynamic>>? _draft;
 
+  /// 칩으로 바로 저장하는 중(시간대 제안·간편 입력 즐겨찾기)이거나 방금 저장했다 — 두 번
+  /// 누름(더블 클릭)으로 두 번 저장하지 않게. 저장은 금방 끝나 진행 중 표시만으로는 못 막는다.
+  bool _savingDirect = false;
+  DateTime? _savedDirectAt;
+  static const _directGap = Duration(milliseconds: 600);
+
   @override
   void initState() {
     super.initState();
@@ -308,9 +314,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 최근 입력 칩의 오른쪽 클릭·길게 누르기 — 고쳐서 입력 / 이 제안 숨기기.
   Future<void> _suggestionMenu(InputSuggestion s, Offset at) async {
     final l = AppLocalizations.of(context)!;
+    final canPin = ref.read(favoritesEnabledProvider).valueOrNull ?? false;
     final choice = await _menuAt(at, [
       PopupMenuItem(value: 'edit', child: Text(l.suggestEdit)),
-      PopupMenuItem(value: 'pin', child: Text(l.favoriteAdd)),
+      if (canPin) PopupMenuItem(value: 'pin', child: Text(l.favoriteAdd)),
       PopupMenuItem(value: 'hide', child: Text(l.suggestHide)),
     ]);
     if (!mounted) return;
@@ -357,7 +364,23 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (f.kind == FavoriteKind.text) {
       _submit(f.text!, fromField: false);
     } else {
-      saveQuickFavorite(context, f);
+      _saveDirect(() => saveQuickFavorite(context, f));
+    }
+  }
+
+  /// 칩에서 바로 저장한다. 앞의 저장 중이거나 방금 저장한 직후에 누른 것은 버린다.
+  Future<void> _saveDirect(Future<void> Function() save) async {
+    final last = _savedDirectAt;
+    if (_savingDirect ||
+        (last != null && DateTime.now().difference(last) < _directGap)) {
+      return;
+    }
+    _savingDirect = true;
+    try {
+      await save();
+    } finally {
+      _savingDirect = false;
+      _savedDirectAt = DateTime.now();
     }
   }
 
@@ -697,6 +720,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     ref.watch(inputSuggestionsProvider);
     ref.watch(timePatternSuggestionsProvider);
     ref.watch(favoritesProvider);
+    ref.watch(favoritesEnabledProvider);
     ref.watch(favoriteOfferProvider);
     ref.watch(clipboardOfferProvider);
     final focused = _barFocus.hasFocus;
@@ -1041,7 +1065,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           tooltip: l.timePatternChipTooltip,
           onPressed: () {
             _focusNode.requestFocus();
-            recordTimePattern(context, p);
+            _saveDirect(() => recordTimePattern(context, p));
           },
           onSecondary: (at) => _patternMenu(p, at),
           semanticActions: {
