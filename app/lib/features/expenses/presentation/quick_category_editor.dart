@@ -30,7 +30,8 @@ String quickGroupLabel(AppLocalizations l, QuickGroup g) => switch (g) {
 ///
 /// 위는 보이는 분류(끌어서 순서 바꾸기·빼기), 아래는 전체 분류를 묶음별 칩으로 보여 준다.
 /// 칩을 누르면 끝에 더하고, 이미 보이는 칩을 누르면 뺀다. 바꾸는 즉시 저장되고 열려 있는
-/// 간편 입력에도 바로 보인다. 분류는 하나 이상 남는다.
+/// 간편 입력에도 바로 보인다. 분류는 하나 이상 남는다. '첫 줄 자동 정렬' 스위치는 분류
+/// 자동 정렬 학습(quick_order)을 켜고 끈다(지출·수입 공통).
 class QuickCategoryEditor extends ConsumerStatefulWidget {
   const QuickCategoryEditor({
     super.key,
@@ -58,6 +59,22 @@ class _QuickCategoryEditorState extends ConsumerState<QuickCategoryEditor> {
 
   QuickCategoriesController get _ctrl =>
       ref.read(quickCategoriesProvider(_kind).notifier);
+
+  /// 첫 줄 자동 정렬 켜짐. 설정을 읽기 전에는 null.
+  bool? _autoOrder;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(quickOrderLearningProvider).isEnabled().then((on) {
+      if (mounted) setState(() => _autoOrder = on);
+    });
+  }
+
+  void _setAutoOrder(bool on) {
+    setState(() => _autoOrder = on);
+    ref.read(quickOrderLearningProvider).setEnabled(on);
+  }
 
   void _keepOne() => showAppSnackOf(
     context,
@@ -129,6 +146,15 @@ class _QuickCategoryEditorState extends ConsumerState<QuickCategoryEditor> {
           ),
           SliverToBoxAdapter(
             child: section(l.quickVisibleSection, l.quickVisibleHint),
+          ),
+          SliverToBoxAdapter(
+            child: SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              value: _autoOrder ?? true,
+              onChanged: _autoOrder == null ? null : _setAutoOrder,
+              title: Text(keepAll(l.quickAutoOrder)),
+              subtitle: Text(keepAll(l.quickAutoOrderHint)),
+            ),
           ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 8),

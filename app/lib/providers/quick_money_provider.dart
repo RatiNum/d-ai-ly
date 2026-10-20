@@ -1,9 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/settings/app_prefs.dart';
 import '../core/utils/category.dart';
 import '../core/utils/date_keys.dart';
+import '../features/expenses/data/expenses_repository.dart';
+import '../features/expenses/data/quick_learning.dart';
 import '../features/expenses/data/quick_money_catalog.dart';
+import '../features/expenses/data/quick_order.dart';
 import 'clock_provider.dart';
 import 'expenses_provider.dart';
 import 'settings_provider.dart';
@@ -129,3 +133,52 @@ final quickFrequentAmountsProvider = FutureProvider.autoDispose
             since: since,
           );
     });
+
+// ── 쓸수록 맞춰지는 간편 입력 ────────────────────────────────
+
+/// 간편 입력 학습이 보는 '지금' — 테스트가 시각을 고정한다.
+final quickLearningClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// 분류 자동 정렬(`quick_order`).
+final quickOrderLearningProvider = Provider<QuickOrderLearning>(
+  (ref) => QuickOrderLearning(
+    ref.watch(expensesRepositoryProvider),
+    ref.watch(appPrefsProvider),
+    clock: ref.watch(quickLearningClockProvider),
+  ),
+);
+
+/// 간편 입력 시트가 열릴 때 한 번 계산하는 학습 결과(종류 하나). 학습을 끄면 그 칸은
+/// 비어 있고 시트는 학습 전처럼 동작한다.
+@immutable
+class QuickLearned {
+  const QuickLearned({this.order = const {}});
+
+  /// 첫 줄 정렬 점수(분류 id → 점수) — [orderFirstRow] 에 넘긴다.
+  final Map<String, double> order;
+}
+
+/// 시트가 열릴 때 지출·수입 행을 한 번 읽어 학습마다 나눠 계산한다.
+class QuickLearnedLoader {
+  const QuickLearnedLoader(this._repo, this._order);
+
+  final ExpensesRepository _repo;
+  final QuickOrderLearning _order;
+
+  Future<QuickLearned> load(
+    QuickMoneyKind kind, {
+    required DateTime now,
+  }) async {
+    final records = await loadQuickRecords(_repo, kind, now: now);
+    return QuickLearned(order: await _order.scores(records, now));
+  }
+}
+
+final quickLearnedLoaderProvider = Provider<QuickLearnedLoader>(
+  (ref) => QuickLearnedLoader(
+    ref.watch(expensesRepositoryProvider),
+    ref.watch(quickOrderLearningProvider),
+  ),
+);

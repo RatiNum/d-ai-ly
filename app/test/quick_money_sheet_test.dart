@@ -1,5 +1,8 @@
 // 간편 입력 시트 — 분류 → 금액(숫자판·금액 버튼·자주 쓴 금액) → 기록, 그리고 되돌리기.
+// 쓸수록 맞춰지는 부분(첫 줄 자동 정렬)은 기록 흉내(history)로 본다.
+import 'package:daily_app/core/learning/learning_source.dart';
 import 'package:daily_app/core/theme/app_theme.dart';
+import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/data/quick_money_catalog.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
@@ -10,6 +13,7 @@ import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/clock_provider.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
+import 'package:daily_app/providers/quick_money_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +29,16 @@ class _FakeMoney extends ExpensesRepository {
 
   /// 분류 이름(없으면 '') → 자주 쓴 금액.
   final frequent = <String, List<int>>{};
+
+  /// 학습 재료(quickHistory 행) — 지출·수입.
+  final history = <Map<String, Object?>>[];
+  final incomeHistory = <Map<String, Object?>>[];
+
+  @override
+  Future<List<Map<String, Object?>>> quickHistory({
+    required bool income,
+    required String since,
+  }) async => [...(income ? incomeHistory : history)];
 
   @override
   Future<int> insertExpense({
@@ -122,6 +136,28 @@ class _FakeSaving extends SavingService {
 late _FakeMoney _money;
 late _FakeSaving _saving;
 
+/// 학습이 보는 지금 — 일요일 낮 12시(앱 시계와 같다).
+final _now = DateTime(2026, 10, 18, 12);
+
+/// [daysAgo] 일 전 [h]:[m] 에 그날 쓴 것을 기록한 행.
+Map<String, Object?> _rec(
+  String? category,
+  int amount,
+  int daysAgo,
+  int h, {
+  int m = 0,
+  String? note,
+}) {
+  final at = DateTime(2026, 10, 18 - daysAgo, h, m);
+  return {
+    'category': category,
+    'note': note,
+    'amount': amount.toDouble(),
+    'date': ymd(at),
+    'created_at': at.toIso8601String(),
+  };
+}
+
 Future<void> _open(
   WidgetTester tester, {
   QuickMoneyKind kind = QuickMoneyKind.expense,
@@ -137,6 +173,7 @@ Future<void> _open(
       overrides: [
         expensesRepositoryProvider.overrideWithValue(_money),
         savingServiceProvider.overrideWithValue(_saving),
+        quickLearningClockProvider.overrideWithValue(() => _now),
       ],
       child: MaterialApp(
         theme: theme ?? AppTheme.light(),
@@ -177,6 +214,30 @@ Future<void> _press(WidgetTester tester, List<String> keys) async {
 }
 
 Finder _tile(String label) => find.widgetWithText(InkWell, label);
+
+/// 1단계 격자에 보이는 순서(위 줄부터, 왼쪽부터).
+List<String> _gridOrder(WidgetTester tester, List<String> labels) {
+  final at = {for (final l in labels) l: tester.getTopLeft(_tile(l))};
+  return [...labels]..sort((a, b) {
+    final dy = at[a]!.dy.compareTo(at[b]!.dy);
+    return dy != 0 ? dy : at[a]!.dx.compareTo(at[b]!.dx);
+  });
+}
+
+const _defaultExpense = [
+  '식비',
+  '카페',
+  '간식',
+  '배달',
+  '편의점',
+  '장보기',
+  '교통',
+  '쇼핑',
+  '생활용품',
+  '문화',
+  '의료',
+  '기타',
+];
 
 Finder get _saveButton => find.byType(FilledButton).last;
 
@@ -334,6 +395,88 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(QuickMoneySheet), findsNothing);
     expect(find.text('지출 추가'), findsOneWidget);
+  });
+
+  group('첫 줄 자동 정렬', () {
+    // 일요일 낮 12시에 연다 — 주말 점심쯤 간식·배달을 자주 적었다.
+    void weekendLunch() => _money.history.addAll([
+      for (final d in [1, 7, 8]) _rec('간식', 3000, d, 12, m: 20),
+      for (final d in [7, 14]) _rec('배달', 18000, d, 11, m: 40),
+      // 교통은 둘째 줄이라 아무리 많아도 끌어올리지 않는다.
+      for (final d in [1, 7, 8, 14]) _rec('교통', 1550, d, 12),
+      // 평일 점심 식비는 주말에 세지 않는다.
+      for (final d in [2, 3, 4]) _rec('식비', 9000, d, 12),
+    ]);
+
+    testWidgets('지금 시간쯤 자주 쓴 분류를 첫 줄 앞에 두고 나머지 줄은 그대로다', (tester) async {
+      weekendLunch();
+      await _open(tester);
+      expect(_gridOrder(tester, _defaultExpense), [
+        '간식',
+        '배달',
+        '식비',
+        '카페',
+        ..._defaultExpense.skip(4),
+      ]);
+      // 같은 줄(첫 줄)에 놓인다.
+      expect(
+        tester.getTopLeft(_tile('간식')).dy,
+        tester.getTopLeft(_tile('카페')).dy,
+      );
+
+      // 열려 있는 동안 새로 기록해도 자리를 바꾸지 않는다(종류를 오가도).
+      _money.history.addAll([
+        for (final d in [1, 7, 8, 14, 15]) _rec('카페', 4500, d, 12),
+      ]);
+      await tester.tap(find.text('수입'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('지출'));
+      await tester.pumpAndSettle();
+      expect(_gridOrder(tester, _defaultExpense).take(4), [
+        '간식',
+        '배달',
+        '식비',
+        '카페',
+      ]);
+    });
+
+    testWidgets('분류 편집에서 끄면 돌아와서 손으로 둔 순서로 보인다', (tester) async {
+      weekendLunch();
+      await _open(tester);
+      expect(_gridOrder(tester, _defaultExpense).first, '간식');
+      await tester.tap(find.byTooltip('분류 편집'));
+      await tester.pumpAndSettle();
+      final toggle = find.widgetWithText(
+        SwitchListTile,
+        keepAll('쓰는 시간에 맞춰 첫 줄 자동 정렬'),
+      );
+      expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      expect(await LearningPrefs.enabled('quick_order'), isFalse);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(_gridOrder(tester, _defaultExpense), _defaultExpense);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('꺼 두면 기록이 있어도 손으로 둔 순서다', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'learning.quick_order.enabled': false,
+      });
+      weekendLunch();
+      await _open(tester);
+      expect(_gridOrder(tester, _defaultExpense), _defaultExpense);
+    });
+
+    testWidgets('초기화한 뒤의 기록만 본다', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'learning.quick_order.since': DateTime(2026, 10, 12).toIso8601String(),
+      });
+      weekendLunch(); // 초기화 뒤로는 간식 한 번뿐 — 옮기지 않는다.
+      await _open(tester);
+      expect(_gridOrder(tester, _defaultExpense), _defaultExpense);
+    });
   });
 
   group('수입', () {

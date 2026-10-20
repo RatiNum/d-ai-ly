@@ -117,6 +117,26 @@ class ExpensesRepository {
     return [for (final r in rows) (r['won'] as num).toInt()];
   }
 
+  /// 간편 입력 학습 재료 — 쓴 날이 [since]('YYYY-MM-DD') 이후인 지출(또는 수입) 행의
+  /// 분류·메모(지출은 사용처)·금액·날짜·기록 시각. 정기 템플릿과 앱이 만든 정기 회차
+  /// (source='recurring')는 뺀다 — 사용자가 직접 기록한 것만 배운다.
+  Future<List<Map<String, Object?>>> quickHistory({
+    required bool income,
+    required String since,
+  }) async {
+    final db = await DatabaseHelper.database;
+    return db.rawQuery(
+      income
+          ? 'SELECT category, memo AS note, amount, date, created_at '
+                'FROM incomes WHERE date >= ? AND amount >= 1 '
+                'AND IFNULL(is_recurring, 0) = 0'
+          : 'SELECT category, merchant AS note, amount, date, created_at '
+                'FROM expenses WHERE date >= ? AND amount >= 1 '
+                "AND IFNULL(is_recurring, 0) = 0 AND IFNULL(source, '') != 'recurring'",
+      [since],
+    );
+  }
+
   /// null 인 인자는 건드리지 않는다. 분류·사용처를 비우려면 [clearCategory]·[clearMerchant].
   Future<void> updateExpense(
     int id, {

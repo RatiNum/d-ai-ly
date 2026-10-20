@@ -22,6 +22,12 @@ class _NoHistory extends ExpensesRepository {
     required String since,
     int limit = 3,
   }) async => const [];
+
+  @override
+  Future<List<Map<String, Object?>>> quickHistory({
+    required bool income,
+    required String since,
+  }) async => const [];
 }
 
 Future<void> _pump(
@@ -142,7 +148,16 @@ void main() {
   testWidgets('손잡이를 끌어 순서를 바꾼다(마우스)', (tester) async {
     await _openEditor(tester);
     final handle = find.byIcon(Icons.drag_handle_rounded).first; // 식비
-    final rowHeight = tester.getSize(find.byType(ListTile).first).height;
+    final rowHeight = tester
+        .getSize(
+          find
+              .descendant(
+                of: find.byType(SliverReorderableList),
+                matching: find.byType(ListTile),
+              )
+              .first,
+        )
+        .height;
     final gesture = await tester.startGesture(
       tester.getCenter(handle),
       kind: PointerDeviceKind.mouse,
@@ -238,6 +253,27 @@ void main() {
       taxi.dy > other.dy || (taxi.dy == other.dy && taxi.dx > other.dx),
       isTrue,
     );
+  });
+
+  testWidgets('첫 줄 자동 정렬 스위치는 분류 순서 학습을 켜고 끈다(기본 켜짐)', (tester) async {
+    await _openEditor(tester);
+    final toggle = find.widgetWithText(
+      SwitchListTile,
+      keepAll('쓰는 시간에 맞춰 첫 줄 자동 정렬'),
+    );
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance()).getBool(
+        'learning.quick_order.enabled',
+      ),
+      isFalse,
+    );
+    // 지출·수입 공통 — 수입으로 바꿔도 꺼진 채다.
+    await tester.tap(find.text('수입'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
   });
 
   testWidgets('320dp·글자 200% 에서 넘치지 않는다', (tester) async {

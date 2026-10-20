@@ -903,6 +903,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickVisibleHint => '끌어서 순서를 바꿀 수 있어요';
 
   @override
+  String get quickAutoOrder => '쓰는 시간에 맞춰 첫 줄 자동 정렬';
+
+  @override
+  String get quickAutoOrderHint => '첫 줄 네 칸 안에서, 지금 시간에 자주 쓰는 분류를 앞에 둬요';
+
+  @override
   String get quickAddSection => '분류 더하기';
 
   @override
@@ -962,6 +968,48 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get quickGroupFinance => '금융';
+
+  @override
+  String get quickOrderLearnTitle => '간편 입력 분류 순서';
+
+  @override
+  String get quickOrderLearnDesc => '지금 시간에 자주 쓰는 분류를 간편 입력 첫 줄 앞에 둬요';
+
+  @override
+  String get quickOrderSlotMorning => '아침';
+
+  @override
+  String get quickOrderSlotLunch => '점심';
+
+  @override
+  String get quickOrderSlotAfternoon => '오후';
+
+  @override
+  String get quickOrderSlotEvening => '저녁';
+
+  @override
+  String get quickOrderSlotNight => '밤';
+
+  @override
+  String get quickOrderWeekdays => '평일';
+
+  @override
+  String get quickOrderWeekends => '주말';
+
+  @override
+  String quickOrderSlotPair(String slots, String category) {
+    return '$slots에는 $category';
+  }
+
+  @override
+  String quickOrderFact(String days, String pairs) {
+    return '$days $pairs 첫 줄 앞에 둬요';
+  }
+
+  @override
+  String quickOrderFactIncome(String days, String pairs) {
+    return '수입은 $days $pairs 첫 줄 앞에 둬요';
+  }
 
   @override
   String get budgetSectionTitle => '이번 달 예산';

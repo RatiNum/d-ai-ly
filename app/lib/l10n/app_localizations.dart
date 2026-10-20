@@ -1718,6 +1718,18 @@ abstract class AppLocalizations {
   /// **'끌어서 순서를 바꿀 수 있어요'**
   String get quickVisibleHint;
 
+  /// No description provided for @quickAutoOrder.
+  ///
+  /// In ko, this message translates to:
+  /// **'쓰는 시간에 맞춰 첫 줄 자동 정렬'**
+  String get quickAutoOrder;
+
+  /// No description provided for @quickAutoOrderHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 줄 네 칸 안에서, 지금 시간에 자주 쓰는 분류를 앞에 둬요'**
+  String get quickAutoOrderHint;
+
   /// No description provided for @quickAddSection.
   ///
   /// In ko, this message translates to:
@@ -1831,6 +1843,78 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'금융'**
   String get quickGroupFinance;
+
+  /// No description provided for @quickOrderLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'간편 입력 분류 순서'**
+  String get quickOrderLearnTitle;
+
+  /// No description provided for @quickOrderLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 시간에 자주 쓰는 분류를 간편 입력 첫 줄 앞에 둬요'**
+  String get quickOrderLearnDesc;
+
+  /// No description provided for @quickOrderSlotMorning.
+  ///
+  /// In ko, this message translates to:
+  /// **'아침'**
+  String get quickOrderSlotMorning;
+
+  /// No description provided for @quickOrderSlotLunch.
+  ///
+  /// In ko, this message translates to:
+  /// **'점심'**
+  String get quickOrderSlotLunch;
+
+  /// No description provided for @quickOrderSlotAfternoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후'**
+  String get quickOrderSlotAfternoon;
+
+  /// No description provided for @quickOrderSlotEvening.
+  ///
+  /// In ko, this message translates to:
+  /// **'저녁'**
+  String get quickOrderSlotEvening;
+
+  /// No description provided for @quickOrderSlotNight.
+  ///
+  /// In ko, this message translates to:
+  /// **'밤'**
+  String get quickOrderSlotNight;
+
+  /// No description provided for @quickOrderWeekdays.
+  ///
+  /// In ko, this message translates to:
+  /// **'평일'**
+  String get quickOrderWeekdays;
+
+  /// No description provided for @quickOrderWeekends.
+  ///
+  /// In ko, this message translates to:
+  /// **'주말'**
+  String get quickOrderWeekends;
+
+  /// No description provided for @quickOrderSlotPair.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slots}에는 {category}'**
+  String quickOrderSlotPair(String slots, String category);
+
+  /// No description provided for @quickOrderFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{days} {pairs} 첫 줄 앞에 둬요'**
+  String quickOrderFact(String days, String pairs);
+
+  /// No description provided for @quickOrderFactIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입은 {days} {pairs} 첫 줄 앞에 둬요'**
+  String quickOrderFactIncome(String days, String pairs);
 
   /// No description provided for @budgetSectionTitle.
   ///

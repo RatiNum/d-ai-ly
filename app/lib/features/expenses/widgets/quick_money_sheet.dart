@@ -19,6 +19,7 @@ import '../../input/data/input_undo.dart';
 import '../data/quick_amount.dart';
 import '../data/quick_money_catalog.dart';
 import '../data/quick_money_saver.dart';
+import '../data/quick_order.dart';
 import '../presentation/quick_category_editor.dart';
 import 'expense_form.dart';
 import 'income_form.dart';
@@ -28,7 +29,8 @@ String quickCategoryLabel(AppLocalizations l, QuickCategory c) =>
     c.name ?? l.otherCategory;
 
 /// 간편 입력 시트 — 1단계에서 분류를 고르고, 2단계에서 숫자판·금액 버튼으로 금액을
-/// 넣어 바로 기록한다(지출·수입 공용).
+/// 넣어 바로 기록한다(지출·수입 공용). 1단계 첫 줄은 시트를 여는 시각에 자주 쓰는
+/// 분류가 앞에 온다(quick_order — 열려 있는 동안은 자리를 바꾸지 않는다).
 ///
 /// 데스크톱(맥 시연 빌드)에서는 2단계에서 숫자 키가 금액으로 들어가고, Backspace 는
 /// 한 자리 지우기, Enter 는 기록, Esc 는 1단계로 돌아간다. 메모 칸에 초점이 있거나
@@ -138,6 +140,10 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
   bool _saving = false;
   String? _error;
 
+  /// 이 시트를 연 동안 쓰는 학습 결과 — 종류마다 열 때 한 번 읽는다(열려 있는 동안
+  /// 분류가 자리를 바꾸거나 금액 버튼이 바뀌지 않게).
+  final _learned = <QuickMoneyKind, QuickLearned>{};
+
   static final _digitKeys = <LogicalKeyboardKey, String>{
     LogicalKeyboardKey.digit0: '0',
     LogicalKeyboardKey.digit1: '1',
@@ -165,6 +171,32 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
   void initState() {
     super.initState();
     _memoFocus.addListener(_onMemoFocus);
+    _loadLearned();
+  }
+
+  /// 지출·수입 학습 결과를 함께 읽어 둔다 — 종류를 바꿔도 격자가 뒤늦게 바뀌지 않게.
+  /// 못 읽으면 학습 전처럼(손으로 둔 순서·기본 금액 버튼) 동작한다.
+  void _loadLearned() {
+    final loader = ref.read(quickLearnedLoaderProvider);
+    final now = ref.read(quickLearningClockProvider)();
+    for (final kind in QuickMoneyKind.values) {
+      loader
+          .load(kind, now: now)
+          .then(
+            (v) {
+              if (mounted) setState(() => _learned[kind] = v);
+            },
+            onError: (Object e) {
+              debugPrint('quick learning load failed: $e');
+            },
+          );
+    }
+  }
+
+  /// 분류 편집에서 돌아오면 다시 읽는다(자동 정렬 스위치를 바꿨을 수 있다).
+  Future<void> _editCategories() async {
+    await QuickCategoryEditor.open(context, kind: _kind);
+    if (mounted) _loadLearned();
   }
 
   @override
@@ -359,7 +391,10 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
   Widget _categoryStep(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final tt = Theme.of(context).textTheme;
-    final categories = ref.watch(quickCategoriesProvider(_kind));
+    final categories = orderFirstRow(
+      ref.watch(quickCategoriesProvider(_kind)),
+      _learned[_kind]?.order ?? const {},
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
@@ -386,8 +421,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
                   IconButton(
                     tooltip: l.quickEditCategories,
                     icon: const Icon(Icons.edit_rounded, size: 20),
-                    onPressed: () =>
-                        QuickCategoryEditor.open(context, kind: _kind),
+                    onPressed: _editCategories,
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(_kind),

@@ -508,6 +508,8 @@
   },
   "quickVisibleSection": "보이는 분류",
   "quickVisibleHint": "끌어서 순서를 바꿀 수 있어요",
+  "quickAutoOrder": "쓰는 시간에 맞춰 첫 줄 자동 정렬",
+  "quickAutoOrderHint": "첫 줄 네 칸 안에서, 지금 시간에 자주 쓰는 분류를 앞에 둬요",
   "quickAddSection": "분류 더하기",
   "quickAddHint": "누르면 보이는 분류 끝에 더하고, 다시 누르면 빼요",
   "quickResetDefaults": "기본으로 되돌리기",
@@ -541,6 +543,48 @@
   "quickGroupWork": "근로",
   "quickGroupGifts": "용돈·선물",
   "quickGroupFinance": "금융",
+  "quickOrderLearnTitle": "간편 입력 분류 순서",
+  "quickOrderLearnDesc": "지금 시간에 자주 쓰는 분류를 간편 입력 첫 줄 앞에 둬요",
+  "quickOrderSlotMorning": "아침",
+  "quickOrderSlotLunch": "점심",
+  "quickOrderSlotAfternoon": "오후",
+  "quickOrderSlotEvening": "저녁",
+  "quickOrderSlotNight": "밤",
+  "quickOrderWeekdays": "평일",
+  "quickOrderWeekends": "주말",
+  "quickOrderSlotPair": "{slots}에는 {category}",
+  "@quickOrderSlotPair": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "quickOrderFact": "{days} {pairs} 첫 줄 앞에 둬요",
+  "@quickOrderFact": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "pairs": {
+        "type": "String"
+      }
+    }
+  },
+  "quickOrderFactIncome": "수입은 {days} {pairs} 첫 줄 앞에 둬요",
+  "@quickOrderFactIncome": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "pairs": {
+        "type": "String"
+      }
+    }
+  },
   "budgetSectionTitle": "이번 달 예산",
   "budgetSetCta": "예산 설정하기",
   "budgetOverLabel": "예산 초과",

@@ -508,6 +508,8 @@
   },
   "quickVisibleSection": "Shown categories",
   "quickVisibleHint": "Drag to reorder",
+  "quickAutoOrder": "Sort the top row by time of day",
+  "quickAutoOrderHint": "Within the top four, the categories you usually use around now come first",
   "quickAddSection": "Add categories",
   "quickAddHint": "Tap to add to the end of the list, tap again to remove",
   "quickResetDefaults": "Reset to default",
@@ -541,6 +543,48 @@
   "quickGroupWork": "Work",
   "quickGroupGifts": "Allowance & gifts",
   "quickGroupFinance": "Finance",
+  "quickOrderLearnTitle": "Quick entry category order",
+  "quickOrderLearnDesc": "Puts the categories you usually use around this time at the front of the top row",
+  "quickOrderSlotMorning": "mornings",
+  "quickOrderSlotLunch": "lunchtime",
+  "quickOrderSlotAfternoon": "afternoons",
+  "quickOrderSlotEvening": "evenings",
+  "quickOrderSlotNight": "late nights",
+  "quickOrderWeekdays": "weekdays",
+  "quickOrderWeekends": "weekends",
+  "quickOrderSlotPair": "{category} in {slots}",
+  "@quickOrderSlotPair": {
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "quickOrderFact": "On {days}: {pairs} first in the top row",
+  "@quickOrderFact": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "pairs": {
+        "type": "String"
+      }
+    }
+  },
+  "quickOrderFactIncome": "Income on {days}: {pairs} first in the top row",
+  "@quickOrderFactIncome": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "pairs": {
+        "type": "String"
+      }
+    }
+  },
   "budgetSectionTitle": "Monthly budget",
   "budgetSetCta": "Set a budget",
   "budgetOverLabel": "Over budget",

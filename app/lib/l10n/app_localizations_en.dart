@@ -914,6 +914,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickVisibleHint => 'Drag to reorder';
 
   @override
+  String get quickAutoOrder => 'Sort the top row by time of day';
+
+  @override
+  String get quickAutoOrderHint =>
+      'Within the top four, the categories you usually use around now come first';
+
+  @override
   String get quickAddSection => 'Add categories';
 
   @override
@@ -974,6 +981,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickGroupFinance => 'Finance';
+
+  @override
+  String get quickOrderLearnTitle => 'Quick entry category order';
+
+  @override
+  String get quickOrderLearnDesc =>
+      'Puts the categories you usually use around this time at the front of the top row';
+
+  @override
+  String get quickOrderSlotMorning => 'mornings';
+
+  @override
+  String get quickOrderSlotLunch => 'lunchtime';
+
+  @override
+  String get quickOrderSlotAfternoon => 'afternoons';
+
+  @override
+  String get quickOrderSlotEvening => 'evenings';
+
+  @override
+  String get quickOrderSlotNight => 'late nights';
+
+  @override
+  String get quickOrderWeekdays => 'weekdays';
+
+  @override
+  String get quickOrderWeekends => 'weekends';
+
+  @override
+  String quickOrderSlotPair(String slots, String category) {
+    return '$category in $slots';
+  }
+
+  @override
+  String quickOrderFact(String days, String pairs) {
+    return 'On $days: $pairs first in the top row';
+  }
+
+  @override
+  String quickOrderFactIncome(String days, String pairs) {
+    return 'Income on $days: $pairs first in the top row';
+  }
 
   @override
   String get budgetSectionTitle => 'Monthly budget';
