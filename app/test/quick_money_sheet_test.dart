@@ -438,7 +438,7 @@ void main() {
         '식비',
         '카페',
       ]);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('분류 편집에서 끄면 돌아와서 손으로 둔 순서로 보인다', (tester) async {
       weekendLunch();
