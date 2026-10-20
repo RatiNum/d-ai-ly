@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/clock_provider.dart';
 import '../../providers/expenses_provider.dart';
+import '../../providers/goals_provider.dart';
 import '../../providers/home_refresh.dart';
 import '../../shared/app_snack.dart';
+import '../expenses/data/quick_money_catalog.dart';
+import '../expenses/data/quick_money_saver.dart';
 import '../input/data/applied_record.dart';
 import '../input/data/input_result_summary.dart' show undoneMessage;
 import '../input/data/input_undo.dart';
+import 'data/favorites.dart';
 import 'data/suggestion_saver.dart';
 import 'data/time_patterns.dart';
 import 'suggestion_providers.dart';
@@ -98,5 +102,53 @@ Future<void> dismissTimePattern(BuildContext context, TimePattern p) async {
     }
   } catch (e) {
     debugPrint('time pattern dismiss failed: $e');
+  }
+}
+
+/// 간편 입력 즐겨찾기 — 간편 입력처럼 오늘 날짜로 바로 저장하고(수입은 저축 목표 배분까지)
+/// 되돌리기를 단다.
+Future<void> saveQuickFavorite(BuildContext context, Favorite f) async {
+  final l = AppLocalizations.of(context)!;
+  final messenger = ScaffoldMessenger.of(context);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final category = f.category;
+  try {
+    if (category == null) throw StateError('unknown quick category');
+    final saved = await saveQuickMoney(
+      repo: container.read(expensesRepositoryProvider),
+      saving: container.read(savingServiceProvider),
+      kind: f.money!,
+      category: category,
+      amount: f.amount!,
+      memo: f.memo ?? '',
+      date: container.read(currentDayProvider),
+    );
+    final income = saved.kind == QuickMoneyKind.income;
+    invalidateMoneyRelatedIn(
+      container,
+      month: saved.month,
+      income: income,
+      expense: !income,
+    );
+    if (saved.allocated) invalidateTaskRelatedIn(container); // 목표 완료 → XP
+    announceSuggestedSave(
+      messenger,
+      container,
+      l,
+      AppliedRecord(
+        kind: income ? 'income' : 'expense',
+        id: saved.id,
+        title: f.memo ?? category.name,
+        date: saved.date,
+        amount: saved.amount,
+        month: saved.month,
+        category: category.name,
+        saving: saved.saving,
+      ),
+      label: f.memo ?? category.name ?? l.otherCategory,
+    );
+  } catch (e) {
+    debugPrint('quick favorite save failed: $e');
+    showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
   }
 }

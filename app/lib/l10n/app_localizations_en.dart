@@ -506,6 +506,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dayKindWeekend => 'Weekends';
 
   @override
+  String favoriteOffer(String label, String josa) {
+    return 'Pin \'$label\' to your favorites?';
+  }
+
+  @override
+  String get favoriteOfferPin => 'Pin';
+
+  @override
+  String get favoriteOfferNo => 'No thanks';
+
+  @override
+  String get favoriteChipTooltip => 'Favorite · tap to save it now';
+
+  @override
+  String get favoriteAdd => 'Add to favorites';
+
+  @override
+  String get favoriteRemove => 'Remove from favorites';
+
+  @override
+  String favoriteFact(String label, String josa) {
+    return '\'$label\' is pinned to your favorites';
+  }
+
+  @override
+  String get learnFavoritesTitle => 'Favorite suggestions';
+
+  @override
+  String get learnFavoritesDesc =>
+      'When you save the same entry three times within 30 days, we ask once whether to pin it. Favorites show first, with a star, above the input bar, and stay when you reset';
+
+  @override
   String get moodDialogTitle => 'How do you feel today?';
 
   @override

@@ -992,6 +992,60 @@ abstract class AppLocalizations {
   /// **'주말'**
   String get dayKindWeekend;
 
+  /// No description provided for @favoriteOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{label}\'{josa} 즐겨찾기로 둘까요?'**
+  String favoriteOffer(String label, String josa);
+
+  /// No description provided for @favoriteOfferPin.
+  ///
+  /// In ko, this message translates to:
+  /// **'두기'**
+  String get favoriteOfferPin;
+
+  /// No description provided for @favoriteOfferNo.
+  ///
+  /// In ko, this message translates to:
+  /// **'아니요'**
+  String get favoriteOfferNo;
+
+  /// No description provided for @favoriteChipTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기 · 누르면 바로 저장'**
+  String get favoriteChipTooltip;
+
+  /// No description provided for @favoriteAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기에 두기'**
+  String get favoriteAdd;
+
+  /// No description provided for @favoriteRemove.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기에서 빼기'**
+  String get favoriteRemove;
+
+  /// No description provided for @favoriteFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{label}\'{josa} 즐겨찾기로 뒀어요'**
+  String favoriteFact(String label, String josa);
+
+  /// No description provided for @learnFavoritesTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'즐겨찾기 제안'**
+  String get learnFavoritesTitle;
+
+  /// No description provided for @learnFavoritesDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요'**
+  String get learnFavoritesDesc;
+
   /// No description provided for @moodDialogTitle.
   ///
   /// In ko, this message translates to:

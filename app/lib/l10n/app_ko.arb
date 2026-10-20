@@ -275,6 +275,35 @@
   "slotNight": "밤",
   "dayKindWeekday": "평일",
   "dayKindWeekend": "주말",
+  "favoriteOffer": "'{label}'{josa} 즐겨찾기로 둘까요?",
+  "@favoriteOffer": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "josa": {
+        "type": "String"
+      }
+    }
+  },
+  "favoriteOfferPin": "두기",
+  "favoriteOfferNo": "아니요",
+  "favoriteChipTooltip": "즐겨찾기 · 누르면 바로 저장",
+  "favoriteAdd": "즐겨찾기에 두기",
+  "favoriteRemove": "즐겨찾기에서 빼기",
+  "favoriteFact": "'{label}'{josa} 즐겨찾기로 뒀어요",
+  "@favoriteFact": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "josa": {
+        "type": "String"
+      }
+    }
+  },
+  "learnFavoritesTitle": "즐겨찾기 제안",
+  "learnFavoritesDesc": "같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요",
   "moodDialogTitle": "오늘 기분은 어때요?",
   "moodLogButton": "오늘 기분 기록",
   "moodTrend": "추이 보기",

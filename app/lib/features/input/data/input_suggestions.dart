@@ -48,9 +48,7 @@ List<InputSuggestion> rankSuggestions(
 }) {
   final acc = <String, ({String text, String kind, double score})>{};
   for (final r in rows) {
-    final source = r['source'];
-    if (source != 'backend' && source != 'on_device') continue;
-    final kind = _repeatableKind(r['functions_json']);
+    final kind = repeatableKindOf(r);
     if (kind == null) continue;
     final text = normalizeSuggestionText(r['input_text'] as String? ?? '');
     if (text == null) continue;
@@ -132,6 +130,14 @@ String? normalizeSuggestionText(String input) {
   t = t.replaceFirst(RegExp(r'[\s.!~,]+$'), '');
   if (t.isEmpty || t.length > 40 || t.split(' ').length > 6) return null;
   return t;
+}
+
+/// 기록 한 줄이 그대로 다시 보내도 되는 입력이면 그 종류 — 입력바에서 저장까지 간
+/// 호출 하나짜리 지출·할 일 완료·기분·반복 없는 일정. 즐겨찾기 제안도 같은 기준을 쓴다.
+String? repeatableKindOf(Map<String, Object?> row) {
+  final source = row['source'];
+  if (source != 'backend' && source != 'on_device') return null;
+  return _repeatableKind(row['functions_json']);
 }
 
 /// 호출 하나짜리이고 다시 보내도 되는 종류면 그 이름.

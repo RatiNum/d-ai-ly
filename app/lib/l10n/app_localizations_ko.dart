@@ -495,6 +495,38 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dayKindWeekend => '주말';
 
   @override
+  String favoriteOffer(String label, String josa) {
+    return '\'$label\'$josa 즐겨찾기로 둘까요?';
+  }
+
+  @override
+  String get favoriteOfferPin => '두기';
+
+  @override
+  String get favoriteOfferNo => '아니요';
+
+  @override
+  String get favoriteChipTooltip => '즐겨찾기 · 누르면 바로 저장';
+
+  @override
+  String get favoriteAdd => '즐겨찾기에 두기';
+
+  @override
+  String get favoriteRemove => '즐겨찾기에서 빼기';
+
+  @override
+  String favoriteFact(String label, String josa) {
+    return '\'$label\'$josa 즐겨찾기로 뒀어요';
+  }
+
+  @override
+  String get learnFavoritesTitle => '즐겨찾기 제안';
+
+  @override
+  String get learnFavoritesDesc =>
+      '같은 입력을 30일 안에 세 번 저장하면 즐겨찾기로 둘지 한 번 물어봐요. 즐겨찾기는 입력창 칩 줄 맨 앞에 별로 보이고, 초기화해도 남아요';
+
+  @override
   String get moodDialogTitle => '오늘 기분은 어때요?';
 
   @override
