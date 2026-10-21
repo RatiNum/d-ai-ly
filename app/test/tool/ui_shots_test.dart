@@ -1752,7 +1752,11 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('내일'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(ChoiceChip, '2'));
+        // 큰 글자에서는 시각 칩이 접힌 아래에 있다 — 보이게 굴린 뒤 누른다.
+        final two = find.widgetWithText(ChoiceChip, '2');
+        await tester.ensureVisible(two);
+        await tester.pumpAndSettle();
+        await tester.tap(two);
         await tester.pumpAndSettle();
       }
 
@@ -1861,8 +1865,10 @@ void main() {
       testWidgets('가계부 행 밀기 light 390', (tester) async {
         size(tester, 390, 844);
         await ledgerWithTiles(tester);
+        // 타일 줄의 '스타벅스'가 아니라 내역 줄(ListTile)을 찾는다.
+        final row = find.widgetWithText(ListTile, '스타벅스');
         await tester.scrollUntilVisible(
-          find.text('스타벅스').last,
+          row,
           200,
           scrollable: find
               .byWidgetPredicate(
@@ -1872,9 +1878,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         // 왼쪽으로 반쯤 민 채로 — 뒤의 '삭제' 면이 보인다.
-        final g = await tester.startGesture(
-          tester.getCenter(find.text('스타벅스').last),
-        );
+        final g = await tester.startGesture(tester.getCenter(row));
         await g.moveBy(const Offset(-140, 0));
         await tester.pump(const Duration(milliseconds: 200));
         await shot(tester, 'entry_row_swipe_light_390');
