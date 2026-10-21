@@ -132,9 +132,9 @@ class _TodayTaskRowState extends ConsumerState<_TodayTaskRow> {
     showXpSnack(context, goalCompleted: goalCompleted);
   }
 
-  /// 오른쪽 클릭 — 완료·삭제(오늘 할 일이라 오늘로 옮기기는 없다).
-  Future<void> _menu(Offset at) async {
-    final action = await showTaskMenu(context, at, widget.task, done: _checked);
+  /// 길게 누르기 — 완료·삭제(오늘 할 일이라 오늘로 옮기기는 없다).
+  Future<void> _menu() async {
+    final action = await showTaskSheet(context, widget.task, done: _checked);
     if (!mounted) return;
     switch (action) {
       case TaskAction.complete:
@@ -154,7 +154,7 @@ class _TodayTaskRowState extends ConsumerState<_TodayTaskRow> {
     // 행 하나가 '제목 · 목표' 체크박스 하나로 읽힌다(카드 전체가 한 노드로 뭉치지 않게).
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onSecondaryTapUp: (d) => _menu(d.globalPosition),
+      onLongPress: _menu,
       child: MergeSemantics(
         child: Row(
           children: [

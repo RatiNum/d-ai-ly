@@ -7,17 +7,16 @@ import '../../../providers/clock_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
-import '../../../shared/shortcuts/context_menu.dart';
+import '../../../shared/widgets/action_sheet.dart';
 
-/// 할 일 행의 오른쪽 클릭 동작.
+/// 할 일 행을 길게 눌렀을 때의 동작.
 enum TaskAction { complete, uncomplete, moveToday, delete }
 
-/// 할 일 행(목표 상세·홈 오늘 할 일·목표 탭)의 오른쪽 클릭 메뉴 — 완료(끝낸 일은 완료
-/// 취소), 오늘로 옮기기(오늘 할 일이 아닌 미완료만), 삭제. [done] 은 행이 보여 주는 완료
-/// 상태(커밋 전 체크 포함)다.
-Future<TaskAction?> showTaskMenu(
+/// 할 일 행(목표 상세·홈 오늘 할 일·목표 탭)을 길게 누르면 뜨는 시트 — 완료(끝낸 일은
+/// 완료 취소), 오늘로 옮기기(오늘 할 일이 아닌 미완료만), 삭제. [done] 은 행이 보여 주는
+/// 완료 상태(커밋 전 체크 포함)다.
+Future<TaskAction?> showTaskSheet(
   BuildContext context,
-  Offset at,
   Map<String, dynamic> task, {
   required bool done,
 }) {
@@ -26,30 +25,18 @@ Future<TaskAction?> showTaskMenu(
     ProviderScope.containerOf(context, listen: false).read(currentDayProvider),
   );
   final canMove = !done && task['scheduled_date'] != today;
-  return showContextMenuAt(context, at, [
+  return showActionSheet(context, [
     if (done)
-      contextMenuItem(
-        context,
-        TaskAction.uncomplete,
-        Icons.undo_rounded,
-        l.taskMarkUndone,
-      )
+      SheetAction(TaskAction.uncomplete, Icons.undo_rounded, l.taskMarkUndone)
     else
-      contextMenuItem(
-        context,
+      SheetAction(
         TaskAction.complete,
         Icons.check_circle_outline_rounded,
         l.taskMarkDone,
       ),
     if (canMove)
-      contextMenuItem(
-        context,
-        TaskAction.moveToday,
-        Icons.today_outlined,
-        l.taskMoveToday,
-      ),
-    contextMenuItem(
-      context,
+      SheetAction(TaskAction.moveToday, Icons.today_outlined, l.taskMoveToday),
+    SheetAction(
       TaskAction.delete,
       Icons.delete_outline,
       l.commonDelete,

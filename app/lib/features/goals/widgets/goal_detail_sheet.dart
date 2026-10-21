@@ -317,9 +317,9 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     }
   }
 
-  /// 오른쪽 클릭 — 완료(완료 취소)·오늘로 옮기기·삭제.
-  Future<void> _menu(Offset at) async {
-    final action = await showTaskMenu(context, at, widget.task, done: _done);
+  /// 길게 누르기 — 완료(완료 취소)·오늘로 옮기기·삭제.
+  Future<void> _menu() async {
+    final action = await showTaskSheet(context, widget.task, done: _done);
     if (!mounted) return;
     switch (action) {
       case TaskAction.complete || TaskAction.uncomplete:
@@ -341,7 +341,7 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: _toggle,
-      onSecondaryTapUp: (d) => _menu(d.globalPosition),
+      onLongPress: _menu,
       // 스크린리더의 탭은 아래 체크박스 노드가 맡는다(행 탭이 시트 노드로 새지 않게).
       excludeFromSemantics: true,
       child: Padding(

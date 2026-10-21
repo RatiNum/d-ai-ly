@@ -295,25 +295,6 @@
   "tooltipNudge": "Alerts",
   "tooltipSearch": "Search",
   "tooltipSettings": "Settings",
-  "tooltipWithShortcut": "{label} ({keys})",
-  "@tooltipWithShortcut": {
-    "placeholders": {
-      "label": {
-        "type": "String"
-      },
-      "keys": {
-        "type": "String"
-      }
-    }
-  },
-  "shortcutsTitle": "Keyboard shortcuts",
-  "shortcutsQuickExpense": "Quick entry (expense)",
-  "shortcutsFocusInput": "Go to the input bar",
-  "shortcutsTabs": "Switch tabs",
-  "shortcutsHelp": "Show shortcuts",
-  "shortcutsOr": "or",
-  "shortcutsDemoNote": "In the demo layout, shortcuts act on the pane you clicked last.",
-  "shortcutsRightClickNote": "Right-click an entry or a task for actions like edit and delete.",
   "editGoal": "Edit goal",
   "deadlineNone": "No deadline",
   "pickDeadline": "Pick deadline",

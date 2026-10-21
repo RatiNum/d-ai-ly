@@ -1,5 +1,5 @@
 // 검색 화면 — 종류 칩과 건수, 읽기 쉬운 결과·찾은 말 강조, 최근 검색, 결과를 눌러 그
-// 기록의 시트 열기(종류마다), macOS 키보드(↓/↑·Enter·Esc).
+// 기록의 시트 열기(종류마다).
 import 'dart:async';
 
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
@@ -22,7 +22,6 @@ import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
 import 'package:daily_app/shared/widgets/empty_state.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -458,155 +457,4 @@ void main() {
       expect(shown('스타벅스'), findsNothing);
     });
   });
-
-  testWidgets('macOS 키보드 — ↓/↑ 로 고르고 Enter 로 열고, Esc 는 지우고 그다음 닫는다', (
-    tester,
-  ) async {
-    await pumpSearch(tester);
-    await type(tester, '카페');
-
-    bool selected(String title) =>
-        tester.widget<ListTile>(tile(title)).selected;
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(selected('카페 모임'), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(selected('스타벅스'), isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await tester.pumpAndSettle();
-    expect(selected('카페 마마스'), isTrue);
-    expect(selected('스타벅스'), isFalse);
-    // 검색 칸에 그대로 있어 이어서 칠 수 있다.
-    expect(
-      find.descendant(
-        of: find.byType(TextField),
-        matching: find.byWidgetPredicate(
-          (w) => w is EditableText && w.focusNode.hasFocus,
-        ),
-      ),
-      findsOneWidget,
-    );
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<ExpenseFormSheet>(find.byType(ExpenseFormSheet))
-          .expense?['id'],
-      2,
-    );
-    Navigator.of(tester.element(find.byType(ExpenseFormSheet))).pop();
-    await tester.pumpAndSettle();
-    // 시트를 닫으면 검색 칸으로 돌아와 고른 자리에서 이어 간다.
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(selected('스타벅스'), isTrue);
-
-    // 고른 게 없을 때 Enter 는 검색어만 남긴다.
-    await type(tester, '알바');
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(find.byType(IncomeFormSheet), findsNothing);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getStringList(RecentSearchStore.prefsKey)?.first, '알바');
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(SearchScreen), findsOneWidget);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller?.text,
-      '',
-    );
-    expect(find.text(keepAll('최근 검색')), findsOneWidget);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(SearchScreen), findsNothing);
-    expect(find.text('home'), findsOneWidget);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
-  testWidgets('macOS — 한글 조합 중에도 ↓ 로 고르고, Enter·Esc 는 입력기에 맡긴다', (
-    tester,
-  ) async {
-    await pumpSearch(tester);
-    await type(tester, '카페');
-    // '페'를 아직 조합하는 중.
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(
-        text: '카페',
-        selection: TextSelection.collapsed(offset: 2),
-        composing: TextRange(start: 1, end: 2),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(tester.widget<ListTile>(tile('카페 모임')).selected, isTrue);
-
-    // Enter·Esc 는 입력기가 받아 글자를 확정한다 — 여기서는 아무 일도 하지 않는다.
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(EventFormSheet), findsNothing);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller?.text,
-      '카페',
-    );
-
-    // 입력기가 확정한 뒤 보내는 제출(Enter)이 고른 결과를 연다.
-    tester.testTextInput.updateEditingValue(
-      const TextEditingValue(
-        text: '카페',
-        selection: TextSelection.collapsed(offset: 2),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pumpAndSettle();
-    expect(find.byType(EventFormSheet), findsOneWidget);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
-  testWidgets('macOS — 키보드로 고른 줄이 화면 밖이면 그 줄까지 굴린다', (tester) async {
-    search.hits
-      ..clear()
-      ..addAll([
-        for (var i = 0; i < 30; i++)
-          SearchHit(
-            kind: SearchKind.expense,
-            id: 100 + i,
-            title: '분식 $i',
-            date: '2026-10-01',
-            amount: 3000,
-          ),
-      ]);
-    await pumpSearch(tester);
-    tester.view.physicalSize = const Size(480, 640);
-    await type(tester, '분식');
-
-    final viewport = tester.getRect(find.byType(ListView));
-    bool onScreen(String title) {
-      final f = tile(title);
-      if (f.evaluate().isEmpty) return false;
-      final r = tester.getRect(f);
-      return r.top >= viewport.top - 0.5 && r.bottom <= viewport.bottom + 0.5;
-    }
-
-    expect(onScreen('분식 25'), isFalse);
-    for (var i = 0; i < 26; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pumpAndSettle();
-    }
-    expect(tester.widget<ListTile>(tile('분식 25')).selected, isTrue);
-    expect(onScreen('분식 25'), isTrue);
-
-    for (var i = 0; i < 22; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-      await tester.pumpAndSettle();
-    }
-    expect(tester.widget<ListTile>(tile('분식 3')).selected, isTrue);
-    expect(onScreen('분식 3'), isTrue);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

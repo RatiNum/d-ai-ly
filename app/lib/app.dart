@@ -15,18 +15,14 @@ import 'features/home/presentation/home_screen.dart';
 import 'features/goals/presentation/goals_screen.dart';
 import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
-import 'features/expenses/widgets/quick_money_sheet.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
-import 'features/search/presentation/search_screen.dart';
-import 'features/settings/presentation/settings_screen.dart';
 import 'providers/clock_provider.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
 import 'shared/app_snack.dart';
 import 'shared/keep_all.dart';
-import 'shared/shortcuts/app_shortcuts.dart';
 import 'shared/widgets/demo_stage.dart';
 import 'app_restart.dart';
 
@@ -406,10 +402,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 ///
 /// [initialIndex] 로 시작 탭을 정한다. 일반 빌드는 홈, 시연 레이아웃은 칸마다 다른
 /// 탭으로 시작하되 탭바는 살아 있어 어느 칸에서든 옮겨 다닐 수 있다.
-///
-/// 키보드 단축키([ShellShortcuts], macOS 는 ⌘ · 그 밖은 Ctrl): K·F 검색, N 간편 입력
-/// (지출), L 입력창, 1–4 탭(홈·목표·캘린더·가계부), `,` 설정, `/` 단축키 보기.
-/// 시연 레이아웃에서는 마지막으로 누르거나 입력한 칸이 받는다.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({
     super.key,
@@ -444,12 +436,8 @@ class _AppShellState extends ConsumerState<AppShell>
     curve: Curves.easeOutCubic,
   );
 
-  /// ⌘L — 입력바가 듣고 입력창에 초점을 준다.
-  final _inputFocus = FocusRequest();
-
   @override
   void dispose() {
-    _inputFocus.dispose();
     _tabCurve.dispose();
     _tabAnim.dispose();
     super.dispose();
@@ -469,11 +457,6 @@ class _AppShellState extends ConsumerState<AppShell>
     _tabAnim.forward(from: 0);
   }
 
-  /// 셸의 내비게이터(시연 레이아웃은 그 칸의 내비게이터)에 화면을 올린다.
-  void _push(Widget screen) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => screen));
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -482,58 +465,45 @@ class _AppShellState extends ConsumerState<AppShell>
     // 스낵바를 하단 위젯 **위에** 올리므로, 결과 스낵바가 입력창을 가리지 않는다
     // (본문 레이어에 두면 스낵바가 그 위에 겹친다 — 리허설에서 지적된 불편).
     // extendBody 로 본문이 독 뒤까지 이어져 입력바의 블러가 여전히 내용을 비춘다.
-    return ShellShortcuts(
-      onSearch: () => _push(const SearchScreen()),
-      onQuickMoney: () => QuickMoneySheet.show(context),
-      onFocusInput: _inputFocus.request,
-      onTab: _selectTab,
-      onSettings: () => _push(const SettingsScreen()),
-      onHelp: () => showShortcutHelp(context),
-      child: Scaffold(
-        extendBody: true,
-        body: FadeTransition(
-          opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
-          child: ScaleTransition(
-            scale: Tween(begin: 0.99, end: 1.0).animate(_tabCurve),
-            child: IndexedStack(
-              index: _currentIndex,
-              children: widget.screens ?? _screens,
-            ),
+    return Scaffold(
+      extendBody: true,
+      body: FadeTransition(
+        opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
+        child: ScaleTransition(
+          scale: Tween(begin: 0.99, end: 1.0).animate(_tabCurve),
+          child: IndexedStack(
+            index: _currentIndex,
+            children: widget.screens ?? _screens,
           ),
         ),
-        bottomNavigationBar: _BottomDock(
-          inputBar: BottomInputBar(contextTab: tab, focusRequests: _inputFocus),
-          navigationBar: NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: _selectTab,
-            // 툴팁에 데스크톱은 단축키를 덧붙인다('홈 (⌘1)').
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.home_outlined),
-                selectedIcon: const Icon(Icons.home),
-                label: l.navHome,
-                tooltip: withShortcut(l, l.navHome, ShellKeys.tabs[0]),
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.flag_outlined),
-                selectedIcon: const Icon(Icons.flag),
-                label: l.navGoals,
-                tooltip: withShortcut(l, l.navGoals, ShellKeys.tabs[1]),
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.calendar_month_outlined),
-                selectedIcon: const Icon(Icons.calendar_month),
-                label: l.navCalendar,
-                tooltip: withShortcut(l, l.navCalendar, ShellKeys.tabs[2]),
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.account_balance_wallet_outlined),
-                selectedIcon: const Icon(Icons.account_balance_wallet),
-                label: l.navExpenses,
-                tooltip: withShortcut(l, l.navExpenses, ShellKeys.tabs[3]),
-              ),
-            ],
-          ),
+      ),
+      bottomNavigationBar: _BottomDock(
+        inputBar: BottomInputBar(contextTab: tab),
+        navigationBar: NavigationBar(
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _selectTab,
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: l.navHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.flag_outlined),
+              selectedIcon: const Icon(Icons.flag),
+              label: l.navGoals,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.calendar_month_outlined),
+              selectedIcon: const Icon(Icons.calendar_month),
+              label: l.navCalendar,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: const Icon(Icons.account_balance_wallet),
+              label: l.navExpenses,
+            ),
+          ],
         ),
       ),
     );

@@ -252,9 +252,9 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
     showXpSnack(context, goalCompleted: goalCompleted);
   }
 
-  /// 오른쪽 클릭 — 완료·오늘로 옮기기·삭제.
-  Future<void> _menu(Offset at) async {
-    final action = await showTaskMenu(context, at, widget.task, done: _checked);
+  /// 길게 누르기 — 완료·오늘로 옮기기·삭제.
+  Future<void> _menu() async {
+    final action = await showTaskSheet(context, widget.task, done: _checked);
     if (!mounted) return;
     switch (action) {
       case TaskAction.complete:
@@ -283,7 +283,7 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
             borderRadius: BorderRadius.circular(AppRadius.md),
             // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
             onTap: _complete,
-            onSecondaryTapUp: (d) => _menu(d.globalPosition),
+            onLongPress: _menu,
             child: Padding(
               // 체크의 탭 영역(48)이 위아래·왼쪽 여백을 겸한다.
               padding: const EdgeInsets.only(left: 2, right: 10),

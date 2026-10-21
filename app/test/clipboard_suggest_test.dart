@@ -19,7 +19,6 @@ import 'package:daily_app/features/suggestions/widgets/clipboard_suggest_tile.da
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -262,10 +261,10 @@ void main() {
       );
     }, variant: macOS);
 
-    testWidgets('오른쪽 클릭 → 고쳐서 입력은 입력창에 넣기만 한다', (tester) async {
+    testWidgets('길게 눌러 고쳐서 입력은 입력창에 넣기만 한다', (tester) async {
       await pump(tester);
       await focusField(tester);
-      await tester.tap(find.text(chip), buttons: kSecondaryMouseButton);
+      await tester.longPress(find.text(chip));
       await tester.pumpAndSettle();
       await tester.tap(find.text('고쳐서 입력'));
       await tester.pumpAndSettle();

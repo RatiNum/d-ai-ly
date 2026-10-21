@@ -19,7 +19,6 @@ import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -250,20 +249,17 @@ void main() {
     expect(find.text(offer), findsNothing, reason: '새 문장을 보냈으면 답하지 않은 것');
   }, variant: macOS);
 
-  testWidgets('오른쪽 클릭 → 즐겨찾기에서 빼기, 최근 입력 칩은 즐겨찾기에 둘 수 있다', (tester) async {
+  testWidgets('길게 눌러 즐겨찾기에서 빼기, 최근 입력 칩은 즐겨찾기에 둘 수 있다', (tester) async {
     await pump(tester);
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('점심 9000'), buttons: kSecondaryMouseButton);
+    await tester.longPress(find.text('점심 9000'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('즐겨찾기에 두기'));
     await tester.pumpAndSettle();
     expect(chipLabels(tester).first, '점심 9000');
 
-    await tester.tap(
-      find.widgetWithText(ActionChip, '점심 9000'),
-      buttons: kSecondaryMouseButton,
-    );
+    await tester.longPress(find.widgetWithText(ActionChip, '점심 9000'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('즐겨찾기에서 빼기'));
     await tester.pumpAndSettle();
@@ -334,7 +330,7 @@ void main() {
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
     expect(chipLabels(tester), ['커피 4500', '점심 9000']);
-    await tester.tap(find.text('점심 9000'), buttons: kSecondaryMouseButton);
+    await tester.longPress(find.text('점심 9000'));
     await tester.pumpAndSettle();
     expect(find.text('고쳐서 입력'), findsOneWidget);
     expect(find.text('즐겨찾기에 두기'), findsNothing);

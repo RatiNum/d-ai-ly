@@ -8,14 +8,14 @@ import '../../../shared/keep_all.dart';
 /// 입력바 위의 작은 칩 — 되묻기 답·최근 입력·저장 직후 고치기가 같은 모양을 쓴다.
 ///
 /// 입력바가 조용해야 해서 칩은 작게(compact·labelMedium), 색은 테마의 칩 색 그대로다.
-/// [onSecondary] 는 오른쪽 클릭(macOS)·길게 누르기 — 칩을 고치거나 숨기는 메뉴용이다.
+/// [onLongPress] 는 길게 누르기 — 칩을 고치거나 숨기는 메뉴용이다.
 class AssistChip extends StatelessWidget {
   const AssistChip({
     super.key,
     required this.label,
     required this.onPressed,
     this.icon,
-    this.onSecondary,
+    this.onLongPress,
     this.tooltip,
     this.semanticActions,
     this.focusNode,
@@ -26,10 +26,10 @@ class AssistChip extends StatelessWidget {
   final IconData? icon;
 
   /// 누른 자리(전역 좌표)를 받는다 — 메뉴를 그 자리에 띄운다.
-  final void Function(Offset globalPosition)? onSecondary;
+  final void Function(Offset globalPosition)? onLongPress;
   final String? tooltip;
 
-  /// 스크린리더용 추가 동작(고쳐 쓰기·숨기기). 오른쪽 클릭이 없는 사용자의 길이다.
+  /// 스크린리더용 추가 동작(고쳐 쓰기·숨기기) — 길게 누르기 대신 고를 수 있는 길이다.
   final Map<CustomSemanticsAction, VoidCallback>? semanticActions;
   final FocusNode? focusNode;
 
@@ -45,17 +45,23 @@ class AssistChip extends StatelessWidget {
         child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       labelStyle: AppType.size(text.labelMedium),
-      tooltip: tooltip,
       onPressed: onPressed,
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       labelPadding: const EdgeInsets.symmetric(horizontal: 4),
     );
-    final secondary = onSecondary;
-    if (secondary != null) {
+    if (tooltip != null) {
+      // 길게 누르기는 메뉴 몫이다 — 툴팁은 마우스를 올렸을 때와 스크린리더에만.
+      chip = Tooltip(
+        message: tooltip,
+        triggerMode: TooltipTriggerMode.manual,
+        child: chip,
+      );
+    }
+    final longPress = onLongPress;
+    if (longPress != null) {
       chip = GestureDetector(
-        onSecondaryTapUp: (d) => secondary(d.globalPosition),
-        onLongPressStart: (d) => secondary(d.globalPosition),
+        onLongPressStart: (d) => longPress(d.globalPosition),
         child: chip,
       );
     }

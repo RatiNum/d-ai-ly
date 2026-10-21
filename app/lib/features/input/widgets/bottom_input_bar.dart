@@ -22,7 +22,6 @@ import '../../../providers/today_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
-import '../../../shared/shortcuts/app_shortcuts.dart';
 import '../../expenses/widgets/quick_money_sheet.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../../insights/patterns/event_duration.dart';
@@ -52,16 +51,9 @@ import 'input_assist_row.dart';
 const double _innerRadius = AppRadius.xl - 1.4;
 
 class BottomInputBar extends ConsumerStatefulWidget {
-  const BottomInputBar({
-    super.key,
-    this.contextTab = 'home',
-    this.focusRequests,
-  });
+  const BottomInputBar({super.key, this.contextTab = 'home'});
 
   final String contextTab;
-
-  /// 울리면 입력창에 초점을 준다 — 셸의 ⌘L(입력창으로 가기).
-  final Listenable? focusRequests;
 
   @override
   ConsumerState<BottomInputBar> createState() => _BottomInputBarState();
@@ -133,23 +125,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         setState(() {});
       }
     });
-    widget.focusRequests?.addListener(_focusField);
   }
-
-  @override
-  void didUpdateWidget(covariant BottomInputBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.focusRequests != widget.focusRequests) {
-      oldWidget.focusRequests?.removeListener(_focusField);
-      widget.focusRequests?.addListener(_focusField);
-    }
-  }
-
-  void _focusField() => _focusNode.requestFocus();
 
   @override
   void dispose() {
-    widget.focusRequests?.removeListener(_focusField);
     _pendingExpiry?.cancel();
     _fixTimer?.cancel();
     _sparkleCtrl.dispose();
@@ -333,7 +312,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     _focusNode.requestFocus();
   }
 
-  /// 최근 입력 칩의 오른쪽 클릭·길게 누르기 — 고쳐서 입력 / 이 제안 숨기기.
+  /// 최근 입력 칩을 길게 누르면 — 고쳐서 입력 / 이 제안 숨기기.
   Future<void> _suggestionMenu(InputSuggestion s, Offset at) async {
     final l = AppLocalizations.of(context)!;
     final canPin = ref.read(favoritesEnabledProvider).valueOrNull ?? false;
@@ -348,7 +327,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (choice == 'hide') await _hideSuggestion(s);
   }
 
-  /// 즐겨찾기 칩의 오른쪽 클릭·길게 누르기 — (문장은 고쳐서 입력) / 즐겨찾기에서 빼기.
+  /// 즐겨찾기 칩을 길게 누르면 — (문장은 고쳐서 입력) / 즐겨찾기에서 빼기.
   Future<void> _favoriteMenu(Favorite f, Offset at) async {
     final l = AppLocalizations.of(context)!;
     final choice = await _menuAt(at, [
@@ -411,7 +390,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     ref.invalidate(inputSuggestionsProvider);
   }
 
-  /// 시간대 제안 칩의 오른쪽 클릭·길게 누르기 — 오늘은 아니에요.
+  /// 시간대 제안 칩을 길게 누르면 — 오늘은 아니에요.
   Future<void> _patternMenu(TimePattern p, Offset at) async {
     final l = AppLocalizations.of(context)!;
     final choice = await _menuAt(at, [
@@ -822,11 +801,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                   children: [
                     // 간편 입력(분류 → 금액) — 어느 탭에서든 지출로 연다.
                     IconButton.filledTonal(
-                      tooltip: withShortcut(
-                        AppLocalizations.of(context)!,
-                        AppLocalizations.of(context)!.quickEntry,
-                        ShellKeys.quickMoney,
-                      ),
+                      tooltip: AppLocalizations.of(context)!.quickEntry,
                       icon: const Icon(Icons.grid_view_rounded, size: 20),
                       onPressed: () => QuickMoneySheet.show(context),
                     ),
@@ -1133,7 +1108,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             _focusNode.requestFocus();
             _saveDirect(() => recordTimePattern(context, p));
           },
-          onSecondary: (at) => _patternMenu(p, at),
+          onLongPress: (at) => _patternMenu(p, at),
           semanticActions: {
             CustomSemanticsAction(label: l.timePatternNotToday): () =>
                 dismissTimePattern(context, p),
@@ -1146,7 +1121,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           label: favoriteLabel(l, f),
           tooltip: l.favoriteChipTooltip,
           onPressed: () => _useFavorite(f),
-          onSecondary: (at) => _favoriteMenu(f, at),
+          onLongPress: (at) => _favoriteMenu(f, at),
           semanticActions: {
             if (f.kind == FavoriteKind.text)
               CustomSemanticsAction(label: l.suggestEdit): () => _fill(f.text!),
@@ -1163,7 +1138,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             _focusNode.requestFocus();
             _submit(s.text, fromField: false);
           },
-          onSecondary: (at) => _suggestionMenu(s, at),
+          onLongPress: (at) => _suggestionMenu(s, at),
           semanticActions: {
             CustomSemanticsAction(label: l.suggestEdit): () => _fill(s.text),
             CustomSemanticsAction(label: l.suggestHide): () =>
@@ -1194,7 +1169,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   }
 
   /// "복사한 문장: '내일 7시 강남역 저녁'" [넣기] [×]. [넣기]는 평소 경로로 보내고(되돌리기·
-  /// 고치기 칩이 실수를 덮는다), 오른쪽 클릭·길게 누르기로 고쳐서 입력한다.
+  /// 고치기 칩이 실수를 덮는다), 길게 누르면 고쳐서 입력한다.
   Widget _clipRow(ColorScheme scheme, String text) {
     final l = AppLocalizations.of(context)!;
     final chars = text.characters;
@@ -1212,7 +1187,6 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         ),
         children: [
           GestureDetector(
-            onSecondaryTapUp: (d) => _clipMenu(d.globalPosition),
             onLongPressStart: (d) => _clipMenu(d.globalPosition),
             child: Text(
               l.clipboardOffer(shown),
@@ -1226,7 +1200,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             icon: Icons.arrow_upward_rounded,
             label: l.clipboardInsert,
             onPressed: _insertClip,
-            onSecondary: _clipMenu,
+            onLongPress: _clipMenu,
             semanticActions: {
               CustomSemanticsAction(label: l.suggestEdit): _editClip,
             },

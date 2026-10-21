@@ -1,6 +1,5 @@
 // 캘린더에서 바로 만들기 — 주 뷰의 빈 시간 칸을 누르면 그 날·그 30분 칸의 시작 시각으로
-// 새 일정, 월 뷰는 날짜를 두 번 누르거나 길게 누르면 그날 새 일정, 일정은 오른쪽 클릭으로
-// 수정·삭제 메뉴.
+// 새 일정, 월 뷰는 날짜를 길게 누르면 그날 새 일정, 일정은 길게 눌러 수정·삭제 시트.
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
 import 'package:daily_app/features/calendar/presentation/calendar_screen.dart';
@@ -11,7 +10,6 @@ import 'package:daily_app/features/insights/patterns/event_duration.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,8 +52,6 @@ class _NoLengths extends EventDurationLearning {
   @override
   Future<EventLengths> learned() async => const EventLengths();
 }
-
-final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
 
 late _Calendar _cal;
 final _today = DateTime.now();
@@ -142,7 +138,7 @@ void main() {
       'time': '13:30',
       'end_time': '14:30',
     });
-  }, variant: _macOS);
+  });
 
   testWidgets('주 뷰 — 일정 블록을 누르면 새 일정이 아니라 그 일정 수정', (tester) async {
     await _pump(tester, view: 'week');
@@ -150,29 +146,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('일정 수정'), findsOneWidget);
     expect(find.text('일정 추가'), findsNothing);
-  }, variant: _macOS);
+  });
 
-  testWidgets('주 뷰 — 마우스를 올린 빈 칸에 시각이 보이고, 일정 위에서는 없다', (tester) async {
+  testWidgets('주 뷰 — 일정을 길게 누르면 수정·삭제 시트', (tester) async {
     await _pump(tester, view: 'week');
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    await mouse.moveTo(_slotPoint(tester, 120)); // 12:00 칸
-    await tester.pump();
-    expect(find.text('12:00'), findsOneWidget);
-    await mouse.moveTo(_slotPoint(tester, 10)); // 10:00 블록 위
-    await tester.pump();
-    expect(find.text('12:00'), findsNothing);
-    expect(find.text('10:00'), findsNothing);
-  }, variant: _macOS);
-
-  testWidgets('주 뷰 — 일정을 오른쪽 클릭하면 수정·삭제 메뉴', (tester) async {
-    await _pump(tester, view: 'week');
-    await tester.tap(
-      find.text('10:00 팀 회의'),
-      buttons: kSecondaryButton,
-      kind: PointerDeviceKind.mouse,
-    );
+    await tester.longPress(find.text('10:00 팀 회의'));
     await tester.pumpAndSettle();
     expect(find.text('수정'), findsOneWidget);
     await tester.tap(find.text('삭제'));
@@ -181,7 +159,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '삭제'));
     await tester.pumpAndSettle();
     expect(_cal.deleted, [1]);
-  }, variant: _macOS);
+  });
 
   group('월 뷰', () {
     Finder day(int d) => find.descendant(
@@ -193,49 +171,37 @@ void main() {
     final other = _today.day == 15 ? 16 : 15;
     final otherDate = DateTime(_today.year, _today.month, other);
 
-    testWidgets('두 번 누르면 그날 새 일정', (tester) async {
+    testWidgets('길게 누르면 그날 새 일정', (tester) async {
       await _pump(tester, view: 'month');
-      await tester.tap(day(other));
-      await tester.pump(const Duration(milliseconds: 80));
-      await tester.tap(day(other));
+      await tester.longPress(day(other));
       await tester.pumpAndSettle();
       expect(find.byType(EventFormSheet), findsOneWidget);
+      expect(find.text('일정 추가'), findsWidgets);
       expect(find.text(_md(otherDate)), findsWidgets);
       await tester.enterText(find.byType(TextField).first, '생일');
       await tester.tap(find.text('저장'));
       await tester.pumpAndSettle();
       expect(_cal.inserted.single['date'], ymd(otherDate));
       expect(_cal.inserted.single['time'], isNull, reason: '시각은 지어내지 않는다');
-    }, variant: _macOS);
+    });
 
-    testWidgets('한 번 누르면 고르기만 하고, 사이를 두고 다시 눌러도 폼은 없다', (tester) async {
+    testWidgets('누르면 고르기만 하고, 빨리 두 번 눌러도 폼은 없다', (tester) async {
       await _pump(tester, view: 'month');
       await tester.tap(day(other));
       await tester.pumpAndSettle();
       expect(find.text(_md(otherDate)), findsOneWidget, reason: '고른 날 머리');
       expect(find.byType(EventFormSheet), findsNothing);
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(day(other));
+      await tester.pump(const Duration(milliseconds: 80));
       await tester.tap(day(other));
       await tester.pumpAndSettle();
       expect(find.byType(EventFormSheet), findsNothing);
-    }, variant: _macOS);
-
-    testWidgets('길게 누르면(터치) 그날 새 일정', (tester) async {
-      await _pump(tester, view: 'month');
-      await tester.longPress(day(other));
-      await tester.pumpAndSettle();
-      expect(find.byType(EventFormSheet), findsOneWidget);
-      expect(find.text('일정 추가'), findsWidgets);
     });
   });
 
-  testWidgets('목록 뷰 — 일정을 오른쪽 클릭해 수정', (tester) async {
+  testWidgets('목록 뷰 — 일정을 길게 눌러 수정', (tester) async {
     await _pump(tester, view: 'list');
-    await tester.tap(
-      find.text('팀 회의'),
-      buttons: kSecondaryButton,
-      kind: PointerDeviceKind.mouse,
-    );
+    await tester.longPress(find.text('팀 회의'));
     await tester.pumpAndSettle();
     expect(find.text('삭제'), findsOneWidget);
     await tester.tap(find.text('수정'));
@@ -248,15 +214,11 @@ void main() {
       ),
       findsOneWidget,
     );
-  }, variant: _macOS);
+  });
 
-  testWidgets('목록 뷰 — 오른쪽 클릭 메뉴로 삭제하면 확인 뒤 지운다', (tester) async {
+  testWidgets('목록 뷰 — 길게 누른 시트에서 삭제하면 확인 뒤 지운다', (tester) async {
     await _pump(tester, view: 'list');
-    await tester.tap(
-      find.text('팀 회의'),
-      buttons: kSecondaryButton,
-      kind: PointerDeviceKind.mouse,
-    );
+    await tester.longPress(find.text('팀 회의'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('삭제'));
     await tester.pumpAndSettle();
@@ -264,5 +226,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(_cal.deleted, [1]);
     expect(find.text(keepAll('일정을 지웠어요.')), findsOneWidget);
-  }, variant: _macOS);
+  });
 }

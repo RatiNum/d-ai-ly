@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -11,8 +8,7 @@ import '../../../core/utils/date_keys.dart';
 import '../../../shared/widgets/holiday_dot.dart';
 
 /// 월간 달력 그리드(일요일 시작). 날짜별 라운드 타일(테두리) + 오늘/선택/이벤트 상태.
-/// 날짜를 한 번 누르면 고르고, 두 번 누르거나(데스크톱 더블 클릭) 길게 누르면(터치)
-/// [onOpenDay] — 그날 새 일정을 연다.
+/// 날짜를 누르면 고르고, 길게 누르면 [onOpenDay] — 그날 새 일정을 연다.
 class MonthCalendar extends StatelessWidget {
   const MonthCalendar({
     super.key,
@@ -340,9 +336,8 @@ class MonthCalendar extends StatelessWidget {
   }
 }
 
-/// 날짜 칸 누르기 — 한 번은 바로 고르고(두 번 누르기를 기다리느라 늦어지지 않게), 곧이어
-/// 한 번 더 누르거나 길게 누르면 [onOpen].
-class _DayTap extends StatefulWidget {
+/// 날짜 칸 — 누르면 [onTap](고르기), 길게 누르면 [onOpen](그날 새 일정).
+class _DayTap extends StatelessWidget {
   const _DayTap({
     required this.onTap,
     required this.onOpen,
@@ -354,40 +349,12 @@ class _DayTap extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_DayTap> createState() => _DayTapState();
-}
-
-class _DayTapState extends State<_DayTap> {
-  /// 첫 누르기 뒤 두 번째를 기다리는 동안만 살아 있다.
-  Timer? _second;
-
-  @override
-  void dispose() {
-    _second?.cancel();
-    super.dispose();
-  }
-
-  void _tap() {
-    final open = widget.onOpen;
-    if (open != null && _second != null) {
-      _second!.cancel();
-      _second = null;
-      open();
-      return;
-    }
-    widget.onTap();
-    if (open != null) {
-      _second = Timer(kDoubleTapTimeout, () => _second = null);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: _tap,
-      onLongPress: widget.onOpen,
-      child: widget.child,
+      onTap: onTap,
+      onLongPress: onOpen,
+      child: child,
     );
   }
 }

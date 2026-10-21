@@ -20,10 +20,6 @@ import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/presentation/calendar_screen.dart';
 import 'package:daily_app/features/calendar/widgets/event_form.dart';
 import 'package:daily_app/features/expenses/widgets/expense_form.dart';
-import 'package:daily_app/shared/shortcuts/app_shortcuts.dart';
-import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
-import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:daily_app/features/calendar/widgets/event_actions.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
@@ -31,6 +27,7 @@ import 'package:daily_app/features/expenses/data/quick_money_catalog.dart';
 import 'package:daily_app/features/expenses/widgets/budget_card.dart';
 import 'package:daily_app/features/expenses/widgets/income_form.dart';
 import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
+import 'package:daily_app/features/insights/patterns/event_duration.dart';
 import 'package:daily_app/features/goals/data/saving_service.dart';
 import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
@@ -76,6 +73,14 @@ final _env = Platform.environment;
 final _on = (_env['UI_SHOTS'] ?? '').isNotEmpty;
 final _dir = _env['UI_SHOTS_DIR'] ?? '';
 const _skip = 'UI_SHOTS=1 UI_SHOTS_DIR=<절대 경로> 로 돌릴 때만';
+
+/// 두 팔레트 × 라이트·다크 — 파일 꼬리표, 다크 여부, 팔레트.
+const _fourThemes = [
+  ('light_390', false, ThemePalette.classic),
+  ('dark_390', true, ThemePalette.classic),
+  ('coral_light_390', false, ThemePalette.coralMocha),
+  ('coral_dark_390', true, ThemePalette.coralMocha),
+];
 
 /// 아이콘 글꼴은 Flutter SDK 안에 있다(FLUTTER_ROOT, 없으면 flutter_tester 위치 bin/cache/artifacts/engine/<플랫폼>/ 에서 거슬러 올라간다).
 String get _materialIcons {
@@ -333,6 +338,17 @@ class _ShotExpenses extends ExpensesRepository {
     String? memo,
     bool clearMemo = false,
   }) async {}
+}
+
+/// 일정 폼 장면 — 배운 길이가 없다(기기 DB 를 열지 않는다).
+class _ShotNoLengths extends EventDurationLearning {
+  const _ShotNoLengths();
+
+  @override
+  Future<bool> isEnabled() async => true;
+
+  @override
+  Future<EventLengths> learned() async => const EventLengths();
 }
 
 class _ShotSaving extends SavingService {
@@ -809,40 +825,45 @@ void main() {
     });
 
     // 검색 결과 — 지출·수입이 섞여 나온다(메모 '할머니 추석 용돈'과 분류 '용돈').
-    testWidgets('검색 결과 light 390', (tester) async {
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-      await tester.runAsync(() async {
-        await DatabaseHelper.resetForTest();
-        final db = await DatabaseHelper.database;
-        await db.insert('incomes', {
-          'amount': 50000.0,
-          'category': '용돈',
-          'memo': '할머니 추석 용돈',
-          'date': day(5),
+    // 두 팔레트 × 라이트·다크.
+    for (final (tag, dark, palette) in _fourThemes) {
+      testWidgets('검색 결과 $tag', (tester) async {
+        sqfliteFfiInit();
+        databaseFactory = databaseFactoryFfi;
+        await tester.runAsync(() async {
+          await DatabaseHelper.resetForTest();
+          final db = await DatabaseHelper.database;
+          await db.insert('incomes', {
+            'amount': 50000.0,
+            'category': '용돈',
+            'memo': '할머니 추석 용돈',
+            'date': day(5),
+          });
+          await db.insert('incomes', {
+            'amount': 30000.0,
+            'category': '용돈',
+            'date': monthAgo(1, 5),
+          });
+          await db.insert('expenses', {
+            'amount': 12000.0,
+            'merchant': '조카 용돈 봉투',
+            'category': '경조사',
+            'date': day(6),
+          });
         });
-        await db.insert('incomes', {
-          'amount': 30000.0,
-          'category': '용돈',
-          'date': monthAgo(1, 5),
+        size(tester, 390, 600);
+        await tester.pumpWidget(
+          _app(const SearchScreen(), const [], dark: dark, palette: palette),
+        );
+        await tester.pumpAndSettle();
+        await tester.runAsync(() async {
+          await tester.enterText(find.byType(TextField), '용돈');
+          await Future<void>.delayed(const Duration(milliseconds: 300));
         });
-        await db.insert('expenses', {
-          'amount': 12000.0,
-          'merchant': '조카 용돈 봉투',
-          'category': '경조사',
-          'date': day(6),
-        });
+        await tester.pumpAndSettle();
+        await shot(tester, 'search_results_$tag');
       });
-      size(tester, 390, 600);
-      await tester.pumpWidget(_app(const SearchScreen(), const []));
-      await tester.pumpAndSettle();
-      await tester.runAsync(() async {
-        await tester.enterText(find.byType(TextField), '용돈');
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      });
-      await tester.pumpAndSettle();
-      await shot(tester, 'search_results_light_390');
-    });
+    }
 
     // 빈 상태 — 라이트·다크 360, 그리고 좁은 화면(320)·글자 2배에서 넘치지 않는지.
     for (final (theme, w, scale) in [
@@ -1500,32 +1521,23 @@ void main() {
       }
     });
 
-    // 편의성 — 맥 단축키 도움말, 가계부 줄 오른쪽 클릭, 지출·일정 폼의 칩.
-    // 파일명은 ease_<장면>_<밝기>_<폭>.
+    // 편의성 — 가계부 줄을 길게 누른 시트, 지출·일정 폼의 칩. 두 팔레트 × 라이트·다크.
+    // 파일명은 ease_<장면>_<팔레트·밝기>_<폭>.
     group('편의성', () {
-      Future<void> money(WidgetTester tester) async {
-        await tester.pumpWidget(_app(const ExpensesScreen(), ledgerOverrides));
-        await tester.pumpAndSettle();
-      }
-
-      testWidgets('단축키 도움말 macOS light 390', (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-        try {
-          size(tester, 390, 844);
-          await money(tester);
-          unawaited(
-            showShortcutHelp(tester.element(find.byType(ExpensesScreen))),
+      for (final (tag, dark, palette) in _fourThemes) {
+        Future<void> money(WidgetTester tester) async {
+          await tester.pumpWidget(
+            _app(
+              const ExpensesScreen(),
+              ledgerOverrides,
+              dark: dark,
+              palette: palette,
+            ),
           );
           await tester.pumpAndSettle();
-          await shot(tester, 'ease_shortcuts_light_390');
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
         }
-      });
 
-      testWidgets('가계부 줄 오른쪽 클릭 macOS light 390', (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-        try {
+        testWidgets('가계부 줄 길게 누르기 $tag', (tester) async {
           size(tester, 390, 844);
           await money(tester);
           // 내역은 굴러야 만들어진다 — 첫 '스타벅스' 줄까지 내린다.
@@ -1540,45 +1552,50 @@ void main() {
                 .first,
           );
           await tester.pumpAndSettle();
-          final row = find.text('스타벅스').first;
-          await tester.tap(row, buttons: kSecondaryMouseButton);
+          await tester.longPress(find.text('스타벅스').first);
           await tester.pumpAndSettle();
-          await shot(tester, 'ease_row_menu_light_390');
-        } finally {
-          debugDefaultTargetPlatformOverride = null;
-        }
-      });
+          await shot(tester, 'ease_row_sheet_$tag');
+        });
 
-      testWidgets('지출 폼 분류·날짜 칩 light 390', (tester) async {
-        size(tester, 390, 844);
-        await money(tester);
-        unawaited(
-          ExpenseFormSheet.show(
-            tester.element(find.byType(ExpensesScreen)),
-            month,
-          ),
-        );
-        await tester.pumpAndSettle();
-        await shot(tester, 'ease_expense_form_light_390');
-      });
+        testWidgets('지출 폼 분류·날짜 칩 $tag', (tester) async {
+          size(tester, 390, 844);
+          await money(tester);
+          unawaited(
+            ExpenseFormSheet.show(
+              tester.element(find.byType(ExpensesScreen)),
+              month,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await shot(tester, 'ease_expense_form_$tag');
+        });
 
-      testWidgets('일정 폼 날짜·길이 칩 light 390', (tester) async {
-        sqfliteFfiInit();
-        databaseFactory = databaseFactoryFfi;
-        await tester.runAsync(DatabaseHelper.resetForTest);
-        size(tester, 390, 844);
-        await tester.pumpWidget(_app(const Scaffold(), const []));
-        await tester.pumpAndSettle();
-        unawaited(
-          EventFormSheet.show(
-            tester.element(find.byType(Scaffold)),
-            initialDate: today,
-            initialTime: const TimeOfDay(hour: 15, minute: 0),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await shot(tester, 'ease_event_form_light_390');
-      });
+        testWidgets('일정 폼 날짜·길이 칩 $tag', (tester) async {
+          size(tester, 390, 844);
+          await tester.pumpWidget(
+            _app(
+              const Scaffold(),
+              [
+                eventDurationLearningProvider.overrideWithValue(
+                  const _ShotNoLengths(),
+                ),
+              ],
+              dark: dark,
+              palette: palette,
+            ),
+          );
+          await tester.pumpAndSettle();
+          unawaited(
+            EventFormSheet.show(
+              tester.element(find.byType(Scaffold)),
+              initialDate: today,
+              initialTime: const TimeOfDay(hour: 15, minute: 0),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await shot(tester, 'ease_event_form_$tag');
+        });
+      }
     });
 
     // 수입 수정 — 저축 목표에 배분된 수입의 수정 시트(금액 칸 아래 안내)와 저장 뒤 알림.

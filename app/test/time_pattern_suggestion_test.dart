@@ -18,7 +18,6 @@ import 'package:daily_app/providers/clock_provider.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -194,7 +193,7 @@ void main() {
     expect(find.byType(Card), findsNothing);
   }, variant: macOS);
 
-  testWidgets('입력바 칩 줄 맨 앞 — 누르면 기록, 오른쪽 클릭으로 오늘은 숨긴다', (tester) async {
+  testWidgets('입력바 칩 줄 맨 앞 — 누르면 기록, 길게 눌러 오늘은 숨긴다', (tester) async {
     await pump(tester, body: const BottomInputBar());
     expect(find.text('점심 식비 9,000원'), findsNothing, reason: '누르기 전');
     await tester.tap(find.byType(TextField));
@@ -207,7 +206,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(chip, buttons: kSecondaryMouseButton);
+    await tester.longPress(chip);
     await tester.pumpAndSettle();
     await tester.tap(find.text('오늘은 아니에요'));
     await tester.pumpAndSettle();

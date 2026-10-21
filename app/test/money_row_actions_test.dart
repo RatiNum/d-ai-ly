@@ -1,6 +1,6 @@
-// 가계부 내역 행의 동작 — 오른쪽 클릭(macOS) 메뉴와 길게 누르기 시트가 같은 목록(수정·
-// 오늘 다시 기록·삭제)을 띄운다. '오늘 다시 기록'은 같은 금액·분류·사용처를 오늘 날짜로
-// 하나 더 넣고 되돌리기를 단다. 수입은 간편 입력처럼 저축 목표에 나눠 넣는다.
+// 가계부 내역 행의 동작 — 길게 누르면 시트(수정·오늘 다시 기록·삭제). '오늘 다시 기록'은
+// 같은 금액·분류·사용처를 오늘 날짜로 하나 더 넣고 되돌리기를 단다. 수입은 간편 입력처럼
+// 저축 목표에 나눠 넣는다.
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
@@ -12,7 +12,6 @@ import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -177,26 +176,21 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _rightClick(WidgetTester tester, String text) async {
-  await tester.tap(
-    find.text(text),
-    buttons: kSecondaryMouseButton,
-    kind: PointerDeviceKind.mouse,
-  );
+Future<void> _longPress(WidgetTester tester, String text) async {
+  await tester.longPress(find.text(text));
   await tester.pumpAndSettle();
 }
 
+/// 길게 누른 시트의 줄.
 Finder _menuItem(String label) => find.descendant(
-  of: find.byWidgetPredicate((w) => w is PopupMenuItem),
-  matching: find.text(label),
+  of: find.byType(BottomSheet),
+  matching: find.widgetWithText(ListTile, label),
 );
 
 void main() {
-  final mac = TargetPlatformVariant.only(TargetPlatform.macOS);
-
-  testWidgets('지출 행 오른쪽 클릭 — 수정·오늘 다시 기록·삭제 메뉴, 수정은 수정 시트를 연다', (tester) async {
+  testWidgets('지출 행 길게 누르기 — 수정·오늘 다시 기록·삭제 시트, 수정은 수정 시트를 연다', (tester) async {
     await _pump(tester);
-    await _rightClick(tester, '스타벅스');
+    await _longPress(tester, '스타벅스');
     expect(_menuItem('수정'), findsOneWidget);
     expect(_menuItem('오늘 다시 기록'), findsOneWidget);
     expect(_menuItem('삭제'), findsOneWidget);
@@ -204,11 +198,11 @@ void main() {
     await tester.tap(_menuItem('수정'));
     await tester.pumpAndSettle();
     expect(find.byType(ExpenseFormSheet), findsOneWidget);
-  }, variant: mac);
+  });
 
-  testWidgets('지출 행 오른쪽 클릭 삭제는 확인을 거쳐 지운다', (tester) async {
+  testWidgets('지출 행 시트의 삭제는 확인을 거쳐 지운다', (tester) async {
     await _pump(tester);
-    await _rightClick(tester, '스타벅스');
+    await _longPress(tester, '스타벅스');
     await tester.tap(_menuItem('삭제'));
     await tester.pumpAndSettle();
     expect(find.text('내역 삭제'), findsOneWidget);
@@ -216,11 +210,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(_money.deletedExpenses, [7]);
     expect(find.text(keepAll('지출을 지웠어요.')), findsOneWidget);
-  }, variant: mac);
+  });
 
   testWidgets('지출 오늘 다시 기록 — 금액·분류·사용처·메모를 오늘로 넣고, 되돌리면 지운다', (tester) async {
     await _pump(tester);
-    await _rightClick(tester, '스타벅스');
+    await _longPress(tester, '스타벅스');
     await tester.tap(_menuItem('오늘 다시 기록'));
     await tester.pumpAndSettle();
 
@@ -239,13 +233,13 @@ void main() {
     await tester.tap(find.text('되돌리기'));
     await tester.pumpAndSettle();
     expect(_money.deletedExpenses, [101]);
-  }, variant: mac);
+  });
 
   testWidgets('수입 오늘 다시 기록 — 저축 목표에 나눠 넣고 영수증을 새 수입에 묶으며, 되돌리면 함께 뺀다', (
     tester,
   ) async {
     await _pump(tester);
-    await _rightClick(tester, '용돈');
+    await _longPress(tester, '용돈');
     expect(_menuItem('오늘 다시 기록'), findsOneWidget);
     await tester.tap(_menuItem('오늘 다시 기록'));
     await tester.pumpAndSettle();
@@ -266,32 +260,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(_money.deletedIncomes, [201]);
     expect(_saving.released, [201]);
-  }, variant: mac);
+  });
 
-  testWidgets('수입 행 오른쪽 클릭 수정은 수입 수정 시트를 연다', (tester) async {
+  testWidgets('수입 행 시트의 수정은 수입 수정 시트를 연다', (tester) async {
     await _pump(tester);
-    await _rightClick(tester, '용돈');
+    await _longPress(tester, '용돈');
     await tester.tap(_menuItem('수정'));
     await tester.pumpAndSettle();
     expect(find.byType(IncomeFormSheet), findsOneWidget);
-  }, variant: mac);
-
-  testWidgets('길게 누르기 시트에도 오늘 다시 기록이 있다(터치)', (tester) async {
-    await _pump(tester);
-    await tester.longPress(find.text('스타벅스'));
-    await tester.pumpAndSettle();
-    expect(find.text('수정'), findsOneWidget);
-    expect(find.text('삭제'), findsOneWidget);
-    await tester.tap(find.text('오늘 다시 기록'));
-    await tester.pumpAndSettle();
-    expect(_money.expenses.single['merchant'], '스타벅스');
-    expect(_money.expenses.single['date'], ymd(_today));
-
-    await tester.longPress(find.text('용돈'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('오늘 다시 기록'));
-    await tester.pumpAndSettle();
-    expect(_money.incomes.single['category'], '용돈');
-    expect(_saving.allocated.single.$2, 201);
   });
 }

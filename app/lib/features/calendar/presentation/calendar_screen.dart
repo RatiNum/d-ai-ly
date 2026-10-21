@@ -17,6 +17,7 @@ import '../../../core/services/ocr_api_service.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/widgets/action_sheet.dart';
 import '../data/schedule_photo.dart';
 import '../widgets/schedule_preview_sheet.dart';
 import '../widgets/event_actions.dart';
@@ -237,7 +238,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       initialDate: day,
                       initialTime: start,
                     ),
-                    onEventMenu: (e, at) => _showEventMenu(context, ref, e, at),
+                    onLongPressEvent: (e) => _showEventSheet(context, ref, e),
                   );
                 }
                 if (view == CalendarView.list) {
@@ -493,7 +494,7 @@ Future<void> editEventWithDelete(
   }
 }
 
-/// 일정 메뉴의 항목(수정·삭제) — 행의 ⋮ 버튼과 오른쪽 클릭 메뉴가 같이 쓴다.
+/// 행의 ⋮ 버튼 메뉴 항목(수정·삭제).
 List<PopupMenuEntry<String>> _eventMenuItems(BuildContext context) {
   final l = AppLocalizations.of(context)!;
   final scheme = Theme.of(context).colorScheme;
@@ -541,31 +542,22 @@ Future<void> _onEventMenu(
   }
 }
 
-/// 일정을 오른쪽 클릭한 자리([globalPosition])에 수정·삭제 메뉴(데스크톱).
-Future<void> _showEventMenu(
+/// 일정을 길게 눌렀을 때의 수정·삭제 시트(목록 행·주 뷰 블록·종일 칩이 같이 쓴다).
+Future<void> _showEventSheet(
   BuildContext context,
   WidgetRef ref,
   Map<String, dynamic> event,
-  Offset globalPosition,
 ) async {
-  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
-  if (overlay == null) return;
-  final at = overlay.globalToLocal(globalPosition);
-  final scheme = Theme.of(context).colorScheme;
-  final value = await showMenu<String>(
-    context: context,
-    position: RelativeRect.fromLTRB(
-      at.dx,
-      at.dy,
-      overlay.size.width - at.dx,
-      overlay.size.height - at.dy,
+  final l = AppLocalizations.of(context)!;
+  final value = await showActionSheet(context, [
+    SheetAction('edit', Icons.edit_outlined, l.commonEdit),
+    SheetAction(
+      'delete',
+      Icons.delete_outline,
+      l.commonDelete,
+      destructive: true,
     ),
-    menuPadding: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    shape: _eventMenuShape(scheme),
-    color: scheme.surfaceContainerLow,
-    items: _eventMenuItems(context),
-  );
+  ]);
   if (context.mounted) await _onEventMenu(context, ref, event, value);
 }
 
@@ -586,12 +578,11 @@ class _EventTile extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
-      // 행 전체를 탭하면 수정 시트 — 메뉴를 열지 않아도 바로 고칠 수 있다. 오른쪽
-      // 클릭(데스크톱)은 그 자리에 ⋮ 와 같은 메뉴.
+      // 행 전체를 탭하면 수정 시트 — 메뉴를 열지 않아도 바로 고칠 수 있다. 길게 누르면
+      // ⋮ 와 같은 수정·삭제 시트.
       child: InkWell(
         onTap: () => _edit(context, ref),
-        onSecondaryTapUp: (d) =>
-            _showEventMenu(context, ref, event, d.globalPosition),
+        onLongPress: () => _showEventSheet(context, ref, event),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(

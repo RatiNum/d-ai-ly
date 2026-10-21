@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
@@ -25,7 +23,6 @@ import '../data/search_repository.dart';
 import 'search_format.dart';
 
 /// 통합 검색 — 종류 칩으로 거르고, 결과를 누르면 그 기록의 수정·상세 시트가 열린다.
-/// 키보드: ↓/↑ 로 결과를 고르고 Enter 로 열며, Esc 는 검색어를 지우고 비어 있으면 닫는다.
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.repository, this.recents});
 
@@ -53,9 +50,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   /// 고른 종류(null 이면 전체).
   SearchKind? _filter;
 
-  /// 키보드로 고른 결과의 위치(보이는 목록 기준, 없으면 -1).
-  int _highlight = -1;
-
   List<String> _recent = const [];
 
   /// 결과를 여는 중(두 번 눌러 시트가 둘 뜨지 않게).
@@ -82,13 +76,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  bool get _desktop => switch (defaultTargetPlatform) {
-    TargetPlatform.macOS ||
-    TargetPlatform.windows ||
-    TargetPlatform.linux => true,
-    _ => false,
-  };
-
   String get _query => _controller.text.trim();
 
   List<SearchHit> get _visible => _filter == null
@@ -96,7 +83,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       : _results.hits.where((h) => h.kind == _filter).toList();
 
   void _onChanged(String text) {
-    setState(() => _highlight = -1);
+    setState(() {}); // 지우기 단추
     _search(text);
   }
 
@@ -107,8 +94,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() {
       _results = results;
       _resultQuery = text.trim();
-      final n = _visible.length;
-      if (_highlight >= n) _highlight = n - 1;
     });
   }
 
@@ -121,7 +106,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() {
       _results = SearchResults.empty;
       _resultQuery = '';
-      _highlight = -1;
     });
     _fieldFocus.requestFocus();
   }
@@ -152,60 +136,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (mounted) setState(() => _recent = const []);
   }
 
-  /// 지금 보이는 결과(검색어가 비었으면 없음) — ↓/↑·Enter 가 고르는 대상.
-  List<SearchHit> get _browsable =>
-      _query.isEmpty ? const <SearchHit>[] : _visible;
-
-  void _moveHighlight(int delta) {
-    final n = _browsable.length;
-    setState(() => _highlight = (_highlight + delta).clamp(-1, n - 1));
-  }
-
-  /// 고른 결과를 열거나, 고른 게 없으면 검색어만 최근 검색에 남긴다.
-  void _submit(String text) {
-    final visible = _browsable;
-    if (_highlight >= 0 && _highlight < visible.length) {
-      _open(visible[_highlight]);
-    } else {
-      _remember(text);
-    }
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
-    // 한글 조합 중이면 Enter·Esc 는 입력기 몫이다(글자를 확정한다).
-    final value = _controller.value;
-    if (value.isComposingRangeValid && !value.composing.isCollapsed) {
-      return KeyEventResult.ignored;
-    }
-    final keys = HardwareKeyboard.instance;
-    if (keys.isShiftPressed ||
-        keys.isControlPressed ||
-        keys.isMetaPressed ||
-        keys.isAltPressed) {
-      return KeyEventResult.ignored;
-    }
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.escape) {
-      if (event is KeyRepeatEvent) return KeyEventResult.handled;
-      if (_controller.text.isNotEmpty) {
-        _clear();
-      } else {
-        Navigator.maybePop(context);
-      }
-      return KeyEventResult.handled;
-    }
-    // Enter 는 검색 칸에 있을 때만 — 칩 등에 초점이 있으면 그쪽 동작을 둔다.
-    // (↓/↑ 는 검색 칸의 줄 이동 동작을 [_ResultMoveAction] 이 대신한다.)
-    if (!_fieldFocus.hasFocus) return KeyEventResult.ignored;
-    if (key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter) {
-      if (event is KeyDownEvent) _submit(_controller.text);
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
-
   /// 결과를 연다 — 그 행을 지금 다시 읽어(검색한 뒤 바뀌었을 수 있다) 수정·상세 시트로.
   Future<void> _open(SearchHit hit) async {
     if (_opening) return;
@@ -220,9 +150,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Future<void> _openRow(SearchHit hit) async {
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    // 데스크톱은 연 줄을 골라 둔다 — 시트를 닫고 ↓/↑ 로 그 자리에서 이어 간다.
-    final at = _visible.indexOf(hit);
-    if (_desktop && at >= 0) setState(() => _highlight = at);
     unawaited(_remember(_controller.text));
 
     final row = await _repo.loadRow(hit.kind, hit.id);
@@ -296,58 +223,40 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     final l = AppLocalizations.of(context)!;
     final query = _query;
     final hasResults = query.isNotEmpty && _results.hits.isNotEmpty;
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _onKey,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Actions(
-            actions: {
-              ExtendSelectionVerticallyToAdjacentLineIntent: _ResultMoveAction(
-                this,
-              ),
-            },
-            child: TextField(
-              controller: _controller,
-              focusNode: _fieldFocus,
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: l.searchHint,
-                border: InputBorder.none,
-              ),
-              onChanged: _onChanged,
-              // 입력기가 Enter 를 먼저 받아 확정한 뒤 보내는 제출도 같은 일을 한다(데스크톱).
-              // 휴대폰 자판의 검색 단추는 검색어만 남긴다.
-              onSubmitted: _desktop ? _submit : _remember,
-              // 데스크톱은 Enter 뒤에도 칸에 머문다(↓ 로 바로 결과를 고를 수 있게).
-              onEditingComplete: _desktop ? () {} : null,
-            ),
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          controller: _controller,
+          focusNode: _fieldFocus,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: l.searchHint,
+            border: InputBorder.none,
           ),
-          actions: [
-            if (_controller.text.isNotEmpty)
-              IconButton(
-                icon: const Icon(Icons.close),
-                tooltip: l.searchClear,
-                onPressed: _clear,
-              ),
-          ],
+          onChanged: _onChanged,
+          // 자판의 검색 단추는 검색어를 최근 검색에 남긴다(결과는 치는 대로 이미 떠 있다).
+          onSubmitted: _remember,
         ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _KindChips(
-              selected: _filter,
-              results: hasResults ? _results : null,
-              onSelected: (k) => setState(() {
-                _filter = k;
-                _highlight = -1;
-              }),
+        actions: [
+          if (_controller.text.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: l.searchClear,
+              onPressed: _clear,
             ),
-            Expanded(child: _body(context, l, query)),
-          ],
-        ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _KindChips(
+            selected: _filter,
+            results: hasResults ? _results : null,
+            onSelected: (k) => setState(() => _filter = k),
+          ),
+          Expanded(child: _body(context, l, query)),
+        ],
       ),
     );
   }
@@ -408,42 +317,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           query: _resultQuery,
           today: today,
           locale: locale,
-          highlighted: i == _highlight,
           onTap: () => _open(visible[i]),
         );
       },
     );
-  }
-}
-
-/// 검색 칸의 ↓/↑(줄 이동)를 결과 고르기로 바꾼다. 키 입력으로 오든 macOS 입력기가 한글을
-/// 확정하며 보내는 moveDown:/moveUp: 으로 오든 같은 동작이다. 결과가 없거나 Shift 로
-/// 범위를 넓힐 때는 원래 동작(커서 이동)을 그대로 쓴다.
-class _ResultMoveAction
-    extends ContextAction<ExtendSelectionVerticallyToAdjacentLineIntent> {
-  _ResultMoveAction(this.state);
-
-  final _SearchScreenState state;
-
-  bool _browsing(ExtendSelectionVerticallyToAdjacentLineIntent intent) =>
-      intent.collapseSelection && state._browsable.isNotEmpty;
-
-  @override
-  bool isEnabled(
-    ExtendSelectionVerticallyToAdjacentLineIntent intent, [
-    BuildContext? context,
-  ]) => _browsing(intent) || (callingAction?.isEnabled(intent) ?? false);
-
-  @override
-  Object? invoke(
-    ExtendSelectionVerticallyToAdjacentLineIntent intent, [
-    BuildContext? context,
-  ]) {
-    if (_browsing(intent)) {
-      state._moveHighlight(intent.forward ? 1 : -1);
-      return null;
-    }
-    return callingAction?.invoke(intent);
   }
 }
 
@@ -525,13 +402,12 @@ class _GroupHeader extends StatelessWidget {
 }
 
 /// 결과 한 줄 — 찾은 말을 굵게 칠한 이름, 금액·날짜·분류(또는 상태) 부제.
-class _ResultTile extends StatefulWidget {
+class _ResultTile extends StatelessWidget {
   const _ResultTile({
     required this.hit,
     required this.query,
     required this.today,
     required this.locale,
-    required this.highlighted,
     required this.onTap,
   });
 
@@ -539,49 +415,16 @@ class _ResultTile extends StatefulWidget {
   final String query;
   final DateTime today;
   final String locale;
-  final bool highlighted;
   final VoidCallback onTap;
-
-  @override
-  State<_ResultTile> createState() => _ResultTileState();
-}
-
-class _ResultTileState extends State<_ResultTile> {
-  @override
-  void didUpdateWidget(covariant _ResultTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.highlighted && !oldWidget.highlighted) {
-      // 키보드로 고른 줄이 화면 밖이면 그만큼만 굴린다(위·아래 어느 쪽이든).
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        const duration = Duration(milliseconds: 100);
-        Scrollable.ensureVisible(
-          context,
-          duration: duration,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-        );
-        Scrollable.ensureVisible(
-          context,
-          duration: duration,
-          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-        );
-      });
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final money = MoneyColors.of(context);
-    final h = widget.hit;
+    final h = hit;
     final mark = TextStyle(fontWeight: FontWeight.w800, color: scheme.primary);
-    final parts = searchHitParts(
-      l,
-      h,
-      today: widget.today,
-      locale: widget.locale,
-    );
+    final parts = searchHitParts(l, h, today: today, locale: locale);
     final sub = <TextSpan>[];
     for (final p in parts) {
       if (sub.isNotEmpty) sub.add(const TextSpan(text: ' · '));
@@ -601,15 +444,12 @@ class _ResultTileState extends State<_ResultTile> {
             ),
           );
         case SearchPartRole.category:
-          sub.addAll(highlightMatches(p.text, widget.query, highlight: mark));
+          sub.addAll(highlightMatches(p.text, query, highlight: mark));
         case SearchPartRole.plain:
           sub.add(TextSpan(text: p.text));
       }
     }
     return ListTile(
-      selected: widget.highlighted,
-      selectedColor: scheme.onSecondaryContainer,
-      selectedTileColor: scheme.secondaryContainer,
       leading: Container(
         width: 40,
         height: 40,
@@ -629,7 +469,7 @@ class _ResultTileState extends State<_ResultTile> {
           children: _keepAllSpans(
             highlightMatches(
               searchHitTitle(l, h),
-              h.title.isEmpty ? '' : widget.query,
+              h.title.isEmpty ? '' : query,
               highlight: mark,
             ),
           ),
@@ -644,7 +484,7 @@ class _ResultTileState extends State<_ResultTile> {
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
-      onTap: widget.onTap,
+      onTap: onTap,
     );
   }
 }

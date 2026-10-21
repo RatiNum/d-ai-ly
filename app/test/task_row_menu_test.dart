@@ -1,4 +1,4 @@
-// 할 일 행(목표 탭·목표 상세·홈 오늘 할 일)의 오른쪽 클릭 메뉴 — 완료(완료 취소),
+// 할 일 행(목표 탭·목표 상세·홈 오늘 할 일)을 길게 누른 시트 — 완료(완료 취소),
 // 오늘로 옮기기(오늘 할 일이 아닌 미완료만), 삭제. 옮기기·삭제는 되돌리기를 단다.
 import 'package:daily_app/core/database/database_helper.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
@@ -10,7 +10,6 @@ import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/goals_provider.dart';
 import 'package:daily_app/providers/today_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,23 +110,18 @@ Widget _app(Widget home, {List<Override> extra = const []}) => ProviderScope(
   ),
 );
 
-Future<void> _rightClick(WidgetTester tester, String text) async {
-  await tester.tap(
-    find.text(text),
-    buttons: kSecondaryMouseButton,
-    kind: PointerDeviceKind.mouse,
-  );
+Future<void> _longPress(WidgetTester tester, String text) async {
+  await tester.longPress(find.text(text));
   await tester.pumpAndSettle();
 }
 
+/// 길게 누른 시트의 줄.
 Finder _menuItem(String label) => find.descendant(
-  of: find.byWidgetPredicate((w) => w is PopupMenuItem),
-  matching: find.text(label),
+  of: find.byType(BottomSheet),
+  matching: find.widgetWithText(ListTile, label),
 );
 
 void main() {
-  final mac = TargetPlatformVariant.only(TargetPlatform.macOS);
-
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     _tasks = _Tasks([
@@ -156,7 +150,7 @@ void main() {
     testWidgets('밀린 할 일 — 완료·오늘로 옮기기·삭제가 뜨고, 옮기기는 되돌릴 수 있다', (tester) async {
       await tester.pumpWidget(_app(const GoalsScreen()));
       await tester.pumpAndSettle();
-      await _rightClick(tester, '단어 50개');
+      await _longPress(tester, '단어 50개');
       expect(_menuItem('완료'), findsOneWidget);
       expect(_menuItem('완료 취소'), findsNothing);
       expect(_menuItem('오늘로 옮기기'), findsOneWidget);
@@ -170,23 +164,23 @@ void main() {
       await tester.tap(find.text('되돌리기'));
       await tester.pumpAndSettle();
       expect(_tasks.calls.last, 'schedule 11 $_yesterday 0');
-    }, variant: mac);
+    });
 
     testWidgets('오늘 할 일에는 오늘로 옮기기가 없고, 완료하면 완료로 저장한다', (tester) async {
       await tester.pumpWidget(_app(const GoalsScreen()));
       await tester.pumpAndSettle();
-      await _rightClick(tester, '모의고사');
+      await _longPress(tester, '모의고사');
       expect(_menuItem('오늘로 옮기기'), findsNothing);
       await tester.tap(_menuItem('완료'));
       await tester.pumpAndSettle();
       expect(_tasks.calls, ['complete 12']);
       expect(find.text('모의고사'), findsNothing, reason: '끝낸 일은 카드에서 내려간다');
-    }, variant: mac);
+    });
 
     testWidgets('삭제는 지우고 되돌리면 같은 내용으로 되살린다', (tester) async {
       await tester.pumpWidget(_app(const GoalsScreen()));
       await tester.pumpAndSettle();
-      await _rightClick(tester, '단어 50개');
+      await _longPress(tester, '단어 50개');
       await tester.tap(_menuItem('삭제'));
       await tester.pumpAndSettle();
       expect(_tasks.calls, ['delete 11']);
@@ -197,7 +191,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_tasks.calls.last, 'restore 단어 50개');
       expect(find.text('단어 50개'), findsOneWidget);
-    }, variant: mac);
+    });
   });
 
   testWidgets('목표 상세 — 끝낸 일은 완료 취소, 옮기기 없음', (tester) async {
@@ -217,7 +211,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    await _rightClick(tester, '단어 50개');
+    await _longPress(tester, '단어 50개');
     expect(_menuItem('완료 취소'), findsOneWidget);
     expect(_menuItem('완료'), findsNothing);
     expect(_menuItem('오늘로 옮기기'), findsNothing);
@@ -226,12 +220,12 @@ void main() {
     expect(_tasks.calls, ['uncomplete 11']);
 
     // 이제 밀린 미완료 — 옮길 수 있다.
-    await _rightClick(tester, '단어 50개');
+    await _longPress(tester, '단어 50개');
     expect(_menuItem('완료'), findsOneWidget);
     await tester.tap(_menuItem('오늘로 옮기기'));
     await tester.pumpAndSettle();
     expect(_tasks.calls.last, 'move 11');
-  }, variant: mac);
+  });
 
   testWidgets('홈 오늘 할 일 — 완료·삭제(오늘로 옮기기 없음)', (tester) async {
     await tester.pumpWidget(
@@ -251,14 +245,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await _rightClick(tester, '모의고사');
+    await _longPress(tester, '모의고사');
     expect(_menuItem('완료'), findsOneWidget);
     expect(_menuItem('오늘로 옮기기'), findsNothing);
     expect(_menuItem('삭제'), findsOneWidget);
     await tester.tap(_menuItem('삭제'));
     await tester.pumpAndSettle();
     expect(_tasks.calls, ['delete 12']);
-  }, variant: mac);
+  });
 
   group('TasksRepository (SQLite)', () {
     setUpAll(() {

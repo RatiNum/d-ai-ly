@@ -171,19 +171,4 @@ void main() {
   test('.metadata 에 macos 플랫폼이 등록돼 있다(flutter create 재실행 방지)', () {
     expect(_read('.metadata').contains('- platform: macos'), isTrue);
   });
-
-  test('메뉴 막대가 앱 단축키 ⌘, ·⌘F 를 가로채지 않는다', () {
-    final menu = _read('macos/Runner/Base.lproj/MainMenu.xib');
-    // 수식키 지정이 없는 항목은 ⌘ 하나만 쓴다 — 그런 ⌘, ·⌘F 항목이 있으면 앱의 설정·
-    // 검색 단축키보다 메뉴가 먼저 받을 수 있다.
-    final plainCmd = RegExp(
-      r'<menuItem [^>]*keyEquivalent="([,f])"[^>]*?(/>|>(?:(?!</menuItem>).)*?</menuItem>)',
-      dotAll: true,
-    );
-    final clashes = [
-      for (final m in plainCmd.allMatches(menu))
-        if (!m.group(0)!.contains('keyEquivalentModifierMask')) m.group(0)!,
-    ];
-    expect(clashes, isEmpty);
-  });
 }

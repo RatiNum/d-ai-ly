@@ -18,7 +18,6 @@ import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -216,10 +215,10 @@ void main() {
     expect(expenses.deleted, [1]);
   }, variant: macOS);
 
-  testWidgets('오른쪽 클릭 → 고쳐서 입력은 입력창에 넣기만 하고 보내지 않는다', (tester) async {
+  testWidgets('길게 눌러 고쳐서 입력은 입력창에 넣기만 하고 보내지 않는다', (tester) async {
     await pump(tester);
     await focusField(tester);
-    await tester.tap(find.text('커피 4500'), buttons: kSecondaryMouseButton);
+    await tester.longPress(find.text('커피 4500'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('고쳐서 입력'));
     await tester.pumpAndSettle();
@@ -231,10 +230,10 @@ void main() {
     expect(api.texts, isEmpty);
   }, variant: macOS);
 
-  testWidgets('오른쪽 클릭 → 이 제안 숨기기는 칩을 없애고 기기에 기억한다', (tester) async {
+  testWidgets('길게 눌러 이 제안 숨기기는 칩을 없애고 기기에 기억한다', (tester) async {
     await pump(tester);
     await focusField(tester);
-    await tester.tap(find.text('헬스 완료'), buttons: kSecondaryMouseButton);
+    await tester.longPress(find.text('헬스 완료'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('이 제안 숨기기'));
     await tester.pumpAndSettle();
