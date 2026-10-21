@@ -100,7 +100,7 @@ void main() {
     );
     expect(
       container.read(learningSourcesProvider).map((s) => s.id).toSet(),
-      hasLength(10),
+      hasLength(11),
       reason: 'id 가 겹치면 설정 키가 섞인다',
     );
     final sections = [for (final e in entries) e.section];
