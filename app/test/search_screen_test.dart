@@ -247,8 +247,11 @@ void main() {
 
   Finder chip(String label) => find.widgetWithText(ChoiceChip, label);
 
+  /// 결과의 이름·부제는 어절 단위 줄바꿈(keepAll)을 걸어 그린다.
+  Finder shown(String text) => find.text(keepAll(text));
+
   Finder tile(String title) =>
-      find.ancestor(of: find.text(title), matching: find.byType(ListTile));
+      find.ancestor(of: shown(title), matching: find.byType(ListTile));
 
   testWidgets('종류 칩 — 결과가 있으면 건수를 달고, 고른 종류만 남긴다', (tester) async {
     await pumpSearch(tester);
@@ -263,14 +266,14 @@ void main() {
     }
     // 전체 보기는 종류마다 머리가 있다.
     expect(find.text('지출 2'), findsNWidgets(2));
-    expect(find.text('카페 모임'), findsOneWidget);
+    expect(shown('카페 모임'), findsOneWidget);
 
     await tester.tap(chip('지출 2'));
     await tester.pumpAndSettle();
-    expect(find.text('카페 마마스'), findsOneWidget);
-    expect(find.text('스타벅스'), findsOneWidget);
-    expect(find.text('카페 모임'), findsNothing);
-    expect(find.text('카페 창업'), findsNothing);
+    expect(shown('카페 마마스'), findsOneWidget);
+    expect(shown('스타벅스'), findsOneWidget);
+    expect(shown('카페 모임'), findsNothing);
+    expect(shown('카페 창업'), findsNothing);
     expect(find.text('지출 2'), findsOneWidget, reason: '한 종류만 볼 때는 머리가 없다');
 
     // 고른 종류에 맞는 게 없으면 '찾은 기록이 없어요'.
@@ -280,7 +283,7 @@ void main() {
 
     await tester.tap(chip('전체 1'));
     await tester.pumpAndSettle();
-    expect(find.text('카페 알바비'), findsOneWidget);
+    expect(shown('카페 알바비'), findsOneWidget);
   });
 
   testWidgets('결과 — 금액·날짜·시각·상태를 읽기 쉽게, 찾은 말은 굵게', (tester) async {
@@ -295,14 +298,14 @@ void main() {
       '프로젝트 · 진행 중',
       '내일 · 카페 창업',
     ]) {
-      expect(find.text(line), findsOneWidget, reason: line);
+      expect(shown(line), findsOneWidget, reason: line);
     }
 
     final title = tester.widget<Text>(
-      find.descendant(of: tile('카페 마마스'), matching: find.text('카페 마마스')),
+      find.descendant(of: tile('카페 마마스'), matching: shown('카페 마마스')),
     );
     final spans = (title.textSpan! as TextSpan).children!.cast<TextSpan>();
-    expect(spans.map((s) => s.text), ['카페', ' 마마스']);
+    expect(spans.map((s) => s.text!.replaceAll('\u2060', '')), ['카페', ' 마마스']);
     expect(spans.first.style?.fontWeight, FontWeight.w800);
     expect(spans.last.style?.fontWeight, isNot(FontWeight.w800));
   });
@@ -319,7 +322,7 @@ void main() {
     await tester.tap(find.text('스타벅스'));
     await tester.pumpAndSettle();
     expect(search.queries.last, '스타벅스');
-    expect(find.text('-4,500원 · 10월 5일 (월) · 카페'), findsOneWidget);
+    expect(shown('-4,500원 · 10월 5일 (월) · 카페'), findsOneWidget);
 
     // 검색어를 지우면 최근 검색이 다시 보이고, 방금 쓴 말이 맨 앞이다.
     await tester.tap(find.byTooltip('검색어 지우기'));
@@ -376,7 +379,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, '삭제'));
       await tester.pumpAndSettle();
       expect(deleted, [2]);
-      expect(find.text('카페 마마스'), findsNothing);
+      expect(shown('카페 마마스'), findsNothing);
       expect(chip('지출 1'), findsOneWidget);
     });
 
@@ -439,7 +442,7 @@ void main() {
         find.text(keepAll('이 기록을 찾지 못했어요. 이미 지웠을 수 있어요.')),
         findsOneWidget,
       );
-      expect(find.text('스타벅스'), findsNothing);
+      expect(shown('스타벅스'), findsNothing);
     });
   });
 

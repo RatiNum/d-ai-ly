@@ -527,7 +527,7 @@ class _ResultTileState extends State<_ResultTile> {
       today: widget.today,
       locale: widget.locale,
     );
-    final sub = <InlineSpan>[];
+    final sub = <TextSpan>[];
     for (final p in parts) {
       if (sub.isNotEmpty) sub.add(const TextSpan(text: ' · '));
       switch (p.role) {
@@ -571,26 +571,51 @@ class _ResultTileState extends State<_ResultTile> {
       ),
       title: Text.rich(
         TextSpan(
-          children: highlightMatches(
-            searchHitTitle(l, h),
-            h.title.isEmpty ? '' : widget.query,
-            highlight: mark,
+          children: _keepAllSpans(
+            highlightMatches(
+              searchHitTitle(l, h),
+              h.title.isEmpty ? '' : widget.query,
+              highlight: mark,
+            ),
           ),
         ),
-        maxLines: 2,
+        maxLines: 3,
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: sub.isEmpty
           ? null
           : Text.rich(
-              TextSpan(children: sub),
-              maxLines: 2,
+              TextSpan(children: _keepAllSpans(sub)),
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
       onTap: widget.onTap,
     );
   }
 }
+
+/// 조각마다 어절 단위 줄바꿈([keepAll])을 걸고, 강조 조각과 그 옆 글자 사이(띄어쓰기가
+/// 아닌 곳)에서도 줄이 갈리지 않게 결합자를 잇는다 — 글자 2배·좁은 폭에서 '2025/년'처럼
+/// 어절 가운데가 잘렸다.
+List<TextSpan> _keepAllSpans(List<TextSpan> spans) {
+  final out = <TextSpan>[];
+  String? prev;
+  for (final s in spans) {
+    final text = s.text ?? '';
+    if (text.isEmpty) continue;
+    final joined = prev != null && !_isSpace(prev) && !_isSpace(text[0]);
+    out.add(
+      TextSpan(
+        text: '${joined ? '\u2060' : ''}${keepAll(text)}',
+        style: s.style,
+      ),
+    );
+    prev = text[text.length - 1];
+  }
+  return out;
+}
+
+bool _isSpace(String ch) => ch.trim().isEmpty;
 
 IconData _kindIcon(SearchHit h) => switch (h.kind) {
   SearchKind.event => Icons.event_outlined,
