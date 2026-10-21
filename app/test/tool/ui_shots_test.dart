@@ -1878,8 +1878,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         // 왼쪽으로 반쯤 민 채로 — 뒤의 '삭제' 면이 보인다.
+        // 첫 움직임은 제스처를 고르는 데 쓰이고 그다음부터 행이 따라온다.
         final g = await tester.startGesture(tester.getCenter(row));
-        await g.moveBy(const Offset(-140, 0));
+        await g.moveBy(const Offset(-30, 0));
+        await tester.pump();
+        await g.moveBy(const Offset(-110, 0));
         await tester.pump(const Duration(milliseconds: 200));
         await shot(tester, 'entry_row_swipe_light_390');
         await g.up();
