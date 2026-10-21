@@ -27,6 +27,7 @@ import '../../input/widgets/input_suggestions_tile.dart';
 import '../../learning/widgets/learned_settings_tile.dart';
 import '../../suggestions/widgets/clipboard_suggest_tile.dart';
 import '../../insights/data/insights_uploader.dart';
+import '../../nudge/data/morning_brief.dart';
 import '../data/demo_seed_service.dart';
 import '../data/device_data_wiper.dart';
 import 'share_origin.dart';
@@ -141,6 +142,7 @@ class SettingsScreen extends ConsumerWidget {
               context,
             ).push(MaterialPageRoute(builder: (_) => const AlarmsScreen())),
           ),
+          const NotificationSettingsSection(),
           ListTile(
             leading: const Icon(Icons.replay),
             title: Text(l.setReplayOnboarding),
@@ -217,6 +219,147 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 아침 브리핑·저녁 한 줄 기록 — 켜고 끄기와 시각. 바꾸면 그 자리에서 다시 건다.
+/// 시각 줄은 스위치가 켜져 있을 때만 눌리고, 값은 부제로 보인다(320dp·큰 글씨에서
+/// 제목 옆에 두면 자리가 없다).
+class NotificationSettingsSection extends StatefulWidget {
+  const NotificationSettingsSection({
+    super.key,
+    @visibleForTesting this.pickTime,
+  });
+
+  /// 테스트에서 시각 선택기를 바꿔 끼운다(기본 [showTimePicker]).
+  final Future<TimeOfDay?> Function(BuildContext context, TimeOfDay initial)?
+  pickTime;
+
+  @override
+  State<NotificationSettingsSection> createState() =>
+      _NotificationSettingsSectionState();
+}
+
+class _NotificationSettingsSectionState
+    extends State<NotificationSettingsSection> {
+  final _settings = DailyBriefSettings();
+  bool? _morningOn; // null=저장값 로딩 중
+  bool? _eveningOn;
+  String _morningTime = DailyBriefSettings.defaultMorningTime;
+  String _eveningTime = DailyBriefSettings.defaultEveningTime;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final morningOn = await _settings.morningEnabled();
+    final eveningOn = await _settings.eveningEnabled();
+    final morningTime = await _settings.morningTime();
+    final eveningTime = await _settings.eveningTime();
+    if (!mounted) return;
+    setState(() {
+      _morningOn = morningOn;
+      _eveningOn = eveningOn;
+      _morningTime = morningTime;
+      _eveningTime = eveningTime;
+    });
+  }
+
+  TimeOfDay _timeOf(String hhmm, String fallback) {
+    final (h, m) = parseHhmm(hhmm, fallback: fallback);
+    return TimeOfDay(hour: h, minute: m);
+  }
+
+  String _label(String hhmm, String fallback) => MaterialLocalizations.of(
+    context,
+  ).formatTimeOfDay(_timeOf(hhmm, fallback));
+
+  Future<TimeOfDay?> _pick(TimeOfDay initial) =>
+      (widget.pickTime ?? (c, t) => showTimePicker(context: c, initialTime: t))(
+        context,
+        initial,
+      );
+
+  static String _hhmm(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _toggleMorning(bool v) async {
+    setState(() => _morningOn = v);
+    await _settings.setMorningEnabled(v);
+    await scheduleDailyBriefs();
+  }
+
+  Future<void> _toggleEvening(bool v) async {
+    setState(() => _eveningOn = v);
+    await _settings.setEveningEnabled(v);
+    await scheduleDailyBriefs();
+  }
+
+  Future<void> _pickMorning() async {
+    final picked = await _pick(
+      _timeOf(_morningTime, DailyBriefSettings.defaultMorningTime),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _morningTime = _hhmm(picked));
+    await _settings.setMorningTime(_morningTime);
+    await scheduleDailyBriefs();
+  }
+
+  Future<void> _pickEvening() async {
+    final picked = await _pick(
+      _timeOf(_eveningTime, DailyBriefSettings.defaultEveningTime),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _eveningTime = _hhmm(picked));
+    await _settings.setEveningTime(_eveningTime);
+    await scheduleDailyBriefs();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          secondary: const Icon(Icons.wb_sunny_outlined),
+          title: Text(l.setMorningBrief),
+          subtitle: Text(keepAll(l.setMorningBriefSub)),
+          value: _morningOn ?? false,
+          onChanged: _morningOn == null ? null : _toggleMorning,
+        ),
+        ListTile(
+          leading: const SizedBox.square(dimension: 24),
+          title: Text(l.setBriefTime),
+          subtitle: Text(
+            _label(_morningTime, DailyBriefSettings.defaultMorningTime),
+          ),
+          trailing: const Icon(Icons.schedule_outlined),
+          enabled: _morningOn == true,
+          onTap: _pickMorning,
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.nightlight_outlined),
+          title: Text(l.setEveningPrompt),
+          subtitle: Text(keepAll(l.setEveningPromptSub)),
+          value: _eveningOn ?? false,
+          onChanged: _eveningOn == null ? null : _toggleEvening,
+        ),
+        ListTile(
+          leading: const SizedBox.square(dimension: 24),
+          title: Text(l.setBriefTime),
+          subtitle: Text(
+            _label(_eveningTime, DailyBriefSettings.defaultEveningTime),
+          ),
+          trailing: const Icon(Icons.schedule_outlined),
+          enabled: _eveningOn == true,
+          onTap: _pickEvening,
+        ),
+      ],
     );
   }
 }
