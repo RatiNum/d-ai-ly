@@ -47,5 +47,11 @@
 	<!-- 앱 잠금(Touch ID). macOS 는 문구 없이도 동작하지만 시스템 시트에 사유가 실린다. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>앱 잠금을 해제할 때 본인 확인을 위해 Touch ID를 사용해요. 생체 정보는 기기 밖으로 나가지 않아요.</string>
+	<!-- 음성 입력(speech_to_text). 문구가 없으면 권한을 묻는 순간 앱이 종료된다 —
+	     iOS 와 같은 두 키이며 test/voice_input_platform_test.dart 가 대조한다. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>말로 기록하려고 마이크를 사용해요. 알아들은 글자만 쓰고 소리는 남기지 않아요.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>말한 내용을 글자로 바꿔 기록하려고 음성 인식을 사용해요.</string>
 </dict>
 </plist>

@@ -22,5 +22,8 @@
 	<!-- 영수증 이미지 선택(파일 대화상자)·백업 파일 내보내기/가져오기. -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
+	<!-- 음성 입력 — 샌드박스 안에서 마이크를 열려면 이 자격이 있어야 한다. -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 </dict>
 </plist>
