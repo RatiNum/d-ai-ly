@@ -13,6 +13,7 @@ import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/day_chips.dart';
 import '../../input/data/applied_record.dart';
 import '../../insights/patterns/event_duration.dart';
+import '../../insights/patterns/event_titles.dart';
 
 /// 일정 폼 시트 — 새 일정 추가와 기존 일정 수정을 한 화면으로 처리한다.
 ///
@@ -97,6 +98,9 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   /// 배운 일정 길이(학습이 꺼져 있거나 아직 모르면 null).
   EventLengths? _lengths;
 
+  /// 제목 칸 아래의 자주 쓰는 제목 칩(추가 모드만. 꺼져 있거나 아직 없으면 빈 목록).
+  List<String> _frequent = const [];
+
   bool get _editing => widget.event != null;
 
   DateTime _initialDate() {
@@ -150,6 +154,23 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   void initState() {
     super.initState();
     _loadLengths();
+    if (!_editing) {
+      ref.read(eventTitlesLearningProvider).frequent().then((v) {
+        if (mounted && v.isNotEmpty) setState(() => _frequent = v);
+      });
+    }
+  }
+
+  /// 제목 칩 — 제목을 채우고 평소 길이 칩도 그 제목을 따른다.
+  void _pickTitle(String title) {
+    _title.value = TextEditingValue(
+      text: title,
+      selection: TextSelection.collapsed(offset: title.length),
+    );
+    setState(() {
+      _error = null;
+      _followUsual();
+    });
   }
 
   Future<void> _loadLengths() async {
@@ -415,6 +436,30 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
                 prefixIcon: const Icon(Icons.edit_calendar_outlined),
               ),
             ),
+            if (_frequent.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final t in _frequent)
+                      ChoiceChip(
+                        visualDensity: VisualDensity.compact,
+                        label: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 200),
+                          child: Text(
+                            t,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        selected: _title.text.trim() == t,
+                        onSelected: (_) => _pickTitle(t),
+                      ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 12),
             Row(
               children: [
