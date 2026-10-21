@@ -41,6 +41,15 @@ void main() {
       expect(manifest, contains('android.permission.RECEIVE_BOOT_COMPLETED'));
     });
 
+    test('알림 버튼 수신기가 선언돼 있다 — 없으면 [완료]·답장이 눌려도 아무 일이 없다', () {
+      expect(
+        manifest,
+        contains(
+          'com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver',
+        ),
+      );
+    });
+
     test('기기 DB·백업 파일이 Google 자동 백업으로 올라가지 않는다', () {
       expect(manifest, contains('android:allowBackup="false"'));
     });
@@ -51,6 +60,15 @@ void main() {
     expect(
       delegate,
       contains('UNUserNotificationCenter.current().delegate = self'),
+    );
+  });
+
+  test('iOS 는 알림 버튼용 백그라운드 엔진에도 플러그인을 등록한다', () {
+    // 없으면 [완료]·답장 버튼의 Dart 처리(DB·설정)가 백그라운드에서 돌지 못한다.
+    final delegate = _read('ios/Runner/AppDelegate.swift');
+    expect(
+      delegate,
+      contains('FlutterLocalNotificationsPlugin.setPluginRegistrantCallback'),
     );
   });
 

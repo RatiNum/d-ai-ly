@@ -5,7 +5,10 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-/// 로컬 알림 래퍼: set_alarm(예약) + 넛지(즉시 표시).
+import 'notification_actions.dart';
+
+/// 로컬 알림 래퍼: set_alarm(예약) + 넛지(즉시 표시) + 일정 알림 + 하루 브리핑.
+/// 알림 버튼(완료·내일로·30분 뒤 다시·답장)과 눌렸을 때의 처리는 notification_actions.
 /// Android·iOS·macOS·Windows 에서 동작하고, 그 외(Linux)는 조용히 no-op 한다
 /// (예외 전파 안 함). macOS 는 iOS 와 같은 UNUserNotificationCenter 경로라
 /// Darwin 설정을 공유한다 — 알림 권한 요청은 첫 실행에 시스템 시트로 뜬다.
@@ -19,6 +22,7 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   static Future<bool>? _initFuture;
   static bool _supported = false;
+  static bool _launchConsumed = false;
 
   /// 테스트가 가짜 플랫폼 채널로 실제 초기화·예약 경로를 돌릴 때 켠다.
   @visibleForTesting
@@ -29,6 +33,7 @@ class NotificationService {
   static void debugReset() {
     _initFuture = null;
     _supported = false;
+    _launchConsumed = false;
   }
 
   /// 플러그인 초기화. 권한은 묻지 않는다 — 넛지·주간 회고는 화면 없는 백그라운드
@@ -53,24 +58,32 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation('Asia/Seoul'));
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       // 권한은 초기화에서 묻지 않는다(위 설명). 앱이 앞에 떠 있을 때도 배너·소리로
-      // 보이게 하는 기본 표시 옵션은 켜 둔다.
-      const darwin = DarwinInitializationSettings(
+      // 보이게 하는 기본 표시 옵션은 켜 둔다. 알림 버튼(Darwin 카테고리)은 초기화
+      // 때만 등록할 수 있어 여기서 넘긴다.
+      final darwin = DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
         requestSoundPermission: false,
+        notificationCategories: await NotificationButtons.darwin(),
       );
       const windows = WindowsInitializationSettings(
         appName: 'D-AI-LY',
         appUserModelId: 'DAILY.DailyApp.Desktop',
         guid: '6f2b8a0e-3c1d-4e7a-9b52-d1a4c8e7f310',
       );
-      const settings = InitializationSettings(
+      final settings = InitializationSettings(
         android: android,
         iOS: darwin,
         macOS: darwin,
         windows: windows,
       );
-      await _plugin.initialize(settings);
+      // 앱을 띄우는 버튼·본문 탭은 메인 isolate 로, 띄우지 않는 버튼은 별도 isolate 로.
+      await _plugin.initialize(
+        settings,
+        onDidReceiveNotificationResponse: NotificationActions.onResponse,
+        onDidReceiveBackgroundNotificationResponse:
+            notificationActionBackground,
+      );
       _supported = true;
     } catch (e) {
       // 데스크톱 등 미지원 플랫폼 — 알림 비활성.
@@ -105,6 +118,24 @@ class NotificationService {
     }
   }
 
+  /// 알림(버튼)으로 앱이 켜졌으면 그 응답을 처리한다 — 켜지면서 받은 응답은 초기화
+  /// 콜백으로 오지 않는다. 화면이 뜬 뒤 한 번만 부른다(앱을 다시 만들어도 두 번 하지
+  /// 않게).
+  static Future<void> consumeLaunchAction() async {
+    await init();
+    if (!_supported || _launchConsumed) return;
+    _launchConsumed = true;
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      final response = details?.notificationResponse;
+      if (details?.didNotificationLaunchApp == true && response != null) {
+        await NotificationActions.onResponse(response);
+      }
+    } catch (e) {
+      debugPrint('notification launch details skipped: $e');
+    }
+  }
+
   /// 알람·일정 알림의 Android 예약 정밀도. 정확한 알람 권한이 있을 때만 exact —
   /// 없는데 exact 로 걸면 예약 자체가 실패한다. 없으면 inexact(수 분~수십 분 늦을 수
   /// 있음)로라도 건다.
@@ -127,42 +158,45 @@ class NotificationService {
   /// 현재 플랫폼에서 알림이 동작하는지(초기화 후 유효).
   static bool get isSupported => _supported;
 
-  /// Apple 플랫폼: 앱이 앞에 떠 있을 때도 배너·알림 센터·소리로 보인다.
-  static const DarwinNotificationDetails _darwinAlert =
-      DarwinNotificationDetails(
-        presentAlert: true,
-        presentBanner: true,
-        presentList: true,
-        presentSound: true,
-      );
+  /// 알림 표시 설정. Android 채널은 종류마다 하나, Apple 플랫폼은 앱이 앞에 떠 있을
+  /// 때도 배너·알림 센터(·소리)로 보인다. [actions] 는 Android 버튼, [kind] 는 그
+  /// 버튼의 Darwin 카테고리.
+  static NotificationDetails _details(
+    _Channel channel, {
+    List<AndroidNotificationAction>? actions,
+    NotificationKind? kind,
+  }) {
+    final darwin = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: channel.sound ? true : null,
+      categoryIdentifier: kind?.category,
+    );
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        channel.id,
+        channel.name,
+        channelDescription: channel.description,
+        importance: channel.importance,
+        priority: channel.priority,
+        actions: actions,
+      ),
+      iOS: darwin,
+      macOS: darwin,
+    );
+  }
 
-  static const NotificationDetails _alarmDetails = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'alarms',
-      '알람',
-      channelDescription: 'D-AI-LY 알람',
-      importance: Importance.max,
-      priority: Priority.high,
-    ),
-    iOS: _darwinAlert,
-    macOS: _darwinAlert,
-  );
+  static final NotificationDetails _alarmDetails = _details(_Channel.alarms);
 
-  static const DarwinNotificationDetails _darwinQuiet =
-      DarwinNotificationDetails(
-        presentAlert: true,
-        presentBanner: true,
-        presentList: true,
-      );
-
-  static const NotificationDetails _nudgeDetails = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'nudges',
-      '넛지',
-      channelDescription: '목표 이탈 넛지',
-    ),
-    iOS: _darwinQuiet,
-    macOS: _darwinQuiet,
+  /// 버튼 달린 알림의 표시 설정 — 버튼 제목이 앱 언어를 따르므로 띄울 때 만든다.
+  static Future<NotificationDetails> _detailsWithButtons(
+    _Channel channel,
+    NotificationKind kind,
+  ) async => _details(
+    channel,
+    actions: await NotificationButtons.android(kind),
+    kind: kind,
   );
 
   /// set_alarm: HH:MM 에 알람. repeat 해석은 [parseAlarmRepeat].
@@ -217,26 +251,16 @@ class NotificationService {
     }
   }
 
-  static const NotificationDetails _reminderDetails = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'reminders',
-      '일정 알림',
-      channelDescription: '알람을 켠 일정의 시작 전 알림',
-      importance: Importance.high,
-      priority: Priority.high,
-    ),
-    iOS: _darwinAlert,
-    macOS: _darwinAlert,
-  );
-
   /// 한 번만 울리는 알림(일정 시작 전). 실패·미지원은 조용히 넘긴다.
   /// [payload] 는 [pendingPayloads] 로 다시 읽힌다(예약 내용 비교용).
+  /// [remindLater] 면 [30분 뒤 다시] 버튼을 단다 — 미룬 알림은 다시 미루지 않는다.
   static Future<void> scheduleOnce({
     required int id,
     required String title,
     required String body,
     required DateTime when,
     String? payload,
+    bool remindLater = true,
   }) async {
     await init();
     if (!_supported) return;
@@ -246,12 +270,48 @@ class NotificationService {
         title,
         body,
         tz.TZDateTime.from(when, tz.local),
-        _reminderDetails,
+        remindLater
+            ? await _detailsWithButtons(
+                _Channel.reminders,
+                NotificationKind.reminder,
+              )
+            : _details(_Channel.reminders),
         androidScheduleMode: await _timedMode(),
         payload: payload,
       );
     } catch (e) {
       debugPrint('scheduleOnce skipped: $e');
+    }
+  }
+
+  /// 하루 브리핑(아침 브리핑·저녁 한 줄 기록)을 [when] 에 건다. [daily] 면 매일 같은
+  /// 시각에 반복. 같은 [id] 로 다시 걸면 앞의 예약을 대신한다. 실패·미지원은 false.
+  static Future<bool> scheduleBrief({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime when,
+    required NotificationKind kind,
+    bool daily = false,
+    String? payload,
+  }) async {
+    await init();
+    if (!_supported) return false;
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        tz.TZDateTime.from(when, tz.local),
+        await _detailsWithButtons(_Channel.briefs, kind),
+        androidScheduleMode: await _timedMode(),
+        matchDateTimeComponents: daily ? DateTimeComponents.time : null,
+        payload: payload,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('scheduleBrief skipped: $e');
+      return false;
     }
   }
 
@@ -314,14 +374,29 @@ class NotificationService {
     }
   }
 
+  /// 넛지를 바로 띄운다. [taskId] 가 있으면 그 할 일의 [완료] [내일로] 버튼을 단다.
   static Future<void> showNudge({
     required int id,
     required String message,
+    int? taskId,
   }) async {
     await init();
     if (!_supported) return;
     try {
-      await _plugin.show(id, 'D-AI-LY', message, _nudgeDetails);
+      await _plugin.show(
+        id,
+        'D-AI-LY',
+        message,
+        taskId == null
+            ? _details(_Channel.nudges)
+            : await _detailsWithButtons(
+                _Channel.nudges,
+                NotificationKind.nudgeTask,
+              ),
+        payload: taskId == null
+            ? null
+            : NotificationActions.taskPayload(taskId),
+      );
     } catch (e) {
       debugPrint('showNudge skipped: $e');
     }
@@ -355,6 +430,51 @@ class NotificationService {
     }
     return scheduled;
   }
+}
+
+/// Android 알림 채널(사용자가 종류별로 끌 수 있다). [sound] 는 Apple 쪽 소리 여부.
+enum _Channel {
+  alarms('alarms', '알람', 'D-AI-LY 알람', Importance.max, Priority.high, true),
+  nudges(
+    'nudges',
+    '넛지',
+    '목표 이탈 넛지',
+    Importance.defaultImportance,
+    Priority.defaultPriority,
+    false,
+  ),
+  reminders(
+    'reminders',
+    '일정 알림',
+    '알람을 켠 일정의 시작 전 알림',
+    Importance.high,
+    Priority.high,
+    true,
+  ),
+  briefs(
+    'briefs',
+    '하루 브리핑',
+    '아침 브리핑과 저녁 한 줄 기록',
+    Importance.defaultImportance,
+    Priority.defaultPriority,
+    true,
+  );
+
+  const _Channel(
+    this.id,
+    this.name,
+    this.description,
+    this.importance,
+    this.priority,
+    this.sound,
+  );
+
+  final String id;
+  final String name;
+  final String description;
+  final Importance importance;
+  final Priority priority;
+  final bool sound;
 }
 
 /// set_alarm 의 반복 주기.

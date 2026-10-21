@@ -266,6 +266,36 @@ abstract class AppLocalizations {
   /// **'입력으로 맞춘 알람을 보고 끌 수 있어요'**
   String get setAlarmsSub;
 
+  /// No description provided for @setMorningBrief.
+  ///
+  /// In ko, this message translates to:
+  /// **'아침 브리핑'**
+  String get setMorningBrief;
+
+  /// No description provided for @setMorningBriefSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 일정·할 일·예산을 아침에 한 줄로 알려 줘요'**
+  String get setMorningBriefSub;
+
+  /// No description provided for @setEveningPrompt.
+  ///
+  /// In ko, this message translates to:
+  /// **'저녁 한 줄 기록'**
+  String get setEveningPrompt;
+
+  /// No description provided for @setEveningPromptSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'저녁에 오늘 쓴 돈이나 한 일을 물어요. 알림에서 바로 답할 수 있어요'**
+  String get setEveningPromptSub;
+
+  /// No description provided for @setBriefTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'알림 시각'**
+  String get setBriefTime;
+
   /// No description provided for @setExport.
   ///
   /// In ko, this message translates to:
@@ -4117,6 +4147,102 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'내일 종일 일정이에요'**
   String get calReminderAllDay;
+
+  /// No description provided for @notifTaskDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료'**
+  String get notifTaskDone;
+
+  /// No description provided for @notifTaskTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일로'**
+  String get notifTaskTomorrow;
+
+  /// No description provided for @notifRemindLater.
+  ///
+  /// In ko, this message translates to:
+  /// **'30분 뒤 다시'**
+  String get notifRemindLater;
+
+  /// No description provided for @notifReply.
+  ///
+  /// In ko, this message translates to:
+  /// **'답하기'**
+  String get notifReply;
+
+  /// No description provided for @notifReplySend.
+  ///
+  /// In ko, this message translates to:
+  /// **'보내기'**
+  String get notifReplySend;
+
+  /// No description provided for @notifReplyHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 줄이면 충분해요'**
+  String get notifReplyHint;
+
+  /// No description provided for @notifOpenCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 보기'**
+  String get notifOpenCalendar;
+
+  /// No description provided for @notifRecord.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록하기'**
+  String get notifRecord;
+
+  /// No description provided for @eveningPromptTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 마무리'**
+  String get eveningPromptTitle;
+
+  /// No description provided for @eveningPromptBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 쓴 돈이나 한 일, 한 줄로 알려 주세요'**
+  String get eveningPromptBody;
+
+  /// No description provided for @morningBriefTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'좋은 아침이에요'**
+  String get morningBriefTitle;
+
+  /// No description provided for @morningBriefEvents.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 일정 {n}개'**
+  String morningBriefEvents(int n);
+
+  /// No description provided for @morningBriefTasks.
+  ///
+  /// In ko, this message translates to:
+  /// **'할 일 {n}개'**
+  String morningBriefTasks(int n);
+
+  /// No description provided for @morningBriefBudgetLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 예산 {p}% 남음'**
+  String morningBriefBudgetLeft(int p);
+
+  /// No description provided for @morningBriefBudgetOver.
+  ///
+  /// In ko, this message translates to:
+  /// **'이번 달 예산을 넘었어요'**
+  String get morningBriefBudgetOver;
+
+  /// No description provided for @morningBriefEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘은 비어 있어요. 하나 적어 볼까요?'**
+  String get morningBriefEmpty;
 
   /// No description provided for @setPrivacy.
   ///

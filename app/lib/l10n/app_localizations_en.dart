@@ -96,6 +96,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setAlarmsSub => 'See and turn off alarms you set by typing';
 
   @override
+  String get setMorningBrief => 'Morning brief';
+
+  @override
+  String get setMorningBriefSub =>
+      'One line each morning with today\'s events, tasks and budget';
+
+  @override
+  String get setEveningPrompt => 'Evening one-liner';
+
+  @override
+  String get setEveningPromptSub =>
+      'Asks in the evening what you spent or did · reply right from the notification';
+
+  @override
+  String get setBriefTime => 'Time';
+
+  @override
   String get setExport => 'Export data';
 
   @override
@@ -2368,6 +2385,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calReminderAllDay => 'All-day event tomorrow';
+
+  @override
+  String get notifTaskDone => 'Done';
+
+  @override
+  String get notifTaskTomorrow => 'Tomorrow';
+
+  @override
+  String get notifRemindLater => 'Remind in 30 min';
+
+  @override
+  String get notifReply => 'Reply';
+
+  @override
+  String get notifReplySend => 'Send';
+
+  @override
+  String get notifReplyHint => 'One line is enough';
+
+  @override
+  String get notifOpenCalendar => 'See events';
+
+  @override
+  String get notifRecord => 'Record';
+
+  @override
+  String get eveningPromptTitle => 'Wrap up the day';
+
+  @override
+  String get eveningPromptBody =>
+      'Tell me in one line what you spent or did today';
+
+  @override
+  String get morningBriefTitle => 'Good morning';
+
+  @override
+  String morningBriefEvents(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n events today',
+      one: '1 event today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String morningBriefTasks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tasks',
+      one: '1 task',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String morningBriefBudgetLeft(int p) {
+    return '$p% of this month\'s budget left';
+  }
+
+  @override
+  String get morningBriefBudgetOver => 'Over this month\'s budget';
+
+  @override
+  String get morningBriefEmpty => 'Nothing planned today. Want to add one?';
 
   @override
   String get setPrivacy => 'Privacy policy';

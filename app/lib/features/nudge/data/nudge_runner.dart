@@ -35,12 +35,19 @@ class NudgeRunner {
           'goal_id': gid,
           'title': g['title'],
           'frequency': _frequencyFor(g['type'] as String?),
-          'days_inactive': await _daysInactive(db, gid, g['created_at'] as String?),
+          'days_inactive': await _daysInactive(
+            db,
+            gid,
+            g['created_at'] as String?,
+          ),
         });
       }
 
       final alreadyToday = await _nudgedTodayIds(db, today);
-      final deviating = await _api.check(activities, alreadyNudgedToday: alreadyToday);
+      final deviating = await _api.check(
+        activities,
+        alreadyNudgedToday: alreadyToday,
+      );
 
       for (final d in deviating) {
         final gid = d['goal_id'] as int;
@@ -60,7 +67,12 @@ class NudgeRunner {
           'sent_at': DateTime.now().toIso8601String(),
           'is_read': 0,
         });
-        await NotificationService.showNudge(id: gid, message: message);
+        // 다음 할 일이 있으면 알림에서 바로 [완료] [내일로] 할 수 있게 붙인다.
+        await NotificationService.showNudge(
+          id: gid,
+          message: message,
+          taskId: await nextOpenTaskId(db, gid),
+        );
       }
     } catch (e) {
       debugPrint('nudge runner skipped: $e');
@@ -70,6 +82,19 @@ class NudgeRunner {
   }
 
   String? _frequencyFor(String? type) => type == 'habit' ? 'daily' : null;
+
+  /// 목표의 다음 할 일 — 안 끝낸 것 중 예정일이 가장 이른 것(예정일 없는 것은 뒤).
+  static Future<int?> nextOpenTaskId(Database db, int goalId) async {
+    final rows = await db.query(
+      'tasks',
+      columns: ['id'],
+      where: 'goal_id = ? AND is_done = 0',
+      whereArgs: [goalId],
+      orderBy: 'scheduled_date IS NULL, scheduled_date ASC, id ASC',
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['id'] as int?;
+  }
 
   Future<int> _daysInactive(Database db, int goalId, String? createdAt) async {
     final lastDone = await db.rawQuery(

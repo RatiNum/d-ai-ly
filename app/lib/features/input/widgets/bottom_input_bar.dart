@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/launch/app_actions.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -115,9 +116,17 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 듣는 중에 다시 눌러 멈췄다 — 뒤에 오는 결과는 입력창에 넣기만 하고 보내지 않는다.
   bool _voiceStopped = false;
 
+  /// 앱 밖(알림 답장 등)에서 온 문장을 차례로 보내는 줄.
+  Future<void> _external = Future.value();
+
   @override
   void initState() {
     super.initState();
+    // 알림 답장 같은 바깥 문장은 칩과 같은 평소 경로로 보낸다. 첫 프레임 뒤에 받는다
+    // (앱이 알림으로 켜져 문장이 먼저 와 있어도 빌드 중에 보내지 않게).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppActionBus.instance.addHandler(_onAppAction);
+    });
     // 포커스 = 곧 제출할 신호 → 백엔드 프리웜(콜드 웨이크업 비용 선지불). 복사해 둔
     // 문장도 이때 한 번 본다(앞에 있을 때만 읽는다).
     // 같은 리스너에서 setState 로 포커스 그라데이션 보더도 토글한다.
@@ -140,8 +149,18 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     });
   }
 
+  /// 바깥 문장 — 잇달아 오면 앞의 것이 끝난 뒤 보낸다(결과 스낵바·되돌리기 그대로).
+  bool _onAppAction(AppAction action) {
+    if (action is! SubmitText) return false;
+    _external = _external.then((_) async {
+      if (mounted) await _submit(action.text, fromField: false);
+    });
+    return true;
+  }
+
   @override
   void dispose() {
+    AppActionBus.instance.removeHandler(_onAppAction);
     if (_voice != null) {
       _voice!.cancel();
       unawaited(_voiceInput!.cancel());

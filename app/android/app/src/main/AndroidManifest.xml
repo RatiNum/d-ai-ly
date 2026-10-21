@@ -59,6 +59,11 @@
         <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <!-- 알림 버튼(완료·내일로·30분 뒤 다시·답장) — 앱을 띄우지 않고 백그라운드 isolate 로
+             넘긴다. 없으면 버튼이 눌려도 아무 일도 일어나지 않는다 -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"/>
         <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">

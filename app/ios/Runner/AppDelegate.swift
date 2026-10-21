@@ -1,6 +1,7 @@
 import Flutter
 import UIKit
 import UserNotifications
+import flutter_local_notifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -30,6 +31,12 @@ import UserNotifications
     // 배너로 보이게 한다. 대리자가 없으면 iOS 는 포그라운드 알림을 조용히 버린다 —
     // FlutterAppDelegate 가 받은 콜백을 flutter_local_notifications 로 넘긴다.
     UNUserNotificationCenter.current().delegate = self
+    // 앱을 띄우지 않는 알림 버튼(완료·내일로·30분 뒤 다시·답장)은 플러그인이 별도
+    // 엔진을 띄워 처리한다. 그 엔진에도 플러그인(DB·설정)을 등록해야 Dart 쪽 처리가
+    // 돌아간다 — 없으면 버튼이 눌려도 조용히 아무 일도 일어나지 않는다.
+    FlutterLocalNotificationsPlugin.setPluginRegistrantCallback { registry in
+      GeneratedPluginRegistrant.register(with: registry)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

@@ -2,14 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/demo_flags.dart';
+import 'core/launch/app_actions.dart';
 import 'core/services/app_lock_service.dart';
 import 'core/services/desktop_window.dart';
+import 'core/services/notification_actions.dart';
 import 'core/services/notification_service.dart';
 import 'l10n/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/app_tokens.dart';
+import 'features/nudge/data/morning_brief.dart';
 import 'features/nudge/data/nudge_runner.dart';
 import 'features/calendar/data/calendar_repository.dart';
+import 'features/calendar/widgets/event_form.dart';
+import 'features/expenses/data/quick_money_catalog.dart';
+import 'features/expenses/widgets/quick_money_sheet.dart';
+import 'features/goals/widgets/goal_detail_sheet.dart';
 import 'features/recurrence/recurrence_service.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/goals/presentation/goals_screen.dart';
@@ -17,7 +24,9 @@ import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'features/search/presentation/search_screen.dart';
 import 'providers/clock_provider.dart';
+import 'providers/goals_provider.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
@@ -346,15 +355,24 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       onResume: () {
         ref.read(currentDayProvider.notifier).refresh();
         ref.read(isNightProvider.notifier).refresh();
+        // 잠든 사이 알림 버튼으로 답하거나 할 일을 바꿨으면 화면에 반영하고, 다음
+        // 아침 브리핑을 지금 데이터로 다시 건다.
+        NotificationActions.drainQueued();
+        scheduleDailyBriefs();
       },
     );
     // 알림 초기화 + 권한 요청(화면이 뜬 포그라운드에서만 묻는다) + 정기 일정/수입 생성
     // + 일일 넛지 점검(오프라인/실패는 내부에서 무시).
     NotificationService.requestPermissions();
+    // 알림 버튼으로 켜졌으면 그 동작을, 꺼진 사이 받은 답장·바뀐 할 일을 화면에 넘긴다.
+    NotificationService.consumeLaunchAction();
+    NotificationActions.drainQueued();
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
     RecurrenceService().run().then((_) async {
       // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).
       await CalendarRepository().resyncReminders();
+      // 정기 일정이 만들어진 뒤에 아침 브리핑을 걸어야 그날 일정 수가 맞는다.
+      await scheduleDailyBriefs();
       if (!mounted) return;
       invalidateCalendarRelated(ref);
       invalidateTaskRelated(ref); // 정기 수입 → 저축 배분으로 목표도 변할 수 있음
@@ -437,10 +455,56 @@ class _AppShellState extends ConsumerState<AppShell>
   );
 
   @override
+  void initState() {
+    super.initState();
+    // 첫 프레임 뒤에 받는다 — 앱이 알림으로 켜져 동작이 먼저 와 있어도 시트·탭 전환이
+    // 빌드 중에 일어나지 않게.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AppActionBus.instance.addHandler(_onAppAction);
+    });
+  }
+
+  @override
   void dispose() {
+    AppActionBus.instance.removeHandler(_onAppAction);
     _tabCurve.dispose();
     _tabAnim.dispose();
     super.dispose();
+  }
+
+  /// 앱 밖(알림 버튼·바로가기)에서 온 동작. 문장 보내기는 입력바가 받는다.
+  bool _onAppAction(AppAction action) {
+    if (!mounted) return false;
+    switch (action) {
+      case OpenTab(:final index):
+        _selectTab(index.clamp(0, AppShell.tabCount - 1));
+      case OpenQuickMoney(:final kind):
+        QuickMoneySheet.show(
+          context,
+          kind: kind == 'income'
+              ? QuickMoneyKind.income
+              : QuickMoneyKind.expense,
+        );
+      case OpenEventForm():
+        EventFormSheet.show(context);
+      case OpenSearch():
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
+      case OpenGoal(:final id):
+        _openGoal(id);
+      case RefreshTasks():
+        invalidateTaskRelated(ref);
+      case SubmitText():
+        return false;
+    }
+    return true;
+  }
+
+  Future<void> _openGoal(int id) async {
+    final goal = await ref.read(goalsRepositoryProvider).getGoal(id);
+    if (goal == null || !mounted) return;
+    await GoalDetailSheet.show(context, goal);
   }
 
   static const _screens = [

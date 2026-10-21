@@ -7,6 +7,7 @@ import '../../features/backup/backup_service.dart';
 import '../../features/insights/data/insights_uploader.dart';
 import '../../features/insights/data/meta_extraction_pipeline.dart';
 import '../../features/insights/data/weekly_report.dart';
+import '../../features/nudge/data/morning_brief.dart';
 import '../../features/nudge/data/nudge_runner.dart';
 import '../platform/platform_caps.dart';
 
@@ -28,6 +29,8 @@ Future<void> runBackgroundTask(String task) async {
     } catch (e) {
       debugPrint('weekly report skipped: $e');
     }
+    // 다음 아침 브리핑도 여기서 다시 건다 — 앱을 며칠 안 열어도 그날 데이터로 뜬다.
+    await scheduleDailyBriefs();
   } else if (task == dailyBackupTask) {
     // 등록은 항상 해 두고 실행 시점에 설정으로 게이트 — 스위치를 켜기만 하면
     // 재등록 없이 다음 주기부터 동작한다(기본 off).
