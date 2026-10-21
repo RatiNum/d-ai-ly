@@ -33,6 +33,10 @@ import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
 import 'package:daily_app/features/input/data/ampm_correction.dart';
 import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
+import 'package:daily_app/features/input/voice/voice_input.dart';
+import 'package:daily_app/features/insights/patterns/event_titles.dart';
+import 'package:daily_app/features/expenses/data/frequent_money.dart';
+import 'package:daily_app/features/calendar/widgets/quick_event_sheet.dart';
 import 'package:daily_app/features/learning/presentation/learned_screen.dart';
 import 'package:daily_app/features/insights/data/weekly_report.dart';
 import 'package:daily_app/features/insights/data/weekly_stats.dart';
@@ -349,6 +353,46 @@ class _ShotNoLengths extends EventDurationLearning {
 
   @override
   Future<EventLengths> learned() async => const EventLengths();
+}
+
+/// 일정 간편 입력 장면 — 자주 쓰는 제목 셋(기기 DB 를 열지 않는다).
+class _ShotTitles extends EventTitlesLearning {
+  const _ShotTitles();
+
+  static const _titles = ['팀 회의', '헬스', '치과'];
+
+  @override
+  Future<List<String>> learned() async => _titles;
+
+  @override
+  Future<List<String>> frequent() async => _titles;
+}
+
+/// 마이크 장면 — 듣는 중인 척하며 부분 결과를 넣는다.
+class _ShotVoice implements VoiceInput {
+  StreamController<VoiceTranscript>? _session;
+
+  @override
+  Future<bool> available() async => true;
+
+  @override
+  Stream<VoiceTranscript> listen({required String localeId}) {
+    final s = StreamController<VoiceTranscript>();
+    _session = s;
+    return s.stream;
+  }
+
+  void partial(String text) =>
+      _session?.add(VoiceTranscript(text, isFinal: false));
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> cancel() async {
+    await _session?.close();
+    _session = null;
+  }
 }
 
 class _ShotSaving extends SavingService {
@@ -1671,6 +1715,199 @@ void main() {
           await tester.longPress(find.text('팀 회의').first);
           await tester.pumpAndSettle();
           await shot(tester, 'ease_event_sheet_$t');
+        });
+      }
+    });
+
+    // 새 입력 방법 — 일정 간편 입력 1·2단계, 자주 쓰는 기록 타일과 행 밀기, 마이크 듣는 중.
+    // 파일명은 entry_<장면>_<팔레트·밝기>_<폭>.
+    group('새 입력 방법', () {
+      final titleOverrides = <Override>[
+        eventTitlesLearningProvider.overrideWithValue(const _ShotTitles()),
+        eventDurationLearningProvider.overrideWithValue(const _ShotNoLengths()),
+      ];
+      Future<void> openQuickEvent(
+        WidgetTester tester, {
+        bool dark = false,
+        ThemePalette palette = ThemePalette.classic,
+        double textScale = 1,
+      }) async {
+        await tester.pumpWidget(
+          _app(
+            const Scaffold(),
+            titleOverrides,
+            dark: dark,
+            palette: palette,
+            textScale: textScale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        unawaited(QuickEventSheet.show(tester.element(find.byType(Scaffold))));
+        await tester.pumpAndSettle();
+      }
+
+      // 2단계: '회의' 타일 → 내일 → 오후 2시.
+      Future<void> toStep2(WidgetTester tester) async {
+        await tester.tap(find.text('회의'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('내일'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, '2'));
+        await tester.pumpAndSettle();
+      }
+
+      for (final (tag, dark, palette) in [
+        ('light_390', false, ThemePalette.classic),
+        ('coral_dark_390', true, ThemePalette.coralMocha),
+      ]) {
+        testWidgets('일정 간편 입력 1단계 $tag', (tester) async {
+          size(tester, 390, 844);
+          await openQuickEvent(tester, dark: dark, palette: palette);
+          await shot(tester, 'entry_event_step1_$tag');
+        });
+      }
+
+      for (final (tag, dark, palette) in _fourThemes) {
+        testWidgets('일정 간편 입력 2단계 $tag', (tester) async {
+          size(tester, 390, 844);
+          await openQuickEvent(tester, dark: dark, palette: palette);
+          await toStep2(tester);
+          await shot(tester, 'entry_event_step2_$tag');
+        });
+      }
+
+      testWidgets('일정 간편 입력 2단계 light 320 x2', (tester) async {
+        size(tester, 320, 640);
+        await openQuickEvent(tester, textScale: 2);
+        await toStep2(tester);
+        await shot(tester, 'entry_event_step2_light_320_x2');
+      });
+
+      final combos = [
+        FrequentCombo(
+          kind: QuickMoneyKind.expense,
+          category: '교통',
+          note: '지하철',
+          amount: 1450,
+          count: 12,
+          lastDate: day(6),
+        ),
+        FrequentCombo(
+          kind: QuickMoneyKind.expense,
+          category: '카페',
+          note: '스타벅스',
+          amount: 4500,
+          count: 6,
+          lastDate: day(5),
+        ),
+        FrequentCombo(
+          kind: QuickMoneyKind.expense,
+          category: '식비',
+          note: '김밥천국',
+          amount: 9000,
+          count: 4,
+          lastDate: day(2),
+        ),
+        FrequentCombo(
+          kind: QuickMoneyKind.expense,
+          category: '배달',
+          note: '배달의민족',
+          amount: 32000,
+          count: 2,
+          lastDate: day(5),
+        ),
+      ];
+      Future<void> ledgerWithTiles(
+        WidgetTester tester, {
+        bool dark = false,
+        ThemePalette palette = ThemePalette.classic,
+      }) async {
+        await tester.pumpWidget(
+          _app(
+            const ExpensesScreen(),
+            [
+              ...ledgerOverrides,
+              frequentMoneyProvider.overrideWith((ref) async => combos),
+            ],
+            dark: dark,
+            palette: palette,
+          ),
+        );
+        await tester.pumpAndSettle();
+        // 타일 줄은 내역 목록 머리에 있다 — 거기까지 내린다.
+        await tester.scrollUntilVisible(
+          find.text('자주 쓰는 기록'),
+          200,
+          scrollable: find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      for (final (tag, dark, palette) in [
+        ('light_390', false, ThemePalette.classic),
+        ('dark_390', true, ThemePalette.classic),
+      ]) {
+        testWidgets('가계부 자주 쓰는 기록 타일 $tag', (tester) async {
+          size(tester, 390, 844);
+          await ledgerWithTiles(tester, dark: dark, palette: palette);
+          await shot(tester, 'entry_frequent_tiles_$tag');
+        });
+      }
+
+      testWidgets('가계부 행 밀기 light 390', (tester) async {
+        size(tester, 390, 844);
+        await ledgerWithTiles(tester);
+        await tester.scrollUntilVisible(
+          find.text('스타벅스').last,
+          200,
+          scrollable: find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        // 왼쪽으로 반쯤 민 채로 — 뒤의 '삭제' 면이 보인다.
+        final g = await tester.startGesture(
+          tester.getCenter(find.text('스타벅스').last),
+        );
+        await g.moveBy(const Offset(-140, 0));
+        await tester.pump(const Duration(milliseconds: 200));
+        await shot(tester, 'entry_row_swipe_light_390');
+        await g.up();
+        await tester.pumpAndSettle();
+      });
+
+      for (final (tag, dark, palette) in [
+        ('light_390', false, ThemePalette.classic),
+        ('coral_dark_390', true, ThemePalette.coralMocha),
+      ]) {
+        testWidgets('입력바 마이크 듣는 중 $tag', (tester) async {
+          final voice = _ShotVoice();
+          size(tester, 390, 844);
+          await tester.pumpWidget(
+            _app(
+              const Scaffold(
+                body: HomeScreen(),
+                bottomNavigationBar: BottomInputBar(),
+              ),
+              [...homeOverrides, voiceInputProvider.overrideWithValue(voice)],
+              dark: dark,
+              palette: palette,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byIcon(Icons.mic_none_rounded));
+          await tester.pump();
+          voice.partial('내일 7시 강남역에서 저녁');
+          await tester.pump(const Duration(milliseconds: 300));
+          await shot(tester, 'entry_voice_listening_$tag');
+          await voice.cancel();
+          await tester.pumpAndSettle();
         });
       }
     });
