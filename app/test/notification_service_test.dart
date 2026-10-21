@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel('dexterous.com/flutter/local_notifications');
 
@@ -17,6 +18,8 @@ void main() {
   late bool exactAllowed;
 
   setUp(() {
+    // 버튼 제목이 앱 언어를 따르므로 초기화가 설정을 읽는다 — 메모리 설정으로 즉시 답한다.
+    SharedPreferences.setMockInitialValues({});
     calls = [];
     initialized = Completer<bool>()..complete(true);
     exactAllowed = false;

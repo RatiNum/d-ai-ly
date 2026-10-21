@@ -93,6 +93,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setAlarmsSub => '입력으로 맞춘 알람을 보고 끌 수 있어요';
 
   @override
+  String get setMorningBrief => '아침 브리핑';
+
+  @override
+  String get setMorningBriefSub => '오늘 일정·할 일·예산을 아침에 한 줄로 알려 줘요';
+
+  @override
+  String get setEveningPrompt => '저녁 한 줄 기록';
+
+  @override
+  String get setEveningPromptSub => '저녁에 오늘 쓴 돈이나 한 일을 물어요. 알림에서 바로 답할 수 있어요';
+
+  @override
+  String get setBriefTime => '알림 시각';
+
+  @override
   String get setExport => '데이터 내보내기';
 
   @override
@@ -2191,6 +2206,60 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calReminderAllDay => '내일 종일 일정이에요';
+
+  @override
+  String get notifTaskDone => '완료';
+
+  @override
+  String get notifTaskTomorrow => '내일로';
+
+  @override
+  String get notifRemindLater => '30분 뒤 다시';
+
+  @override
+  String get notifReply => '답하기';
+
+  @override
+  String get notifReplySend => '보내기';
+
+  @override
+  String get notifReplyHint => '한 줄이면 충분해요';
+
+  @override
+  String get notifOpenCalendar => '일정 보기';
+
+  @override
+  String get notifRecord => '기록하기';
+
+  @override
+  String get eveningPromptTitle => '하루 마무리';
+
+  @override
+  String get eveningPromptBody => '오늘 쓴 돈이나 한 일, 한 줄로 알려 주세요';
+
+  @override
+  String get morningBriefTitle => '좋은 아침이에요';
+
+  @override
+  String morningBriefEvents(int n) {
+    return '오늘 일정 $n개';
+  }
+
+  @override
+  String morningBriefTasks(int n) {
+    return '할 일 $n개';
+  }
+
+  @override
+  String morningBriefBudgetLeft(int p) {
+    return '이번 달 예산 $p% 남음';
+  }
+
+  @override
+  String get morningBriefBudgetOver => '이번 달 예산을 넘었어요';
+
+  @override
+  String get morningBriefEmpty => '오늘은 비어 있어요. 하나 적어 볼까요?';
 
   @override
   String get setPrivacy => '개인정보 처리방침';
