@@ -407,6 +407,51 @@
       }
     }
   },
+  "quickEventTitle": "What's the event?",
+  "quickEventTypeTitle": "Type a title",
+  "quickEventTitleHint": "Event title",
+  "quickEventNext": "Next",
+  "quickEventBackToTitles": "Back to titles",
+  "quickEventPickDate": "Pick a date",
+  "quickEventAm": "AM",
+  "quickEventPm": "PM",
+  "quickEventHourAm": "{h} AM",
+  "@quickEventHourAm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "quickEventHourPm": "{h} PM",
+  "@quickEventHourPm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "quickEventSaved": "Saved event '{title}'",
+  "@quickEventSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "quickEventUndone": "Removed the event",
+  "eventTemplateMeeting": "Meeting",
+  "eventTemplateAppointment": "Appointment",
+  "eventTemplateMeal": "Meal",
+  "eventTemplateWorkout": "Workout",
+  "eventTemplateHospital": "Doctor",
+  "eventTemplateLesson": "Class",
+  "eventTemplateStudy": "Study",
+  "eventTemplateBirthday": "Birthday",
+  "eventTemplateTrip": "Trip",
+  "eventTemplateBeauty": "Salon",
+  "eventTemplateShopping": "Shopping",
+  "eventTemplateOther": "Other",
   "calEventMenu": "Event menu",
   "calDeleteConfirmTitle": "Delete event",
   "calDeleteConfirmBody": "Delete '{title}'?",
@@ -1039,6 +1084,16 @@
         "type": "String"
       },
       "length": {
+        "type": "String"
+      }
+    }
+  },
+  "eventTitlesLearnTitle": "Frequent events",
+  "eventTitlesLearnDesc": "Shows the event titles you use most first in quick entry and the event form.",
+  "eventTitlesFact": "Frequent events: {titles}",
+  "@eventTitlesFact": {
+    "placeholders": {
+      "titles": {
         "type": "String"
       }
     }

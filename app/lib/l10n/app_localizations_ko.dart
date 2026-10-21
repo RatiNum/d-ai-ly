@@ -868,6 +868,84 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get quickEventTitle => '무슨 일정인가요?';
+
+  @override
+  String get quickEventTypeTitle => '직접 입력';
+
+  @override
+  String get quickEventTitleHint => '일정 제목';
+
+  @override
+  String get quickEventNext => '다음';
+
+  @override
+  String get quickEventBackToTitles => '제목 다시 고르기';
+
+  @override
+  String get quickEventPickDate => '날짜 고르기';
+
+  @override
+  String get quickEventAm => '오전';
+
+  @override
+  String get quickEventPm => '오후';
+
+  @override
+  String quickEventHourAm(int h) {
+    return '오전 $h시';
+  }
+
+  @override
+  String quickEventHourPm(int h) {
+    return '오후 $h시';
+  }
+
+  @override
+  String quickEventSaved(String title) {
+    return '$title 일정을 저장했어요';
+  }
+
+  @override
+  String get quickEventUndone => '일정 저장을 되돌렸어요';
+
+  @override
+  String get eventTemplateMeeting => '회의';
+
+  @override
+  String get eventTemplateAppointment => '약속';
+
+  @override
+  String get eventTemplateMeal => '식사';
+
+  @override
+  String get eventTemplateWorkout => '운동';
+
+  @override
+  String get eventTemplateHospital => '병원';
+
+  @override
+  String get eventTemplateLesson => '수업';
+
+  @override
+  String get eventTemplateStudy => '공부';
+
+  @override
+  String get eventTemplateBirthday => '생일';
+
+  @override
+  String get eventTemplateTrip => '여행';
+
+  @override
+  String get eventTemplateBeauty => '미용';
+
+  @override
+  String get eventTemplateShopping => '쇼핑';
+
+  @override
+  String get eventTemplateOther => '기타';
+
+  @override
   String get calEventMenu => '일정 메뉴';
 
   @override
@@ -1694,6 +1772,17 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String eventLengthFact(String title, String particle, String length) {
     return '$title$particle 보통 $length';
+  }
+
+  @override
+  String get eventTitlesLearnTitle => '자주 쓰는 일정';
+
+  @override
+  String get eventTitlesLearnDesc => '자주 쓴 일정 제목을 간편 입력과 일정 폼에서 먼저 보여 줘요.';
+
+  @override
+  String eventTitlesFact(String titles) {
+    return '자주 쓰는 일정: $titles';
   }
 
   @override

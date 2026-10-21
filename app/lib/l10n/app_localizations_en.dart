@@ -896,6 +896,84 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get quickEventTitle => 'What\'s the event?';
+
+  @override
+  String get quickEventTypeTitle => 'Type a title';
+
+  @override
+  String get quickEventTitleHint => 'Event title';
+
+  @override
+  String get quickEventNext => 'Next';
+
+  @override
+  String get quickEventBackToTitles => 'Back to titles';
+
+  @override
+  String get quickEventPickDate => 'Pick a date';
+
+  @override
+  String get quickEventAm => 'AM';
+
+  @override
+  String get quickEventPm => 'PM';
+
+  @override
+  String quickEventHourAm(int h) {
+    return '$h AM';
+  }
+
+  @override
+  String quickEventHourPm(int h) {
+    return '$h PM';
+  }
+
+  @override
+  String quickEventSaved(String title) {
+    return 'Saved event \'$title\'';
+  }
+
+  @override
+  String get quickEventUndone => 'Removed the event';
+
+  @override
+  String get eventTemplateMeeting => 'Meeting';
+
+  @override
+  String get eventTemplateAppointment => 'Appointment';
+
+  @override
+  String get eventTemplateMeal => 'Meal';
+
+  @override
+  String get eventTemplateWorkout => 'Workout';
+
+  @override
+  String get eventTemplateHospital => 'Doctor';
+
+  @override
+  String get eventTemplateLesson => 'Class';
+
+  @override
+  String get eventTemplateStudy => 'Study';
+
+  @override
+  String get eventTemplateBirthday => 'Birthday';
+
+  @override
+  String get eventTemplateTrip => 'Trip';
+
+  @override
+  String get eventTemplateBeauty => 'Salon';
+
+  @override
+  String get eventTemplateShopping => 'Shopping';
+
+  @override
+  String get eventTemplateOther => 'Other';
+
+  @override
   String get calEventMenu => 'Event menu';
 
   @override
@@ -1734,6 +1812,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String eventLengthFact(String title, String particle, String length) {
     return '$title usually takes $length';
+  }
+
+  @override
+  String get eventTitlesLearnTitle => 'Frequent events';
+
+  @override
+  String get eventTitlesLearnDesc =>
+      'Shows the event titles you use most first in quick entry and the event form.';
+
+  @override
+  String eventTitlesFact(String titles) {
+    return 'Frequent events: $titles';
   }
 
   @override

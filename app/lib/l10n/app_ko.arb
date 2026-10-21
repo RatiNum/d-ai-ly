@@ -514,6 +514,51 @@
       }
     }
   },
+  "quickEventTitle": "무슨 일정인가요?",
+  "quickEventTypeTitle": "직접 입력",
+  "quickEventTitleHint": "일정 제목",
+  "quickEventNext": "다음",
+  "quickEventBackToTitles": "제목 다시 고르기",
+  "quickEventPickDate": "날짜 고르기",
+  "quickEventAm": "오전",
+  "quickEventPm": "오후",
+  "quickEventHourAm": "오전 {h}시",
+  "@quickEventHourAm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "quickEventHourPm": "오후 {h}시",
+  "@quickEventHourPm": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      }
+    }
+  },
+  "quickEventSaved": "{title} 일정을 저장했어요",
+  "@quickEventSaved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "quickEventUndone": "일정 저장을 되돌렸어요",
+  "eventTemplateMeeting": "회의",
+  "eventTemplateAppointment": "약속",
+  "eventTemplateMeal": "식사",
+  "eventTemplateWorkout": "운동",
+  "eventTemplateHospital": "병원",
+  "eventTemplateLesson": "수업",
+  "eventTemplateStudy": "공부",
+  "eventTemplateBirthday": "생일",
+  "eventTemplateTrip": "여행",
+  "eventTemplateBeauty": "미용",
+  "eventTemplateShopping": "쇼핑",
+  "eventTemplateOther": "기타",
   "calEventMenu": "일정 메뉴",
   "calDeleteConfirmTitle": "일정 삭제",
   "calDeleteConfirmBody": "'{title}' 일정을 지울까요?",
@@ -1186,6 +1231,16 @@
         "type": "String"
       },
       "length": {
+        "type": "String"
+      }
+    }
+  },
+  "eventTitlesLearnTitle": "자주 쓰는 일정",
+  "eventTitlesLearnDesc": "자주 쓴 일정 제목을 간편 입력과 일정 폼에서 먼저 보여 줘요.",
+  "eventTitlesFact": "자주 쓰는 일정: {titles}",
+  "@eventTitlesFact": {
+    "placeholders": {
+      "titles": {
         "type": "String"
       }
     }

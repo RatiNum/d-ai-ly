@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/input_provider.dart';
 import '../../providers/quick_money_provider.dart';
 import '../insights/patterns/event_duration.dart';
+import '../insights/patterns/event_titles.dart';
 import '../recurrence/recurring_learning.dart';
 import '../suggestions/suggestion_providers.dart';
 
@@ -72,6 +73,10 @@ final learningEntriesProvider = Provider<List<LearningEntry>>(
     LearningEntry(
       LearningSection.schedule,
       ref.watch(eventDurationLearningProvider),
+    ),
+    LearningEntry(
+      LearningSection.schedule,
+      ref.watch(eventTitlesLearningProvider),
     ),
     LearningEntry(
       LearningSection.schedule,
