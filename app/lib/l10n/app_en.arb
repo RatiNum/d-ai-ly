@@ -553,6 +553,24 @@
   "expenseDeleted": "Expense deleted.",
   "incomeDeleted": "Income deleted.",
   "moneyRepeatToday": "Log again today",
+  "frequentMoneyTitle": "Frequent entries",
+  "frequentMoneyHide": "Hide",
+  "frequentMoneyLearnTitle": "Frequent entries",
+  "frequentMoneyLearnDesc": "Shows expenses and incomes you logged at least twice in the last two months as tiles above the ledger. One tap logs it again today.",
+  "frequentMoneyFact": "{label} {amount} · {count} times",
+  "@frequentMoneyFact": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "recurringMonthlyIncome": "Monthly recurring",
   "recurringLearnTitle": "Monthly repeats",
   "recurringLearnDesc": "When the same amount goes out or comes in around the same day every month, asks whether to make it a monthly repeat.",
@@ -1270,6 +1288,11 @@
   "taskMarkUndone": "Mark not done",
   "taskMoveToday": "Move to today",
   "taskMovedToday": "Moved to today.",
+  "taskMoveTomorrow": "Tomorrow",
+  "taskMovedTomorrow": "Moved to tomorrow.",
+  "taskMoveDayLater": "A day later",
+  "taskMovedDayLater": "Moved a day later.",
+  "taskScheduleEvent": "Add to calendar",
   "taskDeleted": "Task deleted.",
   "goalDoneXp": "Goal achieved! +100 XP 🎉",
   "addIncomeBtn": "Add income",

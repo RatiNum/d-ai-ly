@@ -252,7 +252,7 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
     showXpSnack(context, goalCompleted: goalCompleted);
   }
 
-  /// 길게 누르기 — 완료·오늘로 옮기기·삭제.
+  /// 길게 누르기 — 완료·오늘로 옮기기·일정으로 잡기·삭제.
   Future<void> _menu() async {
     final action = await showTaskSheet(context, widget.task, done: _checked);
     if (!mounted) return;
@@ -261,6 +261,8 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
         await _complete();
       case TaskAction.moveToday:
         await moveTaskToTodayWithUndo(context, widget.task);
+      case TaskAction.schedule:
+        await scheduleTaskAsEvent(context, widget.task);
       case TaskAction.delete:
         await deleteTaskWithUndo(context, widget.task);
       case TaskAction.uncomplete || null:
@@ -276,33 +278,39 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Material(
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InkWell(
+        // 오른쪽으로 밀면 완료, 왼쪽으로 밀면 내일로·오늘로 옮기기.
+        child: TaskSwipe(
+          task: t,
+          done: _checked,
+          onComplete: _complete,
+          child: Material(
+            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
             borderRadius: BorderRadius.circular(AppRadius.md),
-            // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
-            onTap: _complete,
-            onLongPress: _menu,
-            child: Padding(
-              // 체크의 탭 영역(48)이 위아래·왼쪽 여백을 겸한다.
-              padding: const EdgeInsets.only(left: 2, right: 10),
-              child: Row(
-                children: [
-                  RoundCheck(checked: _checked, size: 18, onTap: _complete),
-                  Expanded(
-                    child: Text(
-                      t['title'] as String? ?? '',
-                      style: AppType.size(
-                        Theme.of(context).textTheme.bodyMedium,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
+              onTap: _complete,
+              onLongPress: _menu,
+              child: Padding(
+                // 체크의 탭 영역(48)이 위아래·왼쪽 여백을 겸한다.
+                padding: const EdgeInsets.only(left: 2, right: 10),
+                child: Row(
+                  children: [
+                    RoundCheck(checked: _checked, size: 18, onTap: _complete),
+                    Expanded(
+                      child: Text(
+                        t['title'] as String? ?? '',
+                        style: AppType.size(
+                          Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  if (t['scheduled_date'] != null)
-                    DueChip(scheduledDate: t['scheduled_date'] as String?),
-                ],
+                    if (t['scheduled_date'] != null)
+                      DueChip(scheduledDate: t['scheduled_date'] as String?),
+                  ],
+                ),
               ),
             ),
           ),

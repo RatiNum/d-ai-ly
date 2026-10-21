@@ -317,7 +317,7 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     }
   }
 
-  /// 길게 누르기 — 완료(완료 취소)·오늘로 옮기기·삭제.
+  /// 길게 누르기 — 완료(완료 취소)·오늘로 옮기기·일정으로 잡기·삭제.
   Future<void> _menu() async {
     final action = await showTaskSheet(context, widget.task, done: _done);
     if (!mounted) return;
@@ -326,6 +326,8 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
         await _toggle();
       case TaskAction.moveToday:
         await moveTaskToTodayWithUndo(context, widget.task);
+      case TaskAction.schedule:
+        await scheduleTaskAsEvent(context, widget.task);
       case TaskAction.delete:
         await deleteTaskWithUndo(context, widget.task);
       case null:
@@ -338,76 +340,83 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     final scheme = Theme.of(context).colorScheme;
     final t = widget.task;
     final done = _done;
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: _toggle,
-      onLongPress: _menu,
-      // 스크린리더의 탭은 아래 체크박스 노드가 맡는다(행 탭이 시트 노드로 새지 않게).
-      excludeFromSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-        child: Row(
-          children: [
-            // 체크 + 제목·주차가 체크박스 하나로 읽힌다. 삭제 버튼은 따로.
-            Expanded(
-              child: MergeSemantics(
-                child: Row(
-                  children: [
-                    RoundCheck(checked: done, size: 20, onTap: _toggle),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 완료 전환 시 취소선·색이 뚝 바뀌지 않고 페이드되게.
-                          AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeOut,
-                            // 물려받은 글꼴을 덮어쓰지 않게 테마 글자에서 시작한다.
-                            style: Theme.of(context).textTheme.bodyMedium!
-                                .copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  decoration: done
-                                      ? TextDecoration.lineThrough
-                                      : TextDecoration.none,
-                                  color: done
-                                      ? scheme.onSurfaceVariant
-                                      : scheme.onSurface,
+    // 오른쪽으로 밀면 체크와 같은 토글, 왼쪽으로 밀면 내일로·오늘로 옮기기.
+    return TaskSwipe(
+      task: t,
+      done: done,
+      onComplete: _toggle,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: _toggle,
+        onLongPress: _menu,
+        // 스크린리더의 탭은 아래 체크박스 노드가 맡는다(행 탭이 시트 노드로 새지 않게).
+        excludeFromSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+          child: Row(
+            children: [
+              // 체크 + 제목·주차가 체크박스 하나로 읽힌다. 삭제 버튼은 따로.
+              Expanded(
+                child: MergeSemantics(
+                  child: Row(
+                    children: [
+                      RoundCheck(checked: done, size: 20, onTap: _toggle),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 완료 전환 시 취소선·색이 뚝 바뀌지 않고 페이드되게.
+                            AnimatedDefaultTextStyle(
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeOut,
+                              // 물려받은 글꼴을 덮어쓰지 않게 테마 글자에서 시작한다.
+                              style: Theme.of(context).textTheme.bodyMedium!
+                                  .copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    decoration: done
+                                        ? TextDecoration.lineThrough
+                                        : TextDecoration.none,
+                                    color: done
+                                        ? scheme.onSurfaceVariant
+                                        : scheme.onSurface,
+                                  ),
+                              child: Text(t['title'] as String? ?? ''),
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.weekN('${t['week_number'] ?? '-'}'),
+                                  style: AppType.size(
+                                    Theme.of(context).textTheme.labelSmall,
+                                  ).copyWith(color: scheme.onSurfaceVariant),
                                 ),
-                            child: Text(t['title'] as String? ?? ''),
-                          ),
-                          const SizedBox(height: 2),
-                          Row(
-                            children: [
-                              Text(
-                                AppLocalizations.of(
-                                  context,
-                                )!.weekN('${t['week_number'] ?? '-'}'),
-                                style: AppType.size(
-                                  Theme.of(context).textTheme.labelSmall,
-                                ).copyWith(color: scheme.onSurfaceVariant),
-                              ),
-                              if (t['scheduled_date'] != null) ...[
-                                const SizedBox(width: 6),
-                                DueChip(
-                                  scheduledDate: t['scheduled_date'] as String?,
-                                ),
+                                if (t['scheduled_date'] != null) ...[
+                                  const SizedBox(width: 6),
+                                  DueChip(
+                                    scheduledDate:
+                                        t['scheduled_date'] as String?,
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: AppLocalizations.of(context)!.a11yDeleteTask,
-              icon: const Icon(Icons.delete_outline, size: 19),
-              // 오른쪽 클릭 메뉴의 삭제와 같다(되돌리기 스낵바).
-              onPressed: () => deleteTaskWithUndo(context, widget.task),
-            ),
-          ],
+              IconButton(
+                tooltip: AppLocalizations.of(context)!.a11yDeleteTask,
+                icon: const Icon(Icons.delete_outline, size: 19),
+                // 길게 누른 시트의 삭제와 같다(되돌리기 스낵바).
+                onPressed: () => deleteTaskWithUndo(context, widget.task),
+              ),
+            ],
+          ),
         ),
       ),
     );

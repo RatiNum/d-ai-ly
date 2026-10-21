@@ -92,6 +92,7 @@ void main() {
         'memo_suggest',
         'time_patterns',
         'recurring_detect',
+        'frequent_money',
         'event_duration',
         'event_titles',
         'ampm_preference',
