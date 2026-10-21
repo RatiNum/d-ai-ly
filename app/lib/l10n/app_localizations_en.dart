@@ -738,6 +738,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'In the demo layout, shortcuts act on the pane you clicked last.';
 
   @override
+  String get shortcutsRightClickNote =>
+      'Right-click an entry or a task for actions like edit and delete.';
+
+  @override
   String get editGoal => 'Edit goal';
 
   @override
@@ -1800,6 +1804,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskDoneXp => 'Done! +10 XP';
+
+  @override
+  String get taskMarkDone => 'Mark done';
+
+  @override
+  String get taskMarkUndone => 'Mark not done';
+
+  @override
+  String get taskMoveToday => 'Move to today';
+
+  @override
+  String get taskMovedToday => 'Moved to today.';
+
+  @override
+  String get taskDeleted => 'Task deleted.';
 
   @override
   String get goalDoneXp => 'Goal achieved! +100 XP 🎉';

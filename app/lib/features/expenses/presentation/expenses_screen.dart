@@ -18,6 +18,7 @@ import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/shortcuts/context_menu.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../../recurrence/widgets/recurring_suggestion_card.dart';
 import '../../suggestions/suggestion_actions.dart';
@@ -990,50 +991,27 @@ class _RowActions {
   /// 오른쪽 클릭 메뉴 — 누른 자리(전역 좌표)에 뜬다.
   Future<void> menu(BuildContext context, WidgetRef ref, Offset at) async {
     final l = AppLocalizations.of(context)!;
-    final error = Theme.of(context).colorScheme.error;
-    final overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (overlay == null) return;
-    final local = overlay.globalToLocal(at);
-    PopupMenuItem<_RowAction> item(
-      _RowAction value,
-      IconData icon,
-      String label, {
-      Color? color,
-    }) => PopupMenuItem(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              label,
-              style: color == null ? null : TextStyle(color: color),
-            ),
-          ),
-        ],
+    final action = await showContextMenuAt(context, at, [
+      contextMenuItem(
+        context,
+        _RowAction.edit,
+        Icons.edit_outlined,
+        l.commonEdit,
       ),
-    );
-    final action = await showMenu<_RowAction>(
-      context: context,
-      position: RelativeRect.fromLTRB(
-        local.dx,
-        local.dy,
-        overlay.size.width - local.dx,
-        overlay.size.height - local.dy,
+      contextMenuItem(
+        context,
+        _RowAction.repeat,
+        Icons.replay_rounded,
+        l.moneyRepeatToday,
       ),
-      items: [
-        item(_RowAction.edit, Icons.edit_outlined, l.commonEdit),
-        item(_RowAction.repeat, Icons.replay_rounded, l.moneyRepeatToday),
-        item(
-          _RowAction.delete,
-          Icons.delete_outline,
-          l.commonDelete,
-          color: error,
-        ),
-      ],
-    );
+      contextMenuItem(
+        context,
+        _RowAction.delete,
+        Icons.delete_outline,
+        l.commonDelete,
+        destructive: true,
+      ),
+    ]);
     if (context.mounted) await _run(context, ref, action);
   }
 

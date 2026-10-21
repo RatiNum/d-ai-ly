@@ -1364,6 +1364,12 @@ abstract class AppLocalizations {
   /// **'시연 화면에서는 마지막으로 누른 칸에서 동작해요.'**
   String get shortcutsDemoNote;
 
+  /// No description provided for @shortcutsRightClickNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'가계부 내역이나 할 일을 오른쪽 클릭하면 수정·삭제 같은 메뉴가 떠요.'**
+  String get shortcutsRightClickNote;
+
   /// No description provided for @editGoal.
   ///
   /// In ko, this message translates to:
@@ -3151,6 +3157,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'완료! +10 XP'**
   String get taskDoneXp;
+
+  /// No description provided for @taskMarkDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료'**
+  String get taskMarkDone;
+
+  /// No description provided for @taskMarkUndone.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료 취소'**
+  String get taskMarkUndone;
+
+  /// No description provided for @taskMoveToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘로 옮기기'**
+  String get taskMoveToday;
+
+  /// No description provided for @taskMovedToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘로 옮겼어요.'**
+  String get taskMovedToday;
+
+  /// No description provided for @taskDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'할 일을 지웠어요.'**
+  String get taskDeleted;
 
   /// No description provided for @goalDoneXp.
   ///

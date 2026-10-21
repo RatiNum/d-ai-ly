@@ -276,6 +276,45 @@ class TasksRepository {
     }
   }
 
+  /// 지운 태스크를 같은 내용으로 되살린다(삭제 되돌리기). id 는 새로 난다 — 태스크 id 를
+  /// 가리키는 다른 표는 없다.
+  Future<int> restoreTask(Map<String, dynamic> row) async {
+    final db = await DatabaseHelper.database;
+    final goalId = row['goal_id'] as int;
+    final id = await db.insert('tasks', {
+      'goal_id': goalId,
+      'title': row['title'],
+      'scheduled_date': row['scheduled_date'],
+      'is_done': row['is_done'] ?? 0,
+      'week_number': row['week_number'],
+      'source': row['source'],
+      'is_rescheduled': row['is_rescheduled'] ?? 0,
+      'completed_at': row['completed_at'],
+    });
+    await GoalsRepository().recomputeProgress(goalId);
+    return id;
+  }
+
+  /// 태스크 한 건을 오늘로 옮긴다 — 밀린 일 전체 '오늘로'(rescheduleOverdueToToday)와
+  /// 같은 규칙으로 재조정 표시를 남긴다.
+  Future<void> moveTaskToToday(int taskId) =>
+      setTaskSchedule(taskId, date: todayYmd(), rescheduled: 1);
+
+  /// 예정일과 재조정 표시를 정한다(오늘로 옮기기 되돌리기).
+  Future<void> setTaskSchedule(
+    int taskId, {
+    required String? date,
+    required int rescheduled,
+  }) async {
+    final db = await DatabaseHelper.database;
+    await db.update(
+      'tasks',
+      {'scheduled_date': date, 'is_rescheduled': rescheduled},
+      where: 'id = ?',
+      whereArgs: [taskId],
+    );
+  }
+
   Future<List<Map<String, dynamic>>> getOverdueTasks() async {
     final db = await DatabaseHelper.database;
     final today = todayYmd();

@@ -279,6 +279,10 @@ void main() {
     }
     expect(find.text('⌘,'), findsOneWidget);
     expect(find.text('⌘/'), findsOneWidget);
+    expect(
+      find.text(keepAll('가계부 내역이나 할 일을 오른쪽 클릭하면 수정·삭제 같은 메뉴가 떠요.')),
+      findsOneWidget,
+    );
   }, variant: mac);
 
   testWidgets('Windows 는 Ctrl 조합이고 ⌘(Win) 조합은 무시한다', (tester) async {

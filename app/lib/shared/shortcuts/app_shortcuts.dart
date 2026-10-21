@@ -237,15 +237,20 @@ class ShortcutHelpSheet extends StatelessWidget {
           keys: const [ShellKeys.settings],
         ),
         _ShortcutRow(label: l.shortcutsHelp, keys: const [ShellKeys.help]),
-        if (demoStage) ...[
-          const SizedBox(height: 8),
-          Text(
-            keepAll(l.shortcutsDemoNote),
-            style: AppType.size(
-              tt.bodySmall,
-            ).copyWith(color: scheme.onSurfaceVariant),
+        const SizedBox(height: 8),
+        for (final note in [
+          l.shortcutsRightClickNote,
+          if (demoStage) l.shortcutsDemoNote,
+        ])
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              keepAll(note),
+              style: AppType.size(
+                tt.bodySmall,
+              ).copyWith(color: scheme.onSurfaceVariant),
+            ),
           ),
-        ],
       ],
     );
   }
