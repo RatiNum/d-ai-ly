@@ -1622,6 +1622,150 @@ abstract class AppLocalizations {
   /// **'평소 {length}'**
   String eventUsualLength(String length);
 
+  /// No description provided for @quickEventTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'무슨 일정인가요?'**
+  String get quickEventTitle;
+
+  /// No description provided for @quickEventTypeTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 입력'**
+  String get quickEventTypeTitle;
+
+  /// No description provided for @quickEventTitleHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 제목'**
+  String get quickEventTitleHint;
+
+  /// No description provided for @quickEventNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음'**
+  String get quickEventNext;
+
+  /// No description provided for @quickEventBackToTitles.
+  ///
+  /// In ko, this message translates to:
+  /// **'제목 다시 고르기'**
+  String get quickEventBackToTitles;
+
+  /// No description provided for @quickEventPickDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 고르기'**
+  String get quickEventPickDate;
+
+  /// No description provided for @quickEventAm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전'**
+  String get quickEventAm;
+
+  /// No description provided for @quickEventPm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후'**
+  String get quickEventPm;
+
+  /// No description provided for @quickEventHourAm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전 {h}시'**
+  String quickEventHourAm(int h);
+
+  /// No description provided for @quickEventHourPm.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후 {h}시'**
+  String quickEventHourPm(int h);
+
+  /// No description provided for @quickEventSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 일정을 저장했어요'**
+  String quickEventSaved(String title);
+
+  /// No description provided for @quickEventUndone.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 저장을 되돌렸어요'**
+  String get quickEventUndone;
+
+  /// No description provided for @eventTemplateMeeting.
+  ///
+  /// In ko, this message translates to:
+  /// **'회의'**
+  String get eventTemplateMeeting;
+
+  /// No description provided for @eventTemplateAppointment.
+  ///
+  /// In ko, this message translates to:
+  /// **'약속'**
+  String get eventTemplateAppointment;
+
+  /// No description provided for @eventTemplateMeal.
+  ///
+  /// In ko, this message translates to:
+  /// **'식사'**
+  String get eventTemplateMeal;
+
+  /// No description provided for @eventTemplateWorkout.
+  ///
+  /// In ko, this message translates to:
+  /// **'운동'**
+  String get eventTemplateWorkout;
+
+  /// No description provided for @eventTemplateHospital.
+  ///
+  /// In ko, this message translates to:
+  /// **'병원'**
+  String get eventTemplateHospital;
+
+  /// No description provided for @eventTemplateLesson.
+  ///
+  /// In ko, this message translates to:
+  /// **'수업'**
+  String get eventTemplateLesson;
+
+  /// No description provided for @eventTemplateStudy.
+  ///
+  /// In ko, this message translates to:
+  /// **'공부'**
+  String get eventTemplateStudy;
+
+  /// No description provided for @eventTemplateBirthday.
+  ///
+  /// In ko, this message translates to:
+  /// **'생일'**
+  String get eventTemplateBirthday;
+
+  /// No description provided for @eventTemplateTrip.
+  ///
+  /// In ko, this message translates to:
+  /// **'여행'**
+  String get eventTemplateTrip;
+
+  /// No description provided for @eventTemplateBeauty.
+  ///
+  /// In ko, this message translates to:
+  /// **'미용'**
+  String get eventTemplateBeauty;
+
+  /// No description provided for @eventTemplateShopping.
+  ///
+  /// In ko, this message translates to:
+  /// **'쇼핑'**
+  String get eventTemplateShopping;
+
+  /// No description provided for @eventTemplateOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get eventTemplateOther;
+
   /// No description provided for @calEventMenu.
   ///
   /// In ko, this message translates to:
@@ -3049,6 +3193,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{title}{particle} 보통 {length}'**
   String eventLengthFact(String title, String particle, String length);
+
+  /// No description provided for @eventTitlesLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓰는 일정'**
+  String get eventTitlesLearnTitle;
+
+  /// No description provided for @eventTitlesLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓴 일정 제목을 간편 입력과 일정 폼에서 먼저 보여 줘요.'**
+  String get eventTitlesLearnDesc;
+
+  /// No description provided for @eventTitlesFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓰는 일정: {titles}'**
+  String eventTitlesFact(String titles);
 
   /// No description provided for @resExpense.
   ///
