@@ -13,11 +13,15 @@ import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/clock_provider.dart';
 import '../../../providers/expenses_provider.dart';
+import '../../../providers/goals_provider.dart';
+import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../../recurrence/widgets/recurring_suggestion_card.dart';
+import '../../suggestions/suggestion_actions.dart';
+import '../data/money_repeat.dart';
 import '../data/quick_money_catalog.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
@@ -796,116 +800,61 @@ class _ExpenseTile extends ConsumerWidget {
       if (expense['source'] == 'ocr')
         AppLocalizations.of(context)!.expenseSourceOcr,
     ];
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: ListTile(
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            color: t != null
-                ? t.withValues(alpha: isDark ? 0.26 : 0.14)
-                : scheme.secondaryContainer.withValues(alpha: 0.55),
+    final actions = _RowActions(row: expense, isIncome: false, month: month);
+    // 오른쪽 클릭(데스크톱)은 그 자리에 길게 누르기와 같은 동작 메뉴를 띄운다.
+    return GestureDetector(
+      onSecondaryTapUp: (d) => actions.menu(context, ref, d.globalPosition),
+      child: Card(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        child: ListTile(
+          leading: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              color: t != null
+                  ? t.withValues(alpha: isDark ? 0.26 : 0.14)
+                  : scheme.secondaryContainer.withValues(alpha: 0.55),
+            ),
+            // 간편 입력의 분류면 그 그림(1단계 타일과 같게), 아니면 낱말로 고른다.
+            child: Icon(
+              quickIconForName(category, kind: QuickMoneyKind.expense) ??
+                  _categoryIcon(category),
+              size: 20,
+              color: t ?? scheme.onSecondaryContainer,
+            ),
           ),
-          // 간편 입력의 분류면 그 그림(1단계 타일과 같게), 아니면 낱말로 고른다.
-          child: Icon(
-            quickIconForName(category, kind: QuickMoneyKind.expense) ??
-                _categoryIcon(category),
-            size: 20,
-            color: t ?? scheme.onSecondaryContainer,
+          title: Text(
+            expense['merchant'] as String? ??
+                category ??
+                AppLocalizations.of(context)!.expenseLabel,
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-        ),
-        title: Text(
-          expense['merchant'] as String? ??
-              category ??
-              AppLocalizations.of(context)!.expenseLabel,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: subtitleParts.isEmpty
-            ? null
-            : Text(
-                subtitleParts.join(' · '),
-                style: AppType.size(Theme.of(context).textTheme.bodySmall),
-              ),
-        onTap: () => _edit(context, ref),
-        onLongPress: () => _showActions(context, ref),
-        // 금액 단독 트레일링 — 케밥 제거로 정렬 리듬 유지(탭=수정 시트, 롱프레스=액션).
-        trailing: Text(
-          '-${AppLocalizations.of(context)!.amountWon((expense['amount'] as num?)?.round() ?? 0)}',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            // 지출 색은 가계부 한 가지(달력·주간 막대·지출 칩과 같은 빨강).
-            color: MoneyColors.of(context).expenseFg,
-            fontFeatures: const [FontFeature.tabularFigures()],
+          subtitle: subtitleParts.isEmpty
+              ? null
+              : Text(
+                  subtitleParts.join(' · '),
+                  style: AppType.size(Theme.of(context).textTheme.bodySmall),
+                ),
+          onTap: () => actions.edit(context, ref),
+          onLongPress: () => actions.sheet(context, ref),
+          // 금액 단독 트레일링 — 케밥 제거로 정렬 리듬 유지(탭=수정 시트, 롱프레스=액션).
+          trailing: Text(
+            '-${AppLocalizations.of(context)!.amountWon((expense['amount'] as num?)?.round() ?? 0)}',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              // 지출 색은 가계부 한 가지(달력·주간 막대·지출 칩과 같은 빨강).
+              color: MoneyColors.of(context).expenseFg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ),
     );
-  }
-
-  /// 롱프레스 액션 시트(수정·삭제). 시트 pop 이후 repository 를 호출해 비동기 갱신
-  /// 예외를 회피한다. 삭제는 확인 다이얼로그 + 되돌리기 스낵바를 거친다.
-  Future<void> _showActions(BuildContext context, WidgetRef ref) async {
-    final l = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(l.commonEdit),
-              onTap: () => Navigator.pop(sheetContext, 'edit'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              iconColor: scheme.error,
-              textColor: scheme.error,
-              title: Text(l.commonDelete),
-              onTap: () => Navigator.pop(sheetContext, 'delete'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!context.mounted) return;
-    if (action == 'delete') {
-      await deleteMoneyWithUndo(
-        context,
-        ref,
-        expense,
-        isIncome: false,
-        month: month,
-      );
-    } else if (action == 'edit') {
-      await _edit(context, ref);
-    }
-  }
-
-  /// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
-  Future<void> _edit(BuildContext context, WidgetRef ref) async {
-    final result = await ExpenseFormSheet.show(
-      context,
-      month,
-      expense: expense,
-    );
-    if (result == MoneyFormResult.delete && context.mounted) {
-      await deleteMoneyWithUndo(
-        context,
-        ref,
-        expense,
-        isIncome: false,
-        month: month,
-      );
-    }
   }
 }
 
-/// 수입 내역 타일(+금액, 초록 틴트). 탭=수정 시트, 롱프레스=수정·삭제.
+/// 수입 내역 타일(+금액, 초록 틴트). 탭=수정 시트, 롱프레스·오른쪽 클릭=동작.
 class _IncomeTile extends ConsumerWidget {
   const _IncomeTile({required this.income, required this.month});
 
@@ -920,74 +869,94 @@ class _IncomeTile extends ConsumerWidget {
     final recurring = income['is_recurring'] == 1;
     final category = income['category'] as String?;
     final memo = (income['memo'] as String?)?.trim() ?? '';
+    final actions = _RowActions(row: income, isIncome: true, month: month);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: ListTile(
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            color: bg,
-          ),
-          child: Icon(
-            quickIconForName(category, kind: QuickMoneyKind.income) ??
-                Icons.payments,
-            size: 20,
-            color: fg,
-          ),
-        ),
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                category ?? l.incomeLabel,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+    return GestureDetector(
+      onSecondaryTapUp: (d) => actions.menu(context, ref, d.globalPosition),
+      child: Card(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        child: ListTile(
+          leading: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              color: bg,
             ),
-            if (recurring) ...[
-              const SizedBox(width: 6),
-              Icon(
-                Icons.repeat,
-                size: 14,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+            child: Icon(
+              quickIconForName(category, kind: QuickMoneyKind.income) ??
+                  Icons.payments,
+              size: 20,
+              color: fg,
+            ),
+          ),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  category ?? l.incomeLabel,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
+              if (recurring) ...[
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.repeat,
+                  size: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ],
             ],
-          ],
-        ),
-        // 날짜는 그룹 헤더가 담당 — subtitle 은 메모(간편 입력·자연어 입력이 남긴 것)만.
-        subtitle: memo.isEmpty
-            ? null
-            : Text(
-                memo,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.size(Theme.of(context).textTheme.bodySmall),
-              ),
-        onTap: () => _edit(context, ref),
-        onLongPress: () => _showActions(context, ref),
-        // 금액 단독 트레일링(케밥 제거) — 탭=수정 시트, 롱프레스=액션.
-        trailing: Text(
-          '+${l.amountWon((income['amount'] as num?)?.round() ?? 0)}',
-          style: TextStyle(
-            fontWeight: FontWeight.w700,
-            color: fg,
-            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          // 날짜는 그룹 헤더가 담당 — subtitle 은 메모(간편 입력·자연어 입력이 남긴 것)만.
+          subtitle: memo.isEmpty
+              ? null
+              : Text(
+                  memo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.size(Theme.of(context).textTheme.bodySmall),
+                ),
+          onTap: () => actions.edit(context, ref),
+          onLongPress: () => actions.sheet(context, ref),
+          // 금액 단독 트레일링(케밥 제거) — 탭=수정 시트, 롱프레스=액션.
+          trailing: Text(
+            '+${l.amountWon((income['amount'] as num?)?.round() ?? 0)}',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: fg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ),
     );
   }
+}
 
-  /// 롱프레스 액션 시트(수정·삭제). 시트 pop 이후 repository 를 호출해 비동기 갱신
-  /// 예외를 회피한다. 삭제는 확인 다이얼로그 + 되돌리기 스낵바를 거친다.
-  Future<void> _showActions(BuildContext context, WidgetRef ref) async {
+/// 내역 한 건의 동작. 길게 누르기는 시트로, 오른쪽 클릭(데스크톱)은 누른 자리의 메뉴로
+/// 같은 목록(수정·오늘 다시 기록·삭제)을 띄운다.
+enum _RowAction { edit, repeat, delete }
+
+class _RowActions {
+  const _RowActions({
+    required this.row,
+    required this.isIncome,
+    required this.month,
+  });
+
+  final Map<String, dynamic> row;
+  final bool isIncome;
+  final String month;
+
+  /// 롱프레스 액션 시트. 시트 pop 이후 repository 를 호출해 비동기 갱신 예외를 회피한다.
+  /// 삭제는 확인 다이얼로그 + 되돌리기 스낵바를 거친다.
+  Future<void> sheet(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final action = await showModalBottomSheet<String>(
+    final action = await showModalBottomSheet<_RowAction>(
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
@@ -997,43 +966,146 @@ class _IncomeTile extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.edit_outlined),
               title: Text(l.commonEdit),
-              onTap: () => Navigator.pop(sheetContext, 'edit'),
+              onTap: () => Navigator.pop(sheetContext, _RowAction.edit),
+            ),
+            ListTile(
+              leading: const Icon(Icons.replay_rounded),
+              title: Text(l.moneyRepeatToday),
+              onTap: () => Navigator.pop(sheetContext, _RowAction.repeat),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
               iconColor: scheme.error,
               textColor: scheme.error,
               title: Text(l.commonDelete),
-              onTap: () => Navigator.pop(sheetContext, 'delete'),
+              onTap: () => Navigator.pop(sheetContext, _RowAction.delete),
             ),
           ],
         ),
       ),
     );
-    if (!context.mounted) return;
-    if (action == 'delete') {
-      await deleteMoneyWithUndo(
-        context,
-        ref,
-        income,
-        isIncome: true,
-        month: month,
-      );
-    } else if (action == 'edit') {
-      await _edit(context, ref);
+    if (context.mounted) await _run(context, ref, action);
+  }
+
+  /// 오른쪽 클릭 메뉴 — 누른 자리(전역 좌표)에 뜬다.
+  Future<void> menu(BuildContext context, WidgetRef ref, Offset at) async {
+    final l = AppLocalizations.of(context)!;
+    final error = Theme.of(context).colorScheme.error;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (overlay == null) return;
+    final local = overlay.globalToLocal(at);
+    PopupMenuItem<_RowAction> item(
+      _RowAction value,
+      IconData icon,
+      String label, {
+      Color? color,
+    }) => PopupMenuItem(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              label,
+              style: color == null ? null : TextStyle(color: color),
+            ),
+          ),
+        ],
+      ),
+    );
+    final action = await showMenu<_RowAction>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        local.dx,
+        local.dy,
+        overlay.size.width - local.dx,
+        overlay.size.height - local.dy,
+      ),
+      items: [
+        item(_RowAction.edit, Icons.edit_outlined, l.commonEdit),
+        item(_RowAction.repeat, Icons.replay_rounded, l.moneyRepeatToday),
+        item(
+          _RowAction.delete,
+          Icons.delete_outline,
+          l.commonDelete,
+          color: error,
+        ),
+      ],
+    );
+    if (context.mounted) await _run(context, ref, action);
+  }
+
+  Future<void> _run(
+    BuildContext context,
+    WidgetRef ref,
+    _RowAction? action,
+  ) async {
+    switch (action) {
+      case _RowAction.edit:
+        await edit(context, ref);
+      case _RowAction.repeat:
+        await _repeatToday(context);
+      case _RowAction.delete:
+        await deleteMoneyWithUndo(
+          context,
+          ref,
+          row,
+          isIncome: isIncome,
+          month: month,
+        );
+      case null:
+        break;
     }
   }
 
-  Future<void> _edit(BuildContext context, WidgetRef ref) async {
-    final result = await IncomeFormSheet.show(context, month, income: income);
+  /// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
+  Future<void> edit(BuildContext context, WidgetRef ref) async {
+    final result = isIncome
+        ? await IncomeFormSheet.show(context, month, income: row)
+        : await ExpenseFormSheet.show(context, month, expense: row);
     if (result == MoneyFormResult.delete && context.mounted) {
       await deleteMoneyWithUndo(
         context,
         ref,
-        income,
-        isIncome: true,
+        row,
+        isIncome: isIncome,
         month: month,
       );
+    }
+  }
+
+  /// 같은 금액·분류·사용처(메모)로 오늘 하나 더 기록하고 결과 스낵바(되돌리기)를 띄운다.
+  /// 수입은 간편 입력처럼 저축 목표에 나눠 넣고, 되돌리면 넣은 돈도 뺀다.
+  Future<void> _repeatToday(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final label = isIncome
+        ? (row['category'] as String?) ?? l.incomeLabel
+        : (row['merchant'] as String?) ??
+              (row['category'] as String?) ??
+              l.expenseLabel;
+    try {
+      final record = await repeatMoneyToday(
+        repo: container.read(expensesRepositoryProvider),
+        saving: container.read(savingServiceProvider),
+        row: row,
+        isIncome: isIncome,
+        today: container.read(currentDayProvider),
+      );
+      invalidateMoneyRelatedIn(
+        container,
+        month: record.month,
+        income: isIncome,
+        expense: !isIncome,
+      );
+      if (record.saving != null) invalidateTaskRelatedIn(container);
+      announceSuggestedSave(messenger, container, l, record, label: label);
+    } catch (e) {
+      debugPrint('money repeat today failed: $e');
+      showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
     }
   }
 }

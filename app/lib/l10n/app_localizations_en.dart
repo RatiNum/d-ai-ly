@@ -1024,6 +1024,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get incomeDeleted => 'Income deleted.';
 
   @override
+  String get moneyRepeatToday => 'Log again today';
+
+  @override
   String get recurringMonthlyIncome => 'Monthly recurring';
 
   @override

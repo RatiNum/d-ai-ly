@@ -995,6 +995,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get incomeDeleted => '수입을 지웠어요.';
 
   @override
+  String get moneyRepeatToday => '오늘 다시 기록';
+
+  @override
   String get recurringMonthlyIncome => '매월 정기 수입';
 
   @override

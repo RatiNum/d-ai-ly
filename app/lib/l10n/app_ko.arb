@@ -603,6 +603,7 @@
   },
   "expenseDeleted": "지출을 지웠어요.",
   "incomeDeleted": "수입을 지웠어요.",
+  "moneyRepeatToday": "오늘 다시 기록",
   "recurringMonthlyIncome": "매월 정기 수입",
   "recurringLearnTitle": "매달 반복 찾기",
   "recurringLearnDesc": "같은 돈이 매달 비슷한 날에 나가거나 들어오면 매달 반복으로 등록하자고 물어봐요.",

@@ -1880,6 +1880,12 @@ abstract class AppLocalizations {
   /// **'수입을 지웠어요.'**
   String get incomeDeleted;
 
+  /// No description provided for @moneyRepeatToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 다시 기록'**
+  String get moneyRepeatToday;
+
   /// No description provided for @recurringMonthlyIncome.
   ///
   /// In ko, this message translates to:
