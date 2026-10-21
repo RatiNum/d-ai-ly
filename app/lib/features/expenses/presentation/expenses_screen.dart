@@ -26,6 +26,7 @@ import '../data/quick_money_catalog.dart';
 import '../widgets/budget_card.dart';
 import '../widgets/category_pie.dart';
 import '../widgets/expense_form.dart';
+import '../widgets/frequent_tiles.dart';
 import '../widgets/income_form.dart';
 import '../widgets/money_actions.dart';
 import '../widgets/money_view_widgets.dart';
@@ -565,6 +566,16 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
+                      // 자주 쓰는 기록 타일 — 오늘 날짜로 기록하므로 이번 달 조회 중에만,
+                      // 내역 필터와 같은 종류만.
+                      if (isCurrentMonth)
+                        FrequentTiles(
+                          kind: switch (_filter) {
+                            'income' => QuickMoneyKind.income,
+                            'expense' => QuickMoneyKind.expense,
+                            _ => null,
+                          },
+                        ),
                       if (displayItems.isEmpty)
                         _EmptyHistory(
                           filter: _filter,
