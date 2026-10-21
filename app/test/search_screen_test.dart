@@ -487,6 +487,10 @@ void main() {
     );
     Navigator.of(tester.element(find.byType(ExpenseFormSheet))).pop();
     await tester.pumpAndSettle();
+    // 시트를 닫으면 검색 칸으로 돌아와 고른 자리에서 이어 간다.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(selected('스타벅스'), isTrue);
 
     // 고른 게 없을 때 Enter 는 검색어만 남긴다.
     await type(tester, '알바');
@@ -511,12 +515,12 @@ void main() {
     expect(find.text('home'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  testWidgets('macOS — 한글 조합 중인 Enter 는 입력기에 맡긴다', (tester) async {
+  testWidgets('macOS — 한글 조합 중에도 ↓ 로 고르고, Enter·Esc 는 입력기에 맡긴다', (
+    tester,
+  ) async {
     await pumpSearch(tester);
     await type(tester, '카페');
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    // '페'를 아직 조합하는 중 — Enter·Esc 는 입력기가 받아 글자를 확정한다.
+    // '페'를 아직 조합하는 중.
     tester.testTextInput.updateEditingValue(
       const TextEditingValue(
         text: '카페',
@@ -525,6 +529,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListTile>(tile('카페 모임')).selected, isTrue);
+
+    // Enter·Esc 는 입력기가 받아 글자를 확정한다 — 여기서는 아무 일도 하지 않는다.
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
@@ -534,7 +543,7 @@ void main() {
       '카페',
     );
 
-    // 조합이 끝나면 Enter 가 고른 결과를 연다.
+    // 입력기가 확정한 뒤 보내는 제출(Enter)이 고른 결과를 연다.
     tester.testTextInput.updateEditingValue(
       const TextEditingValue(
         text: '카페',
@@ -542,7 +551,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.byType(EventFormSheet), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));

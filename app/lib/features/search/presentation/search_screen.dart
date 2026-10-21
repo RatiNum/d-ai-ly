@@ -149,14 +149,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     if (mounted) setState(() => _recent = const []);
   }
 
+  /// 지금 보이는 결과(검색어가 비었으면 없음) — ↓/↑·Enter 가 고르는 대상.
+  List<SearchHit> get _browsable =>
+      _query.isEmpty ? const <SearchHit>[] : _visible;
+
   void _moveHighlight(int delta) {
-    final n = _visible.length;
+    final n = _browsable.length;
     setState(() => _highlight = (_highlight + delta).clamp(-1, n - 1));
+  }
+
+  /// 고른 결과를 열거나, 고른 게 없으면 검색어만 최근 검색에 남긴다.
+  void _submit(String text) {
+    final visible = _browsable;
+    if (_highlight >= 0 && _highlight < visible.length) {
+      _open(visible[_highlight]);
+    } else {
+      _remember(text);
+    }
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
-    // 한글 조합 중이면 그 키(Enter·Esc·화살표)는 입력기 몫이다.
+    // 한글 조합 중이면 Enter·Esc 는 입력기 몫이다(글자를 확정한다).
     final value = _controller.value;
     if (value.isComposingRangeValid && !value.composing.isCollapsed) {
       return KeyEventResult.ignored;
@@ -178,25 +192,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       }
       return KeyEventResult.handled;
     }
-    // 화살표·Enter 는 검색 칸에 있을 때만 — 칩 등에 초점이 있으면 그쪽 동작을 둔다.
+    // Enter 는 검색 칸에 있을 때만 — 칩 등에 초점이 있으면 그쪽 동작을 둔다.
+    // (↓/↑ 는 검색 칸의 줄 이동 동작을 [_ResultMoveAction] 이 대신한다.)
     if (!_fieldFocus.hasFocus) return KeyEventResult.ignored;
-    final visible = _query.isEmpty ? const <SearchHit>[] : _visible;
-    if (key == LogicalKeyboardKey.arrowDown && visible.isNotEmpty) {
-      _moveHighlight(1);
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.arrowUp && visible.isNotEmpty) {
-      _moveHighlight(-1);
-      return KeyEventResult.handled;
-    }
     if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
-      if (event is KeyRepeatEvent) return KeyEventResult.handled;
-      if (_highlight >= 0 && _highlight < visible.length) {
-        _open(visible[_highlight]);
-      } else {
-        _remember(_controller.text);
-      }
+      if (event is KeyDownEvent) _submit(_controller.text);
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -287,19 +288,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       onKeyEvent: _onKey,
       child: Scaffold(
         appBar: AppBar(
-          title: TextField(
-            controller: _controller,
-            focusNode: _fieldFocus,
-            autofocus: true,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: l.searchHint,
-              border: InputBorder.none,
+          title: Actions(
+            actions: {
+              ExtendSelectionVerticallyToAdjacentLineIntent: _ResultMoveAction(
+                this,
+              ),
+            },
+            child: TextField(
+              controller: _controller,
+              focusNode: _fieldFocus,
+              autofocus: true,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: l.searchHint,
+                border: InputBorder.none,
+              ),
+              onChanged: _onChanged,
+              // 입력기가 Enter 를 먼저 받아 확정한 뒤 보내는 제출도 같은 일을 한다(데스크톱).
+              // 휴대폰 자판의 검색 단추는 검색어만 남긴다.
+              onSubmitted: _desktop ? _submit : _remember,
+              // 데스크톱은 Enter 뒤에도 칸에 머문다(↓ 로 바로 결과를 고를 수 있게).
+              onEditingComplete: _desktop ? () {} : null,
             ),
-            onChanged: _onChanged,
-            onSubmitted: _remember,
-            // 데스크톱은 Enter 뒤에도 칸에 머문다(↓ 로 바로 결과를 고를 수 있게).
-            onEditingComplete: _desktop ? () {} : null,
           ),
           actions: [
             if (_controller.text.isNotEmpty)
@@ -389,6 +399,37 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         );
       },
     );
+  }
+}
+
+/// 검색 칸의 ↓/↑(줄 이동)를 결과 고르기로 바꾼다. 키 입력으로 오든 macOS 입력기가 한글을
+/// 확정하며 보내는 moveDown:/moveUp: 으로 오든 같은 동작이다. 결과가 없거나 Shift 로
+/// 범위를 넓힐 때는 원래 동작(커서 이동)을 그대로 쓴다.
+class _ResultMoveAction
+    extends ContextAction<ExtendSelectionVerticallyToAdjacentLineIntent> {
+  _ResultMoveAction(this.state);
+
+  final _SearchScreenState state;
+
+  bool _browsing(ExtendSelectionVerticallyToAdjacentLineIntent intent) =>
+      intent.collapseSelection && state._browsable.isNotEmpty;
+
+  @override
+  bool isEnabled(
+    ExtendSelectionVerticallyToAdjacentLineIntent intent, [
+    BuildContext? context,
+  ]) => _browsing(intent) || (callingAction?.isEnabled(intent) ?? false);
+
+  @override
+  Object? invoke(
+    ExtendSelectionVerticallyToAdjacentLineIntent intent, [
+    BuildContext? context,
+  ]) {
+    if (_browsing(intent)) {
+      state._moveHighlight(intent.forward ? 1 : -1);
+      return null;
+    }
+    return callingAction?.invoke(intent);
   }
 }
 
