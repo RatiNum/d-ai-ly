@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_tokens.dart';
-import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/clock_provider.dart';
@@ -13,10 +10,10 @@ import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/day_chips.dart';
-import '../../input/data/applied_record.dart';
 import '../../insights/patterns/event_duration.dart';
 import '../../insights/patterns/event_titles.dart';
 import '../data/event_templates.dart';
+import '../data/quick_event_saver.dart';
 import 'event_form.dart';
 
 /// 일정 간편 입력 시트 — 1단계에서 제목 타일(자주 쓰는 제목 → 기본 템플릿)을 고르고,
@@ -46,7 +43,7 @@ class QuickEventSheet extends ConsumerStatefulWidget {
       useSafeArea: true,
       builder: (_) => QuickEventSheet(initialDate: initialDate),
     );
-    if (result is _Saved) {
+    if (result is QuickEventSaved) {
       _announce(messenger, container, l, result);
     } else if (result is _Draft && context.mounted) {
       await EventFormSheet.show(
@@ -64,7 +61,7 @@ class QuickEventSheet extends ConsumerStatefulWidget {
     ScaffoldMessengerState messenger,
     ProviderContainer container,
     AppLocalizations l,
-    _Saved saved,
+    QuickEventSaved saved,
   ) {
     showAppSnack(
       messenger,
@@ -93,14 +90,6 @@ class QuickEventSheet extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<QuickEventSheet> createState() => _QuickEventSheetState();
-}
-
-/// 저장한 일정 — 스낵바의 되돌리기가 지운다.
-class _Saved {
-  const _Saved({required this.id, required this.title});
-
-  final int id;
-  final String title;
 }
 
 /// '자세히 입력'으로 일정 폼에 넘기는, 지금까지 고른 것.
@@ -299,27 +288,20 @@ class _QuickEventSheetState extends ConsumerState<QuickEventSheet> {
     });
     try {
       final start = _start, end = _end;
-      final id = await container
-          .read(calendarRepositoryProvider)
-          .insertEvent(
-            title: title,
-            date: ymd(_date),
-            time: start == null ? null : _hhmm(start),
-            alarmYn: _alarm ? 1 : 0,
-            repeat: _repeat,
-            endTime: end == null ? null : _hhmm(end),
-          );
-      // 길이를 고르지 않았으면 그 끝은 앱이 둔 값(평소 길이·1시간)이다 — 다음 길이
-      // 학습에 넣지 않는다.
-      if (_lengthAuto && end != null) {
-        unawaited(
-          container.read(eventDurationLearningProvider).noteFilled([
-            AppliedRecord(kind: 'calendar', id: id, usualMinutes: _length),
-          ]),
-        );
-      }
+      final saved = await saveQuickEvent(
+        repo: container.read(calendarRepositoryProvider),
+        learning: container.read(eventDurationLearningProvider),
+        title: title,
+        date: _date,
+        time: start == null ? null : _hhmm(start),
+        endTime: end == null ? null : _hhmm(end),
+        // 길이를 고르지 않았으면 그 끝은 앱이 둔 값(평소 길이·1시간)이다.
+        lengthAuto: _lengthAuto,
+        alarm: _alarm,
+        repeat: _repeat,
+      );
       invalidateCalendarRelatedIn(container);
-      if (mounted) Navigator.of(context).pop(_Saved(id: id, title: title));
+      if (mounted) Navigator.of(context).pop(saved);
     } catch (e) {
       debugPrint('quick event save failed: $e');
       if (!mounted) return;
