@@ -228,7 +228,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     days: visibleDays(week: week, selected: _selected),
                     events: list,
                     selected: _selected,
-                    onTapEvent: (e) => editEventWithDelete(context, ref, e),
+                    onTapEvent: (e) => editEventWithDelete(context, e),
                     onSelectDay: (d) => setState(() => _selected = d),
                     onPrev: () => _shiftDays(week ? -7 : -3),
                     onNext: () => _shiftDays(week ? 7 : 3),
@@ -238,7 +238,22 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       initialDate: day,
                       initialTime: start,
                     ),
-                    onLongPressEvent: (e) => _showEventSheet(context, ref, e),
+                    // 길게 눌러 끌어 고른 범위는 그 시작·끝 그대로.
+                    onSelectRange: (day, start, end) => EventFormSheet.show(
+                      context,
+                      initialDate: day,
+                      initialTime: start,
+                      initialEndTime: end,
+                    ),
+                    onLongPressEvent: (e) => _showEventSheet(context, e),
+                    // 블록을 끌어다 놓으면 그 날·그 시각으로(길이는 그대로).
+                    onMoveEvent: (e, day, start) => moveEventWithUndo(
+                      context,
+                      e,
+                      date: ymd(day),
+                      start: start,
+                      message: l.calMoved,
+                    ),
                   );
                 }
                 if (view == CalendarView.list) {
@@ -402,7 +417,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         ),
                       )
                     else
-                      for (final e in dayEvents) _EventTile(event: e),
+                      for (final e in dayEvents)
+                        _SwipeRow(key: ValueKey(e['id']), event: e),
                   ],
                 );
               },
@@ -475,7 +491,7 @@ class _Agenda extends StatelessWidget {
               ),
             ),
           ),
-          for (final e in d.events) _EventTile(event: e),
+          for (final e in d.events) _SwipeRow(key: ValueKey(e['id']), event: e),
         ],
       ],
     );
@@ -485,12 +501,115 @@ class _Agenda extends StatelessWidget {
 /// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
 Future<void> editEventWithDelete(
   BuildContext context,
-  WidgetRef ref,
   Map<String, dynamic> event,
 ) async {
   final result = await EventFormSheet.show(context, event: event);
   if (result == EventFormResult.delete && context.mounted) {
-    await deleteEventWithUndo(context, ref, event);
+    await deleteEventWithUndo(context, event);
+  }
+}
+
+/// 목록 행을 옆으로 밀기 — 왼쪽으로 밀면 확인 없이 지우고(되돌리기), 오른쪽으로 밀면
+/// 내일로 옮긴다(행은 제자리로 돌아오고 목록이 새로 그려지며 내일 자리로 간다).
+/// 지운 행은 목록이 다시 읽히기 전에 걷어야 하므로(지워진 Dismissible 이 트리에 남으면
+/// 안 된다) 스스로 빈 칸이 된다.
+class _SwipeRow extends StatefulWidget {
+  const _SwipeRow({super.key, required this.event});
+
+  final Map<String, dynamic> event;
+
+  @override
+  State<_SwipeRow> createState() => _SwipeRowState();
+}
+
+class _SwipeRowState extends State<_SwipeRow> {
+  bool _gone = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_gone) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Dismissible(
+        key: ValueKey('event-swipe-${widget.event['id']}'),
+        background: _SwipeBackground(
+          alignment: Alignment.centerLeft,
+          color: scheme.tertiaryContainer,
+          foreground: scheme.onTertiaryContainer,
+          icon: Icons.arrow_forward,
+          label: l.fixToTomorrow,
+        ),
+        secondaryBackground: _SwipeBackground(
+          alignment: Alignment.centerRight,
+          color: scheme.errorContainer,
+          foreground: scheme.onErrorContainer,
+          icon: Icons.delete_outline,
+          label: l.commonDelete,
+        ),
+        confirmDismiss: (direction) async {
+          if (direction == DismissDirection.startToEnd) {
+            await moveEventWithUndo(
+              context,
+              widget.event,
+              date: shiftYmd(widget.event['date'] as String, 1),
+              message: l.calMovedTomorrow,
+            );
+            return false;
+          }
+          return true;
+        },
+        onDismissed: (_) {
+          setState(() => _gone = true);
+          deleteEventWithUndo(context, widget.event, confirm: false);
+        },
+        child: _EventTile(event: widget.event, margin: EdgeInsets.zero),
+      ),
+    );
+  }
+}
+
+/// 밀어낸 자리에 드러나는 색 띠 — 아이콘과 이름으로 어느 쪽이 무엇인지 알린다.
+class _SwipeBackground extends StatelessWidget {
+  const _SwipeBackground({
+    required this.alignment,
+    required this.color,
+    required this.foreground,
+    required this.icon,
+    required this.label,
+  });
+
+  final Alignment alignment;
+  final Color color;
+  final Color foreground;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      alignment: alignment,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: foreground),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -530,27 +649,48 @@ ShapeBorder _eventMenuShape(ColorScheme scheme) => RoundedRectangleBorder(
 
 Future<void> _onEventMenu(
   BuildContext context,
-  WidgetRef ref,
   Map<String, dynamic> event,
   String? value,
 ) async {
   if (!context.mounted) return;
-  if (value == 'delete') {
-    await deleteEventWithUndo(context, ref, event);
-  } else if (value == 'edit') {
-    await editEventWithDelete(context, ref, event);
+  final l = AppLocalizations.of(context)!;
+  switch (value) {
+    case 'delete':
+      await deleteEventWithUndo(context, event);
+    case 'edit':
+      await editEventWithDelete(context, event);
+    case 'copy_tomorrow':
+      await duplicateEventWithUndo(
+        context,
+        event,
+        days: 1,
+        message: l.calCopiedTomorrow,
+      );
+    case 'copy_next_week':
+      await duplicateEventWithUndo(
+        context,
+        event,
+        days: 7,
+        message: l.calCopiedNextWeek,
+      );
   }
 }
 
-/// 일정을 길게 눌렀을 때의 수정·삭제 시트(목록 행·주 뷰 블록·종일 칩이 같이 쓴다).
+/// 일정을 길게 눌렀을 때의 시트(목록 행·주 뷰 블록·종일 칩이 같이 쓴다) — 수정, 내일·다음 주
+/// 같은 시간에 하나 더, 삭제.
 Future<void> _showEventSheet(
   BuildContext context,
-  WidgetRef ref,
   Map<String, dynamic> event,
 ) async {
   final l = AppLocalizations.of(context)!;
   final value = await showActionSheet(context, [
     SheetAction('edit', Icons.edit_outlined, l.commonEdit),
+    SheetAction(
+      'copy_tomorrow',
+      Icons.control_point_duplicate_outlined,
+      l.calCopyTomorrow,
+    ),
+    SheetAction('copy_next_week', Icons.next_week_outlined, l.calCopyNextWeek),
     SheetAction(
       'delete',
       Icons.delete_outline,
@@ -558,16 +698,22 @@ Future<void> _showEventSheet(
       destructive: true,
     ),
   ]);
-  if (context.mounted) await _onEventMenu(context, ref, event, value);
+  if (context.mounted) await _onEventMenu(context, event, value);
 }
 
-class _EventTile extends ConsumerWidget {
-  const _EventTile({required this.event});
+class _EventTile extends StatelessWidget {
+  const _EventTile({
+    required this.event,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+  });
 
   final Map<String, dynamic> event;
 
+  /// 밀기 띠 안에 둘 때는 바깥 여백을 띠가 맡는다.
+  final EdgeInsetsGeometry margin;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l = AppLocalizations.of(context)!;
     final time = event['time'] as String?;
@@ -576,13 +722,13 @@ class _EventTile extends ConsumerWidget {
     final hasRepeat = repeat != null && repeat != 'none';
     final hasAlarm = event['alarm_yn'] == 1;
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      margin: margin,
       clipBehavior: Clip.antiAlias,
       // 행 전체를 탭하면 수정 시트 — 메뉴를 열지 않아도 바로 고칠 수 있다. 길게 누르면
       // ⋮ 와 같은 수정·삭제 시트.
       child: InkWell(
-        onTap: () => _edit(context, ref),
-        onLongPress: () => _showEventSheet(context, ref, event),
+        onTap: () => editEventWithDelete(context, event),
+        onLongPress: () => _showEventSheet(context, event),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
@@ -661,7 +807,7 @@ class _EventTile extends ConsumerWidget {
                 clipBehavior: Clip.antiAlias,
                 shape: _eventMenuShape(scheme),
                 color: scheme.surfaceContainerLow,
-                onSelected: (value) => _onEventMenu(context, ref, event, value),
+                onSelected: (value) => _onEventMenu(context, event, value),
                 itemBuilder: _eventMenuItems,
               ),
             ],
@@ -670,9 +816,6 @@ class _EventTile extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _edit(BuildContext context, WidgetRef ref) =>
-      editEventWithDelete(context, ref, event);
 }
 
 /// 팝업 메뉴 한 줄 — 아이콘·문구를 같은 색으로, 여백 없이.

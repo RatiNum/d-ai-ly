@@ -1646,6 +1646,42 @@ abstract class AppLocalizations {
   /// **'일정을 지웠어요.'**
   String get calDeleted;
 
+  /// No description provided for @calMoved.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정을 옮겼어요.'**
+  String get calMoved;
+
+  /// No description provided for @calMovedTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일로 옮겼어요.'**
+  String get calMovedTomorrow;
+
+  /// No description provided for @calCopyTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일 같은 시간에 하나 더'**
+  String get calCopyTomorrow;
+
+  /// No description provided for @calCopyNextWeek.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 주 같은 시간에 하나 더'**
+  String get calCopyNextWeek;
+
+  /// No description provided for @calCopiedTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일 같은 시간에 하나 더 넣었어요.'**
+  String get calCopiedTomorrow;
+
+  /// No description provided for @calCopiedNextWeek.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 주 같은 시간에 하나 더 넣었어요.'**
+  String get calCopiedNextWeek;
+
   /// No description provided for @commonUndo.
   ///
   /// In ko, this message translates to:

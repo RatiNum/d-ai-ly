@@ -13,11 +13,18 @@ List<DateTime> visibleDays({required bool week, required DateTime selected}) {
   return [for (var i = 0; i < 3; i++) d.add(Duration(days: i))];
 }
 
-int? _minutes(Object? hhmm) {
+/// 'HH:MM' → 0시부터의 분. 시각이 아니면 null.
+int? hhmmMinutes(Object? hhmm) {
   if (hhmm is! String) return null;
   final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm);
   if (m == null) return null;
   return int.parse(m.group(1)!) * 60 + int.parse(m.group(2)!);
+}
+
+/// 0시부터의 분 → 'HH:MM'. 자정을 넘기면 23:59 에서 멈춘다.
+String minutesHhmm(int minutes) {
+  final m = minutes.clamp(0, 24 * 60 - 1);
+  return '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
 }
 
 /// 시간 칸에 놓인 일정 한 개.
@@ -49,12 +56,12 @@ class GridBlock {
   final allDay = <Map<String, dynamic>>[];
   final timed = <(int, int, Map<String, dynamic>)>[];
   for (final e in events) {
-    final s = _minutes(e['time']);
+    final s = hhmmMinutes(e['time']);
     if (s == null) {
       allDay.add(e);
       continue;
     }
-    var end = _minutes(e['end_time']) ?? s + 60;
+    var end = hhmmMinutes(e['end_time']) ?? s + 60;
     if (end <= s) end = s + 60;
     timed.add((s, end.clamp(s + 15, 24 * 60), e));
   }
