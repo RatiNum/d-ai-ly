@@ -23,6 +23,7 @@ import '../widgets/schedule_preview_sheet.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
+import '../widgets/quick_event_sheet.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../providers/view_mode_provider.dart';
@@ -184,7 +185,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: l.tooltipAddEvent,
-            onPressed: () => EventFormSheet.show(context),
+            onPressed: () => QuickEventSheet.show(context),
           ),
         ],
       ),
