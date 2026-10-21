@@ -1255,6 +1255,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickEntry => 'Quick entry';
 
   @override
+  String get shortcutExpense => 'Log expense';
+
+  @override
+  String get shortcutEvent => 'Add event';
+
+  @override
+  String get shortcutSearch => 'Search';
+
+  @override
   String get quickExpenseTitle => 'What did you spend on?';
 
   @override

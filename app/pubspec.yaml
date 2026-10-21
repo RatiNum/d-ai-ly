@@ -40,6 +40,7 @@ dependencies:
   home_widget: ^0.7.0
   cryptography: ^2.7.0
   speech_to_text: ^7.5.0
+  quick_actions: ^1.1.1
 
 dev_dependencies:
   flutter_test:

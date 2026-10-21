@@ -2282,6 +2282,24 @@ abstract class AppLocalizations {
   /// **'간편 입력'**
   String get quickEntry;
 
+  /// No description provided for @shortcutExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 기록'**
+  String get shortcutExpense;
+
+  /// No description provided for @shortcutEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 추가'**
+  String get shortcutEvent;
+
+  /// No description provided for @shortcutSearch.
+  ///
+  /// In ko, this message translates to:
+  /// **'검색'**
+  String get shortcutSearch;
+
   /// No description provided for @quickExpenseTitle.
   ///
   /// In ko, this message translates to:

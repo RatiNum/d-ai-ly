@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/demo_flags.dart';
 import 'core/launch/app_actions.dart';
+import 'core/launch/quick_shortcuts.dart';
 import 'core/services/app_lock_service.dart';
 import 'core/services/desktop_window.dart';
 import 'core/services/notification_actions.dart';
@@ -14,6 +15,7 @@ import 'features/nudge/data/morning_brief.dart';
 import 'features/nudge/data/nudge_runner.dart';
 import 'features/calendar/data/calendar_repository.dart';
 import 'features/calendar/widgets/event_form.dart';
+import 'features/calendar/widgets/quick_event_sheet.dart';
 import 'features/expenses/data/quick_money_catalog.dart';
 import 'features/expenses/widgets/quick_money_sheet.dart';
 import 'features/goals/widgets/goal_detail_sheet.dart';
@@ -367,6 +369,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // 알림 버튼으로 켜졌으면 그 동작을, 꺼진 사이 받은 답장·바뀐 할 일을 화면에 넘긴다.
     NotificationService.consumeLaunchAction();
     NotificationActions.drainQueued();
+    // 앱 아이콘 바로가기(지출 기록·일정 추가·검색) — 바로가기로 켜졌으면 그 동작도.
+    QuickShortcuts.install();
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
     RecurrenceService().run().then((_) async {
       // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).
@@ -488,6 +492,8 @@ class _AppShellState extends ConsumerState<AppShell>
         );
       case OpenEventForm():
         EventFormSheet.show(context);
+      case OpenQuickEvent():
+        QuickEventSheet.show(context);
       case OpenSearch():
         Navigator.of(
           context,

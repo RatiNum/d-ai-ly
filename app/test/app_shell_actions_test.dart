@@ -5,6 +5,7 @@ import 'package:daily_app/core/launch/app_actions.dart';
 import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
 import 'package:daily_app/core/services/on_device_llm.dart';
+import 'package:daily_app/features/calendar/widgets/quick_event_sheet.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
 import 'package:daily_app/features/goals/data/goals_repository.dart';
@@ -210,6 +211,13 @@ void main() {
     expect(find.text(keepAll('어디에 썼나요?')), findsNothing);
     expect(find.byTooltip('분류 다시 고르기'), findsOneWidget);
     expect(find.text('카페'), findsOneWidget);
+  });
+
+  testWidgets('일정 간편 입력 열기(아이콘 바로가기)는 일정 시트를 띄운다', (tester) async {
+    await pump(tester);
+    AppActionBus.instance.dispatch(const OpenQuickEvent());
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickEventSheet), findsOneWidget);
   });
 
   testWidgets('할 일 갱신 동작은 목표·할 일을 다시 읽는다', (tester) async {

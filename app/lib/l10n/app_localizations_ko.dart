@@ -1225,6 +1225,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickEntry => '간편 입력';
 
   @override
+  String get shortcutExpense => '지출 기록';
+
+  @override
+  String get shortcutEvent => '일정 추가';
+
+  @override
+  String get shortcutSearch => '검색';
+
+  @override
   String get quickExpenseTitle => '어디에 썼나요?';
 
   @override

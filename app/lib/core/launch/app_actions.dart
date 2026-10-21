@@ -32,6 +32,11 @@ class OpenEventForm extends AppAction {
   const OpenEventForm();
 }
 
+/// 일정 간편 입력 시트(제목 타일 → 날짜·시각 칩)를 연다 — 아이콘 바로가기 '일정 추가'.
+class OpenQuickEvent extends AppAction {
+  const OpenQuickEvent();
+}
+
 /// 통합 검색 화면을 연다.
 class OpenSearch extends AppAction {
   const OpenSearch();
