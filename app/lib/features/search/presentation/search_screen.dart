@@ -58,6 +58,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   List<String> _recent = const [];
 
+  /// 결과를 여는 중(두 번 눌러 시트가 둘 뜨지 않게).
+  bool _opening = false;
+
   // 연 기록의 '되돌리기'(스낵바)는 이 화면을 거치지 않고 프로바이더만 무효화한다 — 그
   // 프로바이더를 지켜보다가 다시 찾아 목록을 맞춘다.
   final _expenseMonths = <String>{};
@@ -205,10 +208,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   /// 결과를 연다 — 그 행을 지금 다시 읽어(검색한 뒤 바뀌었을 수 있다) 수정·상세 시트로.
   Future<void> _open(SearchHit hit) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await _openRow(hit);
+    } finally {
+      _opening = false;
+    }
+  }
+
+  Future<void> _openRow(SearchHit hit) async {
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    // 데스크톱은 연 줄을 골라 둔다 — 시트를 닫고 ↓/↑ 로 그 자리에서 이어 간다.
     final at = _visible.indexOf(hit);
-    if (at >= 0) setState(() => _highlight = at);
+    if (_desktop && at >= 0) setState(() => _highlight = at);
     unawaited(_remember(_controller.text));
 
     final row = await _repo.loadRow(hit.kind, hit.id);

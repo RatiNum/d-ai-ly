@@ -1,5 +1,7 @@
 // 검색 화면 — 종류 칩과 건수, 읽기 쉬운 결과·찾은 말 강조, 최근 검색, 결과를 눌러 그
 // 기록의 시트 열기(종류마다), macOS 키보드(↓/↑·Enter·Esc).
+import 'dart:async';
+
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
 import 'package:daily_app/features/calendar/widgets/event_form.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
@@ -44,9 +46,14 @@ class _FakeSearch extends SearchRepository {
     ]);
   }
 
+  /// 있으면 행 읽기를 이것이 끝날 때까지 붙잡는다(기기 DB 가 느린 순간).
+  Completer<void>? hold;
+
   @override
-  Future<Map<String, dynamic>?> loadRow(SearchKind kind, int id) async =>
-      rows[(kind, id)];
+  Future<Map<String, dynamic>?> loadRow(SearchKind kind, int id) async {
+    await hold?.future;
+    return rows[(kind, id)];
+  }
 }
 
 class _Expenses extends ExpensesRepository {
@@ -383,10 +390,16 @@ void main() {
       expect(chip('지출 1'), findsOneWidget);
     });
 
-    testWidgets('수입 — 수정 시트', (tester) async {
+    testWidgets('수입 — 수정 시트(빨리 두 번 눌러도 하나만)', (tester) async {
       await pumpSearch(tester);
       await type(tester, '카페');
+      // 행을 읽는 사이에 한 번 더 눌러도 시트는 하나.
+      search.hold = Completer<void>();
       await tester.tap(tile('카페 알바비'));
+      await tester.pump();
+      await tester.tap(tile('카페 알바비'));
+      await tester.pump();
+      search.hold!.complete();
       await tester.pumpAndSettle();
       final sheet = tester.widget<IncomeFormSheet>(
         find.byType(IncomeFormSheet),
