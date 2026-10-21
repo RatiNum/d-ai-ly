@@ -142,14 +142,12 @@ Future<void> duplicateEventWithUndo(
   final messenger = ScaffoldMessenger.of(context);
   final container = ProviderScope.containerOf(context, listen: false);
   final repo = container.read(calendarRepositoryProvider);
-  final id = await repo.insertEvent(
-    title: event['title'] as String? ?? '',
-    date: shiftYmd(event['date'] as String? ?? todayYmd(), days),
-    time: event['time'] as String?,
-    alarmYn: event['alarm_yn'] == 1 ? 1 : 0,
-    memo: event['memo'] as String?,
-    endTime: event['end_time'] as String?,
-  );
+  // 같은 행을 날짜만 바꿔 다시 넣는다 — 삭제 되돌리기와 같은 길(저장소 계층).
+  final id = await repo.restoreEvent({
+    ...event,
+    'date': shiftYmd(event['date'] as String? ?? todayYmd(), days),
+    'repeat': 'none',
+  });
   invalidateCalendarRelatedIn(container);
   showAppSnack(
     messenger,
