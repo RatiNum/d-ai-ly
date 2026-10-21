@@ -7,6 +7,8 @@ import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/app_lock_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
 import 'package:daily_app/core/services/on_device_llm.dart';
+import 'package:daily_app/core/theme/app_theme.dart';
+import 'package:daily_app/core/theme/theme_palette.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
 import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
@@ -389,5 +391,42 @@ void main() {
     await _pumpShell(tester, lock: _Lock(enabled: false));
     await _press(tester, LogicalKeyboardKey.digit2);
     expect(_tab(tester), 1);
+  }, variant: mac);
+
+  testWidgets('단축키 도움말 — 320dp·글자 200%·두 팔레트·밝음/어둠에서 넘치지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final palette in ThemePalette.values) {
+      for (final dark in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('ko'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: dark
+                ? AppTheme.dark(palette: palette)
+                : AppTheme.light(palette: palette),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: const Scaffold(body: ShortcutHelpSheet()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$palette dark=$dark');
+        expect(find.text('⌘K'), findsOneWidget);
+        // 좁으면 글쇠가 이름 아래 줄로 내려간다.
+        expect(
+          tester.getTopLeft(find.text('⌘N')).dy,
+          greaterThan(
+            tester.getBottomLeft(find.text(keepAll('간편 입력 (지출)'))).dy,
+          ),
+        );
+      }
+    }
   }, variant: mac);
 }
