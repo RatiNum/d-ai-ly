@@ -681,21 +681,36 @@ class _DateHeader extends StatelessWidget {
     final sign = n > 0 ? '+' : (n < 0 ? '-' : '');
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
+      // 좁은 폭·큰 글자에서는 날짜와 순합계를 줄여 넣는다(그대로 두면 오른쪽으로 넘쳤다).
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
-          const Spacer(),
-          Text(
-            '$sign${l.amountWon(n.abs())}',
-            style: AppType.size(Theme.of(context).textTheme.bodySmall).copyWith(
-              color: scheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '$sign${l.amountWon(n.abs())}',
+                style: AppType.size(Theme.of(context).textTheme.bodySmall)
+                    .copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+              ),
             ),
           ),
         ],

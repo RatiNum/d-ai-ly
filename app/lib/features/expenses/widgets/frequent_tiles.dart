@@ -68,7 +68,7 @@ class FrequentTiles extends ConsumerWidget {
 }
 
 /// 타일 하나 — 분류 그림 + 이름(사용처·메모) + 금액. 탭=오늘 기록, 길게 누르기=숨기기.
-class _FrequentTile extends ConsumerWidget {
+class _FrequentTile extends StatelessWidget {
   const _FrequentTile({required this.combo});
 
   final FrequentCombo combo;
@@ -85,7 +85,7 @@ class _FrequentTile extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final c = combo;
     final scheme = Theme.of(context).colorScheme;

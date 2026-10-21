@@ -1,6 +1,8 @@
 // 할 일 행(목표 탭·목표 상세·홈 오늘 할 일)을 옆으로 밀기 — 오른쪽은 완료(체크와 같은
 // 처리), 왼쪽은 오늘 할 일이면 '내일로', 앞의 할 일이면 '하루 뒤로', 밀린 할 일이면 '오늘로
 // 옮기기'(모두 되돌리기). 길게 누른 시트의 '일정으로 잡기'는 제목·날짜를 채운 일정 폼을 연다.
+import 'package:daily_app/core/theme/app_theme.dart';
+import 'package:daily_app/core/theme/theme_palette.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/widgets/event_form.dart';
 import 'package:daily_app/features/goals/data/goals_repository.dart';
@@ -100,23 +102,25 @@ class _NoLengths extends EventDurationLearning {
 
 late _Tasks _tasks;
 
-Widget _app(Widget home, {List<Override> extra = const []}) => ProviderScope(
-  overrides: [
-    tasksRepositoryProvider.overrideWithValue(_tasks),
-    activeGoalsProvider.overrideWith((ref) async => [_goal]),
-    goalProgressProvider(1).overrideWith(
-      (ref) async => const GoalProgress(goalId: 1, total: 3, done: 0),
-    ),
-    eventDurationLearningProvider.overrideWithValue(const _NoLengths()),
-    ...extra,
-  ],
-  child: MaterialApp(
-    locale: const Locale('ko'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: home,
-  ),
-);
+Widget _app(Widget home, {List<Override> extra = const [], ThemeData? theme}) =>
+    ProviderScope(
+      overrides: [
+        tasksRepositoryProvider.overrideWithValue(_tasks),
+        activeGoalsProvider.overrideWith((ref) async => [_goal]),
+        goalProgressProvider(1).overrideWith(
+          (ref) async => const GoalProgress(goalId: 1, total: 3, done: 0),
+        ),
+        eventDurationLearningProvider.overrideWithValue(const _NoLengths()),
+        ...extra,
+      ],
+      child: MaterialApp(
+        theme: theme,
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home,
+      ),
+    );
 
 /// 왼쪽(옮기기)·오른쪽(완료)으로 밀기.
 Future<void> _swipe(
@@ -178,6 +182,37 @@ void main() {
       },
     ]);
   });
+
+  for (final palette in ThemePalette.values) {
+    for (final dark in [false, true]) {
+      testWidgets(
+        '320dp·글자 2배에서 미는 동안 드러나는 면이 넘치지 않는다 — ${palette.name}${dark ? ' 다크' : ''}',
+        (tester) async {
+          tester.view.physicalSize = const Size(320, 1600);
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpWidget(
+            _app(
+              const GoalsScreen(),
+              theme: dark
+                  ? AppTheme.dark(palette: palette)
+                  : AppTheme.light(palette: palette),
+            ),
+          );
+          await tester.pumpAndSettle();
+          // 문턱(폭의 40%) 전까지만 밀어 두 면을 그려 보고 놓는다 — 아무것도 바뀌지 않는다.
+          for (final dx in const [80.0, -80.0]) {
+            await tester.drag(find.text('모의고사'), Offset(dx, 0));
+            await tester.pumpAndSettle();
+          }
+          expect(_tasks.calls, isEmpty);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
 
   test('왼쪽으로 밀면 — 오늘은 내일로, 앞은 하루 뒤로, 지났거나 날짜 없으면 오늘로', () {
     expect(taskMoveFor({'scheduled_date': _today}, _today), TaskMove.tomorrow);

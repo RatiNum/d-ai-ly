@@ -1,5 +1,7 @@
 // 가계부 내역 행을 옆으로 밀기 — 왼쪽으로 밀면 확인 없이 지우고 되돌리기를 단다, 오른쪽으로
 // 밀면 '오늘 다시 기록'(행은 제자리로 돌아온다). 시트의 삭제는 여전히 확인을 거친다.
+import 'package:daily_app/core/theme/app_theme.dart';
+import 'package:daily_app/core/theme/theme_palette.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
@@ -141,11 +143,15 @@ final _incomeRows = [
   },
 ];
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  Size size = const Size(800, 2400),
+  ThemeData? theme,
+}) async {
   SharedPreferences.setMockInitialValues({});
   _money = _Money();
   _saving = _Saving();
-  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -173,6 +179,7 @@ Future<void> _pump(WidgetTester tester) async {
         budgetsProvider.overrideWith((ref) async => []),
       ],
       child: MaterialApp(
+        theme: theme,
         locale: const Locale('ko'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -263,4 +270,38 @@ void main() {
     expect(find.text('내역 삭제'), findsOneWidget);
     expect(_money.deletedExpenses, isEmpty);
   });
+
+  for (final palette in ThemePalette.values) {
+    for (final dark in [false, true]) {
+      testWidgets(
+        '320dp·글자 2배에서 미는 동안 드러나는 면이 넘치지 않는다 — ${palette.name}${dark ? ' 다크' : ''}',
+        (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await _pump(
+            tester,
+            size: const Size(320, 1400),
+            theme: dark
+                ? AppTheme.dark(palette: palette)
+                : AppTheme.light(palette: palette),
+          );
+          await tester.scrollUntilVisible(
+            find.text('스타벅스'),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          // 문턱(폭의 40%) 전까지만 밀어 두 면을 그려 보고 놓는다 — 아무것도 바뀌지 않는다.
+          for (final dx in const [90.0, -90.0]) {
+            await tester.drag(find.text('스타벅스'), Offset(dx, 0));
+            await tester.pumpAndSettle();
+          }
+          expect(_money.expenses, isEmpty);
+          expect(_money.deletedExpenses, isEmpty);
+          expect(find.text('스타벅스'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
 }
