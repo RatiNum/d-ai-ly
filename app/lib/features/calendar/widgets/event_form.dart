@@ -5,19 +5,34 @@ import 'package:intl/intl.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
+import '../../../providers/clock_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../shared/keep_all.dart';
+import '../../../shared/widgets/day_chips.dart';
+import '../../insights/patterns/event_duration.dart';
 
 /// 일정 폼 시트 — 새 일정 추가와 기존 일정 수정을 한 화면으로 처리한다.
 ///
-/// 수정 모드([event] 있음)는 제목·날짜·시각·반복·알림을 모두 채워 보여 주고, 하단에
-/// 삭제 버튼을 둔다. 삭제는 여기서 실행하지 않고 [EventFormResult.delete] 로 돌려줘
+/// 수정 모드([event] 있음)는 제목·날짜·시각·끝 시각·반복·알림을 모두 채워 보여 주고,
+/// 하단에 삭제 버튼을 둔다. 날짜는 '오늘·내일·모레' 칩으로, 끝 시각은 '30분·1시간·2시간'
+/// 칩으로 시작 시각에서 바로 정한다(이 제목의 평소 길이를 배웠으면 '평소 1시간 30분' 칩이
+/// 맨 앞). 시작 시각을 옮기면 끝도 같은 길이만큼 따라간다. 삭제는 여기서 실행하지 않고 [EventFormResult.delete] 로 돌려줘
 /// 호출한 쪽(캘린더 탭)이 확인·되돌리기 흐름을 맡는다 — 시트가 닫힌 뒤의 스낵바는
 /// 시트의 컨텍스트로는 띄울 수 없다.
 class EventFormSheet extends ConsumerStatefulWidget {
-  const EventFormSheet({super.key, this.initialDate, this.event});
+  const EventFormSheet({
+    super.key,
+    this.initialDate,
+    this.initialTime,
+    this.event,
+  });
 
   /// 폼의 날짜 초기값(캘린더 선택일 프리필). null 이면 오늘.
   final DateTime? initialDate;
+
+  /// 새 일정의 시작 시각 초기값(시간 칸을 눌러 열 때). 끝은 1시간 뒤로 두고, 제목에 평소
+  /// 길이가 있으면 그 길이로 맞춘다 — 끝을 직접 고르기 전까지만.
+  final TimeOfDay? initialTime;
 
   /// 수정할 일정 행(calendar 테이블). null 이면 추가 모드.
   final Map<String, dynamic>? event;
@@ -25,13 +40,18 @@ class EventFormSheet extends ConsumerStatefulWidget {
   static Future<EventFormResult?> show(
     BuildContext context, {
     DateTime? initialDate,
+    TimeOfDay? initialTime,
     Map<String, dynamic>? event,
   }) {
     return showModalBottomSheet<EventFormResult>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => EventFormSheet(initialDate: initialDate, event: event),
+      builder: (_) => EventFormSheet(
+        initialDate: initialDate,
+        initialTime: initialTime,
+        event: event,
+      ),
     );
   }
 
@@ -47,9 +67,18 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     text: widget.event?['title'] as String? ?? '',
   );
   late DateTime _date = _initialDate();
-  late TimeOfDay? _time = _parseTime(widget.event?['time'] as String?);
+  late TimeOfDay? _time = _editing
+      ? _parseTime(widget.event?['time'] as String?)
+      : widget.initialTime;
+  late TimeOfDay? _end = _initialEnd();
   late String _repeat = widget.event?['repeat'] as String? ?? 'none';
   late bool _alarm = widget.event?['alarm_yn'] == 1;
+
+  /// 시간 칸에서 열어 끝을 1시간 뒤로 둔 채 아직 손대지 않았다 — 제목의 평소 길이를 따른다.
+  late bool _endAuto = !_editing && _end != null;
+
+  /// 배운 일정 길이(학습이 꺼져 있거나 아직 모르면 null).
+  EventLengths? _lengths;
 
   bool get _editing => widget.event != null;
 
@@ -59,7 +88,66 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       final parsed = DateTime.tryParse(raw);
       if (parsed != null) return parsed;
     }
-    return widget.initialDate ?? DateTime.now();
+    return widget.initialDate ?? ref.read(currentDayProvider);
+  }
+
+  TimeOfDay? _initialEnd() {
+    final start = _time;
+    if (start == null) return null;
+    if (_editing) {
+      final end = _parseTime(widget.event?['end_time'] as String?);
+      return end != null && _min(end) > _min(start) ? end : null;
+    }
+    return _plus(start, 60);
+  }
+
+  static int _min(TimeOfDay t) => t.hour * 60 + t.minute;
+
+  /// [t] 에서 [minutes] 뒤. 자정을 넘기면 null(끝 시각은 같은 날이다).
+  static TimeOfDay? _plus(TimeOfDay t, int minutes) {
+    final m = _min(t) + minutes;
+    if (minutes <= 0 || m >= 24 * 60) return null;
+    return TimeOfDay(hour: m ~/ 60, minute: m % 60);
+  }
+
+  static String _hhmm(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  /// 지금 길이(분). 시작·끝이 다 있을 때만.
+  int? get _length {
+    final start = _time, end = _end;
+    return start == null || end == null ? null : _min(end) - _min(start);
+  }
+
+  /// 이 제목의 평소 길이(분).
+  int? get _usualMinutes => _lengths?.minutesFor(_title.text);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLengths();
+  }
+
+  Future<void> _loadLengths() async {
+    final learning = ref.read(eventDurationLearningProvider);
+    try {
+      if (!await learning.isEnabled()) return;
+      final lengths = await learning.learned();
+      if (!mounted || lengths.isEmpty) return;
+      setState(() {
+        _lengths = lengths;
+        _followUsual();
+      });
+    } catch (e) {
+      debugPrint('event lengths unavailable: $e');
+    }
+  }
+
+  /// 끝을 직접 정하기 전이면 제목의 평소 길이(모르면 1시간)로 끝을 맞춘다.
+  void _followUsual() {
+    final start = _time;
+    if (!_endAuto || start == null) return;
+    _end = _plus(start, _usualMinutes ?? 60) ?? _end;
   }
 
   static TimeOfDay? _parseTime(String? hhmm) {
@@ -85,9 +173,10 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     super.dispose();
   }
 
-  String? get _timeStr => _time == null
-      ? null
-      : '${_time!.hour.toString().padLeft(2, '0')}:${_time!.minute.toString().padLeft(2, '0')}';
+  String? get _timeStr => _time == null ? null : _hhmm(_time!);
+
+  /// 저장할 끝 시각 — 시작 시각이 없으면(종일) 끝도 없다.
+  String? get _endStr => _time == null || _end == null ? null : _hhmm(_end!);
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -106,8 +195,51 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       useRootNavigator: false,
       initialTime: _time ?? TimeOfDay.now(),
     );
-    if (picked != null) setState(() => _time = picked);
+    if (picked == null) return;
+    setState(() {
+      // 시작을 옮기면 끝도 같은 길이만큼 따라간다(자정을 넘기면 끝을 뺀다).
+      final length = _length;
+      _time = picked;
+      if (length != null) _end = _plus(picked, length);
+      _endError = null;
+    });
   }
+
+  Future<void> _pickEnd() async {
+    final start = _time;
+    if (start == null) return;
+    final l = AppLocalizations.of(context)!;
+    final picked = await showTimePicker(
+      context: context,
+      useRootNavigator: false,
+      initialTime:
+          _end ?? _plus(start, 60) ?? const TimeOfDay(hour: 23, minute: 59),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (_min(picked) <= _min(start)) {
+        _endError = l.eventEndBeforeStart;
+        return;
+      }
+      _end = picked;
+      _endAuto = false;
+      _endError = null;
+    });
+  }
+
+  /// 길이 칩 — 시작에서 [minutes] 뒤를 끝으로.
+  void _setLength(int minutes) {
+    final start = _time;
+    if (start == null) return;
+    setState(() {
+      _end = _plus(start, minutes);
+      _endAuto = false;
+      _endError = null;
+    });
+  }
+
+  /// 끝 시각을 시작보다 이르게 고르면 줄 아래에 알린다.
+  String? _endError;
 
   /// 입력 검증 오류는 칸 아래에 바로 보인다. 시트 안에는 Scaffold 가 없어 스낵바가
   /// 시트 뒤(앱 화면)에 떠서 보이지 않았다.
@@ -120,9 +252,11 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       return;
     }
     final repo = ref.read(calendarRepositoryProvider);
+    final end = _endStr;
     if (_editing) {
+      final id = widget.event!['id'] as int;
       await repo.updateEvent(
-        widget.event!['id'] as int,
+        id,
         title: title,
         date: ymd(_date),
         time: _timeStr,
@@ -130,6 +264,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
         alarmYn: _alarm ? 1 : 0,
         repeat: _repeat,
       );
+      if (end != widget.event!['end_time']) await repo.setEndTime(id, end);
     } else {
       await repo.insertEvent(
         title: title,
@@ -137,10 +272,67 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
         time: _timeStr,
         alarmYn: _alarm ? 1 : 0,
         repeat: _repeat,
+        endTime: end,
       );
     }
     invalidateCalendarRelated(ref);
     if (mounted) Navigator.of(context).pop(EventFormResult.saved);
+  }
+
+  /// 끝 시각 버튼 + 길이 칩('평소 …' · 30분 · 1시간 · 2시간). 좁으면 칩이 다음 줄로.
+  Widget _endRow(AppLocalizations l) {
+    final start = _time!;
+    final end = _end;
+    final usual = _usualMinutes;
+    final length = _length;
+    Widget chip(int minutes, String label, {IconData? icon}) => ChoiceChip(
+      avatar: icon == null ? null : Icon(icon, size: 18),
+      label: Text(label),
+      selected: length == minutes,
+      // 자정을 넘기는 길이는 고를 수 없다(끝 시각은 같은 날이다).
+      onSelected: _plus(start, minutes) == null
+          ? null
+          : (_) => _setLength(minutes),
+    );
+    final button = OutlinedButton.icon(
+      icon: const Icon(Icons.more_time, size: 18),
+      label: Text(end == null ? l.eventEndTime : '~${_hhmm(end)}'),
+      onPressed: _pickEnd,
+    );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (end == null)
+              button
+            else
+              Tooltip(message: l.eventEndTime, child: button),
+            if (end != null)
+              IconButton(
+                tooltip: l.fixClearEnd,
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: () => setState(() {
+                  _end = null;
+                  _endAuto = false;
+                  _endError = null;
+                }),
+              ),
+          ],
+        ),
+        if (usual != null)
+          chip(
+            usual,
+            l.eventUsualLength(formatEventLength(l, usual)),
+            icon: Icons.auto_awesome_outlined,
+          ),
+        for (final m in const [30, 60, 120])
+          if (m != usual) chip(m, formatEventLength(l, m)),
+      ],
+    );
   }
 
   @override
@@ -170,9 +362,11 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
               autofocus: !_editing,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
+              // 제목이 바뀌면 평소 길이 칩도 바뀐다.
+              onChanged: (_) => setState(() {
+                _error = null;
+                _followUsual();
+              }),
               decoration: InputDecoration(
                 errorText: _error,
                 labelText: l.titleRequired,
@@ -207,10 +401,36 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
                   IconButton(
                     tooltip: l.calClearTime,
                     icon: const Icon(Icons.close, size: 18),
-                    onPressed: () => setState(() => _time = null),
+                    onPressed: () => setState(() {
+                      _time = null;
+                      _end = null;
+                      _endAuto = false;
+                      _endError = null;
+                    }),
                   ),
               ],
             ),
+            const SizedBox(height: 6),
+            DayChips(
+              today: ref.watch(currentDayProvider),
+              offsets: const [0, 1, 2],
+              value: _date,
+              onSelected: (d) => setState(() => _date = d),
+            ),
+            if (_time != null) ...[
+              const SizedBox(height: 10),
+              _endRow(l),
+              if (_endError case final error?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, left: 12),
+                  child: Text(
+                    keepAll(error),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: scheme.error),
+                  ),
+                ),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,

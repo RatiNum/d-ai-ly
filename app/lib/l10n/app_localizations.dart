@@ -1604,6 +1604,24 @@ abstract class AppLocalizations {
   /// **'시간 지우기'**
   String get calClearTime;
 
+  /// No description provided for @eventEndTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝 시각'**
+  String get eventEndTime;
+
+  /// No description provided for @eventEndBeforeStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝 시각은 시작보다 늦어야 해요'**
+  String get eventEndBeforeStart;
+
+  /// No description provided for @eventUsualLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'평소 {length}'**
+  String eventUsualLength(String length);
+
   /// No description provided for @calEventMenu.
   ///
   /// In ko, this message translates to:
@@ -1939,6 +1957,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'그제'**
   String get dayBeforeYesterdayLabel;
+
+  /// No description provided for @tomorrowLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일'**
+  String get tomorrowLabel;
+
+  /// No description provided for @dayAfterTomorrowLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'모레'**
+  String get dayAfterTomorrowLabel;
 
   /// No description provided for @dateHeaderMd.
   ///

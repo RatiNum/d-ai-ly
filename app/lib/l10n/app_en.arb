@@ -392,6 +392,16 @@
   "enterTitle": "Please enter a title.",
   "calAlarmToggle": "Alarm",
   "calClearTime": "Clear time",
+  "eventEndTime": "End time",
+  "eventEndBeforeStart": "The end time must be after the start time",
+  "eventUsualLength": "Usual {length}",
+  "@eventUsualLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
   "calEventMenu": "Event menu",
   "calDeleteConfirmTitle": "Delete event",
   "calDeleteConfirmBody": "Delete '{title}'?",
@@ -561,6 +571,8 @@
   "todayLabel": "Today",
   "yesterdayLabel": "Yesterday",
   "dayBeforeYesterdayLabel": "2 days ago",
+  "tomorrowLabel": "Tomorrow",
+  "dayAfterTomorrowLabel": "In 2 days",
   "dateHeaderMd": "{m}/{d}",
   "@dateHeaderMd": {
     "placeholders": {

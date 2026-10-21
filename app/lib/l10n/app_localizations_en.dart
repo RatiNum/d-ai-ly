@@ -870,6 +870,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calClearTime => 'Clear time';
 
   @override
+  String get eventEndTime => 'End time';
+
+  @override
+  String get eventEndBeforeStart => 'The end time must be after the start time';
+
+  @override
+  String eventUsualLength(String length) {
+    return 'Usual $length';
+  }
+
+  @override
   String get calEventMenu => 'Event menu';
 
   @override
@@ -1060,6 +1071,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dayBeforeYesterdayLabel => '2 days ago';
+
+  @override
+  String get tomorrowLabel => 'Tomorrow';
+
+  @override
+  String get dayAfterTomorrowLabel => 'In 2 days';
 
   @override
   String dateHeaderMd(int m, int d) {

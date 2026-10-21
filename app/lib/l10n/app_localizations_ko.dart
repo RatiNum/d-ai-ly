@@ -842,6 +842,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calClearTime => '시간 지우기';
 
   @override
+  String get eventEndTime => '끝 시각';
+
+  @override
+  String get eventEndBeforeStart => '끝 시각은 시작보다 늦어야 해요';
+
+  @override
+  String eventUsualLength(String length) {
+    return '평소 $length';
+  }
+
+  @override
   String get calEventMenu => '일정 메뉴';
 
   @override
@@ -1032,6 +1043,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get dayBeforeYesterdayLabel => '그제';
+
+  @override
+  String get tomorrowLabel => '내일';
+
+  @override
+  String get dayAfterTomorrowLabel => '모레';
 
   @override
   String dateHeaderMd(int m, int d) {

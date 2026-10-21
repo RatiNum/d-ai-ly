@@ -499,6 +499,16 @@
   "enterTitle": "제목을 입력해 주세요.",
   "calAlarmToggle": "알림",
   "calClearTime": "시간 지우기",
+  "eventEndTime": "끝 시각",
+  "eventEndBeforeStart": "끝 시각은 시작보다 늦어야 해요",
+  "eventUsualLength": "평소 {length}",
+  "@eventUsualLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
   "calEventMenu": "일정 메뉴",
   "calDeleteConfirmTitle": "일정 삭제",
   "calDeleteConfirmBody": "'{title}' 일정을 지울까요?",
@@ -668,6 +678,8 @@
   "todayLabel": "오늘",
   "yesterdayLabel": "어제",
   "dayBeforeYesterdayLabel": "그제",
+  "tomorrowLabel": "내일",
+  "dayAfterTomorrowLabel": "모레",
   "dateHeaderMd": "{m}월 {d}일",
   "@dateHeaderMd": {
     "placeholders": {

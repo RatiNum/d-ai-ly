@@ -33,6 +33,8 @@ class DayChips extends StatelessWidget {
     -2 => l.dayBeforeYesterdayLabel,
     -1 => l.yesterdayLabel,
     0 => l.todayLabel,
+    1 => l.tomorrowLabel,
+    2 => l.dayAfterTomorrowLabel,
     _ => throw ArgumentError.value(offset, 'offset'),
   };
 
