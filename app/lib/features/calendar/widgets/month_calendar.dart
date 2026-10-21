@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -8,6 +11,8 @@ import '../../../core/utils/date_keys.dart';
 import '../../../shared/widgets/holiday_dot.dart';
 
 /// 월간 달력 그리드(일요일 시작). 날짜별 라운드 타일(테두리) + 오늘/선택/이벤트 상태.
+/// 날짜를 한 번 누르면 고르고, 두 번 누르거나(데스크톱 더블 클릭) 길게 누르면(터치)
+/// [onOpenDay] — 그날 새 일정을 연다.
 class MonthCalendar extends StatelessWidget {
   const MonthCalendar({
     super.key,
@@ -20,6 +25,7 @@ class MonthCalendar extends StatelessWidget {
     required this.onNext,
     this.onTitleTap,
     this.slideDirection = 1,
+    this.onOpenDay,
   });
 
   final DateTime month; // 해당 월의 아무 날(연/월만 사용)
@@ -31,6 +37,9 @@ class MonthCalendar extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback? onTitleTap; // 월 타이틀 탭(연/월 점프). null 이면 기존 정적 표기.
   final int slideDirection; // 월 전환 슬라이드 방향(+1 다음 달, -1 이전 달)
+
+  /// 날짜를 두 번 누르거나 길게 눌렀다(그날 새 일정). null 이면 한 번 누르기만.
+  final ValueChanged<DateTime>? onOpenDay;
 
   /// 공휴일 점과 숫자 사이(양옆 대칭).
   static const double _dotGap = 2;
@@ -100,9 +109,9 @@ class MonthCalendar extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppRadius.md),
+          child: _DayTap(
             onTap: () => onSelect(date),
+            onOpen: onOpenDay == null ? null : () => onOpenDay!(date),
             // 글자를 키워(200%) 칸을 넘칠 때만 숫자와 점을 함께 줄여 넣는다.
             child: Center(
               child: FittedBox(
@@ -327,6 +336,58 @@ class MonthCalendar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 날짜 칸 누르기 — 한 번은 바로 고르고(두 번 누르기를 기다리느라 늦어지지 않게), 곧이어
+/// 한 번 더 누르거나 길게 누르면 [onOpen].
+class _DayTap extends StatefulWidget {
+  const _DayTap({
+    required this.onTap,
+    required this.onOpen,
+    required this.child,
+  });
+
+  final VoidCallback onTap;
+  final VoidCallback? onOpen;
+  final Widget child;
+
+  @override
+  State<_DayTap> createState() => _DayTapState();
+}
+
+class _DayTapState extends State<_DayTap> {
+  /// 첫 누르기 뒤 두 번째를 기다리는 동안만 살아 있다.
+  Timer? _second;
+
+  @override
+  void dispose() {
+    _second?.cancel();
+    super.dispose();
+  }
+
+  void _tap() {
+    final open = widget.onOpen;
+    if (open != null && _second != null) {
+      _second!.cancel();
+      _second = null;
+      open();
+      return;
+    }
+    widget.onTap();
+    if (open != null) {
+      _second = Timer(kDoubleTapTimeout, () => _second = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: _tap,
+      onLongPress: widget.onOpen,
+      child: widget.child,
     );
   }
 }

@@ -231,6 +231,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     onSelectDay: (d) => setState(() => _selected = d),
                     onPrev: () => _shiftDays(week ? -7 : -3),
                     onNext: () => _shiftDays(week ? 7 : 3),
+                    // 빈 칸을 누르면 그 날·그 시각으로 새 일정(끝은 1시간 뒤).
+                    onTapSlot: (day, start) => EventFormSheet.show(
+                      context,
+                      initialDate: day,
+                      initialTime: start,
+                    ),
+                    onEventMenu: (e, at) => _showEventMenu(context, ref, e, at),
                   );
                 }
                 if (view == CalendarView.list) {
@@ -272,6 +279,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               onNext: _goNextMonth,
                               onTitleTap: _pickMonth,
                               slideDirection: _navDir,
+                              // 두 번 누르기·길게 누르기 → 그날 새 일정.
+                              onOpenDay: (d) {
+                                setState(() => _selected = d);
+                                EventFormSheet.show(context, initialDate: d);
+                              },
                             ),
                           ),
                         ),
@@ -481,6 +493,82 @@ Future<void> editEventWithDelete(
   }
 }
 
+/// 일정 메뉴의 항목(수정·삭제) — 행의 ⋮ 버튼과 오른쪽 클릭 메뉴가 같이 쓴다.
+List<PopupMenuEntry<String>> _eventMenuItems(BuildContext context) {
+  final l = AppLocalizations.of(context)!;
+  final scheme = Theme.of(context).colorScheme;
+  return [
+    PopupMenuItem(
+      value: 'edit',
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: _MenuRow(
+        icon: Icons.edit_outlined,
+        label: l.commonEdit,
+        color: scheme.onSurface,
+      ),
+    ),
+    PopupMenuItem(
+      value: 'delete',
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: _MenuRow(
+        icon: Icons.delete_outline,
+        label: l.commonDelete,
+        color: scheme.error,
+      ),
+    ),
+  ];
+}
+
+/// 메뉴의 둥근 모서리 + 얇은 테두리(카드와 같은 결).
+ShapeBorder _eventMenuShape(ColorScheme scheme) => RoundedRectangleBorder(
+  borderRadius: BorderRadius.circular(AppRadius.md),
+  side: BorderSide(color: scheme.outlineVariant),
+);
+
+Future<void> _onEventMenu(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, dynamic> event,
+  String? value,
+) async {
+  if (!context.mounted) return;
+  if (value == 'delete') {
+    await deleteEventWithUndo(context, ref, event);
+  } else if (value == 'edit') {
+    await editEventWithDelete(context, ref, event);
+  }
+}
+
+/// 일정을 오른쪽 클릭한 자리([globalPosition])에 수정·삭제 메뉴(데스크톱).
+Future<void> _showEventMenu(
+  BuildContext context,
+  WidgetRef ref,
+  Map<String, dynamic> event,
+  Offset globalPosition,
+) async {
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
+  if (overlay == null) return;
+  final at = overlay.globalToLocal(globalPosition);
+  final scheme = Theme.of(context).colorScheme;
+  final value = await showMenu<String>(
+    context: context,
+    position: RelativeRect.fromLTRB(
+      at.dx,
+      at.dy,
+      overlay.size.width - at.dx,
+      overlay.size.height - at.dy,
+    ),
+    menuPadding: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    shape: _eventMenuShape(scheme),
+    color: scheme.surfaceContainerLow,
+    items: _eventMenuItems(context),
+  );
+  if (context.mounted) await _onEventMenu(context, ref, event, value);
+}
+
 class _EventTile extends ConsumerWidget {
   const _EventTile({required this.event});
 
@@ -498,9 +586,12 @@ class _EventTile extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
-      // 행 전체를 탭하면 수정 시트 — 메뉴를 열지 않아도 바로 고칠 수 있다.
+      // 행 전체를 탭하면 수정 시트 — 메뉴를 열지 않아도 바로 고칠 수 있다. 오른쪽
+      // 클릭(데스크톱)은 그 자리에 ⋮ 와 같은 메뉴.
       child: InkWell(
         onTap: () => _edit(context, ref),
+        onSecondaryTapUp: (d) =>
+            _showEventMenu(context, ref, event, d.globalPosition),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
@@ -576,40 +667,10 @@ class _EventTile extends ConsumerWidget {
                 // 둥근 모서리를 따라 잘리도록 클립한다.
                 menuPadding: EdgeInsets.zero,
                 clipBehavior: Clip.antiAlias,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  side: BorderSide(color: scheme.outlineVariant),
-                ),
+                shape: _eventMenuShape(scheme),
                 color: scheme.surfaceContainerLow,
-                onSelected: (value) async {
-                  if (value == 'delete') {
-                    await deleteEventWithUndo(context, ref, event);
-                  } else if (value == 'edit') {
-                    await _edit(context, ref);
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'edit',
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: _MenuRow(
-                      icon: Icons.edit_outlined,
-                      label: l.commonEdit,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: _MenuRow(
-                      icon: Icons.delete_outline,
-                      label: l.commonDelete,
-                      color: scheme.error,
-                    ),
-                  ),
-                ],
+                onSelected: (value) => _onEventMenu(context, ref, event, value),
+                itemBuilder: _eventMenuItems,
               ),
             ],
           ),

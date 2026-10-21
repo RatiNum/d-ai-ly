@@ -11,6 +11,9 @@ import '../../../shared/widgets/holiday_dot.dart';
 
 /// 주·3일 뷰 — 날짜 열마다 시간 칸을 두고 일정을 시각 위치에 놓는다.
 /// 시각 없는 일정은 위쪽 종일 줄. 열 머리를 탭하면 그 날을 고른다.
+/// 빈 시간 칸을 누르면 그 날·그 30분 칸의 시작 시각으로 새 일정을 연다([onTapSlot]) —
+/// 데스크톱에서는 마우스를 올린 빈 칸에 '+ 9:30' 이 보인다. 일정을 오른쪽 클릭하면
+/// [onEventMenu].
 class TimeGrid extends StatefulWidget {
   const TimeGrid({
     super.key,
@@ -21,6 +24,8 @@ class TimeGrid extends StatefulWidget {
     required this.onPrev,
     required this.onNext,
     this.selected,
+    this.onTapSlot,
+    this.onEventMenu,
   });
 
   final List<DateTime> days;
@@ -31,8 +36,19 @@ class TimeGrid extends StatefulWidget {
   final VoidCallback onNext;
   final DateTime? selected;
 
+  /// 빈 시간 칸을 눌렀다 — 그 날과 30분 단위로 내린 시작 시각. null 이면 칸은 눌리지 않는다.
+  final void Function(DateTime day, TimeOfDay start)? onTapSlot;
+
+  /// 일정을 오른쪽 클릭했다 — 누른 자리(전역 좌표)에 메뉴를 띄운다.
+  final void Function(Map<String, dynamic> event, Offset globalPosition)?
+  onEventMenu;
+
   static const double hourHeight = 48;
   static const double gutter = 40;
+
+  /// 시간 칸 안의 세로 위치 → 그 30분 칸의 시작(0시부터의 분, 0~1410).
+  static int slotMinuteAt(double dy) =>
+      (dy / (hourHeight / 2)).floor().clamp(0, 47) * 30;
 
   @override
   State<TimeGrid> createState() => _TimeGridState();
@@ -202,6 +218,12 @@ class _TimeGridState extends State<TimeGrid> {
                             _Chip(
                               title: (e['title'] as String?) ?? '',
                               onTap: () => widget.onTapEvent(e),
+                              onSecondaryTapUp: widget.onEventMenu == null
+                                  ? null
+                                  : (d) => widget.onEventMenu!(
+                                      e,
+                                      d.globalPosition,
+                                    ),
                             ),
                         ],
                       ),
@@ -242,9 +264,12 @@ class _TimeGridState extends State<TimeGrid> {
                     for (var i = 0; i < widget.days.length; i++)
                       Expanded(
                         child: _DayColumn(
+                          day: widget.days[i],
                           blocks: layouts[i].blocks,
                           isToday: ymd(widget.days[i]) == today,
                           onTapEvent: widget.onTapEvent,
+                          onTapSlot: widget.onTapSlot,
+                          onEventMenu: widget.onEventMenu,
                         ),
                       ),
                   ],
@@ -258,27 +283,63 @@ class _TimeGridState extends State<TimeGrid> {
   }
 }
 
-class _DayColumn extends StatelessWidget {
+class _DayColumn extends StatefulWidget {
   const _DayColumn({
+    required this.day,
     required this.blocks,
     required this.isToday,
     required this.onTapEvent,
+    this.onTapSlot,
+    this.onEventMenu,
   });
 
+  final DateTime day;
   final List<GridBlock> blocks;
   final bool isToday;
   final ValueChanged<Map<String, dynamic>> onTapEvent;
+  final void Function(DateTime day, TimeOfDay start)? onTapSlot;
+  final void Function(Map<String, dynamic> event, Offset globalPosition)?
+  onEventMenu;
+
+  @override
+  State<_DayColumn> createState() => _DayColumnState();
+}
+
+class _DayColumnState extends State<_DayColumn> {
+  /// 마우스가 올라간 빈 30분 칸의 시작(분). 일정이 있는 칸이나 밖이면 null.
+  int? _hover;
+
+  bool _covered(int minute) =>
+      widget.blocks.any((b) => b.start < minute + 30 && b.end > minute);
+
+  void _hoverAt(double dy) {
+    final m = TimeGrid.slotMinuteAt(dy);
+    final next = _covered(m) ? null : m;
+    if (next != _hover) setState(() => _hover = next);
+  }
+
+  void _tapAt(double dy) {
+    final m = TimeGrid.slotMinuteAt(dy);
+    setState(() => _hover = null);
+    widget.onTapSlot?.call(
+      widget.day,
+      TimeOfDay(hour: m ~/ 60, minute: m % 60),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     const hh = TimeGrid.hourHeight;
-    return LayoutBuilder(
+    final hover = _hover;
+    final column = LayoutBuilder(
       builder: (context, c) {
         final w = c.maxWidth;
         return Container(
           decoration: BoxDecoration(
-            color: isToday ? scheme.primary.withValues(alpha: 0.04) : null,
+            color: widget.isToday
+                ? scheme.primary.withValues(alpha: 0.04)
+                : null,
             border: Border(left: BorderSide(color: scheme.outlineVariant)),
           ),
           child: Stack(
@@ -293,7 +354,15 @@ class _DayColumn extends StatelessWidget {
                     color: scheme.outlineVariant.withValues(alpha: 0.5),
                   ),
                 ),
-              for (final b in blocks)
+              if (hover != null)
+                Positioned(
+                  top: hover / 60 * hh + 1,
+                  height: hh / 2 - 2,
+                  left: 2,
+                  right: 2,
+                  child: IgnorePointer(child: _SlotHint(minute: hover)),
+                ),
+              for (final b in widget.blocks)
                 Positioned(
                   top: b.start / 60 * hh + 1,
                   height: ((b.end - b.start) / 60 * hh - 2).clamp(14, 24 * hh),
@@ -302,7 +371,10 @@ class _DayColumn extends StatelessWidget {
                   child: _Block(
                     title: (b.event['title'] as String?) ?? '',
                     time: b.event['time'] as String?,
-                    onTap: () => onTapEvent(b.event),
+                    onTap: () => widget.onTapEvent(b.event),
+                    onSecondaryTapUp: widget.onEventMenu == null
+                        ? null
+                        : (d) => widget.onEventMenu!(b.event, d.globalPosition),
                   ),
                 ),
             ],
@@ -310,15 +382,73 @@ class _DayColumn extends StatelessWidget {
         );
       },
     );
+    if (widget.onTapSlot == null) return column;
+    // 일정 블록은 제 탭을 먼저 가져간다 — 빈 자리를 누를 때만 새 일정.
+    return MouseRegion(
+      onHover: (e) => _hoverAt(e.localPosition.dy),
+      onExit: (_) {
+        if (_hover != null) setState(() => _hover = null);
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) => _tapAt(d.localPosition.dy),
+        child: column,
+      ),
+    );
+  }
+}
+
+/// 마우스를 올린 빈 칸 — '+ 9:30'(누르면 이 시각으로 새 일정).
+class _SlotHint extends StatelessWidget {
+  const _SlotHint({required this.minute});
+
+  final int minute;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = '${minute ~/ 60}:${(minute % 60).toString().padLeft(2, '0')}';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.08),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add, size: 14, color: scheme.primary),
+              Text(
+                label,
+                style: AppType.size(
+                  Theme.of(context).textTheme.labelSmall,
+                ).copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
 class _Block extends StatelessWidget {
-  const _Block({required this.title, required this.time, required this.onTap});
+  const _Block({
+    required this.title,
+    required this.time,
+    required this.onTap,
+    this.onSecondaryTapUp,
+  });
 
   final String title;
   final String? time;
   final VoidCallback onTap;
+  final GestureTapUpCallback? onSecondaryTapUp;
 
   @override
   Widget build(BuildContext context) {
@@ -329,6 +459,7 @@ class _Block extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onSecondaryTapUp: onSecondaryTapUp,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
           child: Text(
@@ -348,10 +479,15 @@ class _Block extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.title, required this.onTap});
+  const _Chip({
+    required this.title,
+    required this.onTap,
+    this.onSecondaryTapUp,
+  });
 
   final String title;
   final VoidCallback onTap;
+  final GestureTapUpCallback? onSecondaryTapUp;
 
   @override
   Widget build(BuildContext context) {
@@ -363,6 +499,7 @@ class _Chip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xs),
         child: InkWell(
           onTap: onTap,
+          onSecondaryTapUp: onSecondaryTapUp,
           child: SizedBox(
             width: double.infinity,
             child: Padding(
