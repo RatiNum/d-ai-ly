@@ -172,11 +172,20 @@ class CategoryPie extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        Text(
-                          '${l.amountWon(entries[i].value.round())} · ${(entries[i].value / total * 100).round()}%',
-                          style: AppType.size(
-                            tt.bodySmall,
-                          ).copyWith(color: scheme.onSurfaceVariant),
+                        // 좁은 폭·큰 글자에서는 금액을 줄여 넣는다 — 그대로 두면 분류
+                        // 이름을 밀어내고 카드 밖으로 넘쳤다(320dp·200%).
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 170),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              '${l.amountWon(entries[i].value.round())} · ${(entries[i].value / total * 100).round()}%',
+                              style: AppType.size(
+                                tt.bodySmall,
+                              ).copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ),
                         ),
                       ],
                     ),
