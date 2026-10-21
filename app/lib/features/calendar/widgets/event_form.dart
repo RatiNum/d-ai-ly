@@ -27,6 +27,8 @@ class EventFormSheet extends ConsumerStatefulWidget {
     super.key,
     this.initialDate,
     this.initialTime,
+    this.initialEndTime,
+    this.initialTitle,
     this.event,
   });
 
@@ -37,6 +39,13 @@ class EventFormSheet extends ConsumerStatefulWidget {
   /// 길이가 있으면 그 길이로 맞춘다 — 끝을 직접 고르기 전까지만.
   final TimeOfDay? initialTime;
 
+  /// 새 일정의 끝 시각 초기값(시간 칸을 끌어 범위를 고른 때). 사용자가 고른 값이라 평소
+  /// 길이를 따르지 않고, 저장하면 길이 학습에 들어간다. 시작보다 늦지 않으면 무시한다.
+  final TimeOfDay? initialEndTime;
+
+  /// 새 일정의 제목 초기값(할 일을 일정으로 잡을 때 등).
+  final String? initialTitle;
+
   /// 수정할 일정 행(calendar 테이블). null 이면 추가 모드.
   final Map<String, dynamic>? event;
 
@@ -44,6 +53,8 @@ class EventFormSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     DateTime? initialDate,
     TimeOfDay? initialTime,
+    TimeOfDay? initialEndTime,
+    String? initialTitle,
     Map<String, dynamic>? event,
   }) {
     return showModalBottomSheet<EventFormResult>(
@@ -53,6 +64,8 @@ class EventFormSheet extends ConsumerStatefulWidget {
       builder: (_) => EventFormSheet(
         initialDate: initialDate,
         initialTime: initialTime,
+        initialEndTime: initialEndTime,
+        initialTitle: initialTitle,
         event: event,
       ),
     );
@@ -67,7 +80,7 @@ enum EventFormResult { saved, delete }
 
 class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   late final TextEditingController _title = TextEditingController(
-    text: widget.event?['title'] as String? ?? '',
+    text: widget.event?['title'] as String? ?? widget.initialTitle ?? '',
   );
   late DateTime _date = _initialDate();
   late TimeOfDay? _time = _editing
@@ -79,7 +92,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
 
   /// 시간 칸에서 열어 끝을 1시간 뒤로 둔 채 아직 손대지 않았다 — 제목의 평소 길이를 따르고,
   /// 이대로 저장하면 그 끝은 길이 학습에 넣지 않는다(앱이 둔 값이다).
-  late bool _endAuto = !_editing && _end != null;
+  late bool _endAuto = !_editing && _end != null && _givenEnd == null;
 
   /// 배운 일정 길이(학습이 꺼져 있거나 아직 모르면 null).
   EventLengths? _lengths;
@@ -95,6 +108,13 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     return widget.initialDate ?? ref.read(currentDayProvider);
   }
 
+  /// 호출한 쪽이 준 끝 시각 — 시작보다 늦을 때만.
+  TimeOfDay? get _givenEnd {
+    final start = widget.initialTime, end = widget.initialEndTime;
+    if (start == null || end == null || _min(end) <= _min(start)) return null;
+    return end;
+  }
+
   TimeOfDay? _initialEnd() {
     final start = _time;
     if (start == null) return null;
@@ -102,7 +122,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       final end = _parseTime(widget.event?['end_time'] as String?);
       return end != null && _min(end) > _min(start) ? end : null;
     }
-    return _plus(start, 60);
+    return _givenEnd ?? _plus(start, 60);
   }
 
   static int _min(TimeOfDay t) => t.hour * 60 + t.minute;
