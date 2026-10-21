@@ -161,6 +161,7 @@ Map<String, Object?> _rec(
 Future<void> _open(
   WidgetTester tester, {
   QuickMoneyKind kind = QuickMoneyKind.expense,
+  String? initialCategory,
   Size size = const Size(400, 900),
   double textScale = 1,
   ThemeData? theme,
@@ -190,7 +191,11 @@ Future<void> _open(
           body: Builder(
             builder: (context) => Center(
               child: TextButton(
-                onPressed: () => QuickMoneySheet.show(context, kind: kind),
+                onPressed: () => QuickMoneySheet.show(
+                  context,
+                  kind: kind,
+                  initialCategory: initialCategory,
+                ),
                 child: const Text('열기'),
               ),
             ),
@@ -334,6 +339,36 @@ void main() {
     expect(_money.expenses.single['merchant'], isNull);
     expect(_money.expenses.single['date'], '2026-10-18');
     expect(find.text(keepAll('기타 10,000원을 기록했어요')), findsOneWidget);
+  });
+
+  testWidgets('분류를 알고 열면(홈 위젯 버튼) 그 분류의 2단계로 바로 열린다', (tester) async {
+    await _open(tester, initialCategory: '간식');
+    expect(find.text(keepAll('어디에 썼나요?')), findsNothing);
+    expect(find.byTooltip('분류 다시 고르기'), findsOneWidget);
+    // 간식의 금액 버튼(소액)이 바로 보인다.
+    for (final s in ['+100', '+500', '+1천', '+5천']) {
+      expect(find.text(s), findsOneWidget, reason: s);
+    }
+    await _press(tester, ['1', '2', '00']);
+    await tester.tap(_saveButton);
+    await tester.pumpAndSettle();
+    expect(_money.expenses.single['category'], '간식');
+    expect(_money.expenses.single['amount'], 1200.0);
+  });
+
+  testWidgets('이름이 없는 미분류는 열쇠(other)로 2단계를 열고, 모르는 분류는 1단계다', (tester) async {
+    await _open(tester, initialCategory: 'other');
+    expect(find.byTooltip('분류 다시 고르기'), findsOneWidget);
+    expect(find.text('기타'), findsOneWidget);
+    await tester.tap(find.byTooltip('분류 다시 고르기'));
+    await tester.pumpAndSettle();
+    expect(find.text(keepAll('어디에 썼나요?')), findsOneWidget);
+    // 닫고 모르는 분류로 다시 연다.
+    await tester.tapAt(const Offset(200, 20));
+    await tester.pumpAndSettle();
+    await _open(tester, initialCategory: '없는분류');
+    expect(find.text(keepAll('어디에 썼나요?')), findsOneWidget);
+    expect(find.byTooltip('분류 다시 고르기'), findsNothing);
   });
 
   testWidgets('금액 버튼은 더하고, 지우기는 한 자리, 길게 누르면 모두 지운다', (tester) async {

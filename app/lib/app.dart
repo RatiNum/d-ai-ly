@@ -478,12 +478,13 @@ class _AppShellState extends ConsumerState<AppShell>
     switch (action) {
       case OpenTab(:final index):
         _selectTab(index.clamp(0, AppShell.tabCount - 1));
-      case OpenQuickMoney(:final kind):
+      case OpenQuickMoney(:final kind, :final category):
         QuickMoneySheet.show(
           context,
           kind: kind == 'income'
               ? QuickMoneyKind.income
               : QuickMoneyKind.expense,
+          initialCategory: category,
         );
       case OpenEventForm():
         EventFormSheet.show(context);
