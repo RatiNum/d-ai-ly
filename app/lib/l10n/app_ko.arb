@@ -664,6 +664,7 @@
   },
   "todayLabel": "오늘",
   "yesterdayLabel": "어제",
+  "tomorrowLabel": "내일",
   "dateHeaderMd": "{m}월 {d}일",
   "@dateHeaderMd": {
     "placeholders": {
@@ -906,12 +907,51 @@
   "monthlyTrendSection": "월별 추이",
   "searchTitle": "검색",
   "searchHint": "일정·지출·목표 검색",
-  "searchEmptySub": "일정·지출·목표·태스크를 단어 일부로 찾아보세요.",
+  "searchEmptySub": "일정·지출·수입·목표·할 일을 단어 일부로 찾아보세요.",
   "kindEvent": "일정",
   "kindExpense": "지출",
   "kindIncome": "수입",
   "kindGoal": "목표",
-  "kindTask": "태스크",
+  "kindTask": "할 일",
+  "searchFilterAll": "전체",
+  "searchCount": "{label} {count}",
+  "@searchCount": {
+    "description": "검색 종류 칩과 묶음 머리의 이름과 건수. count 는 '12' 나 '50+'.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "searchDateTime": "{date} {time}",
+  "@searchDateTime": {
+    "description": "검색 결과의 일정 날짜와 시각('10월 21일 (수) 오후 3:00').",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "searchClear": "검색어 지우기",
+  "searchNoResultTitle": "찾은 기록이 없어요",
+  "searchNoResultSub": "단어 일부만 넣거나 다른 말로 찾아보세요.",
+  "searchRecentTitle": "최근 검색",
+  "searchRecentClearAll": "모두 지우기",
+  "searchRecentRemove": "'{query}' 지우기",
+  "@searchRecentRemove": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchItemGone": "이 기록을 찾지 못했어요. 이미 지웠을 수 있어요.",
   "rewardsTitle": "보상",
   "xpStat": "태스크 {a}개 · 목표 {b}개 달성",
   "@xpStat": {
@@ -941,6 +981,8 @@
   "archiveTitle": "완료·포기한 목표",
   "archiveEmptyTitle": "아카이브가 비어 있어요",
   "archiveEmptySub": "완료하거나 포기한 목표가 여기 모여요.",
+  "statusNotStarted": "시작 전",
+  "statusActive": "진행 중",
   "statusCompleted": "완료",
   "statusAbandoned": "포기",
   "savingAllocTitle": "저축 배분 설정",

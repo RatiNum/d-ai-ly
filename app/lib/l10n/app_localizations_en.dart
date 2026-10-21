@@ -1050,6 +1050,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get yesterdayLabel => 'Yesterday';
 
   @override
+  String get tomorrowLabel => 'Tomorrow';
+
+  @override
   String dateHeaderMd(int m, int d) {
     return '$m/$d';
   }
@@ -1355,7 +1358,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchEmptySub =>
-      'Find events, expenses, goals, and tasks by partial words.';
+      'Find events, expenses, income, goals, and tasks by partial words.';
 
   @override
   String get kindEvent => 'Event';
@@ -1371,6 +1374,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kindTask => 'Task';
+
+  @override
+  String get searchFilterAll => 'All';
+
+  @override
+  String searchCount(String label, String count) {
+    return '$label $count';
+  }
+
+  @override
+  String searchDateTime(String date, String time) {
+    return '$date, $time';
+  }
+
+  @override
+  String get searchClear => 'Clear search';
+
+  @override
+  String get searchNoResultTitle => 'Nothing found';
+
+  @override
+  String get searchNoResultSub => 'Try part of a word or a different word.';
+
+  @override
+  String get searchRecentTitle => 'Recent searches';
+
+  @override
+  String get searchRecentClearAll => 'Clear all';
+
+  @override
+  String searchRecentRemove(String query) {
+    return 'Remove \'$query\'';
+  }
+
+  @override
+  String get searchItemGone =>
+      'Couldn\'t find this item. It may have been deleted.';
 
   @override
   String get rewardsTitle => 'Rewards';
@@ -1427,6 +1467,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get archiveEmptySub => 'Finished and abandoned goals gather here.';
+
+  @override
+  String get statusNotStarted => 'Not started';
+
+  @override
+  String get statusActive => 'In progress';
 
   @override
   String get statusCompleted => 'Completed';
