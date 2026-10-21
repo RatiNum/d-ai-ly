@@ -2225,7 +2225,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setWipeConfirmBody =>
-      'Events, spending, income and budgets, goals and tasks, moods, input history, weekly reviews, scheduled notifications, and backup files on this device will be deleted.\n\nApp settings and the offline model are kept. The server sync copy is deleted when you turn sync off or delete your account.\n\nTo keep your data, first use \'Export data\' to save a file outside this device.';
+      'Events, spending, income and budgets, goals and tasks, moods, input history, recent searches, weekly reviews, scheduled notifications, and backup files on this device will be deleted.\n\nApp settings and the offline model are kept. The server sync copy is deleted when you turn sync off or delete your account.\n\nTo keep your data, first use \'Export data\' to save a file outside this device.';
 
   @override
   String get setWipeContinue => 'Continue';
