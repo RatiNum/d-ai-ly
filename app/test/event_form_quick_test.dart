@@ -358,6 +358,54 @@ void main() {
     });
   });
 
+  testWidgets('좁은 화면에 큰 글자(320dp·200%)에서도 끝 시각 줄이 넘치지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          calendarRepositoryProvider.overrideWithValue(_cal),
+          eventDurationLearningProvider.overrideWithValue(
+            const _Lengths(EventLengths(byTitle: {'헬스': 90})),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('ko'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => EventFormSheet.show(
+                  context,
+                  initialTime: const TimeOfDay(hour: 7, minute: 0),
+                ),
+                child: const Text('열기'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('열기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '헬스');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_chip('평소 1시간 30분'), findsOneWidget);
+    await tester.ensureVisible(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(find.text('저장').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('영어 — 날짜 칩과 길이 칩', (tester) async {
     await _open(
       tester,

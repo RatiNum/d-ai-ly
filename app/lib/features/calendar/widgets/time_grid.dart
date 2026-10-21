@@ -385,6 +385,7 @@ class _DayColumnState extends State<_DayColumn> {
     if (widget.onTapSlot == null) return column;
     // 일정 블록은 제 탭을 먼저 가져간다 — 빈 자리를 누를 때만 새 일정.
     return MouseRegion(
+      cursor: hover == null ? MouseCursor.defer : SystemMouseCursors.click,
       onHover: (e) => _hoverAt(e.localPosition.dy),
       onExit: (_) {
         if (_hover != null) setState(() => _hover = null);
