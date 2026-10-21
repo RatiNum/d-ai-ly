@@ -2465,7 +2465,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchEmptySub.
   ///
   /// In ko, this message translates to:
-  /// **'일정·지출·목표·태스크를 단어 일부로 찾아보세요.'**
+  /// **'일정·지출·수입·목표·할 일을 단어 일부로 찾아보세요.'**
   String get searchEmptySub;
 
   /// No description provided for @kindEvent.
@@ -2495,8 +2495,68 @@ abstract class AppLocalizations {
   /// No description provided for @kindTask.
   ///
   /// In ko, this message translates to:
-  /// **'태스크'**
+  /// **'할 일'**
   String get kindTask;
+
+  /// No description provided for @searchFilterAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체'**
+  String get searchFilterAll;
+
+  /// 검색 종류 칩과 묶음 머리의 이름과 건수. count 는 '12' 나 '50+'.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} {count}'**
+  String searchCount(String label, String count);
+
+  /// 검색 결과의 일정 날짜와 시각('10월 21일 (수) 오후 3:00').
+  ///
+  /// In ko, this message translates to:
+  /// **'{date} {time}'**
+  String searchDateTime(String date, String time);
+
+  /// No description provided for @searchClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'검색어 지우기'**
+  String get searchClear;
+
+  /// No description provided for @searchNoResultTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾은 기록이 없어요'**
+  String get searchNoResultTitle;
+
+  /// No description provided for @searchNoResultSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'단어 일부만 넣거나 다른 말로 찾아보세요.'**
+  String get searchNoResultSub;
+
+  /// No description provided for @searchRecentTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 검색'**
+  String get searchRecentTitle;
+
+  /// No description provided for @searchRecentClearAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 지우기'**
+  String get searchRecentClearAll;
+
+  /// No description provided for @searchRecentRemove.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{query}\' 지우기'**
+  String searchRecentRemove(String query);
+
+  /// No description provided for @searchItemGone.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 기록을 찾지 못했어요. 이미 지웠을 수 있어요.'**
+  String get searchItemGone;
 
   /// No description provided for @rewardsTitle.
   ///
@@ -2605,6 +2665,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'완료하거나 포기한 목표가 여기 모여요.'**
   String get archiveEmptySub;
+
+  /// No description provided for @statusNotStarted.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작 전'**
+  String get statusNotStarted;
+
+  /// No description provided for @statusActive.
+  ///
+  /// In ko, this message translates to:
+  /// **'진행 중'**
+  String get statusActive;
 
   /// No description provided for @statusCompleted.
   ///
@@ -3821,7 +3893,7 @@ abstract class AppLocalizations {
   /// No description provided for @setWipeConfirmBody.
   ///
   /// In ko, this message translates to:
-  /// **'일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 삭제하면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.'**
+  /// **'일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 최근 검색어, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 삭제하면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.'**
   String get setWipeConfirmBody;
 
   /// No description provided for @setWipeContinue.

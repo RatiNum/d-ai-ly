@@ -1350,7 +1350,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get searchHint => '일정·지출·목표 검색';
 
   @override
-  String get searchEmptySub => '일정·지출·목표·태스크를 단어 일부로 찾아보세요.';
+  String get searchEmptySub => '일정·지출·수입·목표·할 일을 단어 일부로 찾아보세요.';
 
   @override
   String get kindEvent => '일정';
@@ -1365,7 +1365,43 @@ class AppLocalizationsKo extends AppLocalizations {
   String get kindGoal => '목표';
 
   @override
-  String get kindTask => '태스크';
+  String get kindTask => '할 일';
+
+  @override
+  String get searchFilterAll => '전체';
+
+  @override
+  String searchCount(String label, String count) {
+    return '$label $count';
+  }
+
+  @override
+  String searchDateTime(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String get searchClear => '검색어 지우기';
+
+  @override
+  String get searchNoResultTitle => '찾은 기록이 없어요';
+
+  @override
+  String get searchNoResultSub => '단어 일부만 넣거나 다른 말로 찾아보세요.';
+
+  @override
+  String get searchRecentTitle => '최근 검색';
+
+  @override
+  String get searchRecentClearAll => '모두 지우기';
+
+  @override
+  String searchRecentRemove(String query) {
+    return '\'$query\' 지우기';
+  }
+
+  @override
+  String get searchItemGone => '이 기록을 찾지 못했어요. 이미 지웠을 수 있어요.';
 
   @override
   String get rewardsTitle => '보상';
@@ -1422,6 +1458,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get archiveEmptySub => '완료하거나 포기한 목표가 여기 모여요.';
+
+  @override
+  String get statusNotStarted => '시작 전';
+
+  @override
+  String get statusActive => '진행 중';
 
   @override
   String get statusCompleted => '완료';
@@ -2153,7 +2195,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setWipeConfirmBody =>
-      '일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 삭제하면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.';
+      '일정, 지출·수입·예산, 목표·태스크, 기분, 입력한 문장 기록, 최근 검색어, 주간 회고, 예약된 알림, 기기 안의 백업 파일이 지워져요.\n\n앱 설정과 오프라인 모델은 남아요. 서버 동기화 사본은 동기화를 끄거나 계정을 삭제하면 지워져요.\n\n남겨 두려면 먼저 \'데이터 내보내기\'로 파일을 기기 밖에 보관해 두세요.';
 
   @override
   String get setWipeContinue => '계속';

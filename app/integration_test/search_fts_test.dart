@@ -17,7 +17,8 @@ void main() {
 
   setUpAll(() async {
     // 데스크톱은 FFI, 모바일(Android/iOS)은 네이티브 sqflite 팩토리 사용
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!kIsWeb &&
+        (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       sqfliteFfiInit();
       databaseFactory = databaseFactoryFfi;
     } else {
@@ -48,16 +49,22 @@ void main() {
     final repo = SearchRepository();
 
     // 토큰 중간 부분검색('처리기' ⊂ '정보처리기사')
-    final r1 = await repo.search('처리기');
-    expect(r1.any((h) => h.type == 'goal' && h.title.contains('정보처리기사')), true);
+    final r1 = (await repo.search('처리기')).hits;
+    expect(
+      r1.any((h) => h.kind == SearchKind.goal && h.title.contains('정보처리기사')),
+      true,
+    );
 
     // 사용처 부분검색('스타벅' ⊂ '스타벅스 강남점')
-    final r2 = await repo.search('스타벅');
-    expect(r2.any((h) => h.type == 'expense' && h.title.contains('스타벅스')), true);
+    final r2 = (await repo.search('스타벅')).hits;
+    expect(
+      r2.any((h) => h.kind == SearchKind.expense && h.title.contains('스타벅스')),
+      true,
+    );
 
     // 짧은 질의(<3자)는 LIKE 폴백
-    final r3 = await repo.search('카페');
-    expect(r3.any((h) => h.type == 'expense'), true);
+    final r3 = (await repo.search('카페')).hits;
+    expect(r3.any((h) => h.kind == SearchKind.expense), true);
   });
 
   test('동시 검색해도 중복이 생기지 않는다(직렬화)', () async {
@@ -67,7 +74,9 @@ void main() {
       for (var i = 0; i < 6; i++) repo.search('스타벅'),
     ]);
     for (final r in results) {
-      final expenseHits = r.where((h) => h.type == 'expense' && h.title.contains('스타벅스'));
+      final expenseHits = r.hits.where(
+        (h) => h.kind == SearchKind.expense && h.title.contains('스타벅스'),
+      );
       expect(expenseHits.length, 1, reason: '중복 없이 정확히 1건');
     }
   });
