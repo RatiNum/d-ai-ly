@@ -1597,61 +1597,82 @@ void main() {
         });
       }
 
-      // 길게 누르기 시트 셋 — 좁은 화면(320)·글자 2배에서 줄이 잘리거나 넘치지 않는지.
+      // 길게 누르기 시트 셋 — 좁은 화면(320)·글자 2배에서 줄이 잘리거나 넘치지 않는지,
+      // 두 팔레트 × 라이트·다크로.
       Finder downScrollable() => find
           .byWidgetPredicate(
             (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
           )
           .first;
 
-      testWidgets('가계부 줄 길게 누르기 light 320 x2', (tester) async {
-        size(tester, 320, 640);
-        await tester.pumpWidget(
-          _app(const ExpensesScreen(), ledgerOverrides, textScale: 2),
-        );
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('스타벅스'),
-          300,
-          scrollable: downScrollable(),
-        );
-        await tester.pumpAndSettle();
-        await tester.longPress(find.text('스타벅스').first);
-        await tester.pumpAndSettle();
-        await shot(tester, 'ease_row_sheet_light_320_x2');
-      });
+      for (final (tag, dark, palette) in _fourThemes) {
+        final t = tag.replaceFirst('_390', '_320_x2');
 
-      testWidgets('할 일 길게 누르기 light 320 x2', (tester) async {
-        size(tester, 320, 640);
-        await tester.pumpWidget(
-          _app(const GoalsScreen(), homeOverrides, textScale: 2),
-        );
-        await tester.pumpAndSettle();
-        // 밀린 할 일 — 완료·오늘로 옮기기·삭제 세 줄이 다 뜬다.
-        await tester.scrollUntilVisible(
-          find.text('사용자 인터뷰 정리'),
-          300,
-          scrollable: downScrollable(),
-        );
-        await tester.pumpAndSettle();
-        await tester.longPress(find.text('사용자 인터뷰 정리').first);
-        await tester.pumpAndSettle();
-        await shot(tester, 'ease_task_sheet_light_320_x2');
-      });
+        testWidgets('가계부 줄 길게 누르기 $t', (tester) async {
+          size(tester, 320, 640);
+          await tester.pumpWidget(
+            _app(
+              const ExpensesScreen(),
+              ledgerOverrides,
+              dark: dark,
+              palette: palette,
+              textScale: 2,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('스타벅스'),
+            300,
+            scrollable: downScrollable(),
+          );
+          await tester.pumpAndSettle();
+          await tester.longPress(find.text('스타벅스').first);
+          await tester.pumpAndSettle();
+          await shot(tester, 'ease_row_sheet_$t');
+        });
 
-      testWidgets('일정 길게 누르기 light 320 x2', (tester) async {
-        SharedPreferences.setMockInitialValues({'view_calendar': 'list'});
-        size(tester, 320, 640);
-        await tester.pumpWidget(
-          _app(const CalendarScreen(), [
-            calendarEventsProvider.overrideWith((ref) async => events),
-          ], textScale: 2),
-        );
-        await tester.pumpAndSettle();
-        await tester.longPress(find.text('팀 회의').first);
-        await tester.pumpAndSettle();
-        await shot(tester, 'ease_event_sheet_light_320_x2');
-      });
+        testWidgets('할 일 길게 누르기 $t', (tester) async {
+          size(tester, 320, 640);
+          await tester.pumpWidget(
+            _app(
+              const GoalsScreen(),
+              homeOverrides,
+              dark: dark,
+              palette: palette,
+              textScale: 2,
+            ),
+          );
+          await tester.pumpAndSettle();
+          // 밀린 할 일 — 완료·오늘로 옮기기·삭제 세 줄이 다 뜬다.
+          await tester.scrollUntilVisible(
+            find.text('사용자 인터뷰 정리'),
+            300,
+            scrollable: downScrollable(),
+          );
+          await tester.pumpAndSettle();
+          await tester.longPress(find.text('사용자 인터뷰 정리').first);
+          await tester.pumpAndSettle();
+          await shot(tester, 'ease_task_sheet_$t');
+        });
+
+        testWidgets('일정 길게 누르기 $t', (tester) async {
+          SharedPreferences.setMockInitialValues({'view_calendar': 'list'});
+          size(tester, 320, 640);
+          await tester.pumpWidget(
+            _app(
+              const CalendarScreen(),
+              [calendarEventsProvider.overrideWith((ref) async => events)],
+              dark: dark,
+              palette: palette,
+              textScale: 2,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.longPress(find.text('팀 회의').first);
+          await tester.pumpAndSettle();
+          await shot(tester, 'ease_event_sheet_$t');
+        });
+      }
     });
 
     // 수입 수정 — 저축 목표에 배분된 수입의 수정 시트(금액 칸 아래 안내)와 저장 뒤 알림.
