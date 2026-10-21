@@ -194,6 +194,7 @@ void main() {
 
   Future<void> submit(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(TextField), text);
+    await tester.pump(); // 글자가 생겨야 마이크 자리가 보내기로 바뀐다
     await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
     // 칩은 몇 초 뒤 내려간다 — 그 타이머를 넘기지 않게 짧게만 흘린다.
     await tester.pump();

@@ -427,6 +427,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inputHintExpenses => 'e.g. Lunch 9000';
 
   @override
+  String get voiceStart => 'Voice input';
+
+  @override
+  String get voiceStop => 'Stop listening';
+
+  @override
+  String get voiceListening => 'Listening…';
+
+  @override
+  String get voiceUnavailable => 'The microphone isn\'t available';
+
+  @override
+  String get voiceNothingHeard => 'Didn\'t catch that. Please try again';
+
+  @override
   String get clarifyDismiss => 'Close question';
 
   @override

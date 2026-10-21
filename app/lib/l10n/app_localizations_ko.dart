@@ -411,6 +411,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get inputHintExpenses => '예: 점심 9000';
 
   @override
+  String get voiceStart => '음성 입력';
+
+  @override
+  String get voiceStop => '듣기 멈추기';
+
+  @override
+  String get voiceListening => '듣고 있어요…';
+
+  @override
+  String get voiceUnavailable => '마이크를 쓸 수 없어요';
+
+  @override
+  String get voiceNothingHeard => '잘 들리지 않았어요. 다시 말해 주세요';
+
+  @override
   String get clarifyDismiss => '질문 닫기';
 
   @override

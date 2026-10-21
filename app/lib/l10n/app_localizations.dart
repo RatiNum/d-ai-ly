@@ -842,6 +842,36 @@ abstract class AppLocalizations {
   /// **'예: 점심 9000'**
   String get inputHintExpenses;
 
+  /// No description provided for @voiceStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'음성 입력'**
+  String get voiceStart;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'듣기 멈추기'**
+  String get voiceStop;
+
+  /// No description provided for @voiceListening.
+  ///
+  /// In ko, this message translates to:
+  /// **'듣고 있어요…'**
+  String get voiceListening;
+
+  /// No description provided for @voiceUnavailable.
+  ///
+  /// In ko, this message translates to:
+  /// **'마이크를 쓸 수 없어요'**
+  String get voiceUnavailable;
+
+  /// No description provided for @voiceNothingHeard.
+  ///
+  /// In ko, this message translates to:
+  /// **'잘 들리지 않았어요. 다시 말해 주세요'**
+  String get voiceNothingHeard;
+
   /// No description provided for @clarifyDismiss.
   ///
   /// In ko, this message translates to:

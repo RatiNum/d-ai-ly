@@ -1,4 +1,4 @@
-import 'dart:async' show Timer, unawaited;
+import 'dart:async' show StreamSubscription, Timer, unawaited;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -39,6 +39,8 @@ import '../data/input_suggestions.dart';
 import '../data/input_submission_controller.dart';
 import '../data/input_undo.dart';
 import '../data/record_correction.dart';
+import '../voice/voice_input.dart';
+import '../voice/voice_mic_button.dart';
 import 'ampm_correction_snack.dart';
 import 'input_assist_row.dart';
 
@@ -102,6 +104,17 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   DateTime? _savedDirectAt;
   static const _directGap = Duration(milliseconds: 600);
 
+  /// 음성 입력 세션(듣는 중이면 null 이 아니다). 부분 결과는 입력창의 힌트 자리에 회색으로
+  /// 보이고, 최종 결과가 오면 입력창을 채워 평소 경로로 보낸다.
+  StreamSubscription<VoiceTranscript>? _voice;
+  String _voicePartial = '';
+
+  /// 음성 관문 — 처음 마이크를 누를 때 읽어 둔다(dispose 에서는 ref 를 쓸 수 없다).
+  VoiceInput? _voiceInput;
+
+  /// 듣는 중에 다시 눌러 멈췄다 — 뒤에 오는 결과는 입력창에 넣기만 하고 보내지 않는다.
+  bool _voiceStopped = false;
+
   @override
   void initState() {
     super.initState();
@@ -129,6 +142,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
   @override
   void dispose() {
+    if (_voice != null) {
+      _voice!.cancel();
+      unawaited(_voiceInput!.cancel());
+    }
     _pendingExpiry?.cancel();
     _fixTimer?.cancel();
     _sparkleCtrl.dispose();
@@ -150,6 +167,80 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         ? pending.compose(typed)
         : typed;
     await _submit(text, fromField: true);
+  }
+
+  /// 마이크 — 누르면 듣기 시작, 듣는 중에 다시 누르면 멈춘다. 최종 결과는 입력창을 채워
+  /// 평소 경로로 보낸다(결과 스낵바의 되돌리기·고치기 칩이 잘못 들은 것을 덮는다). 멈춘
+  /// 뒤에 온 결과는 입력창에 남길 뿐 보내지 않는다. 기기 밖으로 나가는 것은 알아들은
+  /// 글자뿐이다.
+  Future<void> _toggleVoice() async {
+    _voiceInput ??= ref.read(voiceInputProvider);
+    final voice = _voiceInput!;
+    if (_voice != null) {
+      _voiceStopped = true;
+      await voice.stop();
+      return;
+    }
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final korean = Localizations.localeOf(context).languageCode == 'ko';
+    final stream = voice.listen(localeId: korean ? 'ko-KR' : 'en-US');
+    _voiceStopped = false;
+    _voicePartial = '';
+    var gotFinal = false;
+    var failed = false;
+    setState(() {
+      _voice = stream.listen(
+        (t) {
+          if (!mounted) return;
+          if (!t.isFinal) {
+            setState(() => _voicePartial = t.text);
+            return;
+          }
+          gotFinal = true;
+          _fillFromVoice(t.text);
+          if (!_voiceStopped) unawaited(_onSubmit());
+        },
+        onError: (Object e) {
+          failed = true;
+          final kind = e is VoiceInputException ? e.error : null;
+          debugPrint('voice input error: $e');
+          showAppSnack(
+            messenger,
+            kind == VoiceError.nothingHeard
+                ? l.voiceNothingHeard
+                : l.voiceUnavailable,
+            tone: SnackTone.error,
+            replace: true,
+          );
+        },
+        onDone: () {
+          if (!mounted) return;
+          // 최종 결과 없이 끝났다 — 들은 데까지는 입력창에 남기고, 아무것도 못 들었으면
+          // 다시 말해 달라고 한다(사용자가 스스로 멈춘 경우는 조용히).
+          if (!gotFinal && !failed) {
+            if (_voicePartial.isNotEmpty) {
+              _fillFromVoice(_voicePartial);
+            } else if (!_voiceStopped) {
+              showAppSnack(messenger, l.voiceNothingHeard, replace: true);
+            }
+          }
+          setState(() {
+            _voice = null;
+            _voicePartial = '';
+          });
+        },
+      );
+    });
+  }
+
+  /// 들은 글자로 입력창을 채운다. 포커스는 주지 않는다 — 말로 넣은 직후 키보드가 올라오면
+  /// 안 된다.
+  void _fillFromVoice(String text) {
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   /// 되묻기 답 칩. 날짜·시간 고르기는 고른 값이 답이다.
@@ -249,10 +340,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   List<InputSuggestion> _ranked() =>
       ref.read(inputSuggestionsProvider).asData?.value ?? const [];
 
-  /// 칩 줄을 띄울 때 — 입력바에 포커스가 있고 입력창이 비었을 때. 되묻기 중·제출 중엔 없다.
+  /// 칩 줄을 띄울 때 — 입력바에 포커스가 있고 입력창이 비었을 때. 되묻기 중·제출 중·듣는
+  /// 중엔 없다.
   bool get _chipRowOpen =>
       _pending == null &&
       !_isLoading &&
+      _voice == null &&
       _barFocus.hasFocus &&
       _controller.text.trim().isEmpty;
 
@@ -812,8 +905,16 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                       child: TextField(
                         controller: _controller,
                         focusNode: _focusNode,
+                        // 듣는 동안은 치지 못한다 — 들리는 말이 힌트 자리에 회색으로 보인다.
+                        readOnly: _voice != null,
                         decoration: InputDecoration(
-                          hintText: _pending != null
+                          hintText: _voice != null
+                              ? (_voicePartial.isEmpty
+                                    ? AppLocalizations.of(
+                                        context,
+                                      )!.voiceListening
+                                    : _voicePartial)
+                              : _pending != null
                               ? AppLocalizations.of(context)!.clarifyAnswerHint
                               : _hintFor(AppLocalizations.of(context)!),
                           border: InputBorder.none,
@@ -838,11 +939,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
                           )
-                        : IconButton.filled(
-                            tooltip: AppLocalizations.of(context)!.a11ySend,
-                            icon: const Icon(Icons.arrow_upward_rounded),
-                            onPressed: _onSubmit,
-                          ),
+                        : _trailingButton(AppLocalizations.of(context)!),
                   ],
                 ),
               ],
@@ -850,6 +947,24 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           ),
         ),
       ),
+    );
+  }
+
+  /// 입력창 오른쪽 버튼 — 글자가 있으면 보내기, 비어 있으면 마이크(듣는 중엔 멈추기).
+  /// 보낼 것이 없을 때의 자리를 마이크가 쓰므로 320dp 에서도 입력창이 좁아지지 않는다.
+  Widget _trailingButton(AppLocalizations l) {
+    final listening = _voice != null;
+    if (listening || _controller.text.trim().isEmpty) {
+      return VoiceMicButton(
+        listening: listening,
+        tooltip: listening ? l.voiceStop : l.voiceStart,
+        onPressed: _toggleVoice,
+      );
+    }
+    return IconButton.filled(
+      tooltip: l.a11ySend,
+      icon: const Icon(Icons.arrow_upward_rounded),
+      onPressed: _onSubmit,
     );
   }
 

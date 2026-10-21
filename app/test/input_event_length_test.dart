@@ -125,6 +125,7 @@ void main() {
 
   Future<void> submit(WidgetTester tester, String text) async {
     await tester.enterText(find.byType(TextField), text);
+    await tester.pump(); // 글자가 생겨야 마이크 자리가 보내기로 바뀐다
     await tester.tap(find.byIcon(Icons.arrow_upward_rounded));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
