@@ -26,7 +26,8 @@ class DayChips extends StatelessWidget {
   /// 칩을 누르면 그날 0시를 넘긴다.
   final ValueChanged<DateTime> onSelected;
 
-  /// 칩 앞에 같은 줄로 둘 것(날짜 버튼). 좁으면 칩이 다음 줄로 내려간다.
+  /// 칩 앞에 같은 줄로 둘 것(날짜 버튼). 좁으면 칩 묶음이 통째로 다음 줄로 내려간다
+  /// (칩 하나만 홀로 내려가 줄이 들쭉날쭉하지 않게).
   final Widget? leading;
 
   static String label(AppLocalizations l, int offset) => switch (offset) {
@@ -44,11 +45,18 @@ class DayChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final chips = Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [for (final offset in offsets) _chip(l, offset)],
+    );
+    if (leading == null) return chips;
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [?leading, for (final offset in offsets) _chip(l, offset)],
+      children: [leading!, chips],
     );
   }
 

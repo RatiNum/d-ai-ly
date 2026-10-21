@@ -293,7 +293,8 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
     if (mounted) Navigator.of(context).pop(EventFormResult.saved);
   }
 
-  /// 끝 시각 버튼 + 길이 칩('평소 …' · 30분 · 1시간 · 2시간). 좁으면 칩이 다음 줄로.
+  /// 끝 시각 버튼 + 길이 칩('평소 …' · 30분 · 1시간 · 2시간). 좁으면 칩 묶음이 통째로
+  /// 다음 줄로 내려간다(칩 하나만 홀로 내려가지 않게).
   Widget _endRow(AppLocalizations l) {
     final start = _time!;
     final end = _end;
@@ -337,14 +338,21 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
               ),
           ],
         ),
-        if (usual != null)
-          chip(
-            usual,
-            l.eventUsualLength(formatEventLength(l, usual)),
-            icon: Icons.auto_awesome_outlined,
-          ),
-        for (final m in const [30, 60, 120])
-          if (m != usual) chip(m, formatEventLength(l, m)),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (usual != null)
+              chip(
+                usual,
+                l.eventUsualLength(formatEventLength(l, usual)),
+                icon: Icons.auto_awesome_outlined,
+              ),
+            for (final m in const [30, 60, 120])
+              if (m != usual) chip(m, formatEventLength(l, m)),
+          ],
+        ),
       ],
     );
   }
@@ -394,7 +402,11 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
                   child: OutlinedButton.icon(
                     icon: const Icon(Icons.calendar_today, size: 18),
                     // '2026-10-01' 대신 '10월 1일 (목)' — 요일이 보여야 주 계산 확인이 된다.
-                    label: Text(DateFormat.MMMEd(locale).format(_date)),
+                    // 버튼이 좁으면 줄을 바꾸지 않고 글자를 줄인다('(목)'만 아래로 떨어졌다).
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(DateFormat.MMMEd(locale).format(_date)),
+                    ),
                     onPressed: _pickDate,
                   ),
                 ),
@@ -407,7 +419,10 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
                           : Icons.access_time_filled,
                       size: 18,
                     ),
-                    label: Text(_timeStr ?? l.calAllDay),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(_timeStr ?? l.calAllDay),
+                    ),
                     onPressed: _pickTime,
                   ),
                 ),

@@ -18,6 +18,12 @@ import 'package:daily_app/core/services/rewards_service.dart';
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/calendar/presentation/calendar_screen.dart';
+import 'package:daily_app/features/calendar/widgets/event_form.dart';
+import 'package:daily_app/features/expenses/widgets/expense_form.dart';
+import 'package:daily_app/shared/shortcuts/app_shortcuts.dart';
+import 'package:flutter/foundation.dart'
+    show debugDefaultTargetPlatformOverride;
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
 import 'package:daily_app/features/calendar/widgets/event_actions.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/expenses/presentation/expenses_screen.dart';
@@ -1492,6 +1498,87 @@ void main() {
           await shot(tester, 'learned_quick_step2_$tag');
         });
       }
+    });
+
+    // 편의성 — 맥 단축키 도움말, 가계부 줄 오른쪽 클릭, 지출·일정 폼의 칩.
+    // 파일명은 ease_<장면>_<밝기>_<폭>.
+    group('편의성', () {
+      Future<void> money(WidgetTester tester) async {
+        await tester.pumpWidget(_app(const ExpensesScreen(), ledgerOverrides));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('단축키 도움말 macOS light 390', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        try {
+          size(tester, 390, 844);
+          await money(tester);
+          unawaited(
+            showShortcutHelp(tester.element(find.byType(ExpensesScreen))),
+          );
+          await tester.pumpAndSettle();
+          await shot(tester, 'ease_shortcuts_light_390');
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+
+      testWidgets('가계부 줄 오른쪽 클릭 macOS light 390', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        try {
+          size(tester, 390, 844);
+          await money(tester);
+          // 내역은 굴러야 만들어진다 — 첫 '스타벅스' 줄까지 내린다.
+          await tester.scrollUntilVisible(
+            find.text('스타벅스'),
+            300,
+            scrollable: find
+                .byWidgetPredicate(
+                  (w) =>
+                      w is Scrollable && w.axisDirection == AxisDirection.down,
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
+          final row = find.text('스타벅스').first;
+          await tester.tap(row, buttons: kSecondaryMouseButton);
+          await tester.pumpAndSettle();
+          await shot(tester, 'ease_row_menu_light_390');
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+
+      testWidgets('지출 폼 분류·날짜 칩 light 390', (tester) async {
+        size(tester, 390, 844);
+        await money(tester);
+        unawaited(
+          ExpenseFormSheet.show(
+            tester.element(find.byType(ExpensesScreen)),
+            month,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'ease_expense_form_light_390');
+      });
+
+      testWidgets('일정 폼 날짜·길이 칩 light 390', (tester) async {
+        sqfliteFfiInit();
+        databaseFactory = databaseFactoryFfi;
+        await tester.runAsync(DatabaseHelper.resetForTest);
+        size(tester, 390, 844);
+        await tester.pumpWidget(_app(const Scaffold(), const []));
+        await tester.pumpAndSettle();
+        unawaited(
+          EventFormSheet.show(
+            tester.element(find.byType(Scaffold)),
+            initialDate: today,
+            initialTime: const TimeOfDay(hour: 15, minute: 0),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await shot(tester, 'ease_event_form_light_390');
+      });
     });
 
     // 수입 수정 — 저축 목표에 배분된 수입의 수정 시트(금액 칸 아래 안내)와 저장 뒤 알림.
