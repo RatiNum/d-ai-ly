@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +11,7 @@ import '../../../providers/clock_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/day_chips.dart';
+import '../../input/data/applied_record.dart';
 import '../../insights/patterns/event_duration.dart';
 
 /// 일정 폼 시트 — 새 일정 추가와 기존 일정 수정을 한 화면으로 처리한다.
@@ -74,7 +77,8 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   late String _repeat = widget.event?['repeat'] as String? ?? 'none';
   late bool _alarm = widget.event?['alarm_yn'] == 1;
 
-  /// 시간 칸에서 열어 끝을 1시간 뒤로 둔 채 아직 손대지 않았다 — 제목의 평소 길이를 따른다.
+  /// 시간 칸에서 열어 끝을 1시간 뒤로 둔 채 아직 손대지 않았다 — 제목의 평소 길이를 따르고,
+  /// 이대로 저장하면 그 끝은 길이 학습에 넣지 않는다(앱이 둔 값이다).
   late bool _endAuto = !_editing && _end != null;
 
   /// 배운 일정 길이(학습이 꺼져 있거나 아직 모르면 null).
@@ -252,6 +256,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       return;
     }
     final repo = ref.read(calendarRepositoryProvider);
+    final learning = ref.read(eventDurationLearningProvider);
     final end = _endStr;
     if (_editing) {
       final id = widget.event!['id'] as int;
@@ -266,7 +271,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       );
       if (end != widget.event!['end_time']) await repo.setEndTime(id, end);
     } else {
-      await repo.insertEvent(
+      final id = await repo.insertEvent(
         title: title,
         date: ymd(_date),
         time: _timeStr,
@@ -274,6 +279,15 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
         repeat: _repeat,
         endTime: end,
       );
+      // 시간 칸에서 연 뒤 끝을 고르지 않았으면 그 끝은 앱이 둔 값(1시간·평소 길이)이다 —
+      // 문장 입력이 평소 길이로 채운 끝처럼 다음 길이 학습에 넣지 않는다.
+      if (_endAuto && end != null) {
+        unawaited(
+          learning.noteFilled([
+            AppliedRecord(kind: 'calendar', id: id, usualMinutes: _length),
+          ]),
+        );
+      }
     }
     invalidateCalendarRelated(ref);
     if (mounted) Navigator.of(context).pop(EventFormResult.saved);

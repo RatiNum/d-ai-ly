@@ -3,6 +3,7 @@
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
 import 'package:daily_app/features/calendar/widgets/event_form.dart';
+import 'package:daily_app/features/input/data/applied_record.dart';
 import 'package:daily_app/features/insights/patterns/event_duration.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
@@ -58,7 +59,7 @@ class _Calendar extends CalendarRepository {
       ends.add((id, endTime));
 }
 
-/// 배운 길이를 정해 두는 학습.
+/// 배운 길이를 정해 두는 학습. 앱이 둔 끝이라 학습에서 뺄 일정은 [_noted] 에.
 class _Lengths extends EventDurationLearning {
   const _Lengths(this.lengths, {this.enabled = true});
 
@@ -70,9 +71,15 @@ class _Lengths extends EventDurationLearning {
 
   @override
   Future<EventLengths> learned() async => lengths;
+
+  @override
+  Future<void> noteFilled(Iterable<AppliedRecord> applied) async {
+    _noted.addAll([for (final r in applied) (r.id, r.usualMinutes)]);
+  }
 }
 
 late _Calendar _cal;
+final _noted = <(int?, int?)>[];
 
 Future<void> _open(
   WidgetTester tester, {
@@ -160,6 +167,7 @@ Future<void> _enterTime(WidgetTester tester, int hour, int minute) async {
 void main() {
   setUp(() {
     _cal = _Calendar();
+    _noted.clear();
     // 10월 7일(수).
     appClock = () => DateTime(2026, 10, 7, 9);
   });
@@ -202,6 +210,20 @@ void main() {
     await _save(tester);
     expect(_cal.inserted.single['time'], '10:00');
     expect(_cal.inserted.single['end_time'], '12:00');
+    expect(_noted, isEmpty, reason: '직접 고른 끝은 길이 학습 재료');
+  });
+
+  testWidgets('시간 칸에서 연 끝을 그대로 저장하면 그 끝은 길이 학습에 넣지 않는다', (tester) async {
+    await _open(
+      tester,
+      initialDate: DateTime(2026, 10, 7),
+      initialTime: const TimeOfDay(hour: 15, minute: 30),
+    );
+    await tester.enterText(find.byType(TextField).first, '치과');
+    await _save(tester);
+    expect(_cal.inserted.single['time'], '15:30', reason: '누른 칸의 시각 그대로');
+    expect(_cal.inserted.single['end_time'], '16:30');
+    expect(_noted, [(1, 60)]);
   });
 
   testWidgets('평소 길이를 배운 제목이면 맨 앞에 평소 칩, 끝도 그 길이로 맞춘다', (tester) async {
@@ -223,6 +245,7 @@ void main() {
     );
     await _save(tester);
     expect(_cal.inserted.single['end_time'], '08:30');
+    expect(_noted, [(1, 90)], reason: '평소 길이로 둔 끝도 앱이 둔 값');
   });
 
   testWidgets('평소 길이가 고정 칩과 같으면 한 번만, 끝을 직접 정했으면 제목이 바뀌어도 그대로', (tester) async {
