@@ -1020,7 +1020,7 @@ void main() {
       await tester.pumpAndSettle();
       final screen = tester.element(find.byType(CalendarScreen));
       unawaited(
-        deleteEventWithUndo(screen, screen as WidgetRef, {
+        deleteEventWithUndo(screen, {
           'id': 99,
           'date': ymd(today),
           'title': '졸업 프로젝트 중간 발표 최종 리허설',
@@ -1183,7 +1183,7 @@ void main() {
         await tester.pumpAndSettle();
         final screen = tester.element(find.byType(CalendarScreen));
         unawaited(
-          deleteEventWithUndo(screen, screen as WidgetRef, {
+          deleteEventWithUndo(screen, {
             'id': 99,
             'date': ymd(today),
             'title': '졸업 프로젝트 중간 발표 최종 리허설',

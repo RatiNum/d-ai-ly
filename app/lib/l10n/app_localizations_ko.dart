@@ -960,6 +960,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calDeleted => '일정을 지웠어요.';
 
   @override
+  String get calMoved => '일정을 옮겼어요.';
+
+  @override
+  String get calMovedTomorrow => '내일로 옮겼어요.';
+
+  @override
+  String get calCopyTomorrow => '내일 같은 시간에 하나 더';
+
+  @override
+  String get calCopyNextWeek => '다음 주 같은 시간에 하나 더';
+
+  @override
+  String get calCopiedTomorrow => '내일 같은 시간에 하나 더 넣었어요.';
+
+  @override
+  String get calCopiedNextWeek => '다음 주 같은 시간에 하나 더 넣었어요.';
+
+  @override
   String get commonUndo => '되돌리기';
 
   @override

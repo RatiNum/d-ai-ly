@@ -1,4 +1,7 @@
+import 'dart:math' show max, min;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
@@ -12,7 +15,8 @@ import '../../../shared/widgets/holiday_dot.dart';
 /// 주·3일 뷰 — 날짜 열마다 시간 칸을 두고 일정을 시각 위치에 놓는다.
 /// 시각 없는 일정은 위쪽 종일 줄. 열 머리를 탭하면 그 날을 고른다.
 /// 빈 시간 칸을 누르면 그 날·그 30분 칸의 시작 시각으로 새 일정을 연다([onTapSlot]).
-/// 일정을 길게 누르면 [onLongPressEvent].
+/// 빈 칸을 길게 눌러 위아래로 끌면 범위를 골라 그 시작·끝으로 연다([onSelectRange]).
+/// 일정을 길게 눌렀다 그대로 놓으면 [onLongPressEvent], 끌어다 놓으면 [onMoveEvent].
 class TimeGrid extends StatefulWidget {
   const TimeGrid({
     super.key,
@@ -25,6 +29,8 @@ class TimeGrid extends StatefulWidget {
     this.selected,
     this.onTapSlot,
     this.onLongPressEvent,
+    this.onSelectRange,
+    this.onMoveEvent,
   });
 
   final List<DateTime> days;
@@ -41,16 +47,92 @@ class TimeGrid extends StatefulWidget {
   /// 일정을 길게 눌렀다 — 수정·삭제 시트를 띄운다.
   final ValueChanged<Map<String, dynamic>>? onLongPressEvent;
 
+  /// 빈 칸을 길게 눌러 끌어 범위를 골랐다 — 그 날과 시작·끝 시각(30분 칸 단위). 끌지 않고
+  /// 놓으면 누른 칸 하나(30분)다. null 이면 길게 눌러도 아무 일 없다.
+  final void Function(DateTime day, TimeOfDay start, TimeOfDay end)?
+  onSelectRange;
+
+  /// 일정 블록을 끌어다 놓았다 — 새 날과 새 시작 시각. 길이는 부르는 쪽이 그대로 둔다.
+  /// null 이면 블록은 끌리지 않는다(길게 누르면 바로 [onLongPressEvent]).
+  final void Function(
+    Map<String, dynamic> event,
+    DateTime day,
+    TimeOfDay start,
+  )?
+  onMoveEvent;
+
   static const double hourHeight = 48;
   static const double gutter = 40;
+
+  /// 옮길 때 시작 시각이 붙는 단위(분). 원래 시작에서 이만큼씩 움직여 10:15 같은
+  /// 시작도 제 분을 지킨다.
+  static const int moveStep = 15;
 
   /// 시간 칸 안의 세로 위치 → 그 30분 칸의 시작(0시부터의 분, 0~1410).
   static int slotMinuteAt(double dy) =>
       (dy / (hourHeight / 2)).floor().clamp(0, 47) * 30;
 
+  /// 세로 위치 → 0시부터의 분(0~1440).
+  static int minuteAt(double dy) =>
+      (dy / hourHeight * 60).round().clamp(0, 24 * 60);
+
+  /// 폭 [w] 인 열 안에서 블록이 차지하는 자리(그리기와 누른 자리 판정이 같이 쓴다).
+  static Rect blockRect(GridBlock b, double w) => Rect.fromLTWH(
+    w / b.lanes * b.lane + 1,
+    b.start / 60 * hourHeight + 1,
+    w / b.lanes - 2,
+    ((b.end - b.start) / 60 * hourHeight - 2).clamp(14, 24 * hourHeight),
+  );
+
   @override
   State<TimeGrid> createState() => _TimeGridState();
 }
+
+/// 길게 눌러 진행 중인 제스처. [block] 이 있으면 일정 옮기기, 없으면 빈 칸의 범위 고르기.
+class _Drag {
+  _Drag.range(this.col, int slot)
+    : block = null,
+      pressed = slot,
+      toCol = col,
+      toMinute = slot;
+
+  _Drag.move(this.col, GridBlock this.block, this.pressed)
+    : toCol = col,
+      toMinute = block.start;
+
+  /// 누른 열.
+  final int col;
+
+  /// 옮기는 일정. null 이면 범위 고르기.
+  final GridBlock? block;
+
+  /// 누른 자리(분) — 범위면 그 30분 칸의 시작, 옮기기면 손가락 위치.
+  final int pressed;
+
+  /// 지금 손가락이 있는 열(범위 고르기는 누른 열에 머문다).
+  int toCol;
+
+  /// 범위: 손가락 아래 칸의 시작. 옮기기: 새 시작.
+  int toMinute;
+
+  int get length => block == null ? 0 : block!.end - block!.start;
+
+  /// 범위 고르기의 시작·끝(분). 위로 끌어도 시작이 앞이다.
+  (int, int) get range => (min(pressed, toMinute), max(pressed, toMinute) + 30);
+
+  bool get moved => block != null && (toCol != col || toMinute != block!.start);
+}
+
+/// 옮기는 중 새 자리에 보이는 블록.
+typedef _Ghost = ({int start, int end, String title});
+
+String _mm(int m) =>
+    '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+
+/// 분 → 시각. 자정(1440)은 TimeOfDay 로 나타낼 수 없어 23:59.
+TimeOfDay _time(int m) => m >= 24 * 60
+    ? const TimeOfDay(hour: 23, minute: 59)
+    : TimeOfDay(hour: m ~/ 60, minute: m % 60);
 
 class _TimeGridState extends State<TimeGrid> {
   // 처음 열 때 오전 8시 근처부터 보이게.
@@ -58,10 +140,89 @@ class _TimeGridState extends State<TimeGrid> {
     initialScrollOffset: TimeGrid.hourHeight * 7.5,
   );
 
+  _Drag? _drag;
+
   @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  double _colWidth(double width) =>
+      (width - TimeGrid.gutter) / widget.days.length;
+
+  int _colAt(double dx, double colW) =>
+      ((dx - TimeGrid.gutter) / colW).floor().clamp(0, widget.days.length - 1);
+
+  void _startDrag(
+    LongPressStartDetails d,
+    double width,
+    List<({List<GridBlock> blocks, List<Map<String, dynamic>> allDay})> layouts,
+  ) {
+    final p = d.localPosition;
+    if (p.dx < TimeGrid.gutter) return; // 시간 눈금
+    final colW = _colWidth(width);
+    final col = _colAt(p.dx, colW);
+    final local = Offset(p.dx - TimeGrid.gutter - col * colW, p.dy);
+    GridBlock? hit;
+    for (final b in layouts[col].blocks) {
+      // 위에 그린(뒤의) 블록이 먼저다.
+      if (TimeGrid.blockRect(b, colW).contains(local)) hit = b;
+    }
+    if (hit == null) {
+      if (widget.onSelectRange == null) return;
+      _drag = _Drag.range(col, TimeGrid.slotMinuteAt(p.dy));
+    } else {
+      if (widget.onMoveEvent == null && widget.onLongPressEvent == null) return;
+      _drag = _Drag.move(col, hit, TimeGrid.minuteAt(p.dy));
+    }
+    HapticFeedback.selectionClick();
+    setState(() {});
+  }
+
+  void _updateDrag(LongPressMoveUpdateDetails d, double width) {
+    final drag = _drag;
+    if (drag == null) return;
+    final p = d.localPosition;
+    final block = drag.block;
+    if (block == null) {
+      final m = TimeGrid.slotMinuteAt(p.dy);
+      if (m != drag.toMinute) setState(() => drag.toMinute = m);
+      return;
+    }
+    if (widget.onMoveEvent == null) return; // 끌 수 없으면 길게 누르기만(시트)
+    final delta = TimeGrid.minuteAt(p.dy) - drag.pressed;
+    final snapped = (delta / TimeGrid.moveStep).round() * TimeGrid.moveStep;
+    final start = (block.start + snapped).clamp(0, 24 * 60 - drag.length);
+    final col = _colAt(p.dx, _colWidth(width));
+    if (col == drag.toCol && start == drag.toMinute) return;
+    setState(() {
+      drag.toCol = col;
+      drag.toMinute = start;
+    });
+  }
+
+  void _endDrag() {
+    final drag = _drag;
+    if (drag == null) return;
+    setState(() => _drag = null);
+    final block = drag.block;
+    if (block == null) {
+      final (s, e) = drag.range;
+      widget.onSelectRange!(widget.days[drag.col], _time(s), _time(e));
+    } else if (drag.moved) {
+      widget.onMoveEvent!(
+        block.event,
+        widget.days[drag.toCol],
+        _time(drag.toMinute),
+      );
+    } else {
+      widget.onLongPressEvent?.call(block.event);
+    }
+  }
+
+  void _cancelDrag() {
+    if (_drag != null) setState(() => _drag = null);
   }
 
   @override
@@ -84,6 +245,15 @@ class _TimeGridState extends State<TimeGrid> {
     final range = first.month == last.month
         ? '${md.format(first)} – ${last.day}'
         : '${md.format(first)} – ${md.format(last)}';
+    final drag = _drag;
+    final lifted = drag?.block;
+    final ghost = lifted == null || !drag!.moved
+        ? null
+        : (
+            start: drag.toMinute,
+            end: drag.toMinute + drag.length,
+            title: (lifted.event['title'] as String?) ?? '',
+          );
 
     return GestureDetector(
       // 좌우 스와이프로 앞뒤 기간(월 뷰와 같은 제스처).
@@ -193,7 +363,7 @@ class _TimeGridState extends State<TimeGrid> {
                 ),
             ],
           ),
-          // 종일 줄 — 종일 일정이 하나라도 있을 때만.
+          // 종일 줄 — 종일 일정이 하나라도 있을 때만. 시각이 없어 끌어 옮기지는 않는다.
           if (layouts.any((x) => x.allDay.isNotEmpty))
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -232,42 +402,68 @@ class _TimeGridState extends State<TimeGrid> {
               controller: _scroll,
               // 입력바·탭바 독이 본문 위에 떠 있어, 여백이 없으면 21시 이후 줄이 독에 가린다.
               padding: EdgeInsets.only(bottom: listBottomPadding(context)),
-              child: SizedBox(
-                height: TimeGrid.hourHeight * 24,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: TimeGrid.gutter,
-                      child: Stack(
-                        children: [
-                          for (var h = 1; h < 24; h++)
-                            Positioned(
-                              top: h * TimeGrid.hourHeight - 7,
-                              left: 0,
-                              right: 4,
-                              child: Text(
-                                '$h',
-                                textAlign: TextAlign.right,
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(color: scheme.onSurfaceVariant),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    for (var i = 0; i < widget.days.length; i++)
-                      Expanded(
-                        child: _DayColumn(
-                          day: widget.days[i],
-                          blocks: layouts[i].blocks,
-                          isToday: ymd(widget.days[i]) == today,
-                          onTapEvent: widget.onTapEvent,
-                          onTapSlot: widget.onTapSlot,
-                          onLongPressEvent: widget.onLongPressEvent,
+              child: LayoutBuilder(
+                builder: (context, c) => GestureDetector(
+                  // 길게 누르기는 격자 전체가 받는다 — 블록을 들어 다른 날 열로 옮기고,
+                  // 빈 칸은 범위를 고른다. 블록의 탭은 블록이 먼저 가져간다.
+                  behavior: HitTestBehavior.opaque,
+                  onLongPressStart: (d) => _startDrag(d, c.maxWidth, layouts),
+                  onLongPressMoveUpdate: (d) => _updateDrag(d, c.maxWidth),
+                  onLongPressEnd: (_) => _endDrag(),
+                  onLongPressCancel: _cancelDrag,
+                  child: SizedBox(
+                    height: TimeGrid.hourHeight * 24,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: TimeGrid.gutter,
+                          child: Stack(
+                            children: [
+                              for (var h = 1; h < 24; h++)
+                                Positioned(
+                                  top: h * TimeGrid.hourHeight - 7,
+                                  left: 0,
+                                  right: 4,
+                                  child: Text(
+                                    '$h',
+                                    textAlign: TextAlign.right,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
+                        for (var i = 0; i < widget.days.length; i++)
+                          Expanded(
+                            child: _DayColumn(
+                              day: widget.days[i],
+                              blocks: layouts[i].blocks,
+                              isToday: ymd(widget.days[i]) == today,
+                              onTapEvent: widget.onTapEvent,
+                              onTapSlot: widget.onTapSlot,
+                              range:
+                                  drag != null &&
+                                      lifted == null &&
+                                      drag.col == i
+                                  ? drag.range
+                                  : null,
+                              ghost: ghost != null && drag!.toCol == i
+                                  ? ghost
+                                  : null,
+                              liftedId: ghost == null
+                                  ? null
+                                  : lifted!.event['id'] as int?,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -285,7 +481,9 @@ class _DayColumn extends StatelessWidget {
     required this.isToday,
     required this.onTapEvent,
     this.onTapSlot,
-    this.onLongPressEvent,
+    this.range,
+    this.ghost,
+    this.liftedId,
   });
 
   final DateTime day;
@@ -293,7 +491,15 @@ class _DayColumn extends StatelessWidget {
   final bool isToday;
   final ValueChanged<Map<String, dynamic>> onTapEvent;
   final void Function(DateTime day, TimeOfDay start)? onTapSlot;
-  final ValueChanged<Map<String, dynamic>>? onLongPressEvent;
+
+  /// 고르는 중인 범위(분) — 이 열에 칠한다.
+  final (int, int)? range;
+
+  /// 옮기는 중 새 자리 — 이 열에 그린다.
+  final _Ghost? ghost;
+
+  /// 옮기는 중인 일정 — 원래 블록은 흐리게 둔다.
+  final int? liftedId;
 
   void _tapAt(double dy) {
     final m = TimeGrid.slotMinuteAt(dy);
@@ -325,18 +531,35 @@ class _DayColumn extends StatelessWidget {
                   ),
                 ),
               for (final b in blocks)
+                Positioned.fromRect(
+                  rect: TimeGrid.blockRect(b, w),
+                  child: Opacity(
+                    opacity: liftedId != null && b.event['id'] == liftedId
+                        ? 0.35
+                        : 1,
+                    child: _Block(
+                      title: (b.event['title'] as String?) ?? '',
+                      time: b.event['time'] as String?,
+                      onTap: () => onTapEvent(b.event),
+                    ),
+                  ),
+                ),
+              if (range case (final s, final e)?)
                 Positioned(
-                  top: b.start / 60 * hh + 1,
-                  height: ((b.end - b.start) / 60 * hh - 2).clamp(14, 24 * hh),
-                  left: w / b.lanes * b.lane + 1,
-                  width: w / b.lanes - 2,
-                  child: _Block(
-                    title: (b.event['title'] as String?) ?? '',
-                    time: b.event['time'] as String?,
-                    onTap: () => onTapEvent(b.event),
-                    onLongPress: onLongPressEvent == null
-                        ? null
-                        : () => onLongPressEvent!(b.event),
+                  top: s / 60 * hh,
+                  left: 0,
+                  right: 0,
+                  height: (e - s) / 60 * hh,
+                  child: _RangeHighlight(label: '${_mm(s)}–${_mm(e)}'),
+                ),
+              if (ghost case final g?)
+                Positioned(
+                  top: g.start / 60 * hh + 1,
+                  left: 1,
+                  right: 1,
+                  height: ((g.end - g.start) / 60 * hh - 2).clamp(14, 24 * hh),
+                  child: _GhostBlock(
+                    label: '${_mm(g.start)}–${_mm(g.end)} ${g.title}',
                   ),
                 ),
             ],
@@ -355,17 +578,11 @@ class _DayColumn extends StatelessWidget {
 }
 
 class _Block extends StatelessWidget {
-  const _Block({
-    required this.title,
-    required this.time,
-    required this.onTap,
-    this.onLongPress,
-  });
+  const _Block({required this.title, required this.time, required this.onTap});
 
   final String title;
   final String? time;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -376,7 +593,6 @@ class _Block extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
           child: Text(
@@ -388,6 +604,70 @@ class _Block extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   color: scheme.onPrimaryContainer,
                 ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 길게 눌러 고르는 중인 범위 — 손가락 아래에서만 보이는 표시라 낭독에서 뺀다.
+class _RangeHighlight extends StatelessWidget {
+  const _RangeHighlight({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.18),
+          border: Border.all(color: scheme.primary),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+        alignment: Alignment.topLeft,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.fade,
+          softWrap: false,
+          style: AppType.size(
+            Theme.of(context).textTheme.labelSmall,
+          ).copyWith(fontWeight: FontWeight.w700, color: scheme.primary),
+        ),
+      ),
+    );
+  }
+}
+
+/// 옮기는 중 새 자리에 뜨는 블록 — 새 시각을 적어 놓을 자리를 알린다.
+class _GhostBlock extends StatelessWidget {
+  const _GhostBlock({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.85),
+          border: Border.all(color: scheme.primary),
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+        alignment: Alignment.topLeft,
+        child: Text(
+          label,
+          overflow: TextOverflow.fade,
+          style: AppType.size(Theme.of(context).textTheme.labelSmall).copyWith(
+            height: 1.2,
+            fontWeight: FontWeight.w700,
+            color: scheme.onPrimary,
           ),
         ),
       ),

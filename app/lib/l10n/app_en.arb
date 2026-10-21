@@ -463,6 +463,12 @@
     }
   },
   "calDeleted": "Event deleted.",
+  "calMoved": "Event moved.",
+  "calMovedTomorrow": "Moved to tomorrow.",
+  "calCopyTomorrow": "One more tomorrow, same time",
+  "calCopyNextWeek": "One more next week, same time",
+  "calCopiedTomorrow": "Added one more tomorrow at the same time.",
+  "calCopiedNextWeek": "Added one more next week at the same time.",
   "commonUndo": "Undo",
   "expensesTitleOf": "Money · {month}",
   "@expensesTitleOf": {

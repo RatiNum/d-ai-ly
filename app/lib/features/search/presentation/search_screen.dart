@@ -172,7 +172,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         setState(() => _watchEvents = true);
         final result = await EventFormSheet.show(context, event: row);
         if (result == EventFormResult.delete && mounted) {
-          await deleteEventWithUndo(context, ref, row);
+          await deleteEventWithUndo(context, row);
         }
       case SearchKind.goal:
         await GoalDetailSheet.show(context, row);

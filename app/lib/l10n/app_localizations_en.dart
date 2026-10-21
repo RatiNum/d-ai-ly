@@ -988,6 +988,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calDeleted => 'Event deleted.';
 
   @override
+  String get calMoved => 'Event moved.';
+
+  @override
+  String get calMovedTomorrow => 'Moved to tomorrow.';
+
+  @override
+  String get calCopyTomorrow => 'One more tomorrow, same time';
+
+  @override
+  String get calCopyNextWeek => 'One more next week, same time';
+
+  @override
+  String get calCopiedTomorrow => 'Added one more tomorrow at the same time.';
+
+  @override
+  String get calCopiedNextWeek => 'Added one more next week at the same time.';
+
+  @override
   String get commonUndo => 'Undo';
 
   @override

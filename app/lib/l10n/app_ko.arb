@@ -570,6 +570,12 @@
     }
   },
   "calDeleted": "일정을 지웠어요.",
+  "calMoved": "일정을 옮겼어요.",
+  "calMovedTomorrow": "내일로 옮겼어요.",
+  "calCopyTomorrow": "내일 같은 시간에 하나 더",
+  "calCopyNextWeek": "다음 주 같은 시간에 하나 더",
+  "calCopiedTomorrow": "내일 같은 시간에 하나 더 넣었어요.",
+  "calCopiedNextWeek": "다음 주 같은 시간에 하나 더 넣었어요.",
   "commonUndo": "되돌리기",
   "expensesTitleOf": "가계부 · {month}",
   "@expensesTitleOf": {
