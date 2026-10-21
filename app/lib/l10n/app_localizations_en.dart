@@ -944,6 +944,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryHintExpense => 'Category (e.g. Food)';
 
   @override
+  String get categoryLabel => 'Category';
+
+  @override
+  String get categoryCustom => 'Custom';
+
+  @override
+  String get categoryCustomHint => 'Category name';
+
+  @override
   String get recurringMonthlyExpense => 'Monthly recurring';
 
   @override
@@ -1048,6 +1057,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yesterdayLabel => 'Yesterday';
+
+  @override
+  String get dayBeforeYesterdayLabel => '2 days ago';
 
   @override
   String dateHeaderMd(int m, int d) {

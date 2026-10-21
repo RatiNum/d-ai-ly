@@ -6,17 +6,23 @@ import 'package:intl/intl.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/clock_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/widgets/day_chips.dart';
 import '../../goals/data/saving_service.dart';
+import '../data/quick_money_catalog.dart';
+import 'category_chips.dart';
 import 'money_actions.dart';
 
 /// 수입 폼 시트 — 새 수입 추가(정기 수입·저축 자동 배분 연동)와 기존 수입 수정.
 ///
 /// 수정 모드([income] 있음)는 금액·분류·메모·날짜를 채워 보여 주고 하단에 삭제 버튼을 둔다.
+/// 분류는 간편 입력의 분류 칩으로 고르고(다른 이름은 '직접 입력'), 날짜는 버튼 옆
+/// '오늘·어제·그제' 칩으로 바로 고른다.
 /// 금액을 고치면 그 수입이 저축 목표에 넣은 돈을 빼고 새 금액으로 다시 나눈다(배분
 /// 기록이 있는 수입만 — [SavingService.reallocateIncome]).
 class IncomeFormSheet extends ConsumerStatefulWidget {
@@ -52,8 +58,10 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
             (widget.income!['amount'] as num?)?.round() ?? 0,
           ),
   );
-  late final TextEditingController _category = TextEditingController(
-    text: widget.income?['category'] as String? ?? '',
+  late final CategoryChoice _category = CategoryChoice(
+    QuickMoneyKind.income,
+    widget.income?['category'] as String?,
+    editing: _editing,
   );
 
   /// 간편 입력이 남긴 메모('10월 월급')도 여기서 보고 고친다.
@@ -74,7 +82,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
   DateTime _initialDate() {
     final raw = widget.income?['date'] as String?;
     final parsed = raw == null ? null : DateTime.tryParse(raw);
-    return parsed ?? DateTime.now();
+    return parsed ?? ref.read(currentDayProvider);
   }
 
   @override
@@ -126,7 +134,7 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
       );
       return;
     }
-    final category = _category.text.trim();
+    final category = _category.value ?? '';
     final memo = _memo.text.trim();
     final repo = ref.read(expensesRepositoryProvider);
     final date = ymd(_date);
@@ -263,15 +271,11 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
               ),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: _category,
+            CategoryChipField(
+              choice: _category,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: l.categoryHintIncome,
-                prefixIcon: const Icon(Icons.label_outline),
-              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             TextField(
               controller: _memo,
               textInputAction: TextInputAction.done,
@@ -282,10 +286,16 @@ class _IncomeFormSheetState extends ConsumerState<IncomeFormSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_today, size: 18),
-              label: Text(DateFormat.MMMEd(locale).format(_date)),
-              onPressed: _pickDate,
+            DayChips(
+              today: ref.watch(currentDayProvider),
+              offsets: const [0, -1, -2],
+              value: _date,
+              onSelected: (d) => setState(() => _date = d),
+              leading: OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today, size: 18),
+                label: Text(DateFormat.MMMEd(locale).format(_date)),
+                onPressed: _pickDate,
+              ),
             ),
             if (!_editing) ...[
               SwitchListTile.adaptive(

@@ -429,6 +429,9 @@
   "addExpenseTitle": "Add expense",
   "amountRequired": "Amount (required)",
   "categoryHintExpense": "Category (e.g. Food)",
+  "categoryLabel": "Category",
+  "categoryCustom": "Custom",
+  "categoryCustomHint": "Category name",
   "recurringMonthlyExpense": "Monthly recurring",
   "recurDayLabel": "Day of month (1-31)",
   "invalidRecurDay": "Enter a day from 1 to 31.",
@@ -557,6 +560,7 @@
   },
   "todayLabel": "Today",
   "yesterdayLabel": "Yesterday",
+  "dayBeforeYesterdayLabel": "2 days ago",
   "dateHeaderMd": "{m}/{d}",
   "@dateHeaderMd": {
     "placeholders": {

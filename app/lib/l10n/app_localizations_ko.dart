@@ -916,6 +916,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get categoryHintExpense => '분류 (예: 식비)';
 
   @override
+  String get categoryLabel => '분류';
+
+  @override
+  String get categoryCustom => '직접 입력';
+
+  @override
+  String get categoryCustomHint => '분류 이름';
+
+  @override
   String get recurringMonthlyExpense => '매월 정기 지출';
 
   @override
@@ -1020,6 +1029,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get yesterdayLabel => '어제';
+
+  @override
+  String get dayBeforeYesterdayLabel => '그제';
 
   @override
   String dateHeaderMd(int m, int d) {

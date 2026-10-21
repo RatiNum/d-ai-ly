@@ -536,6 +536,9 @@
   "addExpenseTitle": "지출 추가",
   "amountRequired": "금액 (필수)",
   "categoryHintExpense": "분류 (예: 식비)",
+  "categoryLabel": "분류",
+  "categoryCustom": "직접 입력",
+  "categoryCustomHint": "분류 이름",
   "recurringMonthlyExpense": "매월 정기 지출",
   "recurDayLabel": "매월 반복일 (1~31)",
   "invalidRecurDay": "1~31 사이의 날짜를 입력해 주세요.",
@@ -664,6 +667,7 @@
   },
   "todayLabel": "오늘",
   "yesterdayLabel": "어제",
+  "dayBeforeYesterdayLabel": "그제",
   "dateHeaderMd": "{m}월 {d}일",
   "@dateHeaderMd": {
     "placeholders": {

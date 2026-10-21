@@ -1742,6 +1742,24 @@ abstract class AppLocalizations {
   /// **'분류 (예: 식비)'**
   String get categoryHintExpense;
 
+  /// No description provided for @categoryLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류'**
+  String get categoryLabel;
+
+  /// No description provided for @categoryCustom.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 입력'**
+  String get categoryCustom;
+
+  /// No description provided for @categoryCustomHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 이름'**
+  String get categoryCustomHint;
+
   /// No description provided for @recurringMonthlyExpense.
   ///
   /// In ko, this message translates to:
@@ -1915,6 +1933,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'어제'**
   String get yesterdayLabel;
+
+  /// No description provided for @dayBeforeYesterdayLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'그제'**
+  String get dayBeforeYesterdayLabel;
 
   /// No description provided for @dateHeaderMd.
   ///

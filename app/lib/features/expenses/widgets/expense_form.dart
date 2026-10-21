@@ -6,14 +6,19 @@ import 'package:intl/intl.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../core/utils/thousands_input_formatter.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../providers/clock_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/home_refresh.dart';
+import '../../../shared/widgets/day_chips.dart';
+import '../data/quick_money_catalog.dart';
+import 'category_chips.dart';
 import 'money_actions.dart';
 
 /// 지출 폼 시트 — 새 지출 추가와 기존 지출 수정을 한 화면으로 처리한다.
 ///
 /// 수정 모드([expense] 있음)는 금액·분류·사용처·날짜를 채워 보여 주고 하단에 삭제
-/// 버튼을 둔다. 삭제는 여기서 실행하지 않고 [MoneyFormResult.delete] 로 돌려줘 호출한
+/// 버튼을 둔다. 분류는 간편 입력의 분류 칩으로 고르고(다른 이름은 '직접 입력'), 날짜는
+/// 버튼 옆 '오늘·어제·그제' 칩으로 바로 고른다. 삭제는 여기서 실행하지 않고 [MoneyFormResult.delete] 로 돌려줘 호출한
 /// 타일이 확인·되돌리기 흐름을 맡는다(시트가 닫힌 뒤의 스낵바는 시트 컨텍스트로 못 띄운다).
 class ExpenseFormSheet extends ConsumerStatefulWidget {
   const ExpenseFormSheet({super.key, required this.month, this.expense});
@@ -48,8 +53,10 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
             (widget.expense!['amount'] as num?)?.round() ?? 0,
           ),
   );
-  late final TextEditingController _category = TextEditingController(
-    text: widget.expense?['category'] as String? ?? '',
+  late final CategoryChoice _category = CategoryChoice(
+    QuickMoneyKind.expense,
+    widget.expense?['category'] as String?,
+    editing: _editing,
   );
   late final TextEditingController _merchant = TextEditingController(
     text: widget.expense?['merchant'] as String? ?? '',
@@ -63,7 +70,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
   DateTime _initialDate() {
     final raw = widget.expense?['date'] as String?;
     final parsed = raw == null ? null : DateTime.tryParse(raw);
-    return parsed ?? DateTime.now();
+    return parsed ?? ref.read(currentDayProvider);
   }
 
   @override
@@ -115,7 +122,7 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       );
       return;
     }
-    final category = _category.text.trim();
+    final category = _category.value ?? '';
     final merchant = _merchant.text.trim();
     final repo = ref.read(expensesRepositoryProvider);
     final date = ymd(_date);
@@ -207,30 +214,30 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
               ),
             ),
             const SizedBox(height: 8),
+            // 분류는 칩으로 고르므로 사용처에서 Enter 면 바로 저장한다.
             TextField(
               controller: _merchant,
-              textInputAction: TextInputAction.next,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
               decoration: InputDecoration(
                 labelText: l.merchantLabel,
                 prefixIcon: const Icon(Icons.storefront_outlined),
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _category,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _save(),
-              decoration: InputDecoration(
-                labelText: l.categoryHintExpense,
-                prefixIcon: const Icon(Icons.label_outline),
-              ),
-            ),
+            CategoryChipField(choice: _category, onSubmitted: (_) => _save()),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_today, size: 18),
-              // '2026-10-01' 대신 '10월 1일 (목)'.
-              label: Text(DateFormat.MMMEd(locale).format(_date)),
-              onPressed: _pickDate,
+            DayChips(
+              today: ref.watch(currentDayProvider),
+              offsets: const [0, -1, -2],
+              value: _date,
+              onSelected: (d) => setState(() => _date = d),
+              leading: OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today, size: 18),
+                // '2026-10-01' 대신 '10월 1일 (목)'.
+                label: Text(DateFormat.MMMEd(locale).format(_date)),
+                onPressed: _pickDate,
+              ),
             ),
             if (!_editing) ...[
               SwitchListTile.adaptive(
