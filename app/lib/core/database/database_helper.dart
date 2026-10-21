@@ -32,7 +32,7 @@ class DatabaseHelper {
     if (override != null) {
       return openDatabase(
         override,
-        version: 12,
+        version: 13,
         onCreate: _createTables,
         onUpgrade: _onUpgrade,
       );
@@ -41,7 +41,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 12,
+      version: 13,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -171,6 +171,11 @@ class DatabaseHelper {
       // 수입별 저축 배분 기록 — 그 전 수입은 기록이 없어 지워도 배분이 남는다.
       await _createSavingDeposits(db);
     }
+    if (oldVersion < 13) {
+      // 기기 캘린더에 같이 쓴 일정의 그쪽 id — 고치고 지울 때 짝을 찾는다. 미러를 켜기
+      // 전 일정은 NULL 그대로(거꾸로 채우지 않는다).
+      await db.execute('ALTER TABLE calendar ADD COLUMN device_event_id TEXT');
+    }
   }
 
   /// 상호작용 로그 + 메타데이터 — 프리미엄 기능(회고·패턴 분석·변화 추적)의 재료.
@@ -282,6 +287,7 @@ class DatabaseHelper {
         memo       TEXT,
         repeat     TEXT DEFAULT 'none',
         end_time   TEXT,
+        device_event_id TEXT,
         created_at TEXT NOT NULL
       )
     ''');

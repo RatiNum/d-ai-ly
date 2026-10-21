@@ -21,6 +21,7 @@ void main() {
     expect(mac.backgroundWorker, isFalse);
     expect(mac.push, isFalse, reason: 'APNs 자격 없이는 토큰 발급이 안 된다');
     expect(mac.homeWidget, isFalse);
+    expect(mac.deviceCalendar, isFalse, reason: 'device_calendar 는 모바일 전용');
     expect(mac.ffiSqlite, isTrue);
     expect(mac.excludeFromBackup, isFalse);
   });
@@ -35,6 +36,7 @@ void main() {
       expect(m.backgroundWorker, isTrue, reason: os);
       expect(m.inAppScheduler, isFalse, reason: os);
       expect(m.push, isTrue, reason: os);
+      expect(m.deviceCalendar, isTrue, reason: os);
       expect(m.ffiSqlite, isFalse, reason: os);
     }
     expect(PlatformCaps.forOs('android').appleSignIn, isFalse);
@@ -70,6 +72,7 @@ void main() {
     expect(d.windowChannel, isFalse);
     expect(d.ffiSqlite, isTrue);
     expect(d.inAppScheduler, isTrue);
+    expect(d.deviceCalendar, isFalse);
     final web = PlatformCaps.forOs('web');
     expect(web.onDeviceModel, isFalse);
     expect(web.receiptOcr, isFalse);

@@ -52,7 +52,7 @@ void main() {
 
     await DatabaseHelper.resetForTest(path: path);
     final db = await DatabaseHelper.database;
-    expect(await db.getVersion(), 12);
+    expect(await db.getVersion(), 13);
     final exp = await db.query('expenses', orderBy: 'id');
     expect(exp.map((r) => r['category']), [null, '커피']);
     final inc = await db.query('incomes');
@@ -60,14 +60,17 @@ void main() {
     // budgets 의 NULL 은 '전체 월 예산' 이라는 다른 뜻 — 카테고리 예산 이름은 보존.
     final bud = await db.query('budgets');
     expect(bud.single['category'], '기타');
-    // v11: 시간표 사진의 끝 시각.
+    // v11: 시간표 사진의 끝 시각. v13: 기기 캘린더에 같이 쓴 일정의 그쪽 id.
     await db.insert('calendar', {
       'title': '자료구조',
       'date': '2026-10-05',
       'time': '09:00',
       'end_time': '10:15',
+      'device_event_id': 'dev-42',
     });
-    expect((await db.query('calendar')).single['end_time'], '10:15');
+    final row = (await db.query('calendar')).single;
+    expect(row['end_time'], '10:15');
+    expect(row['device_event_id'], 'dev-42');
     await DatabaseHelper.resetForTest();
     await dir.delete(recursive: true);
   });

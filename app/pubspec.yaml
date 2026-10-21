@@ -40,6 +40,8 @@ dependencies:
   home_widget: ^0.7.0
   cryptography: ^2.7.0
   speech_to_text: ^7.5.0
+  device_calendar: ^3.9.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
