@@ -1020,6 +1020,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moneyRepeatToday => 'Log again today';
 
   @override
+  String get frequentMoneyTitle => 'Frequent entries';
+
+  @override
+  String get frequentMoneyHide => 'Hide';
+
+  @override
+  String get frequentMoneyLearnTitle => 'Frequent entries';
+
+  @override
+  String get frequentMoneyLearnDesc =>
+      'Shows expenses and incomes you logged at least twice in the last two months as tiles above the ledger. One tap logs it again today.';
+
+  @override
+  String frequentMoneyFact(String label, String amount, int count) {
+    return '$label $amount · $count times';
+  }
+
+  @override
   String get recurringMonthlyIncome => 'Monthly recurring';
 
   @override
@@ -1857,6 +1875,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskMovedToday => 'Moved to today.';
+
+  @override
+  String get taskMoveTomorrow => 'Tomorrow';
+
+  @override
+  String get taskMovedTomorrow => 'Moved to tomorrow.';
+
+  @override
+  String get taskMoveDayLater => 'A day later';
+
+  @override
+  String get taskMovedDayLater => 'Moved a day later.';
+
+  @override
+  String get taskScheduleEvent => 'Add to calendar';
 
   @override
   String get taskDeleted => 'Task deleted.';

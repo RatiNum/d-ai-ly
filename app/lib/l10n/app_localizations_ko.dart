@@ -992,6 +992,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get moneyRepeatToday => '오늘 다시 기록';
 
   @override
+  String get frequentMoneyTitle => '자주 쓰는 기록';
+
+  @override
+  String get frequentMoneyHide => '숨기기';
+
+  @override
+  String get frequentMoneyLearnTitle => '자주 쓰는 기록';
+
+  @override
+  String get frequentMoneyLearnDesc =>
+      '최근 두 달 동안 두 번 이상 적은 지출·수입을 가계부 위에 타일로 띄워요. 한 번 누르면 오늘 날짜로 기록해요.';
+
+  @override
+  String frequentMoneyFact(String label, String amount, int count) {
+    return '$label $amount · $count번';
+  }
+
+  @override
   String get recurringMonthlyIncome => '매월 정기 수입';
 
   @override
@@ -1814,6 +1832,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get taskMovedToday => '오늘로 옮겼어요.';
+
+  @override
+  String get taskMoveTomorrow => '내일로';
+
+  @override
+  String get taskMovedTomorrow => '내일로 옮겼어요.';
+
+  @override
+  String get taskMoveDayLater => '하루 뒤로';
+
+  @override
+  String get taskMovedDayLater => '하루 뒤로 옮겼어요.';
+
+  @override
+  String get taskScheduleEvent => '일정으로 잡기';
 
   @override
   String get taskDeleted => '할 일을 지웠어요.';

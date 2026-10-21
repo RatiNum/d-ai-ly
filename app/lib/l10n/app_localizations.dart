@@ -1874,6 +1874,36 @@ abstract class AppLocalizations {
   /// **'오늘 다시 기록'**
   String get moneyRepeatToday;
 
+  /// No description provided for @frequentMoneyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓰는 기록'**
+  String get frequentMoneyTitle;
+
+  /// No description provided for @frequentMoneyHide.
+  ///
+  /// In ko, this message translates to:
+  /// **'숨기기'**
+  String get frequentMoneyHide;
+
+  /// No description provided for @frequentMoneyLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓰는 기록'**
+  String get frequentMoneyLearnTitle;
+
+  /// No description provided for @frequentMoneyLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 두 달 동안 두 번 이상 적은 지출·수입을 가계부 위에 타일로 띄워요. 한 번 누르면 오늘 날짜로 기록해요.'**
+  String get frequentMoneyLearnDesc;
+
+  /// No description provided for @frequentMoneyFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} {amount} · {count}번'**
+  String frequentMoneyFact(String label, String amount, int count);
+
   /// No description provided for @recurringMonthlyIncome.
   ///
   /// In ko, this message translates to:
@@ -3253,6 +3283,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'오늘로 옮겼어요.'**
   String get taskMovedToday;
+
+  /// No description provided for @taskMoveTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일로'**
+  String get taskMoveTomorrow;
+
+  /// No description provided for @taskMovedTomorrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'내일로 옮겼어요.'**
+  String get taskMovedTomorrow;
+
+  /// No description provided for @taskMoveDayLater.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 뒤로'**
+  String get taskMoveDayLater;
+
+  /// No description provided for @taskMovedDayLater.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 뒤로 옮겼어요.'**
+  String get taskMovedDayLater;
+
+  /// No description provided for @taskScheduleEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정으로 잡기'**
+  String get taskScheduleEvent;
 
   /// No description provided for @taskDeleted.
   ///
