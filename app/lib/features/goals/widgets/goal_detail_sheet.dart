@@ -14,6 +14,7 @@ import '../../../shared/widgets/type_badge.dart';
 import '../../../shared/xp_feedback.dart';
 import '../data/saving_service.dart';
 import 'reschedule_sheet.dart';
+import 'task_actions.dart';
 
 /// 목표 상세(SOT: Bottom Sheet): 진행률 + 태스크 완료 + 재조정/포기.
 class GoalDetailSheet extends ConsumerWidget {
@@ -316,6 +317,22 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     }
   }
 
+  /// 오른쪽 클릭 — 완료(완료 취소)·오늘로 옮기기·삭제.
+  Future<void> _menu(Offset at) async {
+    final action = await showTaskMenu(context, at, widget.task, done: _done);
+    if (!mounted) return;
+    switch (action) {
+      case TaskAction.complete || TaskAction.uncomplete:
+        await _toggle();
+      case TaskAction.moveToday:
+        await moveTaskToTodayWithUndo(context, widget.task);
+      case TaskAction.delete:
+        await deleteTaskWithUndo(context, widget.task);
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -324,6 +341,7 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: _toggle,
+      onSecondaryTapUp: (d) => _menu(d.globalPosition),
       // 스크린리더의 탭은 아래 체크박스 노드가 맡는다(행 탭이 시트 노드로 새지 않게).
       excludeFromSemantics: true,
       child: Padding(
@@ -386,12 +404,8 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
             IconButton(
               tooltip: AppLocalizations.of(context)!.a11yDeleteTask,
               icon: const Icon(Icons.delete_outline, size: 19),
-              onPressed: () async {
-                await ref
-                    .read(tasksRepositoryProvider)
-                    .deleteTask(widget.task['id'] as int);
-                invalidateTaskRelated(ref, goalId: widget.goalId);
-              },
+              // 오른쪽 클릭 메뉴의 삭제와 같다(되돌리기 스낵바).
+              onPressed: () => deleteTaskWithUndo(context, widget.task),
             ),
           ],
         ),

@@ -15,14 +15,18 @@ import 'features/home/presentation/home_screen.dart';
 import 'features/goals/presentation/goals_screen.dart';
 import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
+import 'features/expenses/widgets/quick_money_sheet.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'features/search/presentation/search_screen.dart';
+import 'features/settings/presentation/settings_screen.dart';
 import 'providers/clock_provider.dart';
 import 'providers/home_refresh.dart';
 import 'providers/nudge_provider.dart';
 import 'providers/settings_provider.dart';
 import 'shared/app_snack.dart';
 import 'shared/keep_all.dart';
+import 'shared/shortcuts/app_shortcuts.dart';
 import 'shared/widgets/demo_stage.dart';
 import 'app_restart.dart';
 
@@ -101,6 +105,9 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   bool _authInFlight = false; // 자동 시도와 버튼 재시도의 프롬프트 중복 방지
   DateTime? _awaySince; // 실제로 화면에서 사라진(hidden·paused) 시각
 
+  /// 덮개 아래 앱의 초점 범위 — 덮개를 걷으면 키보드 초점을 여기로 돌려준다.
+  final _content = FocusScopeNode(debugLabel: 'app content');
+
   DateTime _now() => (widget.now ?? DateTime.now)();
 
   @override
@@ -115,6 +122,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _content.dispose();
     super.dispose();
   }
 
@@ -128,8 +136,18 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     if (enabled) {
       // 첫 프레임 뒤에 자동으로 1회 인증 — 실패해도 버튼으로 재시도 가능.
       WidgetsBinding.instance.addPostFrameCallback((_) => _tryUnlock());
+    } else {
+      _returnFocus();
     }
   }
+
+  /// 덮개가 걷히면 키보드 초점을 앱으로 돌려준다. 덮개에 있던 초점이 사라지면 단축키
+  /// ·Tab 이동이 닿을 곳이 없다(macOS 는 무엇이든 누르기 전까지 키가 먹지 않았다).
+  void _returnFocus() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted && _locked == false && !_content.hasFocus) {
+      _content.requestFocus();
+    }
+  });
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -172,7 +190,10 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     try {
       final reason = AppLocalizations.of(context)!.appLockReason;
       final ok = await _service.authenticate(reason);
-      if (ok && mounted) setState(() => _locked = false);
+      if (ok && mounted) {
+        setState(() => _locked = false);
+        _returnFocus();
+      }
     } finally {
       _authInFlight = false;
     }
@@ -190,9 +211,12 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
           child: ExcludeFocus(
             // 하드웨어 키보드 입력이 덮개 아래 입력바로 새지 않게(macOS).
             excluding: covered,
-            child: ExcludeSemantics(
-              excluding: covered,
-              child: TickerMode(enabled: !covered, child: widget.child),
+            child: FocusScope(
+              node: _content,
+              child: ExcludeSemantics(
+                excluding: covered,
+                child: TickerMode(enabled: !covered, child: widget.child),
+              ),
             ),
           ),
         ),
@@ -382,10 +406,21 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 ///
 /// [initialIndex] 로 시작 탭을 정한다. 일반 빌드는 홈, 시연 레이아웃은 칸마다 다른
 /// 탭으로 시작하되 탭바는 살아 있어 어느 칸에서든 옮겨 다닐 수 있다.
+///
+/// 키보드 단축키([ShellShortcuts], macOS 는 ⌘ · 그 밖은 Ctrl): K·F 검색, N 간편 입력
+/// (지출), L 입력창, 1–4 탭(홈·목표·캘린더·가계부), `,` 설정, `/` 단축키 보기.
+/// 시연 레이아웃에서는 마지막으로 누르거나 입력한 칸이 받는다.
 class AppShell extends ConsumerStatefulWidget {
-  const AppShell({super.key, this.initialIndex = 0});
+  const AppShell({
+    super.key,
+    this.initialIndex = 0,
+    @visibleForTesting this.screens,
+  });
 
   final int initialIndex;
+
+  /// 테스트에서 탭 화면을 바꿔 끼운다(기본 홈·목표·캘린더·가계부).
+  final List<Widget>? screens;
 
   static const tabCount = 4;
 
@@ -409,8 +444,12 @@ class _AppShellState extends ConsumerState<AppShell>
     curve: Curves.easeOutCubic,
   );
 
+  /// ⌘L — 입력바가 듣고 입력창에 초점을 준다.
+  final _inputFocus = FocusRequest();
+
   @override
   void dispose() {
+    _inputFocus.dispose();
     _tabCurve.dispose();
     _tabAnim.dispose();
     super.dispose();
@@ -424,52 +463,77 @@ class _AppShellState extends ConsumerState<AppShell>
   ];
   static const _tabs = ['home', 'goals', 'calendar', 'expenses'];
 
+  void _selectTab(int index) {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+    _tabAnim.forward(from: 0);
+  }
+
+  /// 셸의 내비게이터(시연 레이아웃은 그 칸의 내비게이터)에 화면을 올린다.
+  void _push(Widget screen) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => screen));
+
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final tab = _tabs[_currentIndex];
     // 입력바를 본문 위 레이어가 아니라 하단 독(입력바 + 탭바)에 둔다. Scaffold 는
     // 스낵바를 하단 위젯 **위에** 올리므로, 결과 스낵바가 입력창을 가리지 않는다
     // (본문 레이어에 두면 스낵바가 그 위에 겹친다 — 리허설에서 지적된 불편).
     // extendBody 로 본문이 독 뒤까지 이어져 입력바의 블러가 여전히 내용을 비춘다.
-    return Scaffold(
-      extendBody: true,
-      body: FadeTransition(
-        opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
-        child: ScaleTransition(
-          scale: Tween(begin: 0.99, end: 1.0).animate(_tabCurve),
-          child: IndexedStack(index: _currentIndex, children: _screens),
+    return ShellShortcuts(
+      onSearch: () => _push(const SearchScreen()),
+      onQuickMoney: () => QuickMoneySheet.show(context),
+      onFocusInput: _inputFocus.request,
+      onTab: _selectTab,
+      onSettings: () => _push(const SettingsScreen()),
+      onHelp: () => showShortcutHelp(context),
+      child: Scaffold(
+        extendBody: true,
+        body: FadeTransition(
+          opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
+          child: ScaleTransition(
+            scale: Tween(begin: 0.99, end: 1.0).animate(_tabCurve),
+            child: IndexedStack(
+              index: _currentIndex,
+              children: widget.screens ?? _screens,
+            ),
+          ),
         ),
-      ),
-      bottomNavigationBar: _BottomDock(
-        inputBar: BottomInputBar(contextTab: _tabs[_currentIndex]),
-        navigationBar: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (index) {
-            if (index == _currentIndex) return;
-            setState(() => _currentIndex = index);
-            _tabAnim.forward(from: 0);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: AppLocalizations.of(context)!.navHome,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.flag_outlined),
-              selectedIcon: const Icon(Icons.flag),
-              label: AppLocalizations.of(context)!.navGoals,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.calendar_month_outlined),
-              selectedIcon: const Icon(Icons.calendar_month),
-              label: AppLocalizations.of(context)!.navCalendar,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              selectedIcon: const Icon(Icons.account_balance_wallet),
-              label: AppLocalizations.of(context)!.navExpenses,
-            ),
-          ],
+        bottomNavigationBar: _BottomDock(
+          inputBar: BottomInputBar(contextTab: tab, focusRequests: _inputFocus),
+          navigationBar: NavigationBar(
+            selectedIndex: _currentIndex,
+            onDestinationSelected: _selectTab,
+            // 툴팁에 데스크톱은 단축키를 덧붙인다('홈 (⌘1)').
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home),
+                label: l.navHome,
+                tooltip: withShortcut(l, l.navHome, ShellKeys.tabs[0]),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.flag_outlined),
+                selectedIcon: const Icon(Icons.flag),
+                label: l.navGoals,
+                tooltip: withShortcut(l, l.navGoals, ShellKeys.tabs[1]),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.calendar_month_outlined),
+                selectedIcon: const Icon(Icons.calendar_month),
+                label: l.navCalendar,
+                tooltip: withShortcut(l, l.navCalendar, ShellKeys.tabs[2]),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                selectedIcon: const Icon(Icons.account_balance_wallet),
+                label: l.navExpenses,
+                tooltip: withShortcut(l, l.navExpenses, ShellKeys.tabs[3]),
+              ),
+            ],
+          ),
         ),
       ),
     );

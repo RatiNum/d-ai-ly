@@ -402,6 +402,25 @@
   "tooltipNudge": "알림",
   "tooltipSearch": "검색",
   "tooltipSettings": "설정",
+  "tooltipWithShortcut": "{label} ({keys})",
+  "@tooltipWithShortcut": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutsTitle": "단축키",
+  "shortcutsQuickExpense": "간편 입력 (지출)",
+  "shortcutsFocusInput": "입력창으로 가기",
+  "shortcutsTabs": "탭 옮기기",
+  "shortcutsHelp": "단축키 보기",
+  "shortcutsOr": "또는",
+  "shortcutsDemoNote": "시연 화면에서는 마지막으로 누른 칸에서 동작해요.",
+  "shortcutsRightClickNote": "가계부 내역이나 할 일을 오른쪽 클릭하면 수정·삭제 같은 메뉴가 떠요.",
   "editGoal": "목표 수정",
   "deadlineNone": "마감일 없음",
   "pickDeadline": "마감일 선택",
@@ -598,6 +617,7 @@
   },
   "expenseDeleted": "지출을 지웠어요.",
   "incomeDeleted": "수입을 지웠어요.",
+  "moneyRepeatToday": "오늘 다시 기록",
   "recurringMonthlyIncome": "매월 정기 수입",
   "recurringLearnTitle": "매달 반복 찾기",
   "recurringLearnDesc": "같은 돈이 매달 비슷한 날에 나가거나 들어오면 매달 반복으로 등록하자고 물어봐요.",
@@ -1341,6 +1361,11 @@
   },
   "dueTomorrow": "내일",
   "taskDoneXp": "완료! +10 XP",
+  "taskMarkDone": "완료",
+  "taskMarkUndone": "완료 취소",
+  "taskMoveToday": "오늘로 옮기기",
+  "taskMovedToday": "오늘로 옮겼어요.",
+  "taskDeleted": "할 일을 지웠어요.",
   "goalDoneXp": "목표 달성! +100 XP 🎉",
   "addIncomeBtn": "수입 등록",
   "addExpenseBtn": "지출 등록",

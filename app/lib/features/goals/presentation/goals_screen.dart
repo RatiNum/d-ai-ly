@@ -15,6 +15,7 @@ import '../../../shared/widgets/type_badge.dart';
 import '../../../shared/xp_feedback.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/goal_form.dart';
+import '../widgets/task_actions.dart';
 import 'archived_goals_screen.dart';
 import 'saving_allocation_screen.dart';
 import '../../../shared/layout.dart';
@@ -251,6 +252,22 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
     showXpSnack(context, goalCompleted: goalCompleted);
   }
 
+  /// 오른쪽 클릭 — 완료·오늘로 옮기기·삭제.
+  Future<void> _menu(Offset at) async {
+    final action = await showTaskMenu(context, at, widget.task, done: _checked);
+    if (!mounted) return;
+    switch (action) {
+      case TaskAction.complete:
+        await _complete();
+      case TaskAction.moveToday:
+        await moveTaskToTodayWithUndo(context, widget.task);
+      case TaskAction.delete:
+        await deleteTaskWithUndo(context, widget.task);
+      case TaskAction.uncomplete || null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -266,6 +283,7 @@ class _TaskTileState extends ConsumerState<_TaskTile> {
             borderRadius: BorderRadius.circular(AppRadius.md),
             // 타일 전체 탭도 체크와 같은 완료 핸들러를 공유한다.
             onTap: _complete,
+            onSecondaryTapUp: (d) => _menu(d.globalPosition),
             child: Padding(
               // 체크의 탭 영역(48)이 위아래·왼쪽 여백을 겸한다.
               padding: const EdgeInsets.only(left: 2, right: 10),

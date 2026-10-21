@@ -8,6 +8,7 @@ import '../../../providers/home_refresh.dart';
 import '../../../shared/round_check.dart';
 import '../../../shared/xp_feedback.dart';
 import '../../../providers/today_provider.dart';
+import '../../goals/widgets/task_actions.dart';
 
 /// Things 3 'Today' 뷰 축소판 — 오늘 예정 태스크를 홈에서 바로 완료.
 /// 헤더의 미니 파이(CircularProgressIndicator)가 오늘 진행률을 보여준다.
@@ -131,35 +132,55 @@ class _TodayTaskRowState extends ConsumerState<_TodayTaskRow> {
     showXpSnack(context, goalCompleted: goalCompleted);
   }
 
+  /// 오른쪽 클릭 — 완료·삭제(오늘 할 일이라 오늘로 옮기기는 없다).
+  Future<void> _menu(Offset at) async {
+    final action = await showTaskMenu(context, at, widget.task, done: _checked);
+    if (!mounted) return;
+    switch (action) {
+      case TaskAction.complete:
+        await _complete();
+      case TaskAction.moveToday:
+        await moveTaskToTodayWithUndo(context, widget.task);
+      case TaskAction.delete:
+        await deleteTaskWithUndo(context, widget.task);
+      case TaskAction.uncomplete || null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     // 행 하나가 '제목 · 목표' 체크박스 하나로 읽힌다(카드 전체가 한 노드로 뭉치지 않게).
-    return MergeSemantics(
-      child: Row(
-        children: [
-          RoundCheck(checked: _checked, size: 20, onTap: _complete),
-          Expanded(
-            child: Text(
-              widget.task['title'] as String? ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onSecondaryTapUp: (d) => _menu(d.globalPosition),
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            RoundCheck(checked: _checked, size: 20, onTap: _complete),
+            Expanded(
+              child: Text(
+                widget.task['title'] as String? ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 110),
-            child: Text(
-              widget.task['goal_title'] as String? ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppType.size(
-                Theme.of(context).textTheme.labelSmall,
-              ).copyWith(color: scheme.onSurfaceVariant),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 110),
+              child: Text(
+                widget.task['goal_title'] as String? ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.size(
+                  Theme.of(context).textTheme.labelSmall,
+                ).copyWith(color: scheme.onSurfaceVariant),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

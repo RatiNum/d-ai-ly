@@ -711,6 +711,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSettings => 'Settings';
 
   @override
+  String tooltipWithShortcut(String label, String keys) {
+    return '$label ($keys)';
+  }
+
+  @override
+  String get shortcutsTitle => 'Keyboard shortcuts';
+
+  @override
+  String get shortcutsQuickExpense => 'Quick entry (expense)';
+
+  @override
+  String get shortcutsFocusInput => 'Go to the input bar';
+
+  @override
+  String get shortcutsTabs => 'Switch tabs';
+
+  @override
+  String get shortcutsHelp => 'Show shortcuts';
+
+  @override
+  String get shortcutsOr => 'or';
+
+  @override
+  String get shortcutsDemoNote =>
+      'In the demo layout, shortcuts act on the pane you clicked last.';
+
+  @override
+  String get shortcutsRightClickNote =>
+      'Right-click an entry or a task for actions like edit and delete.';
+
+  @override
   String get editGoal => 'Edit goal';
 
   @override
@@ -1015,6 +1046,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incomeDeleted => 'Income deleted.';
+
+  @override
+  String get moneyRepeatToday => 'Log again today';
 
   @override
   String get recurringMonthlyIncome => 'Monthly recurring';
@@ -1842,6 +1876,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taskDoneXp => 'Done! +10 XP';
+
+  @override
+  String get taskMarkDone => 'Mark done';
+
+  @override
+  String get taskMarkUndone => 'Mark not done';
+
+  @override
+  String get taskMoveToday => 'Move to today';
+
+  @override
+  String get taskMovedToday => 'Moved to today.';
+
+  @override
+  String get taskDeleted => 'Task deleted.';
 
   @override
   String get goalDoneXp => 'Goal achieved! +100 XP 🎉';
