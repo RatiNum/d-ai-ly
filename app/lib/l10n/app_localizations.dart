@@ -1316,6 +1316,54 @@ abstract class AppLocalizations {
   /// **'설정'**
   String get tooltipSettings;
 
+  /// No description provided for @tooltipWithShortcut.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} ({keys})'**
+  String tooltipWithShortcut(String label, String keys);
+
+  /// No description provided for @shortcutsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'단축키'**
+  String get shortcutsTitle;
+
+  /// No description provided for @shortcutsQuickExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'간편 입력 (지출)'**
+  String get shortcutsQuickExpense;
+
+  /// No description provided for @shortcutsFocusInput.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력창으로 가기'**
+  String get shortcutsFocusInput;
+
+  /// No description provided for @shortcutsTabs.
+  ///
+  /// In ko, this message translates to:
+  /// **'탭 옮기기'**
+  String get shortcutsTabs;
+
+  /// No description provided for @shortcutsHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'단축키 보기'**
+  String get shortcutsHelp;
+
+  /// No description provided for @shortcutsOr.
+  ///
+  /// In ko, this message translates to:
+  /// **'또는'**
+  String get shortcutsOr;
+
+  /// No description provided for @shortcutsDemoNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'시연 화면에서는 마지막으로 누른 칸에서 동작해요.'**
+  String get shortcutsDemoNote;
+
   /// No description provided for @editGoal.
   ///
   /// In ko, this message translates to:

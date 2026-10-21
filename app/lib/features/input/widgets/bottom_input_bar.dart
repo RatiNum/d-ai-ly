@@ -22,6 +22,7 @@ import '../../../providers/today_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
+import '../../../shared/shortcuts/app_shortcuts.dart';
 import '../../expenses/widgets/quick_money_sheet.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../../insights/patterns/event_duration.dart';
@@ -51,9 +52,16 @@ import 'input_assist_row.dart';
 const double _innerRadius = AppRadius.xl - 1.4;
 
 class BottomInputBar extends ConsumerStatefulWidget {
-  const BottomInputBar({super.key, this.contextTab = 'home'});
+  const BottomInputBar({
+    super.key,
+    this.contextTab = 'home',
+    this.focusRequests,
+  });
 
   final String contextTab;
+
+  /// 울리면 입력창에 초점을 준다 — 셸의 ⌘L(입력창으로 가기).
+  final Listenable? focusRequests;
 
   @override
   ConsumerState<BottomInputBar> createState() => _BottomInputBarState();
@@ -125,10 +133,23 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         setState(() {});
       }
     });
+    widget.focusRequests?.addListener(_focusField);
   }
 
   @override
+  void didUpdateWidget(covariant BottomInputBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusRequests != widget.focusRequests) {
+      oldWidget.focusRequests?.removeListener(_focusField);
+      widget.focusRequests?.addListener(_focusField);
+    }
+  }
+
+  void _focusField() => _focusNode.requestFocus();
+
+  @override
   void dispose() {
+    widget.focusRequests?.removeListener(_focusField);
     _pendingExpiry?.cancel();
     _fixTimer?.cancel();
     _sparkleCtrl.dispose();
@@ -801,7 +822,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                   children: [
                     // 간편 입력(분류 → 금액) — 어느 탭에서든 지출로 연다.
                     IconButton.filledTonal(
-                      tooltip: AppLocalizations.of(context)!.quickEntry,
+                      tooltip: withShortcut(
+                        AppLocalizations.of(context)!,
+                        AppLocalizations.of(context)!.quickEntry,
+                        ShellKeys.quickMoney,
+                      ),
                       icon: const Icon(Icons.grid_view_rounded, size: 20),
                       onPressed: () => QuickMoneySheet.show(context),
                     ),

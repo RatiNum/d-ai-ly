@@ -684,6 +684,32 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tooltipSettings => '설정';
 
   @override
+  String tooltipWithShortcut(String label, String keys) {
+    return '$label ($keys)';
+  }
+
+  @override
+  String get shortcutsTitle => '단축키';
+
+  @override
+  String get shortcutsQuickExpense => '간편 입력 (지출)';
+
+  @override
+  String get shortcutsFocusInput => '입력창으로 가기';
+
+  @override
+  String get shortcutsTabs => '탭 옮기기';
+
+  @override
+  String get shortcutsHelp => '단축키 보기';
+
+  @override
+  String get shortcutsOr => '또는';
+
+  @override
+  String get shortcutsDemoNote => '시연 화면에서는 마지막으로 누른 칸에서 동작해요.';
+
+  @override
   String get editGoal => '목표 수정';
 
   @override

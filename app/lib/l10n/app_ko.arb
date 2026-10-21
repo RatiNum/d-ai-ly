@@ -402,6 +402,24 @@
   "tooltipNudge": "알림",
   "tooltipSearch": "검색",
   "tooltipSettings": "설정",
+  "tooltipWithShortcut": "{label} ({keys})",
+  "@tooltipWithShortcut": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "keys": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutsTitle": "단축키",
+  "shortcutsQuickExpense": "간편 입력 (지출)",
+  "shortcutsFocusInput": "입력창으로 가기",
+  "shortcutsTabs": "탭 옮기기",
+  "shortcutsHelp": "단축키 보기",
+  "shortcutsOr": "또는",
+  "shortcutsDemoNote": "시연 화면에서는 마지막으로 누른 칸에서 동작해요.",
   "editGoal": "목표 수정",
   "deadlineNone": "마감일 없음",
   "pickDeadline": "마감일 선택",

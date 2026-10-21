@@ -711,6 +711,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipSettings => 'Settings';
 
   @override
+  String tooltipWithShortcut(String label, String keys) {
+    return '$label ($keys)';
+  }
+
+  @override
+  String get shortcutsTitle => 'Keyboard shortcuts';
+
+  @override
+  String get shortcutsQuickExpense => 'Quick entry (expense)';
+
+  @override
+  String get shortcutsFocusInput => 'Go to the input bar';
+
+  @override
+  String get shortcutsTabs => 'Switch tabs';
+
+  @override
+  String get shortcutsHelp => 'Show shortcuts';
+
+  @override
+  String get shortcutsOr => 'or';
+
+  @override
+  String get shortcutsDemoNote =>
+      'In the demo layout, shortcuts act on the pane you clicked last.';
+
+  @override
   String get editGoal => 'Edit goal';
 
   @override

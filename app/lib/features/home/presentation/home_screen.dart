@@ -13,6 +13,7 @@ import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../suggestions/widgets/time_pattern_card.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/shortcuts/app_shortcuts.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
@@ -58,14 +59,14 @@ class HomeScreen extends ConsumerWidget {
           ),
           IconButton(
             icon: const Icon(Icons.search),
-            tooltip: l.tooltipSearch,
+            tooltip: withShortcut(l, l.tooltipSearch, ShellKeys.search),
             onPressed: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
           ),
           IconButton(
             icon: const Icon(Icons.settings),
-            tooltip: l.tooltipSettings,
+            tooltip: withShortcut(l, l.tooltipSettings, ShellKeys.settings),
             onPressed: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
