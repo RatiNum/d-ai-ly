@@ -588,8 +588,9 @@ class _EventTile extends ConsumerWidget {
           child: Row(
             children: [
               // 좌측 고정폭 시간 컬럼(시간 없으면 '종일') — 세로 정렬로 스캔 속도 확보.
+              // 글자를 키우면 '10:00' 이 '10:'/'00' 으로 갈라지지 않게 폭도 같이 키운다.
               SizedBox(
-                width: 48,
+                width: MediaQuery.textScalerOf(context).scale(48),
                 child: Text(
                   // 끝 시각이 있으면 두 줄('10:00' / '~12:00').
                   time == null
