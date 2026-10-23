@@ -179,7 +179,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           ),
           // 몇 주째 같은 요일·시각에 넣은 일정이 보이면 매주 반복으로 바꿀지 묻는 카드.
-          const RecurringEventCard(),
+          // 주·3일 격자에서는 격자 위에 자리가 있을 때만(RecurringEventCardOverGrid).
+          if (view == CalendarView.month || view == CalendarView.list)
+            const RecurringEventCard(),
           Expanded(
             child: events.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -199,7 +201,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     view == CalendarView.threeDay) {
                   final week = view == CalendarView.week;
                   final days = visibleDays(week: week, selected: _selected);
-                  return TimeGrid(
+                  final grid = TimeGrid(
                     days: days,
                     events: all,
                     selected: _selected,
@@ -245,6 +247,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       );
                     },
                   );
+                  return RecurringEventCardOverGrid(grid: grid);
                 }
                 if (view == CalendarView.list) {
                   return _Agenda(events: all);

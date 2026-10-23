@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
@@ -146,5 +147,123 @@ class _RecurringEventCardState extends ConsumerState<RecurringEventCard> {
   static void _refresh(ProviderContainer container) {
     invalidateCalendarRelatedIn(container);
     container.invalidate(recurringEventSuggestionProvider);
+  }
+}
+
+/// 주·3일 격자 위의 카드 — 격자 머리(기간·날짜)와 두어 시간 칸을 남기고도 들어갈 때만
+/// 보인다. 짧은 화면·큰 글자에서는 카드를 빼고 격자에 자리를 준다(월·목록 뷰에서는 보인다).
+class RecurringEventCardOverGrid extends StatelessWidget {
+  const RecurringEventCardOverGrid({super.key, required this.grid});
+
+  final Widget grid;
+
+  @override
+  Widget build(BuildContext context) {
+    // 머리는 글자 크기를 따라 커지고, 시간 칸 두 칸(1시간 48dp)은 그대로다.
+    final reserve = 100 + MediaQuery.textScalerOf(context).scale(100);
+    return LayoutBuilder(
+      builder: (context, c) => Column(
+        children: [
+          _HideIfTaller(
+            maxHeight: c.maxHeight - reserve,
+            child: const RecurringEventCard(),
+          ),
+          Expanded(child: grid),
+        ],
+      ),
+    );
+  }
+}
+
+/// [child] 가 [maxHeight] 안에 들어갈 때만 보인다 — 넘치면 자리를 차지하지 않고(높이 0)
+/// 그리지도, 눌리지도, 읽히지도 않는다.
+class _HideIfTaller extends SingleChildRenderObjectWidget {
+  const _HideIfTaller({required this.maxHeight, required Widget super.child});
+
+  final double maxHeight;
+
+  @override
+  _RenderHideIfTaller createRenderObject(BuildContext context) =>
+      _RenderHideIfTaller(maxHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHideIfTaller renderObject,
+  ) {
+    renderObject.maxHeight = maxHeight;
+  }
+}
+
+class _RenderHideIfTaller extends RenderProxyBox {
+  _RenderHideIfTaller(this._maxHeight);
+
+  double _maxHeight;
+
+  set maxHeight(double value) {
+    if (value == _maxHeight) return;
+    _maxHeight = value;
+    markNeedsLayout();
+  }
+
+  /// 지난 배치에서 들어갔나.
+  bool _fits = true;
+
+  BoxConstraints _childConstraints(BoxConstraints c) =>
+      c.loosen().copyWith(maxHeight: double.infinity);
+
+  Size _sizeFor(BoxConstraints c, Size child) =>
+      c.constrain(child.height <= _maxHeight ? child : Size(child.width, 0));
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    return _sizeFor(
+      constraints,
+      child.getDryLayout(_childConstraints(constraints)),
+    );
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    final fits = child.size.height <= _maxHeight;
+    if (fits != _fits) {
+      _fits = fits;
+      markNeedsSemanticsUpdate();
+    }
+    size = _sizeFor(constraints, child.size);
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) {
+    final h = super.computeMinIntrinsicHeight(width);
+    return h <= _maxHeight ? h : 0;
+  }
+
+  @override
+  double computeMaxIntrinsicHeight(double width) {
+    final h = super.computeMaxIntrinsicHeight(width);
+    return h <= _maxHeight ? h : 0;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_fits) super.paint(context, offset);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      _fits && super.hitTestChildren(result, position: position);
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (_fits) super.visitChildrenForSemantics(visitor);
   }
 }
