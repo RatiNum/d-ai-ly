@@ -40,8 +40,16 @@ dependencies:
   home_widget: ^0.7.0
   cryptography: ^2.7.0
   speech_to_text: ^7.5.0
-  device_calendar: ^3.9.0
+  # 기기 캘린더 읽기·쓰기. 3.x 는 Android 모듈에 namespace 가 없고 jcenter 를 써 AGP 8 에서
+  # 빌드되지 않는다 — 4.x 를 쓰되 아래 timezone 덮어쓰기가 필요하다.
+  device_calendar: ^4.3.3
   url_launcher: ^6.3.3
+
+# device_calendar 4.x 가 timezone ^0.9 를 요구하지만 알림(flutter_local_notifications 19)이
+# ^0.10 을 쓴다. device_calendar 가 쓰는 API(TZDateTime·initializeTimeZones·local)는 두 버전이
+# 같다(device_calendar_plugin_test 가 이 조합으로 컴파일·변환을 확인한다).
+dependency_overrides:
+  timezone: ^0.10.1
 
 dev_dependencies:
   flutter_test:

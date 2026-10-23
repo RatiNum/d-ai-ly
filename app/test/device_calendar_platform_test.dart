@@ -26,10 +26,16 @@ const _usageKeys = [
 ];
 
 void main() {
-  test('pubspec 이 device_calendar 와 url_launcher(기기 캘린더 열기)를 쓴다', () {
+  test('pubspec 이 device_calendar 4.x 와 url_launcher(기기 캘린더 열기)를 쓴다', () {
     final pubspec = _read('pubspec.yaml');
-    expect(pubspec, contains('device_calendar:'));
+    // 3.x 의 Android 모듈은 namespace 가 없고 jcenter 를 써 AGP 8 에서 빌드되지 않는다.
+    expect(pubspec, contains('device_calendar: ^4.'));
     expect(pubspec, contains('url_launcher:'));
+    // 4.x 의 timezone ^0.9 요구를 알림 쪽 ^0.10 으로 맞춘다.
+    expect(
+      RegExp(r'dependency_overrides:\s*\n\s+timezone:').hasMatch(pubspec),
+      isTrue,
+    );
   });
 
   test('Android — 캘린더 읽기·쓰기 권한', () {
