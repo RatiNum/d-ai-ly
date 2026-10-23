@@ -296,6 +296,42 @@ abstract class AppLocalizations {
   /// **'알림 시각'**
   String get setBriefTime;
 
+  /// No description provided for @setPaymentCapture.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제 알림으로 자동 기록'**
+  String get setPaymentCapture;
+
+  /// No description provided for @setPaymentCaptureSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'카드·페이 앱의 결제 알림에서 금액과 가게를 읽어 가계부에 적어요. 알림 글은 저장하지 않고 기기 밖으로 보내지 않아요'**
+  String get setPaymentCaptureSub;
+
+  /// No description provided for @setPaymentCaptureOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제 알림을 읽어 가계부에 적고 있어요'**
+  String get setPaymentCaptureOn;
+
+  /// No description provided for @setPaymentCaptureNeedsAccess.
+  ///
+  /// In ko, this message translates to:
+  /// **'알림 접근을 허용해야 기록을 시작해요'**
+  String get setPaymentCaptureNeedsAccess;
+
+  /// No description provided for @setPaymentCaptureAllow.
+  ///
+  /// In ko, this message translates to:
+  /// **'알림 접근 허용하기'**
+  String get setPaymentCaptureAllow;
+
+  /// No description provided for @setPaymentCaptureAllowSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'시스템 설정에서 D-AI-LY 를 켜고 돌아오세요'**
+  String get setPaymentCaptureAllowSub;
+
   /// No description provided for @setExport.
   ///
   /// In ko, this message translates to:
@@ -1981,6 +2017,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'영수증 인식'**
   String get expenseSourceOcr;
+
+  /// No description provided for @expenseSourcePayment.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제 알림'**
+  String get expenseSourcePayment;
+
+  /// No description provided for @paymentCapturedOne.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제 알림으로 {merchant} {amount}을 적었어요'**
+  String paymentCapturedOne(String merchant, String amount);
+
+  /// No description provided for @paymentCapturedMany.
+  ///
+  /// In ko, this message translates to:
+  /// **'결제 알림으로 지출 {n}건을 적었어요'**
+  String paymentCapturedMany(int n);
+
+  /// No description provided for @paymentCapturedNotif.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동으로 적은 지출 {n}건'**
+  String paymentCapturedNotif(int n);
 
   /// No description provided for @addExpenseTitle.
   ///

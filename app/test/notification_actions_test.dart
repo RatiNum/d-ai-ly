@@ -230,7 +230,10 @@ void main() {
     });
 
     test('같은 id 로 30분 뒤에 다시 걸고, 그 알림은 다시 미루지 못한다', () async {
-      final now = DateTime(2026, 10, 21, 13, 30);
+      // 지난 시각은 플러그인이 예약을 거절한다 — 날짜를 박지 않고 내일로 둔다.
+      final today = DateTime.now();
+      final now = DateTime(today.year, today.month, today.day + 1, 13, 30);
+      final snoozed = DateTime(now.year, now.month, now.day, 14, 0);
       final original = reminderKey('치과', '14:00에 시작해요', now);
       await NotificationActions.snoozeReminder(
         reminderIdFor(5),
@@ -245,12 +248,12 @@ void main() {
       final scheduled = DateTime.parse(
         args['scheduledDateTimeISO8601'] as String,
       );
-      expect(scheduled.isAtSameMomentAs(DateTime(2026, 10, 21, 14, 0)), isTrue);
+      expect(scheduled.isAtSameMomentAs(snoozed), isTrue);
       expect(actionIds(args), isEmpty);
       // 재예약 비교용 지문은 그대로 읽히고, 미룬 표시가 뒤에 붙는다.
       expect(
         (args['payload'] as String).split('|').first,
-        startsWith('2026-10-21T14:00'),
+        snoozed.toIso8601String(),
       );
       expect(args['payload'], endsWith('|snoozed'));
     });
@@ -293,6 +296,19 @@ void main() {
         ),
       );
       expect(AppActionBus.instance.pending, isEmpty);
+    });
+
+    test('열 탭을 적은 알림(결제 알림 요약)은 본문을 누르면 그 탭을 연다', () async {
+      await NotificationActions.onResponse(
+        NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotification,
+          id: 7720,
+          payload: NotificationActions.openTabPayload(OpenTab.expenses.index),
+        ),
+      );
+      final opened = AppActionBus.instance.pending.single as OpenTab;
+      expect(opened.index, OpenTab.expenses.index);
     });
   });
 

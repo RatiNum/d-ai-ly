@@ -21,6 +21,7 @@ void main() {
     expect(mac.backgroundWorker, isFalse);
     expect(mac.push, isFalse, reason: 'APNs 자격 없이는 토큰 발급이 안 된다');
     expect(mac.homeWidget, isFalse);
+    expect(mac.paymentCapture, isFalse);
     expect(mac.ffiSqlite, isTrue);
     expect(mac.excludeFromBackup, isFalse);
   });
@@ -41,6 +42,8 @@ void main() {
     expect(PlatformCaps.forOs('ios').appleSignIn, isTrue);
     expect(PlatformCaps.forOs('android').homeWidget, isTrue);
     expect(PlatformCaps.forOs('ios').homeWidget, isFalse);
+    expect(PlatformCaps.forOs('android').paymentCapture, isTrue);
+    expect(PlatformCaps.forOs('ios').paymentCapture, isFalse);
     expect(PlatformCaps.forOs('ios').excludeFromBackup, isTrue);
     expect(PlatformCaps.forOs('android').excludeFromBackup, isFalse);
   });

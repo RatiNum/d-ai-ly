@@ -402,6 +402,28 @@ class NotificationService {
     }
   }
 
+  /// 결제 알림으로 백그라운드에서 적은 지출의 요약('자동으로 적은 지출 2건')을 바로
+  /// 띄운다. [payload] 는 본문을 눌렀을 때 열 화면(NotificationActions.openTabPayload).
+  static Future<void> showPaymentSummary({
+    required int id,
+    required String body,
+    String? payload,
+  }) async {
+    await init();
+    if (!_supported) return;
+    try {
+      await _plugin.show(
+        id,
+        'D-AI-LY',
+        body,
+        _details(_Channel.payments),
+        payload: payload,
+      );
+    } catch (e) {
+      debugPrint('showPaymentSummary skipped: $e');
+    }
+  }
+
   static tz.TZDateTime _nextInstanceOf(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(
@@ -458,6 +480,14 @@ enum _Channel {
     Importance.defaultImportance,
     Priority.defaultPriority,
     true,
+  ),
+  payments(
+    'payments',
+    '결제 알림 자동 기록',
+    '결제 알림으로 자동으로 적은 지출 요약',
+    Importance.defaultImportance,
+    Priority.defaultPriority,
+    false,
   );
 
   const _Channel(
