@@ -61,6 +61,22 @@ int newAlarmId({Iterable<int> taken = const []}) {
   return id;
 }
 
+/// [live] 알람들과 알림 예약 id 가 겹치지 않는 새 알람 id. 요일 반복은 id*10+요일로도
+/// 예약해서, 겹치면 새 예약이 다른 알람의 예약을 덮거나 고친 알람을 끌 때 새 알람까지
+/// 취소된다.
+int newAlarmIdBeside(Iterable<int> live) {
+  final used = <int>{};
+  for (final id in live) {
+    used.add(id);
+    for (var d = 1; d <= 7; d++) {
+      used.add(id * 10 + d);
+      // 새 알람의 요일 예약(새 id*10+요일)이 이 알람의 id 와 같아지는 경우.
+      if (id > d && (id - d) % 10 == 0) used.add((id - d) ~/ 10);
+    }
+  }
+  return newAlarmId(taken: used);
+}
+
 /// 알람 하나를 맞추고 맞춘 알람 목록에 남긴다 — 입력(set_alarm)과 알람 간편 입력이 같은
 /// 길로 맞춘다.
 ///
