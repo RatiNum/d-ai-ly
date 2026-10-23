@@ -98,6 +98,73 @@ void main() {
       expect(await _rows(), hasLength(2));
     });
 
+    test('카드사 앱과 페이 앱이 가게를 달리 적어 알린 같은 결제는 한 번만 적는다', () async {
+      gateway.queue
+        ..add(
+          paymentLine(
+            6800,
+            '[KB국민카드] 승인 스타벅스코리아',
+            _at,
+            pkg: 'com.kbcard.cxh.appcard',
+          ),
+        )
+        ..add(
+          paymentLine(
+            6800,
+            '스타벅스 역삼점 결제 완료',
+            _at.add(const Duration(seconds: 50)),
+            pkg: 'com.kakaopay.app',
+          ),
+        );
+      await capture.drain();
+      expect(await _rows(), hasLength(1));
+
+      // 되돌린 결제도 다른 앱의 알림으로 다시 적지 않는다.
+      final rows = await _rows();
+      await capture.undo([
+        CapturedExpense(
+          id: rows.single['id'] as int,
+          amount: 6800,
+          merchant: rows.single['merchant'] as String?,
+          category: rows.single['category'] as String?,
+          date: rows.single['date'] as String,
+        ),
+      ]);
+      gateway.queue.add(
+        paymentLine(
+          6800,
+          '토스 결제 스타벅스',
+          _at.add(const Duration(minutes: 1)),
+          pkg: 'viva.republica.toss',
+        ),
+      );
+      await capture.drain();
+      expect(await _rows(), isEmpty);
+    });
+
+    test('다른 앱이라도 몇 분 떨어지거나 금액이 다르면 다른 결제다', () async {
+      gateway.queue
+        ..add(paymentLine(6800, '[신한카드] 승인 이디야', _at, pkg: 'com.shcard'))
+        ..add(
+          paymentLine(
+            6800,
+            '이디야 결제',
+            _at.add(const Duration(minutes: 5)),
+            pkg: 'com.kakaopay.app',
+          ),
+        )
+        ..add(
+          paymentLine(
+            7200,
+            '이디야 결제',
+            _at.add(const Duration(seconds: 30)),
+            pkg: 'com.kakaopay.app',
+          ),
+        );
+      await capture.drain();
+      expect(await _rows(), hasLength(3));
+    });
+
     test('기록은 최근 300건만 남긴다', () async {
       SharedPreferences.setMockInitialValues({
         'payment_capture_enabled': true,

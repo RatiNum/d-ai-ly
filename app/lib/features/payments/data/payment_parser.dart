@@ -71,6 +71,7 @@ class ParsedPayment {
     required this.merchant,
     required this.kind,
     required this.postedAt,
+    this.pkg = '',
   });
 
   final int amount;
@@ -79,6 +80,9 @@ class ParsedPayment {
   final String? merchant;
   final PaymentKind kind;
   final DateTime postedAt;
+
+  /// 알린 앱의 패키지 이름 — 카드사 앱과 페이 앱이 같은 결제를 둘 다 알리는지 가린다.
+  final String pkg;
 
   bool get isCancel => kind == PaymentKind.cancel;
 
@@ -105,6 +109,7 @@ abstract final class PaymentParser {
       merchant: merchant(text),
       kind: cancel ? PaymentKind.cancel : PaymentKind.approval,
       postedAt: notice.postedAt,
+      pkg: notice.pkg,
     );
   }
 

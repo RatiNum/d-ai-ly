@@ -82,6 +82,10 @@ class PaymentCapture {
   /// 취소 알림이 앞선 승인을 지울 수 있는 시간.
   static const cancelWindow = Duration(hours: 24);
 
+  /// 다른 앱이 알린 같은 금액의 승인을 같은 결제로 보는 시간 — 카드사 앱과 페이 앱이 한
+  /// 결제를 가게 이름을 달리 적어('스타벅스코리아'·'스타벅스 역삼점') 둘 다 알릴 때.
+  static const crossAppWindow = Duration(minutes: 2);
+
   /// 백그라운드 요약 알림 id(회고 7700·브리핑 7701·7702 옆).
   static const notificationId = 7720;
 
@@ -143,6 +147,16 @@ class PaymentCapture {
       final parsed = notice == null ? null : PaymentParser.parse(notice);
       if (parsed == null) continue;
       if (log.any((e) => e.key == parsed.dedupeKey)) continue;
+      if (!parsed.isCancel && _reportedByOtherApp(log, parsed)) {
+        log.add(
+          _LogEntry(
+            key: parsed.dedupeKey,
+            postedAt: parsed.postedAt,
+            pkg: parsed.pkg,
+          ),
+        );
+        continue;
+      }
       if (parsed.isCancel) {
         final target = _matchCancel(log, parsed);
         if (target != null && await _deleteCaptured(target)) {
@@ -179,6 +193,7 @@ class PaymentCapture {
           amount: parsed.amount,
           merchant: parsed.merchant,
           postedAt: parsed.postedAt,
+          pkg: parsed.pkg,
         ),
       );
     }
@@ -259,6 +274,21 @@ class PaymentCapture {
 
   /// 취소와 짝이 되는 승인 — 같은 금액, 취소보다 앞서고 24시간 안. 가게 이름이 같은
   /// 것을 먼저, 그다음 가장 최근 것.
+  /// 다른 앱이 [crossAppWindow] 안에 같은 금액의 승인을 이미 알렸는가(되돌린 것 포함 —
+  /// 지운 결제를 다른 앱의 알림으로 다시 적지 않게). 같은 앱의 두 알림은 다른 결제일 수
+  /// 있어 가게까지 같은 열쇠로만 거른다.
+  bool _reportedByOtherApp(List<_LogEntry> log, ParsedPayment p) {
+    if (p.pkg.isEmpty) return false;
+    return log.any(
+      (e) =>
+          e.amount == p.amount &&
+          e.pkg != null &&
+          e.pkg!.isNotEmpty &&
+          e.pkg != p.pkg &&
+          e.postedAt.difference(p.postedAt).abs() <= crossAppWindow,
+    );
+  }
+
   _LogEntry? _matchCancel(List<_LogEntry> log, ParsedPayment cancel) {
     _LogEntry? best;
     var bestSame = false;
@@ -319,6 +349,7 @@ class _LogEntry {
     this.id,
     this.amount,
     this.merchant,
+    this.pkg,
   });
 
   final String key;
@@ -329,12 +360,16 @@ class _LogEntry {
   final int? amount;
   final String? merchant;
 
+  /// 알린 앱(다른 앱이 알린 같은 결제를 가리는 데 쓴다).
+  final String? pkg;
+
   String encode() => jsonEncode({
     'k': key,
     't': postedAt.millisecondsSinceEpoch,
     if (id != null) 'id': id,
     if (amount != null) 'a': amount,
     if (merchant != null) 'm': merchant,
+    if (pkg != null && pkg!.isNotEmpty) 'p': pkg,
   });
 
   static _LogEntry? decode(String s) {
@@ -347,6 +382,7 @@ class _LogEntry {
         id: (m['id'] as num?)?.toInt(),
         amount: (m['a'] as num?)?.toInt(),
         merchant: m['m'] as String?,
+        pkg: m['p'] as String?,
       );
     } catch (_) {
       return null;
