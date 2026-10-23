@@ -135,7 +135,13 @@ Future<void> _open(
   await tester.pumpAndSettle();
 }
 
-Finder _tile(String label) => find.widgetWithText(InkWell, label);
+/// 타일 — 이름이 두 줄로 갈 때 어절 결합자(keepAll)가 끼어도 같은 이름으로 찾는다.
+Finder _tile(String label) => find.ancestor(
+  of: find.byWidgetPredicate(
+    (w) => w is Text && w.data?.replaceAll('\u2060', '') == label,
+  ),
+  matching: find.byType(InkWell),
+);
 
 Finder _chip(String label) => find.widgetWithText(ChoiceChip, label);
 
