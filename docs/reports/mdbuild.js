@@ -118,6 +118,7 @@ function parse(md) {
   let meta = { title: null, title2: null, subtitle: null };
   let widths = null;
   let paraBuf = [];
+  let tableGap = -1;
   const flushPara = () => {
     if (paraBuf.length) { out.push(para(paraBuf.join(" "))); paraBuf = []; }
   };
@@ -161,11 +162,14 @@ function parse(md) {
       widths = null;
       out.push(table(w, rows));
       out.push(new Paragraph({ children: [], spacing: { before: 0, after: 60 } }));
+      tableGap = out.length - 1;
       continue;
     }
     paraBuf.push(line.trim());
   }
   flushPara();
+  // 표로 끝나는 문서는 표 뒤 빈 줄만 다음 쪽으로 넘어가 빈 쪽이 생길 수 있어 1pt 높이로 줄인다
+  if (tableGap === out.length - 1) out[tableGap] = new Paragraph({ children: [], spacing: { before: 0, after: 0, line: 20, lineRule: "exact" } });
   const head = [];
   if (meta.title) head.push(title(meta.title));
   if (meta.title2) head.push(title2(meta.title2));
