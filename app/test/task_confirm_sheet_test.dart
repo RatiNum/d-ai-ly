@@ -1,13 +1,46 @@
 // 계획 초안 시트 — 체크 해제가 실제로 선택 수를 줄이고 확정 버튼 문구에 반영된다.
+// 분해하지 못했으면 게이트 사유나 일반 실패 문구를 보여 준다.
 import 'package:daily_app/features/goals/data/coach_models.dart';
 import 'package:daily_app/features/goals/data/coach_repository.dart';
 import 'package:daily_app/features/goals/widgets/task_confirm_sheet.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/features/goals/data/life_context.dart';
 import 'package:daily_app/providers/coach_provider.dart';
+import 'package:daily_app/shared/keep_all.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// 서버 분해가 [error] 로 실패하는 저장소.
+class _FailingRepo extends CoachRepository {
+  _FailingRepo(this.error);
+
+  final Object error;
+
+  @override
+  Future<DecomposeResult> decomposePlan({
+    required String title,
+    required String type,
+    String? deadline,
+    double? targetValue,
+    List<String> blockedDates = const [],
+    String? templateKey,
+    String? frequency,
+    LifeContext? context,
+  }) async => throw error;
+}
+
+DioException _dio(DioExceptionType type, {int? status, Object? data}) {
+  final req = RequestOptions(path: '/coach/decompose');
+  return DioException(
+    requestOptions: req,
+    type: type,
+    response: status == null
+        ? null
+        : Response(requestOptions: req, statusCode: status, data: data),
+  );
+}
 
 class _Repo extends CoachRepository {
   List<GoalTask>? confirmed;
@@ -80,4 +113,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.confirmed!.map((t) => t.title), ['LC 파트1·2', 'LC 파트3·4']);
   });
+
+  for (final (name, error, message) in [
+    (
+      '게이트 거부면 그 사유',
+      _dio(
+        DioExceptionType.badResponse,
+        status: 402,
+        data: {
+          'detail': {
+            'error_code': 'GATE_DENIED',
+            'reason': 'feature_locked',
+            'remaining': 0,
+          },
+        },
+      ),
+      '현재 요금제에서는 쓸 수 없는 기능이에요. 설정 > 계정에서 확인해 주세요.',
+    ),
+    (
+      '서버에 닿지 못하면 일반 실패',
+      _dio(DioExceptionType.connectionError),
+      '목표 분해에 실패했어요. 잠시 후 다시 시도해 주세요.',
+    ),
+  ]) {
+    testWidgets('분해하지 못했으면 태스크 대신 문구 — $name', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          goalPlanControllerProvider.overrideWith(
+            (ref) => GoalPlanController(
+              _FailingRepo(error),
+              loadContext: () async => const LifeContext(),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(goalPlanControllerProvider.notifier)
+          .generate(title: '매일 30분 운동', type: 'habit');
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale('ko'),
+            home: Scaffold(body: TaskConfirmSheet()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(keepAll(message)), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
+    });
+  }
 }
