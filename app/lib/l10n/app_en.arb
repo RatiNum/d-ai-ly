@@ -27,7 +27,7 @@
   "setReplayOnboardingSub": "Show the intro screens on next launch.",
   "setReplayOnboardingDone": "Onboarding will show on next launch.",
   "setAlarms": "Alarms",
-  "setAlarmsSub": "See and turn off alarms you set by typing",
+  "setAlarmsSub": "See, change, or turn off your alarms",
   "setMorningBrief": "Morning brief",
   "setMorningBriefSub": "One line each morning with today's events, tasks and budget",
   "setEveningPrompt": "Evening one-liner",
@@ -530,6 +530,70 @@
   "eventTemplateBeauty": "Salon",
   "eventTemplateShopping": "Shopping",
   "eventTemplateOther": "Other",
+  "quickAlarmTitle": "What's the alarm for?",
+  "quickAlarmTypeLabel": "Type a name",
+  "quickAlarmLabelHint": "Alarm name",
+  "quickAlarmBackToLabels": "Back to names",
+  "quickAlarmInMinutes": "In {n} min",
+  "@quickAlarmInMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "quickAlarmInOneHour": "In 1 hour",
+  "quickAlarmPickTime": "Pick a time",
+  "quickAlarmMinuteRow": "Min",
+  "quickAlarmMinute": "{m} min",
+  "@quickAlarmMinute": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "quickAlarmOnTheHour": "On the hour",
+  "quickAlarmOnce": "Once",
+  "quickAlarmWeekdays": "Weekdays",
+  "quickAlarmWeekend": "Weekends",
+  "quickAlarmPickDays": "Pick days",
+  "quickAlarmNeedTime": "Choose when it rings",
+  "quickAlarmNeedDays": "Choose the days",
+  "quickAlarmSave": "Set alarm",
+  "quickAlarmReplace": "Change alarm",
+  "quickAlarmSet": "Alarm '{label}' set for {when}",
+  "@quickAlarmSet": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAlarmExists": "That alarm is already set",
+  "quickAlarmRestoredOld": "Restored the previous alarm",
+  "alarmTemplateWake": "Wake up",
+  "alarmTemplateMedicine": "Medicine",
+  "alarmTemplateLeave": "Leave",
+  "alarmTemplateWater": "Drink water",
+  "alarmTemplateWorkout": "Workout",
+  "alarmTemplateStudy": "Study",
+  "alarmTemplateMeeting": "Meeting",
+  "alarmTemplateOther": "Other",
+  "alarmMonthlyOn": "monthly on day {day} {time}",
+  "@alarmMonthlyOn": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "calEventMenu": "Event menu",
   "calDeleteConfirmTitle": "Delete event",
   "calDeleteConfirmBody": "Delete '{title}'?",
@@ -1506,9 +1570,12 @@
   "appLockUnlockBtn": "Unlock",
   "inputAlarmDefaultLabel": "Alarm",
   "alarmsEmpty": "No alarms set",
-  "alarmsEmptySub": "Type something like 'wake me at 7' and it shows up here",
+  "alarmsEmptySub": "Type something like 'wake me at 7' or tap + to set one, and it shows up here",
+  "alarmsAdd": "Set an alarm",
   "alarmTurnOff": "Turn off alarm",
   "alarmTurnedOff": "Alarm turned off.",
+  "alarmRestored": "Alarm set again",
+  "alarmUnavailable": "Couldn't set the alarm on this device. If notifications are off, turn on D-AI-LY notifications in system settings.",
   "photoScheduleTooltip": "Add events from a photo",
   "photoScheduleTitle": "Classes found in the timetable",
   "photoScheduleHint": "Pick the classes to save. They repeat every week on the same day and time.",

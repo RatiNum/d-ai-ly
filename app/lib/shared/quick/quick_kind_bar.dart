@@ -11,6 +11,7 @@ const quickEntryKinds = [
   QuickEntryKind.expense,
   QuickEntryKind.income,
   QuickEntryKind.event,
+  QuickEntryKind.alarm,
   QuickEntryKind.goal,
 ];
 

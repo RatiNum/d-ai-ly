@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/quick/quick_kind_bar.dart';
+import '../alarms/widgets/quick_alarm_sheet.dart';
 import '../calendar/widgets/quick_event_sheet.dart';
 import '../expenses/data/quick_money_catalog.dart';
 import '../expenses/widgets/quick_money_sheet.dart';
@@ -16,8 +17,7 @@ Future<QuickSwitch?> _open(BuildContext context, QuickEntryKind kind) =>
         kind: QuickMoneyKind.income,
       ),
       QuickEntryKind.event => QuickEventSheet.show(context),
-      // 시트가 아직 없는 종류는 칩 줄에 보이지 않는다(quickEntryKinds).
-      QuickEntryKind.alarm => Future.value(),
+      QuickEntryKind.alarm => QuickAlarmSheet.show(context),
       QuickEntryKind.goal => GoalQuickSheet.show(context),
     };
 

@@ -93,7 +93,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setAlarms => 'Alarms';
 
   @override
-  String get setAlarmsSub => 'See and turn off alarms you set by typing';
+  String get setAlarmsSub => 'See, change, or turn off your alarms';
 
   @override
   String get setMorningBrief => 'Morning brief';
@@ -1238,6 +1238,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eventTemplateOther => 'Other';
+
+  @override
+  String get quickAlarmTitle => 'What\'s the alarm for?';
+
+  @override
+  String get quickAlarmTypeLabel => 'Type a name';
+
+  @override
+  String get quickAlarmLabelHint => 'Alarm name';
+
+  @override
+  String get quickAlarmBackToLabels => 'Back to names';
+
+  @override
+  String quickAlarmInMinutes(int n) {
+    return 'In $n min';
+  }
+
+  @override
+  String get quickAlarmInOneHour => 'In 1 hour';
+
+  @override
+  String get quickAlarmPickTime => 'Pick a time';
+
+  @override
+  String get quickAlarmMinuteRow => 'Min';
+
+  @override
+  String quickAlarmMinute(int m) {
+    return '$m min';
+  }
+
+  @override
+  String get quickAlarmOnTheHour => 'On the hour';
+
+  @override
+  String get quickAlarmOnce => 'Once';
+
+  @override
+  String get quickAlarmWeekdays => 'Weekdays';
+
+  @override
+  String get quickAlarmWeekend => 'Weekends';
+
+  @override
+  String get quickAlarmPickDays => 'Pick days';
+
+  @override
+  String get quickAlarmNeedTime => 'Choose when it rings';
+
+  @override
+  String get quickAlarmNeedDays => 'Choose the days';
+
+  @override
+  String get quickAlarmSave => 'Set alarm';
+
+  @override
+  String get quickAlarmReplace => 'Change alarm';
+
+  @override
+  String quickAlarmSet(String when, String label) {
+    return 'Alarm \'$label\' set for $when';
+  }
+
+  @override
+  String get quickAlarmExists => 'That alarm is already set';
+
+  @override
+  String get quickAlarmRestoredOld => 'Restored the previous alarm';
+
+  @override
+  String get alarmTemplateWake => 'Wake up';
+
+  @override
+  String get alarmTemplateMedicine => 'Medicine';
+
+  @override
+  String get alarmTemplateLeave => 'Leave';
+
+  @override
+  String get alarmTemplateWater => 'Drink water';
+
+  @override
+  String get alarmTemplateWorkout => 'Workout';
+
+  @override
+  String get alarmTemplateStudy => 'Study';
+
+  @override
+  String get alarmTemplateMeeting => 'Meeting';
+
+  @override
+  String get alarmTemplateOther => 'Other';
+
+  @override
+  String alarmMonthlyOn(int day, String time) {
+    return 'monthly on day $day $time';
+  }
 
   @override
   String get calEventMenu => 'Event menu';
@@ -2648,13 +2746,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alarmsEmptySub =>
-      'Type something like \'wake me at 7\' and it shows up here';
+      'Type something like \'wake me at 7\' or tap + to set one, and it shows up here';
+
+  @override
+  String get alarmsAdd => 'Set an alarm';
 
   @override
   String get alarmTurnOff => 'Turn off alarm';
 
   @override
   String get alarmTurnedOff => 'Alarm turned off.';
+
+  @override
+  String get alarmRestored => 'Alarm set again';
+
+  @override
+  String get alarmUnavailable =>
+      'Couldn\'t set the alarm on this device. If notifications are off, turn on D-AI-LY notifications in system settings.';
 
   @override
   String get photoScheduleTooltip => 'Add events from a photo';

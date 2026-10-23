@@ -90,7 +90,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setAlarms => '맞춘 알람';
 
   @override
-  String get setAlarmsSub => '입력으로 맞춘 알람을 보고 끌 수 있어요';
+  String get setAlarmsSub => '맞춘 알람을 보고 고치거나 끌 수 있어요';
 
   @override
   String get setMorningBrief => '아침 브리핑';
@@ -1185,6 +1185,104 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get eventTemplateOther => '기타';
+
+  @override
+  String get quickAlarmTitle => '무슨 알람인가요?';
+
+  @override
+  String get quickAlarmTypeLabel => '직접 입력';
+
+  @override
+  String get quickAlarmLabelHint => '알람 이름';
+
+  @override
+  String get quickAlarmBackToLabels => '이름 다시 고르기';
+
+  @override
+  String quickAlarmInMinutes(int n) {
+    return '$n분 뒤';
+  }
+
+  @override
+  String get quickAlarmInOneHour => '1시간 뒤';
+
+  @override
+  String get quickAlarmPickTime => '시각 고르기';
+
+  @override
+  String get quickAlarmMinuteRow => '분';
+
+  @override
+  String quickAlarmMinute(int m) {
+    return '$m분';
+  }
+
+  @override
+  String get quickAlarmOnTheHour => '정각';
+
+  @override
+  String get quickAlarmOnce => '한 번';
+
+  @override
+  String get quickAlarmWeekdays => '평일';
+
+  @override
+  String get quickAlarmWeekend => '주말';
+
+  @override
+  String get quickAlarmPickDays => '요일 고르기';
+
+  @override
+  String get quickAlarmNeedTime => '시각을 골라 주세요';
+
+  @override
+  String get quickAlarmNeedDays => '요일을 골라 주세요';
+
+  @override
+  String get quickAlarmSave => '맞추기';
+
+  @override
+  String get quickAlarmReplace => '바꾸기';
+
+  @override
+  String quickAlarmSet(String when, String label) {
+    return '$when $label 알람을 맞췄어요';
+  }
+
+  @override
+  String get quickAlarmExists => '이미 맞춰 둔 알람이에요';
+
+  @override
+  String get quickAlarmRestoredOld => '원래 알람으로 되돌렸어요';
+
+  @override
+  String get alarmTemplateWake => '기상';
+
+  @override
+  String get alarmTemplateMedicine => '약 먹기';
+
+  @override
+  String get alarmTemplateLeave => '출발';
+
+  @override
+  String get alarmTemplateWater => '물 마시기';
+
+  @override
+  String get alarmTemplateWorkout => '운동';
+
+  @override
+  String get alarmTemplateStudy => '공부';
+
+  @override
+  String get alarmTemplateMeeting => '회의';
+
+  @override
+  String get alarmTemplateOther => '기타';
+
+  @override
+  String alarmMonthlyOn(int day, String time) {
+    return '매달 $day일 $time';
+  }
 
   @override
   String get calEventMenu => '일정 메뉴';
@@ -2551,13 +2649,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get alarmsEmpty => '맞춰 둔 알람이 없어요';
 
   @override
-  String get alarmsEmptySub => '\'7시에 깨워줘\'처럼 입력하면 여기에 보여요';
+  String get alarmsEmptySub => '\'7시에 깨워줘\'처럼 입력하거나 + 버튼으로 맞추면 여기에 보여요';
+
+  @override
+  String get alarmsAdd => '알람 맞추기';
 
   @override
   String get alarmTurnOff => '알람 끄기';
 
   @override
   String get alarmTurnedOff => '알람을 껐어요.';
+
+  @override
+  String get alarmRestored => '알람을 다시 맞췄어요';
+
+  @override
+  String get alarmUnavailable =>
+      '이 기기에서는 알람을 맞출 수 없어요. 알림이 꺼져 있다면 기기 설정에서 D-AI-LY 알림을 켜 주세요.';
 
   @override
   String get photoScheduleTooltip => '사진으로 일정 추가';

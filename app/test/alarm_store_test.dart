@@ -1,4 +1,7 @@
 // 입력으로 맞춘 알람 — 맞추면 목록에 남고, 끄면 걸린 예약(요일 반복 포함)을 모두 취소한다.
+// 최근에 맞춘 알람은 끝나거나 꺼도 남아 간편 입력에서 다시 맞출 수 있다.
+import 'dart:convert';
+
 import 'package:daily_app/features/alarms/data/alarm_store.dart';
 import 'package:daily_app/features/alarms/presentation/alarms_screen.dart';
 import 'package:daily_app/features/input/data/function_dispatcher.dart';
@@ -75,6 +78,68 @@ void main() {
       );
       expect(cancelled, [42, 421, 422, 423, 424, 425, 426, 427]);
       expect(await store.all(now: now), isEmpty);
+    });
+  });
+
+  group('최근에 맞춘 알람', () {
+    final now = DateTime(2026, 10, 14, 10);
+    DateTime at(int day, [int hour = 9]) => DateTime(2026, 10, day, hour);
+
+    test('울리고 끝났거나 끈 알람도 남고, 같은 이름·시각·반복은 새것 하나만, 새것부터 넷까지', () async {
+      final store = AlarmStore();
+      await store.add(_alarm(1, time: '07:00', createdAt: at(1)));
+      await store.add(_alarm(2, label: '약', time: '21:00', createdAt: at(2)));
+      await store.add(_alarm(3, time: '07:00', createdAt: at(3))); // 1 과 같다
+      await store.add(
+        _alarm(4, label: '운동', time: '19:00', repeat: '월수금', createdAt: at(4)),
+      );
+      await store.add(
+        _alarm(
+          5,
+          label: '운동',
+          time: '19:00',
+          repeat: 'daily',
+          createdAt: at(5),
+        ),
+      );
+      await store.add(_alarm(6, label: '출발', time: '08:10', createdAt: at(6)));
+      await turnOffAlarm(6, store: store, cancel: (_) async {});
+
+      expect(await store.all(now: now), isNotEmpty, reason: '반복 알람은 남아 있다');
+      final recent = await store.recent();
+      expect(recent.map((a) => a.id), [6, 5, 4, 3]);
+      expect((await store.recent(limit: 10)).map((a) => a.id), [6, 5, 4, 3, 2]);
+    });
+
+    test("'평일'과 '월~금'처럼 표기만 다른 반복은 같은 알람이다", () async {
+      final store = AlarmStore();
+      await store.add(_alarm(1, repeat: 'weekdays', createdAt: at(1)));
+      await store.add(_alarm(2, repeat: '월~금', createdAt: at(2)));
+      expect((await store.recent()).map((a) => a.id), [2]);
+    });
+
+    test('시각을 정정하면 최근 기록도 고친 시각이다', () async {
+      final store = AlarmStore();
+      await store.add(_alarm(1, time: '20:00', createdAt: at(1)));
+      await store.updateTime(1, '08:00');
+      expect((await store.recent()).single.time, '08:00');
+    });
+
+    test('기록이 생기기 전에 맞춘 알람은 맞춘 알람 목록에서 시작한다', () async {
+      SharedPreferences.setMockInitialValues({
+        AlarmStore.prefsKey: jsonEncode([
+          _alarm(9, label: '기상', time: '06:30', repeat: 'weekdays').toJson(),
+        ]),
+      });
+      final store = AlarmStore();
+      expect((await store.recent()).single.id, 9);
+      // 처음 쓸 때 한 번 옮겨 둔다 — 그 뒤로는 목록에서 빠져도 남는다.
+      await store.add(
+        _alarm(10, label: '물', time: '23:59', repeat: 'daily'),
+        remember: false,
+      );
+      await store.remove(9);
+      expect((await store.recent()).map((a) => a.id), [9]);
     });
   });
 

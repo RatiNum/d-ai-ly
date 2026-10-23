@@ -70,6 +70,7 @@ class DeviceDataWiper {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(WeeklyReportStore.prefsKey);
     await prefs.remove(AlarmStore.prefsKey); // 아래에서 예약도 모두 취소한다
+    await prefs.remove(AlarmStore.recentPrefsKey); // 최근에 맞춘 알람(간편 입력 타일)
     // 숨긴 입력 제안도 지난 입력에서 나온 기록이다(제안 자체는 지운 기록에서 계산된다).
     await prefs.remove(InputSuggestionStore.prefsKey);
     await prefs.remove(RecentSearchStore.prefsKey); // 최근 검색어
