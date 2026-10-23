@@ -134,6 +134,44 @@ class AppLocalizationsEn extends AppLocalizations {
       'Turn on D-AI-LY in system settings and come back';
 
   @override
+  String get setDeviceCal => 'Device calendar';
+
+  @override
+  String get setDeviceCalShow => 'Show device calendar events';
+
+  @override
+  String get setDeviceCalShowSub =>
+      'Shows events from your phone\'s calendars alongside yours · read-only, nothing is saved in the app';
+
+  @override
+  String get setDeviceCalNone => 'No calendars on this device';
+
+  @override
+  String get setDeviceCalMirror =>
+      'Also write D-AI-LY events to a device calendar';
+
+  @override
+  String get setDeviceCalMirrorSub =>
+      'Events you save after turning this on are copied there · existing events aren\'t copied';
+
+  @override
+  String get setDeviceCalTarget => 'Calendar to write to';
+
+  @override
+  String get setDeviceCalTargetNote =>
+      'If you pick an account calendar such as Google or iCloud, these events also sync to that account';
+
+  @override
+  String get setDeviceCalNoWritable => 'No writable calendars on this device';
+
+  @override
+  String get setDeviceCalDenied =>
+      'Calendar access isn\'t allowed, so device calendars can\'t be used. Try again, or allow calendar access for D-AI-LY in system settings.';
+
+  @override
+  String get setDeviceCalRetry => 'Try again';
+
+  @override
   String get setExport => 'Export data';
 
   @override
@@ -1042,6 +1080,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calCopiedNextWeek => 'Added one more next week at the same time.';
+
+  @override
+  String get calDeviceSource => 'Device calendar';
+
+  @override
+  String get calDeviceNote =>
+      'This event is from your device calendar. Open it in the calendar app to edit or delete it.';
+
+  @override
+  String get calDeviceOpen => 'Open in calendar app';
+
+  @override
+  String get calDeviceOpenFailed => 'Couldn\'t open the calendar app.';
 
   @override
   String get commonUndo => 'Undo';

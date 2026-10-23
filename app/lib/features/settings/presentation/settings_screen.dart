@@ -22,6 +22,7 @@ import '../../../shared/app_snack.dart';
 import '../../alarms/presentation/alarms_screen.dart';
 import '../../backup/backup_crypto.dart';
 import '../../backup/backup_service.dart';
+import '../../calendar/device/device_calendar_section.dart';
 import '../../expenses/widgets/budget_card.dart' show budgetsProvider;
 import '../../input/widgets/input_suggestions_tile.dart';
 import '../../learning/widgets/learned_settings_tile.dart';
@@ -156,6 +157,8 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
+          // 기기 캘린더(Android·iOS) — 스스로 구분선·머리를 그리고, 없는 플랫폼에서는 숨는다.
+          const DeviceCalendarSection(),
           const Divider(),
           const AccountSection(),
           const Divider(),

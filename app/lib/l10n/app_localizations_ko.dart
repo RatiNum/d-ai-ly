@@ -127,6 +127,42 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setPaymentCaptureAllowSub => '시스템 설정에서 D-AI-LY 를 켜고 돌아오세요';
 
   @override
+  String get setDeviceCal => '기기 캘린더';
+
+  @override
+  String get setDeviceCalShow => '기기 캘린더 일정 보기';
+
+  @override
+  String get setDeviceCalShowSub =>
+      '휴대폰 캘린더의 일정을 함께 보여 줘요. 읽기만 하고 앱에는 저장하지 않아요';
+
+  @override
+  String get setDeviceCalNone => '기기에 캘린더가 없어요';
+
+  @override
+  String get setDeviceCalMirror => 'D-AI-LY 일정을 기기 캘린더에도 쓰기';
+
+  @override
+  String get setDeviceCalMirrorSub =>
+      '켠 뒤 새로 저장한 일정부터 기기 캘린더에도 적어요. 이미 있던 일정은 옮기지 않아요';
+
+  @override
+  String get setDeviceCalTarget => '쓸 캘린더';
+
+  @override
+  String get setDeviceCalTargetNote => '구글·iCloud 같은 계정 캘린더를 고르면 그 계정으로도 동기화돼요';
+
+  @override
+  String get setDeviceCalNoWritable => '쓸 수 있는 기기 캘린더가 없어요';
+
+  @override
+  String get setDeviceCalDenied =>
+      '캘린더 접근을 허용하지 않아 기기 캘린더를 쓸 수 없어요. 다시 시도하거나 기기 설정에서 D-AI-LY 의 캘린더 접근을 켜 주세요.';
+
+  @override
+  String get setDeviceCalRetry => '다시 시도';
+
+  @override
   String get setExport => '데이터 내보내기';
 
   @override
@@ -1010,6 +1046,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calCopiedNextWeek => '다음 주 같은 시간에 하나 더 넣었어요.';
+
+  @override
+  String get calDeviceSource => '기기 캘린더';
+
+  @override
+  String get calDeviceNote => '기기 캘린더 일정이에요. 고치거나 지우려면 캘린더 앱에서 열어 주세요.';
+
+  @override
+  String get calDeviceOpen => '캘린더 앱에서 열기';
+
+  @override
+  String get calDeviceOpenFailed => '캘린더 앱을 열 수 없어요.';
 
   @override
   String get commonUndo => '되돌리기';

@@ -22,11 +22,16 @@ class MonthCalendar extends StatelessWidget {
     this.onTitleTap,
     this.slideDirection = 1,
     this.onOpenDay,
+    this.deviceDates = const {},
   });
 
   final DateTime month; // 해당 월의 아무 날(연/월만 사용)
   final List<String> weekdayLabels; // 일~토 표기(로케일별)
   final Set<String> eventDates; // 'YYYY-MM-DD'
+
+  /// 기기 캘린더 일정이 있는 날 → 그 캘린더 색(없으면 null). 테두리 점으로 그려 앱 일정의
+  /// 채운 점과 모양으로 구별한다.
+  final Map<String, Color?> deviceDates;
   final DateTime? selected;
   final ValueChanged<DateTime> onSelect;
   final VoidCallback onPrev;
@@ -53,6 +58,7 @@ class MonthCalendar extends StatelessWidget {
     final date = DateTime(month.year, month.month, day);
     final dateKey = ymd(date);
     final hasEvent = eventDates.contains(dateKey);
+    final hasDevice = deviceDates.containsKey(dateKey);
     final isSelected =
         selected != null &&
         selected!.year == date.year &&
@@ -155,17 +161,42 @@ class MonthCalendar extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      curve: Curves.easeOut,
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: !hasEvent
-                            ? Colors.transparent
-                            : (isSelected ? scheme.onPrimary : scheme.primary),
-                      ),
+                    // 기기 캘린더 일정은 옆에 테두리 점(둘 다 있으면 나란히).
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (hasEvent || !hasDevice)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            curve: Curves.easeOut,
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: !hasEvent
+                                  ? Colors.transparent
+                                  : (isSelected
+                                        ? scheme.onPrimary
+                                        : scheme.primary),
+                            ),
+                          ),
+                        if (hasEvent && hasDevice) const SizedBox(width: 2),
+                        if (hasDevice)
+                          Container(
+                            key: ValueKey('device-dot-$dateKey'),
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isSelected
+                                    ? scheme.onPrimary
+                                    : (deviceDates[dateKey] ?? scheme.outline),
+                                width: 1.2,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                 ),

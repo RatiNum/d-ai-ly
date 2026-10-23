@@ -106,6 +106,12 @@
 		<string>말로 기록하려고 마이크를 사용해요. 알아들은 글자만 쓰고 소리는 남기지 않아요.</string>
 		<key>NSSpeechRecognitionUsageDescription</key>
 		<string>말한 내용을 글자로 바꿔 기록하려고 음성 인식을 사용해요.</string>
+		<key>NSCalendarsUsageDescription</key>
+		<string>기기 캘린더의 일정을 함께 보여 주고, 원하면 D-AI-LY 일정을 기기 캘린더에도 적으려고 캘린더에 접근해요. 읽은 일정은 D-AI-LY 서버로 보내지 않아요.</string>
+		<key>NSCalendarsFullAccessUsageDescription</key>
+		<string>기기 캘린더의 일정을 함께 보여 주고, 원하면 D-AI-LY 일정을 기기 캘린더에도 적으려고 캘린더에 접근해요. 읽은 일정은 D-AI-LY 서버로 보내지 않아요.</string>
+		<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+		<string>D-AI-LY 일정을 기기 캘린더에도 적으려고 캘린더에 접근해요.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

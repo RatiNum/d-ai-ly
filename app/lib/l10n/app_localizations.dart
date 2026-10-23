@@ -332,6 +332,72 @@ abstract class AppLocalizations {
   /// **'시스템 설정에서 D-AI-LY 를 켜고 돌아오세요'**
   String get setPaymentCaptureAllowSub;
 
+  /// No description provided for @setDeviceCal.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 캘린더'**
+  String get setDeviceCal;
+
+  /// No description provided for @setDeviceCalShow.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 캘린더 일정 보기'**
+  String get setDeviceCalShow;
+
+  /// No description provided for @setDeviceCalShowSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'휴대폰 캘린더의 일정을 함께 보여 줘요. 읽기만 하고 앱에는 저장하지 않아요'**
+  String get setDeviceCalShowSub;
+
+  /// No description provided for @setDeviceCalNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기에 캘린더가 없어요'**
+  String get setDeviceCalNone;
+
+  /// No description provided for @setDeviceCalMirror.
+  ///
+  /// In ko, this message translates to:
+  /// **'D-AI-LY 일정을 기기 캘린더에도 쓰기'**
+  String get setDeviceCalMirror;
+
+  /// No description provided for @setDeviceCalMirrorSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'켠 뒤 새로 저장한 일정부터 기기 캘린더에도 적어요. 이미 있던 일정은 옮기지 않아요'**
+  String get setDeviceCalMirrorSub;
+
+  /// No description provided for @setDeviceCalTarget.
+  ///
+  /// In ko, this message translates to:
+  /// **'쓸 캘린더'**
+  String get setDeviceCalTarget;
+
+  /// No description provided for @setDeviceCalTargetNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'구글·iCloud 같은 계정 캘린더를 고르면 그 계정으로도 동기화돼요'**
+  String get setDeviceCalTargetNote;
+
+  /// No description provided for @setDeviceCalNoWritable.
+  ///
+  /// In ko, this message translates to:
+  /// **'쓸 수 있는 기기 캘린더가 없어요'**
+  String get setDeviceCalNoWritable;
+
+  /// No description provided for @setDeviceCalDenied.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더 접근을 허용하지 않아 기기 캘린더를 쓸 수 없어요. 다시 시도하거나 기기 설정에서 D-AI-LY 의 캘린더 접근을 켜 주세요.'**
+  String get setDeviceCalDenied;
+
+  /// No description provided for @setDeviceCalRetry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 시도'**
+  String get setDeviceCalRetry;
+
   /// No description provided for @setExport.
   ///
   /// In ko, this message translates to:
@@ -1921,6 +1987,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'다음 주 같은 시간에 하나 더 넣었어요.'**
   String get calCopiedNextWeek;
+
+  /// No description provided for @calDeviceSource.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 캘린더'**
+  String get calDeviceSource;
+
+  /// No description provided for @calDeviceNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 캘린더 일정이에요. 고치거나 지우려면 캘린더 앱에서 열어 주세요.'**
+  String get calDeviceNote;
+
+  /// No description provided for @calDeviceOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더 앱에서 열기'**
+  String get calDeviceOpen;
+
+  /// No description provided for @calDeviceOpenFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더 앱을 열 수 없어요.'**
+  String get calDeviceOpenFailed;
 
   /// No description provided for @commonUndo.
   ///
