@@ -922,6 +922,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get goalCreateUndone => '목표 만들기를 되돌렸어요';
+
+  @override
   String get tooltipSavingAlloc => '저축 배분';
 
   @override
@@ -953,6 +956,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get abandon => '포기';
+
+  @override
+  String get goalOpen => '자세히 보기';
+
+  @override
+  String get goalAbandoned => '목표를 포기했어요.';
+
+  @override
+  String get goalDeleteConfirmTitle => '목표 삭제';
+
+  @override
+  String goalDeleteConfirmBody(String title) {
+    return '\'$title\' 목표를 지울까요?';
+  }
+
+  @override
+  String goalDeleteConfirmTasks(int count) {
+    return '할 일 $count개도 함께 지워요.';
+  }
+
+  @override
+  String get goalDeleted => '목표를 지웠어요.';
 
   @override
   String get reschedule => '재조정';
@@ -2452,6 +2477,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String resTaskShort(String title) {
     return '$title 완료';
+  }
+
+  @override
+  String resGoalShort(String title) {
+    return '$title 목표';
   }
 
   @override

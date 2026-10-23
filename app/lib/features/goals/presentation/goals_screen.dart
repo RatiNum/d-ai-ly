@@ -13,6 +13,7 @@ import '../../../shared/widgets/due_chip.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../../../shared/xp_feedback.dart';
+import '../widgets/goal_actions.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/task_actions.dart';
 import 'archived_goals_screen.dart';
@@ -83,6 +84,22 @@ class _GoalCard extends ConsumerWidget {
 
   final Map<String, dynamic> goal;
 
+  /// 길게 누르기 — 자세히 보기·포기·삭제.
+  Future<void> _menu(BuildContext context) async {
+    final action = await showGoalSheet(context);
+    if (!context.mounted) return;
+    switch (action) {
+      case GoalAction.open:
+        await GoalDetailSheet.show(context, goal);
+      case GoalAction.abandon:
+        await abandonGoalWithUndo(context, goal);
+      case GoalAction.delete:
+        await deleteGoalWithUndo(context, goal);
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
@@ -125,8 +142,9 @@ class _GoalCard extends ConsumerWidget {
               vertical: 6,
             ),
             leading: TypeBadge(type: goal['type'] as String? ?? ''),
+            // 좁은 폭·큰 글자에서 제목이 어절 가운데로 갈리지 않게.
             title: Text(
-              goal['title'] as String? ?? '',
+              keepAll(goal['title'] as String? ?? ''),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             subtitle: Padding(
@@ -151,6 +169,7 @@ class _GoalCard extends ConsumerWidget {
               progress: ((goal['progress'] as num?)?.toDouble() ?? 0) / 100,
             ),
             onTap: () => GoalDetailSheet.show(context, goal),
+            onLongPress: () => _menu(context),
           ),
           if (shown.isNotEmpty)
             Padding(

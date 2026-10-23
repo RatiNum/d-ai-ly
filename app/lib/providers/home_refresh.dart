@@ -8,6 +8,7 @@ import 'calendar_provider.dart';
 import 'expenses_provider.dart';
 import 'goals_provider.dart';
 import 'rewards_provider.dart';
+import 'streak_provider.dart';
 
 /// keep-alive 프로바이더는 스스로 갱신되지 않으므로, 변경 지점에서 관련
 /// 대시보드 프로바이더를 한 번에 무효화하는 공용 헬퍼.
@@ -35,6 +36,16 @@ void invalidateTaskRelatedIn(ProviderContainer container, {int? goalId}) {
   container.invalidate(overdueTasksProvider);
   container.invalidate(rewardStatsProvider);
   unawaited(WidgetService.update());
+}
+
+/// 목표를 지우거나 되살리거나 포기한 뒤: [invalidateTaskRelatedIn] 에 더해 보관함과 그
+/// 목표의 연속 기록까지.
+void invalidateGoalChangedIn(ProviderContainer container, int goalId) {
+  invalidateTaskRelatedIn(container, goalId: goalId);
+  container
+    ..invalidate(archivedGoalsProvider)
+    ..invalidate(goalStreakProvider(goalId))
+    ..invalidate(maxHabitStreakProvider);
 }
 
 /// 가계부(지출·수입) 변경 후: 대상 월 프로바이더 무효화 + 홈스크린 위젯 최신화.

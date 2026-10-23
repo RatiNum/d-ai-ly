@@ -241,6 +241,21 @@ void main() {
       expect(times, [('07:00', null), ('07:00', 'daily'), ('07:00', null)]);
     });
 
+    testWidgets('맞추지 못한 알람은 기록하지 않고 센다 — 입력바가 맞출 수 없다고 알린다', (tester) async {
+      await boot(tester);
+      final d = make(
+        scheduleAlarm:
+            ({required id, required label, required time, repeat}) async =>
+                false,
+        scheduleAlarmOnce:
+            ({required id, required label, required when}) async => false,
+      );
+      await d.apply('set_alarm', {'time': '07:00'});
+      await d.apply('set_alarm', {'time': '20:00', 'date': '2099-10-19'});
+      expect(d.applied, isEmpty);
+      expect(d.unscheduledAlarms, 2);
+    });
+
     testWidgets('추정 시각이면 날짜를 정정 대상에 싣는다', (tester) async {
       await boot(tester);
       final d = make();

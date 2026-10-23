@@ -208,13 +208,16 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
   /// 문구)이 쓴다. 확정·취소 모두 상태를 비우므로 상태만으로는 구분되지 않는다.
   int confirmedCount = 0;
 
+  /// 마지막으로 확정해 만든 목표의 id — 만든 뒤 '되돌리기'가 이 목표를 지운다.
+  int? lastConfirmedGoalId;
+
   /// 선택된 태스크로 목표+태스크를 비로소 생성한다.
   Future<bool> confirm() async {
     final title = state.title;
     if (title == null) return false;
     final selected = state.tasks.where((t) => t.selected).toList();
     if (selected.isEmpty) return false;
-    await _repo.confirmGoal(
+    lastConfirmedGoalId = await _repo.confirmGoal(
       title: title,
       type: state.type ?? 'project',
       deadline: state.deadline,

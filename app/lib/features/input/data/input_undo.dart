@@ -64,6 +64,10 @@ Future<void> undoApplied(
       case 'task':
         await container.read(tasksRepositoryProvider).uncompleteTask(id);
         invalidateTaskRelatedIn(container, goalId: r.goalId);
+      case 'goal':
+        // 확정 시트가 만든 목표 — 함께 만든 태스크까지 지운다.
+        await container.read(goalsRepositoryProvider).deleteGoal(id);
+        invalidateGoalChangedIn(container, id);
     }
   }
 }

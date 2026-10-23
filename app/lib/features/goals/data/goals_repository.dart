@@ -1,8 +1,9 @@
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/database_helper.dart';
 import '../../../core/utils/date_keys.dart';
-import 'saving_service.dart' show isAmountGoal;
+import 'saving_service.dart' show SavingService, isAmountGoal;
 
 /// check_progress 결과 요약.
 class GoalProgress {
@@ -17,6 +18,29 @@ class GoalProgress {
     required this.done,
     this.remaining = const [],
   });
+}
+
+/// 지운 목표 한 묶음 — 목표와 하위 목표, 그 태스크·넛지 기록·저축 배분 영수증의 행을 그대로
+/// 담는다. [GoalsRepository.restoreGoal] 이 같은 id 로 되살린다(삭제 되돌리기).
+@immutable
+class DeletedGoal {
+  const DeletedGoal({
+    required this.goals,
+    this.tasks = const [],
+    this.nudges = const [],
+    this.deposits = const [],
+  });
+
+  /// 지운 목표 행 — 맨 앞이 고른 목표, 그 뒤가 하위 목표.
+  final List<Map<String, Object?>> goals;
+  final List<Map<String, Object?>> tasks;
+  final List<Map<String, Object?>> nudges;
+  final List<Map<String, Object?>> deposits;
+
+  bool get isEmpty => goals.isEmpty;
+
+  /// 고른 목표가 저축 하위 목표였으면 그 부모 — 지우고 되살릴 때 합계를 다시 낸다.
+  int? get parentId => goals.isEmpty ? null : goals.first['parent_id'] as int?;
 }
 
 class GoalsRepository {
@@ -74,15 +98,94 @@ class GoalsRepository {
     return rows.isEmpty ? null : rows.first;
   }
 
-  Future<void> abandonGoal(int id) async {
+  Future<void> abandonGoal(int id) => setStatus(id, 'abandoned');
+
+  /// 목표 상태를 정한다 — 포기 되돌리기는 포기 전 상태로 돌린다.
+  Future<void> setStatus(int id, String status) async {
     final db = await DatabaseHelper.database;
     await db.update(
       'goals',
-      {'status': 'abandoned'},
+      {'status': status},
       where: 'id = ?',
       whereArgs: [id],
     );
   }
+
+  /// 목표를 지운다 — 하위 목표(그 아래까지), 그 태스크·넛지 기록·저축 배분 영수증도 함께.
+  /// 지운 행을 그대로 돌려줘 [restoreGoal] 이 되살린다. 수입 행은 남고, 그 수입을 나중에
+  /// 지울 때 이 목표에서 뺄 영수증만 없어진다. 저축 하위 목표였으면 부모 합계를 다시 낸다
+  /// (하위 목표 삭제와 같은 규칙). 없는 목표면 빈 묶음.
+  Future<DeletedGoal> deleteGoal(int id) async {
+    final db = await DatabaseHelper.database;
+    final deleted = await db.transaction((txn) async {
+      final goals = await txn.query(
+        'goals',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (goals.isEmpty) return const DeletedGoal(goals: []);
+      final all = [...goals];
+      var frontier = [id];
+      while (frontier.isNotEmpty) {
+        final kids = await txn.query(
+          'goals',
+          where: 'parent_id IN (${_marks(frontier.length)})',
+          whereArgs: frontier,
+        );
+        all.addAll(kids);
+        frontier = [for (final k in kids) k['id'] as int];
+      }
+      final ids = [for (final g in all) g['id'] as int];
+      final owned = 'goal_id IN (${_marks(ids.length)})';
+      final tasks = await txn.query('tasks', where: owned, whereArgs: ids);
+      final nudges = await txn.query('nudge_log', where: owned, whereArgs: ids);
+      final deposits = await txn.query(
+        'saving_deposits',
+        where: owned,
+        whereArgs: ids,
+      );
+      for (final table in ['tasks', 'nudge_log', 'saving_deposits']) {
+        await txn.delete(table, where: owned, whereArgs: ids);
+      }
+      await txn.delete(
+        'goals',
+        where: 'id IN (${_marks(ids.length)})',
+        whereArgs: ids,
+      );
+      return DeletedGoal(
+        goals: all,
+        tasks: tasks,
+        nudges: nudges,
+        deposits: deposits,
+      );
+    });
+    final parent = deleted.parentId;
+    if (parent != null) await SavingService().recomputeParent(parent);
+    return deleted;
+  }
+
+  /// [deleteGoal] 로 지운 것을 같은 id 그대로 되살린다(태스크 완료 표시·영수증까지).
+  Future<void> restoreGoal(DeletedGoal deleted) async {
+    if (deleted.isEmpty) return;
+    final db = await DatabaseHelper.database;
+    await db.transaction((txn) async {
+      for (final (table, rows) in [
+        ('goals', deleted.goals),
+        ('tasks', deleted.tasks),
+        ('nudge_log', deleted.nudges),
+        ('saving_deposits', deleted.deposits),
+      ]) {
+        for (final row in rows) {
+          await txn.insert(table, row);
+        }
+      }
+    });
+    final parent = deleted.parentId;
+    if (parent != null) await SavingService().recomputeParent(parent);
+  }
+
+  static String _marks(int n) => List.filled(n, '?').join(',');
 
   Future<void> updateGoal(int id, {String? title, String? deadline}) async {
     final db = await DatabaseHelper.database;

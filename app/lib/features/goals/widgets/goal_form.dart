@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
+import 'goal_actions.dart';
 
 /// 수동 목표 생성(오프라인 폴백/직접 추가). 태스크는 이후 분해로 추가.
 class GoalFormSheet extends ConsumerStatefulWidget {
@@ -114,7 +115,10 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
       });
       return;
     }
-    await ref
+    // 시트를 닫은 뒤 띄울 결과 줄의 재료는 미리 잡아 둔다.
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final goalId = await ref
         .read(goalsRepositoryProvider)
         .insertGoal(
           title: title,
@@ -124,6 +128,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
         );
     ref.invalidate(activeGoalsProvider);
     if (mounted) Navigator.of(context).pop();
+    showGoalCreatedSnack(messenger, container, l, goalId: goalId, title: title);
   }
 
   @override

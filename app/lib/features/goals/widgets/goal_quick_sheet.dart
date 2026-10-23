@@ -16,6 +16,7 @@ import '../../expenses/data/quick_amount.dart';
 import '../../expenses/data/quick_money_catalog.dart' show quickStepLabel;
 import '../data/goal_presets.dart';
 import '../data/template_service.dart';
+import 'goal_actions.dart';
 import 'goal_form.dart';
 import 'task_confirm_sheet.dart';
 
@@ -55,11 +56,18 @@ class GoalQuickSheet extends ConsumerStatefulWidget {
       if (plan.confirmedCount > before) {
         // 확정은 goals 와 tasks 를 함께 만든다 — 목록·밀림 배너·XP·홈 위젯까지.
         invalidateTaskRelatedIn(container);
-        showAppSnack(
-          messenger,
-          l.goalQuickCreated(result.title),
-          replace: true,
-        );
+        final goalId = plan.lastConfirmedGoalId;
+        if (goalId != null) {
+          showGoalCreatedSnack(
+            messenger,
+            container,
+            l,
+            goalId: goalId,
+            title: result.title,
+          );
+        } else {
+          showAppSnack(messenger, l.goalQuickCreated(result.title));
+        }
       }
     } else if (result is _Draft) {
       await GoalFormSheet.show(

@@ -69,6 +69,10 @@ class FunctionDispatcher {
   /// 이번 applyAll 에서 실제로 저장한 것 — 입력바의 결과 문구와 '되돌리기' 재료.
   final List<AppliedRecord> applied = [];
 
+  /// 이번 applyAll 에서 맞추지 못한 알람 수(알림을 못 쓰는 기기·알림 꺼짐) — 입력바가
+  /// '처리했어요' 대신 맞출 수 없다고 알린다.
+  int unscheduledAlarms = 0;
+
   final WidgetRef _ref;
 
   /// set_alarm 이 label 을 빠뜨렸을 때 쓸 l10n 문구(호출부가 캡처해 넘긴다).
@@ -312,10 +316,14 @@ class FunctionDispatcher {
         final confirmedBefore = ctrl.confirmedCount;
         await confirmTasks?.call();
         // 시트를 닫아 만들지 않은 목표는 기록하지 않는다(같이 저장한 지출의 되돌리기를
-        // 막지 않게). 만든 목표는 시트에서 이미 확인했으니 되돌리기 대상이 아니다.
+        // 막지 않게). 만든 목표는 '되돌리기'가 태스크와 함께 지운다.
         if (ctrl.confirmedCount > confirmedBefore) {
           applied.add(
-            AppliedRecord(kind: 'goal', title: title, undoable: false),
+            AppliedRecord(
+              kind: 'goal',
+              id: ctrl.lastConfirmedGoalId,
+              title: title,
+            ),
           );
         }
         // 확정은 goals 와 tasks 를 함께 만든다 — activeGoals 만 무효화하면
@@ -370,7 +378,10 @@ class FunctionDispatcher {
           schedule: _scheduleAlarm,
           scheduleOnce: _scheduleAlarmOnce,
         );
-        if (alarm == null) break;
+        if (alarm == null) {
+          unscheduledAlarms++;
+          break;
+        }
         applied.add(
           AppliedRecord(
             kind: 'alarm',

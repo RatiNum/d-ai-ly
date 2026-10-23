@@ -607,7 +607,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               savedOthers: dispatcher.applied.isNotEmpty,
             );
       _setPending(pending);
-      if (pending != null && dispatcher.applied.isEmpty) {
+      final alarmFailed = dispatcher.unscheduledAlarms > 0;
+      if (pending != null && dispatcher.applied.isEmpty && !alarmFailed) {
         // 질문은 입력바 위에 뜬다 — 같은 질문을 스낵바로 겹쳐 띄우지 않고, 앞 입력의
         // 결과 스낵바도 걷는다(질문과 다른 결과가 같이 보이면 헷갈린다).
         messenger.hideCurrentSnackBar();
@@ -619,7 +620,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         dispatcher.applied,
         korean,
         questionShown: pending != null,
+        alarmFailed: alarmFailed,
       );
+      // 알람만 맞추지 못했으면 문장을 입력창에 남긴다 — 알림을 켠 뒤 다시 보내면 된다.
+      // 되묻기가 떠 있으면 답이 원문과 합쳐 다시 가니 남기지 않는다.
+      if (alarmFailed && dispatcher.applied.isEmpty && pending == null) {
+        consumed = false;
+      }
       if (pending == null &&
           tone == SnackTone.info &&
           dispatcher.applied.length == 1) {
@@ -687,12 +694,41 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 먼저다. 기기에서 처리한 경우는 그 사실을 둘째 줄로 덧붙인다(시연 코스 B 의 확인점).
   ///
   /// [questionShown] 이면 되묻기 질문이 입력바 위에 떠 있어 둘째 줄로 덧붙이지 않는다.
+  ///
+  /// [alarmFailed] 면 맞추지 못한 알람이 있다(알림을 못 쓰는 기기·알림 꺼짐) — '처리했어요'
+  /// 라고 하지 않는다. 저장한 것이나 서버 질문이 있으면 그 아래 줄로 덧붙이고, 없으면
+  /// 맞출 수 없다는 문구만 오류로 띄운다.
   (String, SnackTone) _outcomeText(
     AppLocalizations l,
     SubmitOutcome outcome,
     List<AppliedRecord> applied,
     bool korean, {
     bool questionShown = false,
+    bool alarmFailed = false,
+  }) {
+    final (msg, tone) = _savedText(
+      l,
+      outcome,
+      applied,
+      korean,
+      questionShown: questionShown,
+    );
+    if (!alarmFailed || tone != SnackTone.info) return (msg, tone);
+    final question = outcome.kind == SubmitKind.backendDone && !questionShown
+        ? _serverMessage(outcome.message)
+        : null;
+    if (applied.isEmpty && question == null) {
+      return (l.alarmUnavailable, SnackTone.error);
+    }
+    return ('$msg\n${l.alarmUnavailable}', tone);
+  }
+
+  (String, SnackTone) _savedText(
+    AppLocalizations l,
+    SubmitOutcome outcome,
+    List<AppliedRecord> applied,
+    bool korean, {
+    required bool questionShown,
   }) {
     final summary = summarizeApplied(applied, l, korean: korean);
     String done(String notice) =>

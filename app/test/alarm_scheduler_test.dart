@@ -304,6 +304,32 @@ void main() {
 
     String two(int n) => n.toString().padLeft(2, '0');
 
+    test('기기에서 알림이 꺼져 있으면 예약하지 않고 null — 맞췄다고 하지 않는다', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return switch (call.method) {
+              'initialize' => true,
+              'areNotificationsEnabled' => false,
+              _ => null,
+            };
+          });
+      expect(
+        await setAlarm(store: AlarmStore(), label: '기상', time: '07:00'),
+        isNull,
+      );
+      expect(
+        await setAlarm(
+          store: AlarmStore(),
+          label: '면접 전날',
+          time: '20:00',
+          date: '2099-10-19',
+        ),
+        isNull,
+      );
+      expect(scheduled(), isEmpty);
+    });
+
     test('이미 지난 시각의 한 번짜리는 다음 날 그 시각에 울린다', () async {
       // 알림은 서울 시각으로 건다(notification_service). 30분 전의 그 시각은 다음 날이다.
       final seoul = DateTime.now().toUtc().add(const Duration(hours: 9));

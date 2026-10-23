@@ -13,10 +13,11 @@ import '../../../shared/widgets/due_chip.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../../../shared/xp_feedback.dart';
 import '../data/saving_service.dart';
+import 'goal_actions.dart';
 import 'reschedule_sheet.dart';
 import 'task_actions.dart';
 
-/// 목표 상세(SOT: Bottom Sheet): 진행률 + 태스크 완료 + 재조정/포기.
+/// 목표 상세(SOT: Bottom Sheet): 진행률 + 태스크 완료 + 재조정/포기/삭제.
 class GoalDetailSheet extends ConsumerWidget {
   const GoalDetailSheet({super.key, required this.goal});
 
@@ -135,7 +136,7 @@ class GoalDetailSheet extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        goal['title'] as String? ?? '',
+                        keepAll(goal['title'] as String? ?? ''),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -227,21 +228,42 @@ class GoalDetailSheet extends ConsumerWidget {
               ),
             ),
             const Divider(),
-            Row(
+            // 좁은 폭·큰 글자에서는 재조정이 다음 줄로 내려간다.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
-                TextButton.icon(
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(AppLocalizations.of(context)!.abandon),
-                  onPressed: () async {
-                    await ref.read(goalsRepositoryProvider).abandonGoal(goalId);
-                    ref.invalidate(activeGoalsProvider);
-                    if (context.mounted) Navigator.of(context).pop();
-                  },
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.do_not_disturb_on_outlined),
+                      label: Text(l.abandon),
+                      onPressed: () async {
+                        await abandonGoalWithUndo(context, goal);
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(l.commonDelete),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                      onPressed: () async {
+                        final deleted = await deleteGoalWithUndo(context, goal);
+                        if (deleted && context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                    ),
+                  ],
                 ),
-                const Spacer(),
                 FilledButton.icon(
                   icon: const Icon(Icons.schedule),
-                  label: Text(AppLocalizations.of(context)!.reschedule),
+                  label: Text(l.reschedule),
                   onPressed: () {
                     Navigator.of(context).pop();
                     RescheduleSheet.show(context, goal);
@@ -383,7 +405,11 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                               child: Text(t['title'] as String? ?? ''),
                             ),
                             const SizedBox(height: 2),
-                            Row(
+                            // 좁은 폭·큰 글자에서는 마감 칩이 다음 줄로 내려간다.
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
                                   AppLocalizations.of(
@@ -393,13 +419,11 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                                     Theme.of(context).textTheme.labelSmall,
                                   ).copyWith(color: scheme.onSurfaceVariant),
                                 ),
-                                if (t['scheduled_date'] != null) ...[
-                                  const SizedBox(width: 6),
+                                if (t['scheduled_date'] != null)
                                   DueChip(
                                     scheduledDate:
                                         t['scheduled_date'] as String?,
                                   ),
-                                ],
                               ],
                             ),
                           ],

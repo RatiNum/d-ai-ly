@@ -17,8 +17,8 @@ String? summarizeApplied(
   required bool korean,
   DateTime? now,
 }) {
-  // 목표는 확정 시트가 이미 보여 줬다 — 결과 문구에서는 뺀다.
-  final shown = records.where((r) => r.kind != 'goal').toList();
+  // 목표도 넣는다 — 확정 시트가 보여 줬어도, 결과 줄의 '되돌리기'가 무엇을 지우는지 알게.
+  final shown = records;
   if (shown.isEmpty) return null;
   final f = _Fmt(l, korean: korean, now: now ?? DateTime.now());
   if (shown.length == 1) return _tidy(f.sentence(shown.first));
@@ -107,6 +107,8 @@ class _Fmt {
         return l.resMood;
       case 'task':
         return l.resTask(r.title ?? '');
+      case 'goal':
+        return l.goalQuickCreated(r.title ?? '');
       default:
         return l.doneMsg;
     }
@@ -133,6 +135,8 @@ class _Fmt {
         return l.resMoodShort;
       case 'task':
         return l.resTaskShort(r.title ?? '');
+      case 'goal':
+        return l.resGoalShort(r.title ?? '');
       default:
         return '';
     }

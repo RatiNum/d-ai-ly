@@ -199,9 +199,41 @@ class NotificationService {
     kind: kind,
   );
 
+  /// 이 앱의 알림이 기기 설정에서 켜져 있는가. 꺼져 있으면 알람을 걸어도 울리지 않으니
+  /// 알람 예약은 false 를 돌려 '맞췄어요'라고 하지 않는다. 확인할 수 없으면(플랫폼 구현이
+  /// 없거나 오류) 켜진 것으로 본다 — 예약 자체는 막지 않는다.
+  static Future<bool> _notificationsAllowed() async {
+    try {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (android != null) {
+        return await android.areNotificationsEnabled() ?? true;
+      }
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (ios != null) {
+        return (await ios.checkPermissions())?.isEnabled ?? true;
+      }
+      final macos = _plugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >();
+      if (macos != null) {
+        return (await macos.checkPermissions())?.isEnabled ?? true;
+      }
+    } catch (e) {
+      debugPrint('notification permission check skipped: $e');
+    }
+    return true;
+  }
+
   /// set_alarm: HH:MM 에 알람. repeat 해석은 [parseAlarmRepeat].
   /// 1회성 · 매일 · 매달(오늘, 지났으면 내일의 날짜) 은 [id] 하나로, 요일 반복은 요일마다
-  /// 따로(id*10+요일) 예약한다. 실패/미지원 플랫폼은 false.
+  /// 따로(id*10+요일) 예약한다. 실패/미지원 플랫폼·알림이 꺼진 기기는 false.
   static Future<bool> scheduleAlarm({
     required int id,
     required String label,
@@ -210,6 +242,7 @@ class NotificationService {
   }) async {
     await init();
     if (!_supported) return false;
+    if (!await _notificationsAllowed()) return false;
     try {
       final parts = time.split(':');
       final hour = int.tryParse(parts.first) ?? 8;
@@ -329,7 +362,7 @@ class NotificationService {
   }
 
   /// 특정 날짜·시각에 한 번 울리는 알람('10월 19일 저녁 8시', '하루 전 저녁 8시').
-  /// 이미 지난 시각이면 예약하지 않고 false.
+  /// 이미 지난 시각이거나 알림이 꺼진 기기면 예약하지 않고 false.
   static Future<bool> scheduleAlarmOnce({
     required int id,
     required String label,
@@ -337,6 +370,7 @@ class NotificationService {
   }) async {
     await init();
     if (!_supported || !when.isAfter(DateTime.now())) return false;
+    if (!await _notificationsAllowed()) return false;
     try {
       await _plugin.zonedSchedule(
         id,

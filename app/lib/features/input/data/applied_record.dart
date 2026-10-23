@@ -29,7 +29,7 @@ class AppliedRecord {
   /// 'calendar' | 'expense' | 'income' | 'alarm' | 'mood' | 'task' | 'goal'
   final String kind;
 
-  /// 저장한 행(또는 알람 알림)의 id. 목표는 확정 시트가 만들어 여기서 모른다.
+  /// 저장한 행(또는 알람 알림)의 id. 목표는 확정 시트가 만든 목표의 id.
   final int? id;
 
   /// 일정 제목·지출 사용처(없으면 분류)·수입 분류·알람 라벨(기본 라벨이면 null)·태스크 제목·목표 제목.
@@ -68,8 +68,8 @@ class AppliedRecord {
   /// 수입이 저축 목표에 자동 배분된 내역 — 되돌리기가 수입 행과 함께 이만큼 뺀다.
   final SavingReceipt? saving;
 
-  /// 같은 내용을 깨끗이 지울 수 있는가. 반복 일정(회차가 펼쳐짐), 확정 시트를 거친
-  /// 목표는 한 번에 되돌릴 수 없다.
+  /// 같은 내용을 깨끗이 지울 수 있는가. 반복 일정(회차가 펼쳐짐)은 한 번에 되돌릴 수
+  /// 없다. 목표는 태스크와 함께 지운다.
   final bool undoable;
 
   /// 저장 직후 고친 값(날짜·분류)으로 바꾼 사본. [clearCategory] 면 분류를,

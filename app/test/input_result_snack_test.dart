@@ -4,6 +4,7 @@
 // 백엔드가 성공한 경로를 끝까지 돌려 문장·버튼·되돌리기까지 본다.
 import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
+import 'package:daily_app/core/services/notification_service.dart';
 import 'package:daily_app/core/services/on_device_llm.dart';
 import 'package:daily_app/core/settings/app_prefs.dart';
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
@@ -83,6 +84,10 @@ void main() {
 
   Future<void> pump(WidgetTester tester, Map<String, dynamic> response) async {
     SharedPreferences.setMockInitialValues({});
+    // 알림 초기화는 한 번만 도는 정적 Future 다 — 앞 테스트의 가짜 시간에서 만든 것을
+    // 기다리면 끝나지 않으니 테스트마다 새로 만든다.
+    NotificationService.debugReset();
+    addTearDown(NotificationService.debugReset);
     calendar = _FakeCalendar();
     await tester.pumpWidget(
       ProviderScope(
@@ -167,6 +172,58 @@ void main() {
     expect(find.text(keepAll('처리했어요!')), findsOneWidget);
     expect(find.text(keepAll('처리했어요.')), findsNothing);
     expect(find.text('되돌리기'), findsNothing);
+  });
+
+  // 테스트에서는 알림 플러그인이 없어 알람 예약이 늘 실패한다 — 알림이 꺼진 기기와 같다.
+  const unavailable =
+      '이 기기에서는 알람을 맞출 수 없어요. 알림이 꺼져 있다면 기기 설정에서 D-AI-LY 알림을 켜 주세요.';
+
+  testWidgets('알람만 맞추지 못하면 처리했어요 대신 맞출 수 없다고 알리고, 문장은 입력창에 남긴다', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      _done([
+        {
+          'name': 'set_alarm',
+          'arguments': {'label': '기상', 'time': '07:00'},
+        },
+      ]),
+    );
+    await submit(tester, '아침 7시 기상 알람');
+
+    expect(find.text(keepAll(unavailable)), findsOneWidget);
+    expect(find.text(keepAll('처리했어요!')), findsNothing);
+    expect(find.text('되돌리기'), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '아침 7시 기상 알람',
+      reason: '알림을 켠 뒤 다시 보내면 된다',
+    );
+  });
+
+  testWidgets('함께 저장한 것이 있으면 그 문장 아래 줄로 알리고, 되돌리기는 남긴다', (tester) async {
+    await pump(
+      tester,
+      _done([
+        {
+          'name': 'add_calendar',
+          'arguments': {'title': '치과', 'time': '15:00'},
+        },
+        {
+          'name': 'set_alarm',
+          'arguments': {'label': '약', 'time': '20:00'},
+        },
+      ]),
+    );
+    await submit(tester, '내일 오후 3시 치과, 저녁 8시 약 알람');
+
+    expect(calendar.events, hasLength(1));
+    expect(
+      find.text(keepAll('내일 오후 3:00 치과 일정을 넣었어요\n$unavailable')),
+      findsOneWidget,
+    );
+    expect(find.text('되돌리기'), findsOneWidget);
   });
 
   testWidgets('저장과 함께 온 되묻기 — 결과 문장은 스낵바, 질문은 답 칩과 함께 입력바 위', (tester) async {

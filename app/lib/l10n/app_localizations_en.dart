@@ -974,6 +974,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get goalCreateUndone => 'Undid creating the goal';
+
+  @override
   String get tooltipSavingAlloc => 'Savings split';
 
   @override
@@ -1005,6 +1008,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get abandon => 'Abandon';
+
+  @override
+  String get goalOpen => 'Open';
+
+  @override
+  String get goalAbandoned => 'Goal abandoned.';
+
+  @override
+  String get goalDeleteConfirmTitle => 'Delete goal';
+
+  @override
+  String goalDeleteConfirmBody(String title) {
+    return 'Delete the goal \'$title\'?';
+  }
+
+  @override
+  String goalDeleteConfirmTasks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Its $count tasks are deleted too.',
+      one: 'Its task is deleted too.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalDeleted => 'Goal deleted.';
 
   @override
   String get reschedule => 'Reschedule';
@@ -2543,6 +2574,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String resTaskShort(String title) {
     return '$title done';
+  }
+
+  @override
+  String resGoalShort(String title) {
+    return 'goal \'$title\'';
   }
 
   @override

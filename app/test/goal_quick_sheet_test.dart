@@ -202,6 +202,14 @@ class _Goals extends GoalsRepository {
     ));
     return inserted.length;
   }
+
+  final deleted = <int>[];
+
+  @override
+  Future<DeletedGoal> deleteGoal(int id) async {
+    deleted.add(id);
+    return const DeletedGoal(goals: []);
+  }
 }
 
 class _Calendar extends CalendarRepository {}
@@ -449,6 +457,11 @@ void main() {
     expect(find.byType(TaskConfirmSheet), findsNothing);
     expect(_text('토익 900점 목표를 만들었어요'), findsOneWidget);
     expect(_goalLoads, greaterThan(loadsBefore), reason: '목표 목록을 다시 읽는다');
+
+    // 만든 목표는 되돌리기로 할 일과 함께 지운다(확정이 돌려준 id).
+    await _tap(tester, find.text('되돌리기'));
+    expect(_goals.deleted, [1]);
+    expect(_text('목표 만들기를 되돌렸어요'), findsOneWidget);
   });
 
   testWidgets('습관 — 빈도·한 번에·기간 칩으로 제목, 서버 분해에 빈도 힌트, 취소하면 만들지 않는다', (

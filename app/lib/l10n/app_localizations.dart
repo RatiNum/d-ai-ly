@@ -1736,6 +1736,12 @@ abstract class AppLocalizations {
   /// **'{title} 목표를 만들었어요'**
   String goalQuickCreated(String title);
 
+  /// No description provided for @goalCreateUndone.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 만들기를 되돌렸어요'**
+  String get goalCreateUndone;
+
   /// No description provided for @tooltipSavingAlloc.
   ///
   /// In ko, this message translates to:
@@ -1801,6 +1807,42 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'포기'**
   String get abandon;
+
+  /// No description provided for @goalOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'자세히 보기'**
+  String get goalOpen;
+
+  /// No description provided for @goalAbandoned.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표를 포기했어요.'**
+  String get goalAbandoned;
+
+  /// No description provided for @goalDeleteConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 삭제'**
+  String get goalDeleteConfirmTitle;
+
+  /// No description provided for @goalDeleteConfirmBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{title}\' 목표를 지울까요?'**
+  String goalDeleteConfirmBody(String title);
+
+  /// No description provided for @goalDeleteConfirmTasks.
+  ///
+  /// In ko, this message translates to:
+  /// **'할 일 {count}개도 함께 지워요.'**
+  String goalDeleteConfirmTasks(int count);
+
+  /// No description provided for @goalDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표를 지웠어요.'**
+  String get goalDeleted;
 
   /// No description provided for @reschedule.
   ///
@@ -4327,6 +4369,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{title} 완료'**
   String resTaskShort(String title);
+
+  /// No description provided for @resGoalShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 목표'**
+  String resGoalShort(String title);
 
   /// No description provided for @resUndone.
   ///

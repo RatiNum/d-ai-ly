@@ -372,6 +372,7 @@
   "goalQuickOffline": "You're offline, so a plan can't be made. Try again once you're connected.",
   "goalQuickWithoutPlan": "Create without a plan",
   "goalQuickCreated": "Created goal '{title}'",
+  "goalCreateUndone": "Undid creating the goal",
   "tooltipSavingAlloc": "Savings split",
   "tooltipArchive": "Archive",
   "tooltipAddGoal": "Add goal",
@@ -383,6 +384,26 @@
   "pickDeadline": "Pick deadline",
   "taskEmpty": "No confirmed tasks yet.",
   "abandon": "Abandon",
+  "goalOpen": "Open",
+  "goalAbandoned": "Goal abandoned.",
+  "goalDeleteConfirmTitle": "Delete goal",
+  "goalDeleteConfirmBody": "Delete the goal '{title}'?",
+  "@goalDeleteConfirmBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "goalDeleteConfirmTasks": "{count, plural, =1{Its task is deleted too.} other{Its {count} tasks are deleted too.}}",
+  "@goalDeleteConfirmTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalDeleted": "Goal deleted.",
   "reschedule": "Reschedule",
   "savingDeposit": "Deposit",
   "savingDepositNotSplit": "Nothing was split automatically. Tap a sub-goal to deposit into it directly.",
@@ -1436,6 +1457,14 @@
   "resMoodShort": "mood",
   "resTaskShort": "{title} done",
   "@resTaskShort": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resGoalShort": "goal '{title}'",
+  "@resGoalShort": {
     "placeholders": {
       "title": {
         "type": "String"

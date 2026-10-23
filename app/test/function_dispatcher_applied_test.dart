@@ -327,12 +327,15 @@ void main() {
       expect(r.undoable, isTrue);
     });
 
-    testWidgets('확정한 목표는 id 없이 되돌릴 수 없는 기록', (tester) async {
+    testWidgets('확정한 목표는 만든 목표의 id 로 되돌릴 수 있는 기록', (tester) async {
       await boot(tester);
       final d = make(
         // 확정 시트에서 [확정]을 누른 것과 같은 효과만 낸다(DB 없이).
-        confirmTasks: () async =>
-            ref.read(goalPlanControllerProvider.notifier).confirmedCount++,
+        confirmTasks: () async {
+          ref.read(goalPlanControllerProvider.notifier)
+            ..lastConfirmedGoalId = 7
+            ..confirmedCount += 1;
+        },
         matchTemplate: (_) async => const GoalTemplate(
           key: 'cert',
           label: '자격증',
@@ -344,8 +347,8 @@ void main() {
       );
       await d.apply('create_goal', {'title': '정보처리기사', 'type': 'project'});
       final r = d.applied.single;
-      expect((r.kind, r.title, r.id), ('goal', '정보처리기사', null));
-      expect(r.undoable, isFalse);
+      expect((r.kind, r.title, r.id), ('goal', '정보처리기사', 7));
+      expect(r.undoable, isTrue);
     });
 
     testWidgets('시트를 닫아 만들지 않은 목표는 기록하지 않는다', (tester) async {

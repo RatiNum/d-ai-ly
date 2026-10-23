@@ -29,6 +29,8 @@ import 'package:daily_app/features/expenses/widgets/income_form.dart';
 import 'package:daily_app/features/expenses/widgets/quick_money_sheet.dart';
 import 'package:daily_app/features/insights/patterns/event_duration.dart';
 import 'package:daily_app/features/goals/data/saving_service.dart';
+import 'package:daily_app/features/goals/data/goals_repository.dart';
+import 'package:daily_app/features/goals/widgets/goal_detail_sheet.dart';
 import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
 import 'package:daily_app/features/input/data/ampm_correction.dart';
@@ -70,6 +72,7 @@ import 'package:daily_app/providers/rewards_provider.dart';
 import 'package:daily_app/providers/settings_provider.dart';
 import 'package:daily_app/providers/today_provider.dart';
 import 'package:daily_app/shared/app_snack.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -403,6 +406,17 @@ class _ShotVoice implements VoiceInput {
     await _session?.close();
     _session = null;
   }
+}
+
+/// 목표별 할 일을 메모리에서 읽는다 — 삭제 확인이 함께 지울 할 일 수를 센다.
+class _ShotGoalTasks extends TasksRepository {
+  _ShotGoalTasks(this.byGoal);
+
+  final Map<int, List<Map<String, dynamic>>> byGoal;
+
+  @override
+  Future<List<Map<String, dynamic>>> getTasksByGoal(int goalId) async =>
+      byGoal[goalId] ?? const [];
 }
 
 class _ShotSaving extends SavingService {
@@ -2145,6 +2159,104 @@ void main() {
 
     // 수입 수정 — 저축 목표에 배분된 수입의 수정 시트(금액 칸 아래 안내)와 저장 뒤 알림.
     // 파일명은 income_edit_<장면>_<밝기>_<폭>.
+    // 목표 삭제와 알람 실패 — 목표 길게 누르기 시트, 삭제 확인(함께 지울 할 일 수), 목표 상세의
+    // 포기·삭제·재조정, 알람을 맞추지 못했을 때의 결과 줄. 파일명은 goaldel_<장면>_<팔레트·밝기>_<폭>.
+    group('목표 삭제·알람 실패', () {
+      List<Override> overrides() => [
+        ...homeOverrides,
+        tasksRepositoryProvider.overrideWithValue(_ShotGoalTasks(tasks)),
+      ];
+
+      Future<void> goals(
+        WidgetTester tester, {
+        bool dark = false,
+        ThemePalette palette = ThemePalette.classic,
+        double textScale = 1,
+      }) async {
+        await tester.pumpWidget(
+          _app(
+            const GoalsScreen(),
+            overrides(),
+            dark: dark,
+            palette: palette,
+            textScale: textScale,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      for (final (tag, dark, palette) in _fourThemes) {
+        final t = tag.replaceFirst('390', '320_x2');
+
+        testWidgets('목표 길게 누르기 $t', (tester) async {
+          size(tester, 320, 640);
+          await goals(tester, dark: dark, palette: palette, textScale: 2);
+          await tester.longPress(find.text(keepAll('졸업 프로젝트 앱 출시')).first);
+          await tester.pumpAndSettle();
+          await shot(tester, 'goaldel_sheet_$t');
+        });
+
+        testWidgets('목표 삭제 확인 $t', (tester) async {
+          size(tester, 320, 640);
+          await goals(tester, dark: dark, palette: palette, textScale: 2);
+          await tester.longPress(find.text(keepAll('졸업 프로젝트 앱 출시')).first);
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(BottomSheet),
+              matching: find.text('삭제'),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await shot(tester, 'goaldel_confirm_$t');
+        });
+      }
+
+      for (final (name, w, h, scale, dark) in [
+        ('light_390', 390.0, 844.0, 1.0, false),
+        ('dark_320_x2', 320.0, 640.0, 2.0, true),
+      ]) {
+        testWidgets('목표 상세 아래 버튼 $name', (tester) async {
+          size(tester, w, h);
+          await goals(tester, dark: dark, textScale: scale);
+          await tester.tap(find.text(keepAll('매일 30분 운동')).first);
+          await tester.pumpAndSettle();
+          final delete = find.descendant(
+            of: find.byType(GoalDetailSheet),
+            matching: find.text('삭제'),
+          );
+          await tester.ensureVisible(delete);
+          await tester.pumpAndSettle();
+          await shot(tester, 'goaldel_detail_$name');
+        });
+
+        testWidgets('알람 맞출 수 없음 $name', (tester) async {
+          size(tester, w, h);
+          await tester.pumpWidget(
+            _app(
+              Scaffold(
+                appBar: AppBar(title: const Text('D-AI-LY')),
+                body: const SizedBox.expand(),
+              ),
+              const [],
+              dark: dark,
+              textScale: scale,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final context = tester.element(find.byType(Scaffold));
+          showAppSnack(
+            ScaffoldMessenger.of(context),
+            AppLocalizations.of(context)!.alarmUnavailable,
+            tone: SnackTone.error,
+            replace: true,
+          );
+          await tester.pumpAndSettle();
+          await shot(tester, 'goaldel_alarm_snack_$name');
+        });
+      }
+    });
+
     group('수입 수정', () {
       Future<void> open(
         WidgetTester tester, {

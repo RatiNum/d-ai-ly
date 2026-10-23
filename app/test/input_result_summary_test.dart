@@ -271,17 +271,13 @@ void main() {
       expect(sumEn([r]), "Marked '스트레칭' as done");
     });
 
-    test('목표만 있으면 null — 확정 시트가 이미 보여 줬다', () {
-      const goal = AppliedRecord(
-        kind: 'goal',
-        title: '토익 800',
-        undoable: false,
-      );
-      expect(sumKo([goal]), isNull);
-      // 목표 + 한 건이면 그 한 건의 문장이다(여러 건 목록이 아니다).
+    test('목표도 알린다 — 결과 줄의 되돌리기가 무엇을 지우는지 알게', () {
+      const goal = AppliedRecord(kind: 'goal', id: 3, title: '토익 800');
+      expect(sumKo([goal]), '토익 800 목표를 만들었어요');
+      expect(sumEn([goal]), "Created goal '토익 800'");
       expect(
         sumKo([goal, const AppliedRecord(kind: 'mood', id: 1)]),
-        '오늘 기분을 기록했어요',
+        '2건을 저장했어요 · 토익 800 목표, 기분',
       );
     });
 
@@ -342,13 +338,13 @@ void main() {
       );
     });
 
-    test('목표는 목록과 건수에서 빠진다', () {
+    test('목표도 목록과 건수에 든다', () {
       final rs = [
-        const AppliedRecord(kind: 'goal', title: '토익', undoable: false),
+        const AppliedRecord(kind: 'goal', id: 3, title: '토익'),
         cal('치과', date: '2026-10-11', time: '15:00'),
         expense,
       ];
-      expect(sumKo(rs), '2건을 저장했어요 · 내일 오후 3:00 치과, 스타벅스 4,500원');
+      expect(sumKo(rs), '3건을 저장했어요 · 토익 목표, 내일 오후 3:00 치과, 스타벅스 4,500원');
     });
   });
 

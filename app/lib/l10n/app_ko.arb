@@ -575,6 +575,7 @@
       }
     }
   },
+  "goalCreateUndone": "목표 만들기를 되돌렸어요",
   "tooltipSavingAlloc": "저축 배분",
   "tooltipArchive": "아카이브",
   "tooltipAddGoal": "목표 추가",
@@ -586,6 +587,26 @@
   "pickDeadline": "마감일 선택",
   "taskEmpty": "확정된 태스크가 없어요.",
   "abandon": "포기",
+  "goalOpen": "자세히 보기",
+  "goalAbandoned": "목표를 포기했어요.",
+  "goalDeleteConfirmTitle": "목표 삭제",
+  "goalDeleteConfirmBody": "'{title}' 목표를 지울까요?",
+  "@goalDeleteConfirmBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "goalDeleteConfirmTasks": "할 일 {count}개도 함께 지워요.",
+  "@goalDeleteConfirmTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalDeleted": "목표를 지웠어요.",
   "reschedule": "재조정",
   "savingDeposit": "입금",
   "savingDepositNotSplit": "자동으로 나누지 않았어요. 하위 목표를 눌러 직접 입금해 주세요.",
@@ -1860,6 +1881,14 @@
   "resMoodShort": "기분",
   "resTaskShort": "{title} 완료",
   "@resTaskShort": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "resGoalShort": "{title} 목표",
+  "@resGoalShort": {
     "placeholders": {
       "title": {
         "type": "String"
