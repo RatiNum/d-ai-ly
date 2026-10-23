@@ -1244,6 +1244,24 @@ abstract class AppLocalizations {
   /// **'닫기'**
   String get clipboardDismiss;
 
+  /// No description provided for @shareOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'공유한 문장: \'{text}\''**
+  String shareOffer(String text);
+
+  /// No description provided for @shareImageReceipt.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증으로 읽기'**
+  String get shareImageReceipt;
+
+  /// No description provided for @shareImageSchedule.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 사진으로 읽기'**
+  String get shareImageSchedule;
+
   /// No description provided for @moodDialogTitle.
   ///
   /// In ko, this message translates to:

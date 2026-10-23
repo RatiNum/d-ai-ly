@@ -638,6 +638,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clipboardDismiss => '닫기';
 
   @override
+  String shareOffer(String text) {
+    return '공유한 문장: \'$text\'';
+  }
+
+  @override
+  String get shareImageReceipt => '영수증으로 읽기';
+
+  @override
+  String get shareImageSchedule => '일정 사진으로 읽기';
+
+  @override
   String get moodDialogTitle => '오늘 기분은 어때요?';
 
   @override

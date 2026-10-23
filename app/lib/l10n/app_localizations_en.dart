@@ -667,6 +667,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clipboardDismiss => 'Dismiss';
 
   @override
+  String shareOffer(String text) {
+    return 'Shared: \'$text\'';
+  }
+
+  @override
+  String get shareImageReceipt => 'Read as a receipt';
+
+  @override
+  String get shareImageSchedule => 'Read as a schedule photo';
+
+  @override
   String get moodDialogTitle => 'How do you feel today?';
 
   @override

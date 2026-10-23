@@ -42,6 +42,14 @@ class OpenSearch extends AppAction {
   const OpenSearch();
 }
 
+/// 다른 앱에서 공유받은 사진을 영수증·일정 사진 중 무엇으로 읽을지 묻는다. [path] 는 앱
+/// 캐시에 복사해 둔 파일이다(읽고 나면 지운다).
+class ReadSharedImage extends AppAction {
+  const ReadSharedImage(this.path);
+
+  final String path;
+}
+
 /// 목표 상세 시트를 연다.
 class OpenGoal extends AppAction {
   const OpenGoal(this.id);
