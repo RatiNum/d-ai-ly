@@ -222,9 +222,11 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
     }
   }
 
-  /// 분류 편집에서 돌아오면 다시 읽는다(자동 정렬 스위치를 바꿨을 수 있다).
+  /// 분류 편집에서 돌아오면 다시 읽는다(자동 정렬 스위치를 바꿨을 수 있다). 홈 위젯의
+  /// 간편 입력 버튼도 보이는 분류 앞의 셋이라 함께 갱신한다.
   Future<void> _editCategories() async {
     await QuickCategoryEditor.open(context, kind: _kind);
+    notifyMoneyChanged();
     if (mounted) _loadLearned();
   }
 

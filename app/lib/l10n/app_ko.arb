@@ -1002,6 +1002,15 @@
       }
     }
   },
+  "widgetQuickMore": "더보기",
+  "widgetQuickDesc": "{category} 지출 기록",
+  "@widgetQuickDesc": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyTrendSection": "월별 추이",
   "searchTitle": "검색",
   "searchHint": "일정·지출·목표 검색",

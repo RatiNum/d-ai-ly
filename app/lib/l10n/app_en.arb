@@ -895,6 +895,15 @@
       }
     }
   },
+  "widgetQuickMore": "More",
+  "widgetQuickDesc": "Log {category} expense",
+  "@widgetQuickDesc": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "monthlyTrendSection": "Monthly trend",
   "searchTitle": "Search",
   "searchHint": "Search events, money, goals",

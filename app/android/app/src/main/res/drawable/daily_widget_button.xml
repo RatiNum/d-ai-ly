@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 간편 입력 버튼: 카드 위의 옅은 둥근 칸 + 누를 때 물결.
+     색은 리소스 참조라 다크 모드(values-night)에서 자동 전환된다. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/daily_widget_track">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/daily_widget_button" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+</ripple>

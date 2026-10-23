@@ -1532,6 +1532,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get widgetQuickMore => 'More';
+
+  @override
+  String widgetQuickDesc(String category) {
+    return 'Log $category expense';
+  }
+
+  @override
   String get monthlyTrendSection => 'Monthly trend';
 
   @override

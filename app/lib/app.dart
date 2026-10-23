@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/demo_flags.dart';
 import 'core/launch/app_actions.dart';
 import 'core/launch/quick_shortcuts.dart';
+import 'core/launch/widget_launch.dart';
 import 'core/services/app_lock_service.dart';
 import 'core/services/desktop_window.dart';
 import 'core/services/notification_actions.dart';
@@ -371,6 +372,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     NotificationActions.drainQueued();
     // 앱 아이콘 바로가기(지출 기록·일정 추가·검색) — 바로가기로 켜졌으면 그 동작도.
     QuickShortcuts.install();
+    // 홈 위젯의 간편 입력 버튼 — 버튼으로 켜졌으면 그 분류의 금액 단계를 연다.
+    WidgetLaunch.install();
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
     RecurrenceService().run().then((_) async {
       // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).

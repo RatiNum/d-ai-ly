@@ -2738,6 +2738,18 @@ abstract class AppLocalizations {
   /// **'{spent}원 / 예산 {budget}원'**
   String widgetSpentWithBudget(int spent, int budget);
 
+  /// No description provided for @widgetQuickMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'더보기'**
+  String get widgetQuickMore;
+
+  /// No description provided for @widgetQuickDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'{category} 지출 기록'**
+  String widgetQuickDesc(String category);
+
   /// No description provided for @monthlyTrendSection.
   ///
   /// In ko, this message translates to:

@@ -4,16 +4,19 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 import 'package:flutter/foundation.dart' show mapEquals, visibleForTesting;
 import 'package:home_widget/home_widget.dart';
 
+import '../../features/expenses/data/quick_money_catalog.dart';
 import '../../l10n/app_localizations.dart';
 import '../database/database_helper.dart';
+import '../launch/widget_launch.dart';
 import '../platform/platform_caps.dart';
 import '../settings/app_prefs.dart';
 import '../utils/date_keys.dart';
 
 /// Android 홈스크린 4x2 위젯 데이터 공급자.
 ///
-/// l10n·문자열 조립을 전부 Flutter 쪽에서 끝내고 표시용 4개 키만 저장한다
+/// l10n·문자열 조립을 전부 Flutter 쪽에서 끝내고 표시용 키만 저장한다
 /// — Kotlin(DailyWidgetProvider)이 번역을 중복 보유하지 않게 하기 위함.
+/// 아래 줄 간편 입력 버튼의 문구·주소는 [widgetQuickButtons] 가 만든다.
 /// 위젯은 부가 기능이므로 어떤 실패도 앱 흐름을 막지 않는다(best-effort).
 class WidgetService {
   WidgetService._();
@@ -123,6 +126,12 @@ class WidgetService {
           ? null
           : (spent / budget * 100).round();
 
+      // 아래 줄 버튼은 간편 입력과 같은 보이는 분류 목록(순서 그대로)에서 고른다.
+      final visible = resolveVisible(
+        QuickMoneyKind.expense,
+        await AppPrefs().quickCategories(QuickMoneyKind.expense.name),
+      );
+
       final data = <String, String>{
         _kHeadline: remaining > 0
             ? l.widgetTasksLeft(remaining)
@@ -137,10 +146,14 @@ class WidgetService {
         _kPercent: ratio == null ? '' : l.widgetPercent(ratio),
         _kProgress: (ratio == null ? -1 : ratio.clamp(0, 100)).toString(),
         _kOver: (ratio != null && ratio > 100) ? '1' : '0',
+        // 간편 입력 버튼 줄(분류 셋 + 더보기) — 문구·주소까지 여기서 만든다.
+        ...widgetQuickButtons(l, visible),
       };
-      // 바뀐 게 없으면 저장 9번과 위젯 방송을 건너뛴다.
+      // 바뀐 게 없으면 저장과 위젯 방송을 건너뛰고, 바뀌었으면 바뀐 키만 저장한다.
       if (mapEquals(data, _lastSent)) return;
+      final last = _lastSent;
       for (final e in data.entries) {
+        if (last != null && last[e.key] == e.value) continue;
         await HomeWidget.saveWidgetData<String>(e.key, e.value);
       }
       // applicationId(com.ratinum.daily)와 코틀린 패키지(com.ratinum.daily_app)가

@@ -1497,6 +1497,14 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get widgetQuickMore => '더보기';
+
+  @override
+  String widgetQuickDesc(String category) {
+    return '$category 지출 기록';
+  }
+
+  @override
   String get monthlyTrendSection => '월별 추이';
 
   @override
