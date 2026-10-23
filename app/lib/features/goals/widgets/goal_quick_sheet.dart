@@ -732,40 +732,47 @@ class _GoalQuickSheetState extends ConsumerState<GoalQuickSheet> {
             ],
           ),
           const SizedBox(height: 4),
-          Row(
-            children: [
-              for (var i = 0; i < savingSteps.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 4,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                    ),
-                    onPressed: () => _set(
-                      () => _target = QuickAmount.add(_target, savingSteps[i]),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        quickStepLabel(savingSteps[i], korean: korean),
-                        semanticsLabel: l.quickAddAmount(
-                          l.amountWon(savingSteps[i]),
+          // 글자가 커서 한 버튼만 줄어 그려져도 세 버튼의 높이는 같게.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < savingSteps.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 4,
                         ),
-                        style: AppType.size(
-                          tt.titleMedium,
-                        ).copyWith(fontWeight: FontWeight.w700),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                      ),
+                      onPressed: () => _set(
+                        () =>
+                            _target = QuickAmount.add(_target, savingSteps[i]),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          quickStepLabel(savingSteps[i], korean: korean),
+                          semanticsLabel: l.quickAddAmount(
+                            l.amountWon(savingSteps[i]),
+                          ),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: AppType.size(
+                            tt.titleMedium,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),
