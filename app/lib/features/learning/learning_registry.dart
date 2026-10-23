@@ -5,6 +5,7 @@ import '../../core/learning/learning_source.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/input_provider.dart';
 import '../../providers/quick_money_provider.dart';
+import '../calendar/data/recurring_events.dart';
 import '../expenses/data/frequent_money.dart';
 import '../expenses/data/routines.dart';
 import '../insights/patterns/event_duration.dart';
@@ -98,6 +99,11 @@ final learningEntriesProvider = Provider<List<LearningEntry>>(
       LearningSection.schedule,
       ref.watch(ampmLearningProvider),
       dependents: [ampmPreferenceProvider],
+    ),
+    LearningEntry(
+      LearningSection.schedule,
+      ref.watch(recurringEventsLearningProvider),
+      dependents: [recurringEventSuggestionProvider],
     ),
   ],
 );

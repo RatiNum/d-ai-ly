@@ -1093,6 +1093,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calCopiedNextWeek => 'Added one more next week at the same time.';
 
   @override
+  String get calWeekCopy => 'Bring over last week';
+
+  @override
+  String calWeekCopyHint(String from, String to) {
+    return 'Adds the events from $from to $to on the same weekdays and times.';
+  }
+
+  @override
+  String get calWeekCopyExists => 'Already there';
+
+  @override
+  String get calWeekCopySelectAll => 'Select all';
+
+  @override
+  String get calWeekCopySelectNone => 'Clear all';
+
+  @override
+  String calWeekCopySave(int count) {
+    return 'Bring $count';
+  }
+
+  @override
+  String calWeekCopyDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Brought over $count events',
+      one: 'Brought over 1 event',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calWeekCopyUndone => 'Undid bringing over events';
+
+  @override
+  String get calWeekCopyNone => 'No events last week to bring over';
+
+  @override
+  String get calWeekCopyAllThere => 'Last week\'s events are already here';
+
+  @override
   String get calDeviceSource => 'Device calendar';
 
   @override
@@ -1437,6 +1479,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String recurringFactSuggested(int day, String name, String amount) {
     return '$name $amount around day $day every month (asking)';
+  }
+
+  @override
+  String get recurringEventLearnTitle => 'Weekly events';
+
+  @override
+  String get recurringEventLearnDesc =>
+      'When you add the same event on the same weekday and time a few weeks in a row, asks whether to make it repeat every week.';
+
+  @override
+  String recurringEventWhen(String weekday, String time) {
+    return 'every $weekday at $time';
+  }
+
+  @override
+  String recurringEventWhenAllDay(String weekday) {
+    return 'every $weekday';
+  }
+
+  @override
+  String recurringEventSuggest(String when, String title) {
+    return '$title $when — make it repeat every week?';
+  }
+
+  @override
+  String get recurringEventConvert => 'Repeat weekly';
+
+  @override
+  String recurringEventConverted(String title, String when) {
+    return '$title now repeats $when';
+  }
+
+  @override
+  String get recurringEventConvertUndone => 'Undid the weekly repeat';
+
+  @override
+  String get recurringEventDeclined => 'Won\'t ask about this event again';
+
+  @override
+  String recurringEventFactConverted(String when, String title) {
+    return '$title $when (repeating)';
+  }
+
+  @override
+  String recurringEventFactSuggested(String when, String title) {
+    return '$title $when (asking)';
   }
 
   @override
@@ -2431,6 +2519,20 @@ class AppLocalizationsEn extends AppLocalizations {
       '5': 'Fri',
       '6': 'Sat',
       'other': 'Sun',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String weekdayLong(String weekday) {
+    String _temp0 = intl.Intl.selectLogic(weekday, {
+      '1': 'Monday',
+      '2': 'Tuesday',
+      '3': 'Wednesday',
+      '4': 'Thursday',
+      '5': 'Friday',
+      '6': 'Saturday',
+      'other': 'Sunday',
     });
     return '$_temp0';
   }

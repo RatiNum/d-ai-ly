@@ -1059,6 +1059,42 @@ class AppLocalizationsKo extends AppLocalizations {
   String get calCopiedNextWeek => '다음 주 같은 시간에 하나 더 넣었어요.';
 
   @override
+  String get calWeekCopy => '지난주 일정 가져오기';
+
+  @override
+  String calWeekCopyHint(String from, String to) {
+    return '$from 일정을 $to에 같은 요일·시각으로 넣어요.';
+  }
+
+  @override
+  String get calWeekCopyExists => '이미 있어요';
+
+  @override
+  String get calWeekCopySelectAll => '모두 선택';
+
+  @override
+  String get calWeekCopySelectNone => '모두 해제';
+
+  @override
+  String calWeekCopySave(int count) {
+    return '$count개 가져오기';
+  }
+
+  @override
+  String calWeekCopyDone(int count) {
+    return '일정 $count개를 가져왔어요';
+  }
+
+  @override
+  String get calWeekCopyUndone => '일정 가져오기를 되돌렸어요';
+
+  @override
+  String get calWeekCopyNone => '지난주에 가져올 일정이 없어요';
+
+  @override
+  String get calWeekCopyAllThere => '지난주 일정이 이미 다 있어요';
+
+  @override
   String get calDeviceSource => '기기 캘린더';
 
   @override
@@ -1384,6 +1420,52 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String recurringFactSuggested(int day, String name, String amount) {
     return '매달 $day일쯤 $name $amount (물어보는 중)';
+  }
+
+  @override
+  String get recurringEventLearnTitle => '매주 반복 일정 찾기';
+
+  @override
+  String get recurringEventLearnDesc =>
+      '같은 일정을 몇 주째 같은 요일·같은 시각에 넣으면 매주 반복으로 바꾸자고 물어봐요.';
+
+  @override
+  String recurringEventWhen(String weekday, String time) {
+    return '매주 $weekday $time';
+  }
+
+  @override
+  String recurringEventWhenAllDay(String weekday) {
+    return '매주 $weekday';
+  }
+
+  @override
+  String recurringEventSuggest(String when, String title) {
+    return '$when $title — 매주 반복으로 바꿀까요?';
+  }
+
+  @override
+  String get recurringEventConvert => '바꾸기';
+
+  @override
+  String recurringEventConverted(String title, String when) {
+    return '$title 일정을 $when 반복으로 바꿨어요';
+  }
+
+  @override
+  String get recurringEventConvertUndone => '매주 반복을 되돌렸어요';
+
+  @override
+  String get recurringEventDeclined => '이 일정은 다시 묻지 않을게요';
+
+  @override
+  String recurringEventFactConverted(String when, String title) {
+    return '$when $title (반복으로 바꿈)';
+  }
+
+  @override
+  String recurringEventFactSuggested(String when, String title) {
+    return '$when $title (물어보는 중)';
   }
 
   @override
@@ -2357,6 +2439,20 @@ class AppLocalizationsKo extends AppLocalizations {
       '5': '금',
       '6': '토',
       'other': '일',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String weekdayLong(String weekday) {
+    String _temp0 = intl.Intl.selectLogic(weekday, {
+      '1': '월요일',
+      '2': '화요일',
+      '3': '수요일',
+      '4': '목요일',
+      '5': '금요일',
+      '6': '토요일',
+      'other': '일요일',
     });
     return '$_temp0';
   }

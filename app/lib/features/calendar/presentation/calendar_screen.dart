@@ -17,7 +17,9 @@ import '../device/device_event_view.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
+import '../widgets/recurring_event_card.dart';
 import '../widgets/schedule_photo_scan.dart';
+import '../widgets/week_copy_sheet.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../providers/view_mode_provider.dart';
@@ -176,6 +178,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               onChanged: (v) => ref.read(calendarViewProvider.notifier).set(v),
             ),
           ),
+          // 몇 주째 같은 요일·시각에 넣은 일정이 보이면 매주 반복으로 바꿀지 묻는 카드.
+          // 주·3일 격자에서는 격자 위에 자리가 있을 때만(RecurringEventCardOverGrid).
+          if (view == CalendarView.month || view == CalendarView.list)
+            const RecurringEventCard(),
           Expanded(
             child: events.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -194,10 +200,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 if (view == CalendarView.week ||
                     view == CalendarView.threeDay) {
                   final week = view == CalendarView.week;
-                  return TimeGrid(
-                    days: visibleDays(week: week, selected: _selected),
+                  final days = visibleDays(week: week, selected: _selected);
+                  final grid = TimeGrid(
+                    days: days,
                     events: all,
                     selected: _selected,
+                    // 보이는 날들의 지난주 일정을 같은 요일·시각으로(앱 일정만).
+                    headerAction: IconButton(
+                      tooltip: l.calWeekCopy,
+                      icon: const Icon(Icons.copy_all_outlined),
+                      onPressed: () =>
+                          WeekCopySheet.show(context, days: days, events: list),
+                    ),
                     // 기기 캘린더 일정은 읽기 전용 — 상세 시트만.
                     onTapEvent: (e) => isDeviceEvent(e)
                         ? showDeviceEventSheet(context, e)
@@ -233,6 +247,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       );
                     },
                   );
+                  return RecurringEventCardOverGrid(grid: grid);
                 }
                 if (view == CalendarView.list) {
                   return _Agenda(events: all);
