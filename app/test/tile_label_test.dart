@@ -12,10 +12,13 @@ Future<void> _pump(
   double textScale = 1,
 }) => tester.pumpWidget(
   MaterialApp(
+    // Scaffold 가 있어야 글자가 본문 크기(14)다 — 없으면 경고용 큰 글자로 그린다.
     home: MediaQuery(
       data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-      child: Center(
-        child: SizedBox(width: width, child: TileLabel(label)),
+      child: Scaffold(
+        body: Center(
+          child: SizedBox(width: width, child: TileLabel(label)),
+        ),
       ),
     ),
   ),
