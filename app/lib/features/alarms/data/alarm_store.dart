@@ -192,11 +192,11 @@ class AlarmStore {
 
   /// 새것부터, 같은 알람은 새것 하나만, 정해 둔 수까지.
   static List<SavedAlarm> _tidyRecent(List<SavedAlarm> list) {
+    final newest = [...list]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final seen = <Object>{};
     return [
-      for (final a in [
-        ...list,
-      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)))
+      for (final a in newest)
         if (seen.add(a.sameKey)) a,
     ].take(_recentCap).toList();
   }
