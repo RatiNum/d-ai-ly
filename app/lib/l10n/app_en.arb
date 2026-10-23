@@ -40,6 +40,7 @@
   "setDeviceCalMirror": "Also write D-AI-LY events to a device calendar",
   "setDeviceCalMirrorSub": "Events you save after turning this on are copied there · existing events aren't copied",
   "setDeviceCalTarget": "Calendar to write to",
+  "setDeviceCalTargetNote": "If you pick an account calendar such as Google or iCloud, these events also sync to that account",
   "setDeviceCalNoWritable": "No writable calendars on this device",
   "setDeviceCalDenied": "Calendar access isn't allowed, so device calendars can't be used. Try again, or allow calendar access for D-AI-LY in system settings.",
   "setDeviceCalRetry": "Try again",

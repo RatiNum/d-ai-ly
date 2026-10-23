@@ -338,6 +338,12 @@ abstract class AppLocalizations {
   /// **'쓸 캘린더'**
   String get setDeviceCalTarget;
 
+  /// No description provided for @setDeviceCalTargetNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'구글·iCloud 같은 계정 캘린더를 고르면 그 계정으로도 동기화돼요'**
+  String get setDeviceCalTargetNote;
+
   /// No description provided for @setDeviceCalNoWritable.
   ///
   /// In ko, this message translates to:

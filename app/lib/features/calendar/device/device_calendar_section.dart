@@ -269,7 +269,7 @@ class _DeviceCalendarSectionState extends ConsumerState<DeviceCalendarSection> {
           onChanged: _mirror == null || _busy ? null : _onMirror,
         ),
         if (_noWritable) _note(l.setDeviceCalNoWritable),
-        if (_mirror == true && !_denied && writable.isNotEmpty)
+        if (_mirror == true && !_denied && writable.isNotEmpty) ...[
           ListTile(
             leading: const SizedBox.square(dimension: 24),
             title: Text(l.setDeviceCalTarget),
@@ -290,6 +290,9 @@ class _DeviceCalendarSectionState extends ConsumerState<DeviceCalendarSection> {
               onChanged: _busy ? null : _setMirrorCalendar,
             ),
           ),
+          // 계정 캘린더면 OS 가 그 계정 서버로 동기화한다 — 고를 때 알린다.
+          _note(l.setDeviceCalTargetNote),
+        ],
         if (_denied)
           ListTile(
             leading: Icon(Icons.error_outline, color: scheme.error),

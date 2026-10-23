@@ -131,6 +131,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDeviceCalTarget => '쓸 캘린더';
 
   @override
+  String get setDeviceCalTargetNote => '구글·iCloud 같은 계정 캘린더를 고르면 그 계정으로도 동기화돼요';
+
+  @override
   String get setDeviceCalNoWritable => '쓸 수 있는 기기 캘린더가 없어요';
 
   @override

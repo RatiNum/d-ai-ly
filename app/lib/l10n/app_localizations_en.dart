@@ -137,6 +137,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setDeviceCalTarget => 'Calendar to write to';
 
   @override
+  String get setDeviceCalTargetNote =>
+      'If you pick an account calendar such as Google or iCloud, these events also sync to that account';
+
+  @override
   String get setDeviceCalNoWritable => 'No writable calendars on this device';
 
   @override

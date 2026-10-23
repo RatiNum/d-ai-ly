@@ -251,7 +251,8 @@ void main() {
 
     test('DB 를 12 로 올리면 배분 기록 테이블이 생긴다', () async {
       final db = await DatabaseHelper.database;
-      expect(await db.getVersion(), 12);
+      // 뒤 버전(13: 기기 캘린더 짝 id)이 더해져도 12 의 테이블은 그대로다.
+      expect(await db.getVersion(), greaterThanOrEqualTo(12));
       final t = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='saving_deposits'",
       );

@@ -163,6 +163,11 @@ void main() {
       'c1',
       'c2',
     ], reason: '읽기 전용(공휴일) 캘린더는 뺀다');
+    expect(
+      find.text(keepAll('구글·iCloud 같은 계정 캘린더를 고르면 그 계정으로도 동기화돼요')),
+      findsOneWidget,
+      reason: '계정 캘린더로 쓰면 그 계정으로도 나간다는 안내',
+    );
 
     await tester.tap(find.byType(DropdownButton<String>));
     await tester.pumpAndSettle();
