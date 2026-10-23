@@ -402,7 +402,8 @@ class _TaskRowState extends ConsumerState<_TaskRow> {
                                         ? scheme.onSurfaceVariant
                                         : scheme.onSurface,
                                   ),
-                              child: Text(t['title'] as String? ?? ''),
+                              // 좁은 폭·큰 글자에서 어절 가운데로 갈리지 않게.
+                              child: Text(keepAll(t['title'] as String? ?? '')),
                             ),
                             const SizedBox(height: 2),
                             // 좁은 폭·큰 글자에서는 마감 칩이 다음 줄로 내려간다.

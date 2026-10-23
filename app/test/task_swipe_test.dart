@@ -279,14 +279,18 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      await _swipe(tester, '단어 50개', left: false);
+      await _swipe(tester, keepAll('단어 50개'), left: false);
       expect(_tasks.calls, ['complete 11']);
-      expect(find.text('단어 50개'), findsOneWidget, reason: '상세에는 끝낸 일도 남는다');
+      expect(
+        find.text(keepAll('단어 50개')),
+        findsOneWidget,
+        reason: '상세에는 끝낸 일도 남는다',
+      );
 
-      await _swipe(tester, '단어 50개', left: true);
+      await _swipe(tester, keepAll('단어 50개'), left: true);
       expect(_tasks.calls, ['complete 11'], reason: '끝낸 일은 옮기지 않는다');
 
-      await _swipe(tester, '단어 50개', left: false);
+      await _swipe(tester, keepAll('단어 50개'), left: false);
       expect(_tasks.calls.last, 'uncomplete 11');
       expect(tester.takeException(), isNull);
     });
@@ -296,10 +300,10 @@ void main() {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
 
-      await _swipe(tester, '모의고사', left: true);
+      await _swipe(tester, keepAll('모의고사'), left: true);
       expect(_tasks.calls, ['schedule 12 $_tomorrow 1']);
 
-      await tester.longPress(find.text('단어 50개'));
+      await tester.longPress(find.text(keepAll('단어 50개')));
       await tester.pumpAndSettle();
       await tester.tap(_menuItem('일정으로 잡기'));
       await tester.pumpAndSettle();

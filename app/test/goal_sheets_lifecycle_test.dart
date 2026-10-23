@@ -10,6 +10,7 @@ import 'package:daily_app/features/goals/widgets/reschedule_sheet.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/coach_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
+import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
     final before = goalsLoads;
 
-    await tester.tap(find.text('단어 50개'));
+    await tester.tap(find.text(keepAll('단어 50개')));
     await tester.pump();
     // 완료를 저장하기 전(350ms 안)에 시트를 닫는다.
     Navigator.of(tester.element(find.byType(GoalDetailSheet))).pop();

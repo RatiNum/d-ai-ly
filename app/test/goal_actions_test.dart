@@ -315,12 +315,30 @@ void main() {
       final theme = dark
           ? AppTheme.dark(palette: palette)
           : AppTheme.light(palette: palette);
+      // 긴 할 일 제목은 상세 시트에서 어절 단위로 줄을 바꾼다('스트 / 레칭'처럼 갈리지 않게).
+      const long = '30분 걷기·스트레칭과 폼롤러 마무리';
+      // 상세 시트 맨 위 줄이 되게 앞에 넣는다(아래 줄은 화면 밖이라 그려지지 않는다).
+      _store.tasks.insert(0, {
+        'id': 13,
+        'goal_id': 1,
+        'title': long,
+        'is_done': 0,
+        'week_number': 2,
+        'scheduled_date': '2099-01-09',
+      });
       await tester.pumpWidget(
         _app(const GoalsScreen(), theme: theme, textScale: 2),
       );
       await tester.pumpAndSettle();
       await _tap(tester, _title('토익 900').first);
       expect(tester.takeException(), isNull);
+      expect(
+        find.descendant(
+          of: find.byType(GoalDetailSheet),
+          matching: find.text(keepAll(long)),
+        ),
+        findsOneWidget,
+      );
       final delete = find.descendant(
         of: find.byType(GoalDetailSheet),
         matching: find.widgetWithText(TextButton, '삭제'),

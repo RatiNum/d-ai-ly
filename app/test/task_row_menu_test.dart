@@ -211,7 +211,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    await _longPress(tester, '단어 50개');
+    await _longPress(tester, keepAll('단어 50개'));
     expect(_menuItem('완료 취소'), findsOneWidget);
     expect(_menuItem('완료'), findsNothing);
     expect(_menuItem('오늘로 옮기기'), findsNothing);
@@ -220,7 +220,7 @@ void main() {
     expect(_tasks.calls, ['uncomplete 11']);
 
     // 이제 밀린 미완료 — 옮길 수 있다.
-    await _longPress(tester, '단어 50개');
+    await _longPress(tester, keepAll('단어 50개'));
     expect(_menuItem('완료'), findsOneWidget);
     await tester.tap(_menuItem('오늘로 옮기기'));
     await tester.pumpAndSettle();
