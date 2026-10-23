@@ -1,8 +1,9 @@
-import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show debugPrint, listEquals, visibleForTesting;
 import 'package:quick_actions/quick_actions.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../platform/platform_caps.dart';
-import '../services/notification_actions.dart' show notificationL10n;
 import 'app_actions.dart';
 
 /// 바로가기 플러그인의 두 호출 — 테스트가 가짜로 바꿔 끼운다.
@@ -29,7 +30,7 @@ class _PluginGateway implements ShortcutGateway {
 ///
 /// 셸이 뜰 때 [install] 한다. 바로가기로 켜지면 플러그인이 그 종류를 넘겨 주고(막 켜진
 /// 앱도 초기화가 끝나면 넘겨 준다), [AppActionBus] 가 셸이 뜰 때까지 들고 있다가
-/// 수행한다. 제목은 앱 언어를 따르고, 앱을 다시 만들면(언어 변경) 다시 건다.
+/// 수행한다. 제목은 화면 언어를 따른다 — 설정에서 언어를 바꾸면 다시 건다.
 class QuickShortcuts {
   QuickShortcuts._();
 
@@ -46,9 +47,13 @@ class QuickShortcuts {
   /// 핸들러는 프로세스마다 한 번만 건다 — 다시 걸면 켜질 때 받은 바로가기를 또 받는다.
   static bool _initialized = false;
 
+  /// 마지막으로 건 제목 — 같으면 다시 걸지 않는다.
+  static List<String>? _titles;
+
   @visibleForTesting
   static void debugReset() {
     _initialized = false;
+    _titles = null;
     debugGateway = null;
     debugSupportedOverride = null;
   }
@@ -61,21 +66,25 @@ class QuickShortcuts {
     _ => null,
   };
 
-  static Future<void> install() async {
+  /// 바로가기를 [l] 의 제목으로 건다(처음 한 번은 받을 준비도 한다).
+  static Future<void> install(AppLocalizations l) async {
     if (!(debugSupportedOverride ?? PlatformCaps.appShortcuts)) return;
     final gateway = debugGateway ?? _PluginGateway();
+    final titles = [l.shortcutExpense, l.shortcutEvent, l.shortcutSearch];
     try {
       if (!_initialized) {
         _initialized = true;
         await gateway.initialize(_onShortcut);
       }
-      final l = await notificationL10n();
+      if (listEquals(titles, _titles)) return;
+      _titles = titles;
       await gateway.setShortcutItems([
-        ShortcutItem(type: expense, localizedTitle: l.shortcutExpense),
-        ShortcutItem(type: event, localizedTitle: l.shortcutEvent),
-        ShortcutItem(type: search, localizedTitle: l.shortcutSearch),
+        ShortcutItem(type: expense, localizedTitle: titles[0]),
+        ShortcutItem(type: event, localizedTitle: titles[1]),
+        ShortcutItem(type: search, localizedTitle: titles[2]),
       ]);
     } catch (e) {
+      _titles = null; // 다음에 다시 건다
       // 바로가기는 부가 기능 — 실패해도 앱 흐름을 막지 않는다.
       debugPrint('quick shortcuts unavailable: $e');
     }

@@ -374,8 +374,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // 알림 버튼으로 켜졌으면 그 동작을, 꺼진 사이 받은 답장·바뀐 할 일을 화면에 넘긴다.
     NotificationService.consumeLaunchAction();
     NotificationActions.drainQueued();
-    // 앱 아이콘 바로가기(지출 기록·일정 추가·검색) — 바로가기로 켜졌으면 그 동작도.
-    QuickShortcuts.install();
     // 홈 위젯의 간편 입력 버튼 — 버튼으로 켜졌으면 그 분류의 금액 단계를 연다.
     WidgetLaunch.install();
     // 다른 앱의 '공유'로 켜졌으면 받은 글·사진을 넘긴다(돌아올 때도 본다).
@@ -408,6 +406,14 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         if (messenger != null) showAppSnack(messenger, notice);
       });
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 앱 아이콘 바로가기(지출 기록·일정 추가·검색) — 바로가기로 켜졌으면 그 동작도 넘긴다.
+    // 제목은 화면 언어를 따른다(설정에서 언어를 바꾸면 여기로 다시 온다).
+    QuickShortcuts.install(AppLocalizations.of(context)!);
   }
 
   @override
