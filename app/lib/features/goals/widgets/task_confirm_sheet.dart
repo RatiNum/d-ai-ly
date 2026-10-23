@@ -35,17 +35,10 @@ class TaskConfirmSheet extends ConsumerWidget {
       );
     }
 
-    if (state.error != null) {
-      final gate = state.gate;
+    if (goalPlanErrorText(context, state) case final error?) {
       return Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(
-          keepAll(
-            gate != null
-                ? gateMessage(context, gate)
-                : AppLocalizations.of(context)!.decomposeFailedGeneric,
-          ),
-        ),
+        child: Text(keepAll(error)),
       );
     }
 
@@ -150,6 +143,16 @@ class TaskConfirmSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 분해하지 못한 사유 한 줄 — 게이트 거부면 사유와 다시 열리는 때, 그 밖은 일반 실패.
+/// 실패가 아니면 null. 확정 시트와 목표 간편 만들기가 같은 문구를 쓴다.
+String? goalPlanErrorText(BuildContext context, GoalPlanState state) {
+  if (state.error == null) return null;
+  final gate = state.gate;
+  return gate != null
+      ? gateMessage(context, gate)
+      : AppLocalizations.of(context)!.decomposeFailedGeneric;
 }
 
 /// 맥락 인식 분해가 무엇을 반영했는지 한 줄. 반영한 것이 없으면 null.

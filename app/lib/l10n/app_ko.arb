@@ -433,6 +433,148 @@
   "goalsEmptyTitle": "아직 목표가 없어요",
   "goalsEmptySub": "아래 입력창에 입력해 보세요.\n예: \"3개월 안에 자격증 따기\"\n\"12월까지 300만원 모으기\"",
   "emptyCtaAddGoal": "첫 목표 만들기",
+  "goalQuickTitle": "어떤 목표인가요?",
+  "goalQuickManual": "직접 입력",
+  "goalKindExam": "시험·자격증",
+  "goalKindWorkout": "운동 습관",
+  "goalKindStudy": "공부 습관",
+  "goalKindReading": "독서",
+  "goalQuickBack": "목표 다시 고르기",
+  "goalQuickTitleLabel": "목표 이름",
+  "goalQuickPeriod": "{weeks}주 · {date}까지",
+  "@goalQuickPeriod": {
+    "description": "목표 간편 만들기 머리의 기간 요약('4주 · 11월 20일까지').",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalQuickPeriodLabel": "기간",
+  "goalWeeks": "{n}주",
+  "@goalWeeks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "goalQuickScoreLabel": "목표 점수",
+  "goalScore": "{n}점",
+  "@goalScore": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "goalToeicName": "토익",
+  "goalTitleScore": "{name} {score}점",
+  "@goalTitleScore": {
+    "description": "점수 목표의 제목('토익 900점').",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "goalQuickFreqLabel": "빈도",
+  "goalFreqDaily": "매일",
+  "goalFreqWeekly": "주 {n}회",
+  "@goalFreqWeekly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "goalQuickAmountLabel": "한 번에",
+  "goalAmountPages": "{n}쪽",
+  "@goalAmountPages": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "goalAmountChapters": "{n}장",
+  "@goalAmountChapters": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "goalActWorkout": "운동",
+  "goalActStudy": "공부",
+  "goalActReading": "독서",
+  "goalTitleHabit": "{freq} {amount} {activity}",
+  "@goalTitleHabit": {
+    "description": "습관 목표의 제목('매일 30분 운동'). 고르지 않은 빈도·양은 빈칸으로 빠진다.",
+    "placeholders": {
+      "freq": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "activity": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTitleExam": "시험 준비",
+  "goalTitleProject": "프로젝트 완성",
+  "goalQuickPurposeLabel": "목적",
+  "goalPurposeTrip": "여행",
+  "goalPurposeEmergency": "비상금",
+  "goalPurposeGadget": "전자기기",
+  "goalPurposeGift": "선물",
+  "goalPurposeOther": "기타",
+  "goalSavingTrip": "여행 자금",
+  "goalSavingEmergency": "비상금",
+  "goalSavingGadget": "전자기기 자금",
+  "goalSavingGift": "선물 자금",
+  "goalTitleSaving": "{purpose} {amount}",
+  "@goalTitleSaving": {
+    "description": "저축 목표의 제목('여행 자금 100만 원').",
+    "placeholders": {
+      "purpose": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "goalTitleSaveAmount": "{amount} 모으기",
+  "@goalTitleSaveAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "goalQuickPickAmount": "금액 고르기",
+  "goalQuickMakePlan": "계획 만들기",
+  "goalQuickPlanning": "계획을 만드는 중…",
+  "goalQuickNeedAmount": "목표 금액을 골라 주세요",
+  "goalQuickOffline": "오프라인이라 계획을 만들 수 없어요. 연결되면 다시 눌러 주세요.",
+  "goalQuickWithoutPlan": "계획 없이 만들기",
+  "goalQuickCreated": "{title} 목표를 만들었어요",
+  "@goalQuickCreated": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "tooltipSavingAlloc": "저축 배분",
   "tooltipArchive": "아카이브",
   "tooltipAddGoal": "목표 추가",

@@ -4,6 +4,7 @@ import '../../shared/quick/quick_kind_bar.dart';
 import '../calendar/widgets/quick_event_sheet.dart';
 import '../expenses/data/quick_money_catalog.dart';
 import '../expenses/widgets/quick_money_sheet.dart';
+import '../goals/widgets/goal_quick_sheet.dart';
 
 /// 종류마다 간편 입력 시트를 여는 길. 시트가 다른 종류로 옮기면 [QuickSwitch] 를 돌려준다.
 /// 새 시트를 더하면 여기와 [quickEntryKinds] 에 한 줄씩 더한다.
@@ -17,7 +18,7 @@ Future<QuickSwitch?> _open(BuildContext context, QuickEntryKind kind) =>
       QuickEntryKind.event => QuickEventSheet.show(context),
       // 시트가 아직 없는 종류는 칩 줄에 보이지 않는다(quickEntryKinds).
       QuickEntryKind.alarm => Future.value(),
-      QuickEntryKind.goal => Future.value(),
+      QuickEntryKind.goal => GoalQuickSheet.show(context),
     };
 
 /// 간편 입력을 연다 — 시트 맨 위 칩 줄로 다른 종류를 고르면 그 시트를 이어서 연다.

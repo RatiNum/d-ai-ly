@@ -8,6 +8,7 @@ import '../core/services/coach_api_service.dart';
 import '../features/goals/data/coach_models.dart';
 import '../features/goals/data/coach_repository.dart';
 import '../features/goals/data/life_context.dart';
+import '../features/goals/data/template_service.dart';
 
 final coachApiProvider = Provider<CoachApiService>((ref) => CoachApiService());
 
@@ -164,6 +165,36 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
       targetValue: targetValue,
       templateKey: templateKey,
       context: ctx.isEmpty ? null : ctx,
+    );
+  }
+
+  /// 계획을 채운다 — [template] 이 있으면 그 커리큘럼으로(백엔드 없이, 오프라인 가능),
+  /// 없으면 서버 분해로. 입력바의 create_goal 과 목표 간편 만들기가 같은 길을 지난다.
+  /// [frequency] 는 습관의 빈도 힌트(daily · 3x_week …) — 서버 분해에만 쓰인다.
+  Future<void> plan({
+    required String title,
+    required String type,
+    GoalTemplate? template,
+    String? deadline,
+    double? targetValue,
+    String? frequency,
+  }) {
+    if (template != null) {
+      return generateFromTemplate(
+        title: title,
+        type: type,
+        templateKey: template.key,
+        tasks: template.tasks,
+        deadline: deadline,
+        targetValue: targetValue,
+      );
+    }
+    return generate(
+      title: title,
+      type: type,
+      deadline: deadline,
+      targetValue: targetValue,
+      frequency: frequency,
     );
   }
 

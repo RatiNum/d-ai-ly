@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:daily_app/features/goals/data/coach_models.dart';
 import 'package:daily_app/features/goals/data/coach_repository.dart';
 import 'package:daily_app/features/goals/data/life_context.dart';
+import 'package:daily_app/features/goals/data/template_service.dart';
 import 'package:daily_app/providers/coach_provider.dart';
 
 /// DB·네트워크 없이 컨트롤러 로직만 검증하기 위한 가짜 저장소.
@@ -9,6 +10,10 @@ class _FakeCoachRepository extends CoachRepository {
   List<GoalTask>? confirmed;
   LifeContext? lastContext;
   String? confirmedTitle;
+
+  /// 서버 분해를 부른 인자(부르지 않았으면 비어 있다).
+  final decomposed =
+      <({String title, String type, String? deadline, String? frequency})>[];
 
   @override
   Future<DecomposeResult> decomposePlan({
@@ -22,6 +27,12 @@ class _FakeCoachRepository extends CoachRepository {
     LifeContext? context,
   }) async {
     lastContext = context;
+    decomposed.add((
+      title: title,
+      type: type,
+      deadline: deadline,
+      frequency: frequency,
+    ));
     return const DecomposeResult(
       success: true,
       totalWeeks: 2,
@@ -136,6 +147,62 @@ void main() {
       expect(c.state.totalWeeks, 14);
       expect(c.state.tasks.last.weekNumber, 12);
       expect(c.state.type, 'project');
+    });
+  });
+
+  group('plan — 입력바와 간편 만들기가 같이 지나는 길', () {
+    const template = GoalTemplate(
+      key: 'toeic',
+      label: 'TOEIC',
+      category: '어학',
+      keywords: ['토익'],
+      weeks: 2,
+      tasks: [
+        GoalTask(weekNumber: 1, title: '문법'),
+        GoalTask(weekNumber: 2, title: '모의고사'),
+      ],
+    );
+
+    test('템플릿이 있으면 서버를 부르지 않고 그 커리큘럼으로 채운다', () async {
+      final repo = _FakeCoachRepository();
+      final c = GoalPlanController(
+        repo,
+        loadContext: () async => const LifeContext(),
+      );
+      await c.plan(
+        title: '토익 900점',
+        type: 'project',
+        template: template,
+        frequency: 'daily',
+      );
+      expect(repo.decomposed, isEmpty);
+      expect(c.state.templateKey, 'toeic');
+      expect(c.state.title, '토익 900점');
+      expect(c.state.tasks.map((t) => t.title), ['문법', '모의고사']);
+      expect(c.state.message, '@templateLoaded');
+    });
+
+    test('템플릿이 없으면 서버 분해 — 마감·빈도 힌트를 함께 넘긴다', () async {
+      final repo = _FakeCoachRepository();
+      final c = GoalPlanController(
+        repo,
+        loadContext: () async => const LifeContext(),
+      );
+      await c.plan(
+        title: '매일 30분 운동',
+        type: 'habit',
+        deadline: '2026-11-20',
+        frequency: 'daily',
+      );
+      expect(repo.decomposed.single, (
+        title: '매일 30분 운동',
+        type: 'habit',
+        deadline: '2026-11-20',
+        frequency: 'daily',
+      ));
+      expect(c.state.templateKey, isNull);
+      expect(c.state.deadline, '2026-11-20');
+      expect(c.state.tasks, hasLength(2));
     });
   });
 

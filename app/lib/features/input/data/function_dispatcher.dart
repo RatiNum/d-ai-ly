@@ -333,23 +333,13 @@ class FunctionDispatcher {
           title: title,
           hasTemplate: template != null,
         );
-        if (template != null) {
-          await ctrl.generateFromTemplate(
-            title: title,
-            type: type,
-            templateKey: template.key,
-            tasks: template.tasks,
-            deadline: deadline,
-            targetValue: targetValue,
-          );
-        } else {
-          await ctrl.generate(
-            title: title,
-            type: type,
-            deadline: deadline,
-            targetValue: targetValue,
-          );
-        }
+        await ctrl.plan(
+          title: title,
+          type: type,
+          template: template,
+          deadline: deadline,
+          targetValue: targetValue,
+        );
         final confirmedBefore = ctrl.confirmedCount;
         await confirmTasks?.call();
         // 시트를 닫아 만들지 않은 목표는 기록하지 않는다(같이 저장한 지출의 되돌리기를
