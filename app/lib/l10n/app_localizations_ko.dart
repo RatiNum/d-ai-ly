@@ -1220,6 +1220,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get frequentMoneyHide => '숨기기';
 
   @override
+  String get frequentMoneyMenuHint => '묶음 만들기 · 숨기기';
+
+  @override
   String get frequentMoneyLearnTitle => '자주 쓰는 기록';
 
   @override
@@ -1229,6 +1232,111 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String frequentMoneyFact(String label, String amount, int count) {
     return '$label $amount · $count번';
+  }
+
+  @override
+  String get routineLearnTitle => '함께 적는 기록';
+
+  @override
+  String get routineLearnDesc =>
+      '같은 날 두 시간 안에 같이 적는 지출이 30일 동안 사흘 이상 보이면, 한 번에 적는 묶음으로 둘지 물어봐요. 묶음은 \'자주 쓰는 기록\' 맨 앞에 보이고, 초기화해도 남아요.';
+
+  @override
+  String routineAutoName(String slot) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': '아침 묶음',
+      'lunch': '점심 묶음',
+      'afternoon': '오후 묶음',
+      'evening': '저녁 묶음',
+      'other': '밤 묶음',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String routineOffer(String slot, String items) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': '아침마다',
+      'lunch': '점심마다',
+      'afternoon': '오후마다',
+      'evening': '저녁마다',
+      'other': '밤마다',
+    });
+    return '$_temp0 $items을 같이 적으시네요. 한 번에 적는 묶음으로 둘까요?';
+  }
+
+  @override
+  String routineItemsTwo(String first, String second) {
+    return '$first과 $second';
+  }
+
+  @override
+  String routineItemsThree(String first, String second, String third) {
+    return '$first, $second과 $third';
+  }
+
+  @override
+  String get routineOfferKeep => '두기';
+
+  @override
+  String get routineOfferNo => '아니요';
+
+  @override
+  String get routineDeclined => '이 묶음은 다시 묻지 않을게요';
+
+  @override
+  String routineCreated(String name, String josa) {
+    return '$name$josa 만들었어요';
+  }
+
+  @override
+  String routineTileSummary(String amount, int count) {
+    return '$amount · $count건';
+  }
+
+  @override
+  String routineRecorded(String name, int count) {
+    return '$name $count건을 기록했어요';
+  }
+
+  @override
+  String get routineMenuHint => '이름 바꾸기 · 묶음 풀기';
+
+  @override
+  String get routineRename => '이름 바꾸기';
+
+  @override
+  String get routineNameLabel => '묶음 이름';
+
+  @override
+  String get routineUnbundle => '묶음 풀기';
+
+  @override
+  String routineUnbundled(String name, String josa) {
+    return '$name$josa 풀었어요';
+  }
+
+  @override
+  String get routineMake => '묶음 만들기';
+
+  @override
+  String get routineMakeHint => '한 번에 적을 기록을 2~5개 골라요';
+
+  @override
+  String routineFact(String name, String items) {
+    return '$name: $items';
+  }
+
+  @override
+  String routineFactSeen(String slot, String items) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': '아침마다',
+      'lunch': '점심마다',
+      'afternoon': '오후마다',
+      'evening': '저녁마다',
+      'other': '밤마다',
+    });
+    return '$_temp0 같이 적어요: $items';
   }
 
   @override

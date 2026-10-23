@@ -1261,6 +1261,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get frequentMoneyHide => 'Hide';
 
   @override
+  String get frequentMoneyMenuHint => 'Make a bundle or hide';
+
+  @override
   String get frequentMoneyLearnTitle => 'Frequent entries';
 
   @override
@@ -1270,6 +1273,123 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String frequentMoneyFact(String label, String amount, int count) {
     return '$label $amount · $count times';
+  }
+
+  @override
+  String get routineLearnTitle => 'Logged together';
+
+  @override
+  String get routineLearnDesc =>
+      'When you log the same expenses within two hours of each other on three or more days in 30 days, asks whether to save them as a bundle you log in one tap. Bundles appear first in Frequent entries and stay when you reset.';
+
+  @override
+  String routineAutoName(String slot) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': 'Morning bundle',
+      'lunch': 'Lunch bundle',
+      'afternoon': 'Afternoon bundle',
+      'evening': 'Evening bundle',
+      'other': 'Late-night bundle',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String routineOffer(String slot, String items) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': 'in the morning',
+      'lunch': 'at lunch',
+      'afternoon': 'in the afternoon',
+      'evening': 'in the evening',
+      'other': 'late at night',
+    });
+    return 'You often log $items together $_temp0. Save them as a bundle you can log in one tap?';
+  }
+
+  @override
+  String routineItemsTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String routineItemsThree(String first, String second, String third) {
+    return '$first, $second and $third';
+  }
+
+  @override
+  String get routineOfferKeep => 'Save';
+
+  @override
+  String get routineOfferNo => 'No thanks';
+
+  @override
+  String get routineDeclined => 'Won\'t suggest this bundle again';
+
+  @override
+  String routineCreated(String name, String josa) {
+    return 'Made $name';
+  }
+
+  @override
+  String routineTileSummary(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$amount · $_temp0';
+  }
+
+  @override
+  String routineRecorded(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$name: logged $_temp0';
+  }
+
+  @override
+  String get routineMenuHint => 'Rename or remove the bundle';
+
+  @override
+  String get routineRename => 'Rename';
+
+  @override
+  String get routineNameLabel => 'Bundle name';
+
+  @override
+  String get routineUnbundle => 'Remove bundle';
+
+  @override
+  String routineUnbundled(String name, String josa) {
+    return 'Removed $name';
+  }
+
+  @override
+  String get routineMake => 'Make a bundle';
+
+  @override
+  String get routineMakeHint => 'Pick 2 to 5 entries to log together';
+
+  @override
+  String routineFact(String name, String items) {
+    return '$name: $items';
+  }
+
+  @override
+  String routineFactSeen(String slot, String items) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': 'in the morning',
+      'lunch': 'at lunch',
+      'afternoon': 'in the afternoon',
+      'evening': 'in the evening',
+      'other': 'late at night',
+    });
+    return 'Often logged together $_temp0: $items';
   }
 
   @override
