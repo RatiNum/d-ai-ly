@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../providers/input_provider.dart';
 import '../../providers/quick_money_provider.dart';
 import '../expenses/data/frequent_money.dart';
+import '../expenses/data/routines.dart';
 import '../insights/patterns/event_duration.dart';
 import '../insights/patterns/event_titles.dart';
 import '../recurrence/recurring_learning.dart';
@@ -74,6 +75,15 @@ final learningEntriesProvider = Provider<List<LearningEntry>>(
       LearningSection.money,
       ref.watch(frequentMoneyLearningProvider),
       dependents: [frequentMoneyProvider],
+    ),
+    LearningEntry(
+      LearningSection.money,
+      ref.watch(routinesLearningProvider),
+      dependents: [
+        routinesEnabledProvider,
+        routinesProvider,
+        routineOfferProvider,
+      ],
     ),
     // 일정
     LearningEntry(
