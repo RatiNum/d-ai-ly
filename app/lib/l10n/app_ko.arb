@@ -608,6 +608,40 @@
   "calCopyNextWeek": "다음 주 같은 시간에 하나 더",
   "calCopiedTomorrow": "내일 같은 시간에 하나 더 넣었어요.",
   "calCopiedNextWeek": "다음 주 같은 시간에 하나 더 넣었어요.",
+  "calWeekCopy": "지난주 일정 가져오기",
+  "calWeekCopyHint": "{from} 일정을 {to}에 같은 요일·시각으로 넣어요.",
+  "@calWeekCopyHint": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "calWeekCopyExists": "이미 있어요",
+  "calWeekCopySelectAll": "모두 선택",
+  "calWeekCopySelectNone": "모두 해제",
+  "calWeekCopySave": "{count}개 가져오기",
+  "@calWeekCopySave": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calWeekCopyDone": "일정 {count}개를 가져왔어요",
+  "@calWeekCopyDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calWeekCopyUndone": "일정 가져오기를 되돌렸어요",
+  "calWeekCopyNone": "지난주에 가져올 일정이 없어요",
+  "calWeekCopyAllThere": "지난주 일정이 이미 다 있어요",
   "calDeviceSource": "기기 캘린더",
   "calDeviceNote": "기기 캘린더 일정이에요. 고치거나 지우려면 캘린더 앱에서 열어 주세요.",
   "calDeviceOpen": "캘린더 앱에서 열기",
@@ -810,6 +844,74 @@
         "type": "String"
       },
       "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEventLearnTitle": "매주 반복 일정 찾기",
+  "recurringEventLearnDesc": "같은 일정을 몇 주째 같은 요일·같은 시각에 넣으면 매주 반복으로 바꾸자고 물어봐요.",
+  "recurringEventWhen": "매주 {weekday} {time}",
+  "@recurringEventWhen": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEventWhenAllDay": "매주 {weekday}",
+  "@recurringEventWhenAllDay": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEventSuggest": "{when} {title} — 매주 반복으로 바꿀까요?",
+  "@recurringEventSuggest": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEventConvert": "바꾸기",
+  "recurringEventConverted": "{title} 일정을 {when} 반복으로 바꿨어요",
+  "@recurringEventConverted": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEventConvertUndone": "매주 반복을 되돌렸어요",
+  "recurringEventDeclined": "이 일정은 다시 묻지 않을게요",
+  "recurringEventFactConverted": "{when} {title} (반복으로 바꿈)",
+  "@recurringEventFactConverted": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recurringEventFactSuggested": "{when} {title} (물어보는 중)",
+  "@recurringEventFactSuggested": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "title": {
         "type": "String"
       }
     }
@@ -1601,6 +1703,14 @@
   "photoScheduleFailed": "사진을 읽지 못했어요.",
   "weekdayShort": "{weekday, select, 1{월} 2{화} 3{수} 4{목} 5{금} 6{토} other{일}}",
   "@weekdayShort": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "weekdayLong": "{weekday, select, 1{월요일} 2{화요일} 3{수요일} 4{목요일} 5{금요일} 6{토요일} other{일요일}}",
+  "@weekdayLong": {
     "placeholders": {
       "weekday": {
         "type": "String"

@@ -2006,6 +2006,66 @@ abstract class AppLocalizations {
   /// **'다음 주 같은 시간에 하나 더 넣었어요.'**
   String get calCopiedNextWeek;
 
+  /// No description provided for @calWeekCopy.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난주 일정 가져오기'**
+  String get calWeekCopy;
+
+  /// No description provided for @calWeekCopyHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'{from} 일정을 {to}에 같은 요일·시각으로 넣어요.'**
+  String calWeekCopyHint(String from, String to);
+
+  /// No description provided for @calWeekCopyExists.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 있어요'**
+  String get calWeekCopyExists;
+
+  /// No description provided for @calWeekCopySelectAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 선택'**
+  String get calWeekCopySelectAll;
+
+  /// No description provided for @calWeekCopySelectNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 해제'**
+  String get calWeekCopySelectNone;
+
+  /// No description provided for @calWeekCopySave.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 가져오기'**
+  String calWeekCopySave(int count);
+
+  /// No description provided for @calWeekCopyDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 {count}개를 가져왔어요'**
+  String calWeekCopyDone(int count);
+
+  /// No description provided for @calWeekCopyUndone.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 가져오기를 되돌렸어요'**
+  String get calWeekCopyUndone;
+
+  /// No description provided for @calWeekCopyNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난주에 가져올 일정이 없어요'**
+  String get calWeekCopyNone;
+
+  /// No description provided for @calWeekCopyAllThere.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난주 일정이 이미 다 있어요'**
+  String get calWeekCopyAllThere;
+
   /// No description provided for @calDeviceSource.
   ///
   /// In ko, this message translates to:
@@ -2383,6 +2443,72 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'매달 {day}일쯤 {name} {amount} (물어보는 중)'**
   String recurringFactSuggested(int day, String name, String amount);
+
+  /// No description provided for @recurringEventLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'매주 반복 일정 찾기'**
+  String get recurringEventLearnTitle;
+
+  /// No description provided for @recurringEventLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 일정을 몇 주째 같은 요일·같은 시각에 넣으면 매주 반복으로 바꾸자고 물어봐요.'**
+  String get recurringEventLearnDesc;
+
+  /// No description provided for @recurringEventWhen.
+  ///
+  /// In ko, this message translates to:
+  /// **'매주 {weekday} {time}'**
+  String recurringEventWhen(String weekday, String time);
+
+  /// No description provided for @recurringEventWhenAllDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'매주 {weekday}'**
+  String recurringEventWhenAllDay(String weekday);
+
+  /// No description provided for @recurringEventSuggest.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {title} — 매주 반복으로 바꿀까요?'**
+  String recurringEventSuggest(String when, String title);
+
+  /// No description provided for @recurringEventConvert.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get recurringEventConvert;
+
+  /// No description provided for @recurringEventConverted.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 일정을 {when} 반복으로 바꿨어요'**
+  String recurringEventConverted(String title, String when);
+
+  /// No description provided for @recurringEventConvertUndone.
+  ///
+  /// In ko, this message translates to:
+  /// **'매주 반복을 되돌렸어요'**
+  String get recurringEventConvertUndone;
+
+  /// No description provided for @recurringEventDeclined.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 일정은 다시 묻지 않을게요'**
+  String get recurringEventDeclined;
+
+  /// No description provided for @recurringEventFactConverted.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {title} (반복으로 바꿈)'**
+  String recurringEventFactConverted(String when, String title);
+
+  /// No description provided for @recurringEventFactSuggested.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {title} (물어보는 중)'**
+  String recurringEventFactSuggested(String when, String title);
 
   /// No description provided for @todayLabel.
   ///
@@ -4033,6 +4159,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{weekday, select, 1{월} 2{화} 3{수} 4{목} 5{금} 6{토} other{일}}'**
   String weekdayShort(String weekday);
+
+  /// No description provided for @weekdayLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'{weekday, select, 1{월요일} 2{화요일} 3{수요일} 4{목요일} 5{금요일} 6{토요일} other{일요일}}'**
+  String weekdayLong(String weekday);
 
   /// No description provided for @photoScheduleTitleEvents.
   ///

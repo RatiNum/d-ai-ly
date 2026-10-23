@@ -34,6 +34,7 @@ class TimeGrid extends StatefulWidget {
     this.onLongPressEvent,
     this.onSelectRange,
     this.onMoveEvent,
+    this.headerAction,
   });
 
   final List<DateTime> days;
@@ -63,6 +64,9 @@ class TimeGrid extends StatefulWidget {
     TimeOfDay start,
   )?
   onMoveEvent;
+
+  /// 기간 머리 오른쪽 끝의 버튼(지난주 일정 가져오기). null 이면 없다.
+  final Widget? headerAction;
 
   static const double hourHeight = 48;
   static const double gutter = 40;
@@ -303,6 +307,7 @@ class _TimeGridState extends State<TimeGrid> {
                 icon: const Icon(Icons.chevron_right),
                 onPressed: widget.onNext,
               ),
+              ?widget.headerAction,
             ],
           ),
           // 날짜 머리.
