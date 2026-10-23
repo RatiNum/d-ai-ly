@@ -195,6 +195,10 @@ Finder _menuItem(String label) => find.descendant(
   matching: find.widgetWithText(ListTile, label),
 );
 
+/// 묶음 만들기 시트의 한 줄(이름은 어절 단위 줄바꿈 글자가 들어 있다).
+Finder _box(String label) =>
+    find.widgetWithText(CheckboxListTile, keepAll(label));
+
 const _offer = '아침마다 지하철 1,450원과 스타벅스 4,500원을 같이 적으시네요. 한 번에 적는 묶음으로 둘까요?';
 
 Future<List<Routine>> _saved() => const RoutineStore().routines();
@@ -355,7 +359,7 @@ void main() {
     expect(boxes, hasLength(3), reason: '지출만 — 지하철·스타벅스·점심');
     expect([for (final b in boxes) b.value], [false, false, true]);
 
-    await tester.tap(find.widgetWithText(CheckboxListTile, '지하철'));
+    await tester.tap(_box('지하철'));
     await tester.pumpAndSettle();
     expect(find.text(keepAll('10,450원 · 2건')), findsOneWidget);
     await tester.tap(save);
@@ -390,25 +394,16 @@ void main() {
     await tester.tap(_menuItem('묶음 만들기'));
     await tester.pumpAndSettle();
     for (final name in ['가게1', '가게2', '가게3', '가게4']) {
-      await tester.tap(find.widgetWithText(CheckboxListTile, name));
+      await tester.tap(_box(name));
       await tester.pumpAndSettle();
     }
-    final last = tester.widget<CheckboxListTile>(
-      find.widgetWithText(CheckboxListTile, '가게5'),
-    );
+    final last = tester.widget<CheckboxListTile>(_box('가게5'));
     expect(last.value, isFalse);
     expect(last.onChanged, isNull);
     // 고른 것은 뺄 수 있다 — 빼면 다시 고를 수 있다.
-    await tester.tap(find.widgetWithText(CheckboxListTile, '가게4'));
+    await tester.tap(_box('가게4'));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<CheckboxListTile>(
-            find.widgetWithText(CheckboxListTile, '가게5'),
-          )
-          .onChanged,
-      isNotNull,
-    );
+    expect(tester.widget<CheckboxListTile>(_box('가게5')).onChanged, isNotNull);
   });
 
   testWidgets('수입만 볼 때는 묶음도 제안도 없고, 학습을 끄면 묻지도 띄우지도 묶음 만들기도 없다', (

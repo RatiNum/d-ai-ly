@@ -382,7 +382,9 @@ class _StackedIcons extends StatelessWidget {
   final Color ring;
 
   static const _size = 32.0;
-  static const _step = 16.0;
+
+  /// 뒤 그림이 거의 다 보이게 조금만 겹친다(셋이면 76 — 타일 안쪽 폭 100 안).
+  static const _step = 22.0;
 
   @override
   Widget build(BuildContext context) {

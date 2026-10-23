@@ -165,11 +165,13 @@ class _RoutineBuilderSheetState extends ConsumerState<RoutineBuilderSheet> {
                         color: money.expenseFg,
                       ),
                     ),
-                    title: Text(c.label(l)),
+                    title: Text(keepAll(c.label(l))),
                     subtitle: Text(
-                      c.note != null && c.category != null
-                          ? '${c.category} · ${l.amountWon(c.amount)}'
-                          : l.amountWon(c.amount),
+                      keepAll(
+                        c.note != null && c.category != null
+                            ? '${c.category} · ${l.amountWon(c.amount)}'
+                            : l.amountWon(c.amount),
+                      ),
                     ),
                   ),
               ],
