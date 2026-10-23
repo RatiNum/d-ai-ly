@@ -1,5 +1,3 @@
-import 'dart:async' show unawaited;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/korean_datetime.dart';
@@ -13,45 +11,16 @@ import '../../../providers/expenses_provider.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/mood_provider.dart';
-import '../../alarms/data/alarm_store.dart';
+import '../../alarms/data/alarm_scheduler.dart';
 import '../../goals/data/template_service.dart';
 import '../../insights/patterns/event_duration.dart' show hhmmPlus;
 import '../../recurrence/recurrence_service.dart';
 import 'ampm_correction.dart';
 import 'applied_record.dart';
 
-/// 알람 예약(기본값 NotificationService.scheduleAlarm) — 테스트에서 교체 가능.
-typedef AlarmScheduler =
-    Future<bool> Function({
-      required int id,
-      required String label,
-      required String time,
-      String? repeat,
-    });
-
-/// 날짜가 있는 한 번짜리 알람 예약(기본값 NotificationService.scheduleAlarmOnce).
-typedef OneShotAlarmScheduler =
-    Future<bool> Function({
-      required int id,
-      required String label,
-      required DateTime when,
-    });
-
-/// 'YYYY-MM-DD' + 'HH:MM' → 그 시각. 형식이 아니면 null.
-DateTime? alarmMoment(Object? date, String time) {
-  final d = date is String
-      ? RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(date)
-      : null;
-  final t = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(time);
-  if (d == null || t == null) return null;
-  return DateTime(
-    int.parse(d.group(1)!),
-    int.parse(d.group(2)!),
-    int.parse(d.group(3)!),
-    int.parse(t.group(1)!),
-    int.parse(t.group(2)!),
-  );
-}
+// 알람 예약 함수 타입·날짜 시각 해석은 알람 간편 입력과 함께 쓰는 곳에 있다.
+export '../../alarms/data/alarm_scheduler.dart'
+    show AlarmScheduler, OneShotAlarmScheduler, alarmMoment;
 
 /// 목표 제목 → 오프라인 템플릿 매칭(기본값 TemplateService).
 typedef TemplateMatcher = Future<GoalTemplate?> Function(String title);
@@ -398,72 +367,39 @@ class FunctionDispatcher {
         break;
 
       case 'set_alarm':
-        final alarmId = DateTime.now().millisecondsSinceEpoch.remainder(100000);
-        final alarmLabel = (args['label'] as String?) ?? alarmDefaultLabel;
-        final alarmTime = _personalizedTime(args) ?? '08:00';
         final alarmRepeat = args['repeat'] as String?;
-        // 날짜가 있고 반복이 아니면 그 날 한 번만('면접 하루 전 저녁 8시'). 날짜 칸이
-        // 없던 때는 다음 20:00(오늘 밤)에 울렸다. 이미 지난 시각이면(모델이 오늘 날짜를
-        // 붙인 '7시에 깨워줘') 예전처럼 다음 그 시각으로 둔다.
-        final once = (alarmRepeat == null || alarmRepeat.trim().isEmpty)
-            ? alarmMoment(args['date'], alarmTime)
-            : null;
-        final alarmDate = once != null && once.isAfter(DateTime.now())
-            ? args['date'] as String
-            : null;
-        final scheduled = alarmDate != null
-            ? await _scheduleAlarmOnce(
-                id: alarmId,
-                label: alarmLabel,
-                when: once!,
-              )
-            : await _scheduleAlarm(
-                id: alarmId,
-                label: alarmLabel,
-                time: alarmTime,
-                repeat: alarmRepeat,
-              );
-        // 예약하지 못한 알람(알림을 못 쓰는 플랫폼·권한 거부)은 '맞췄어요'라고 말하지 않는다.
-        if (!scheduled) break;
-        // 예약만으로는 나중에 보거나 끌 수 없다 — 설정 > 맞춘 알람 목록에 남긴다.
-        // 기록은 부가 정보라 기다리지 않는다(실패해도 알람은 이미 걸렸다).
-        unawaited(
-          _ref
-              .read(alarmStoreProvider)
-              .add(
-                SavedAlarm(
-                  id: alarmId,
-                  label: alarmLabel,
-                  time: alarmTime,
-                  repeat: (alarmRepeat == null || alarmRepeat.trim().isEmpty)
-                      ? null
-                      : alarmRepeat,
-                  date: alarmDate,
-                  createdAt: DateTime.now(),
-                ),
-              ),
+        // 예약(날짜 있는 한 번 · 반복 · 지난 날짜)과 맞춘 알람 목록 기록은 알람 간편
+        // 입력과 같은 길이다. 예약하지 못한 알람(알림을 못 쓰는 플랫폼·권한 거부)은
+        // '맞췄어요'라고 말하지 않는다.
+        final alarm = await setAlarm(
+          store: _ref.read(alarmStoreProvider),
+          label: (args['label'] as String?) ?? alarmDefaultLabel,
+          time: _personalizedTime(args) ?? '08:00',
+          repeat: alarmRepeat,
+          date: args['date'],
+          schedule: _scheduleAlarm,
+          scheduleOnce: _scheduleAlarmOnce,
         );
+        if (alarm == null) break;
         applied.add(
           AppliedRecord(
             kind: 'alarm',
-            id: alarmId,
+            id: alarm.id,
             title: alarmTitle(args['label'], alarmDefaultLabel),
-            date: alarmDate,
-            time: alarmTime,
-            repeat: (alarmRepeat == null || alarmRepeat.trim().isEmpty)
-                ? null
-                : alarmRepeat,
+            date: alarm.date,
+            time: alarm.time,
+            repeat: alarm.repeat,
           ),
         );
         if (_isInferred(args)) {
           ambiguousTimes.add(
             AmbiguousTime(
               kind: 'alarm',
-              id: alarmId,
-              time: alarmTime,
-              label: alarmLabel,
+              id: alarm.id,
+              time: alarm.time,
+              label: alarm.label,
               repeat: alarmRepeat,
-              date: alarmDate,
+              date: alarm.date,
             ),
           );
         }

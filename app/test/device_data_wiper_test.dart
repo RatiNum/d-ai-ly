@@ -1,6 +1,7 @@
 // 기기 기록 모두 지우기 — 기록은 남김없이, 설정은 그대로. 새 테이블이 생기면 지울지
 // 남길지 목록에 적어야 이 테스트가 통과한다(목록에 없는 테이블이 조용히 남는 것을 막는다).
 import 'package:daily_app/core/database/database_helper.dart';
+import 'package:daily_app/features/alarms/data/alarm_store.dart';
 import 'package:daily_app/features/backup/backup_service.dart';
 import 'package:daily_app/features/input/data/input_suggestions.dart';
 import 'package:daily_app/features/insights/data/weekly_report.dart';
@@ -40,6 +41,8 @@ void main() {
       'learning.quick_order.enabled': false,
       'payment_capture_enabled': true,
       'payment_capture_log': ['{"k":"4500|1|스타벅스","t":60000,"m":"스타벅스"}'],
+      AlarmStore.prefsKey: '[]',
+      AlarmStore.recentPrefsKey: '[]',
     });
   });
 
@@ -88,6 +91,9 @@ void main() {
     // 결제 알림의 최근 결제 기록(가게·금액)은 지우고, 자동 기록을 켠 설정은 남긴다.
     expect(prefs.containsKey('payment_capture_log'), isFalse);
     expect(prefs.getBool('payment_capture_enabled'), isTrue);
+    // 맞춘 알람 목록과 최근에 맞춘 알람(간편 입력 타일)도 기록이다.
+    expect(prefs.containsKey(AlarmStore.prefsKey), isFalse);
+    expect(prefs.containsKey(AlarmStore.recentPrefsKey), isFalse);
   });
 
   test('DB 의 모든 테이블이 지울 목록이나 남길 목록에 있다', () async {
