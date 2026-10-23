@@ -116,6 +116,26 @@ void main() {
       expect(jsonDecode(log.last)['m'], '스타벅스');
     });
 
+    test('겹친 비우기(시작·복귀)는 줄을 서서, 서로의 기록을 지우지 않는다', () async {
+      // 비우기마다 다른 줄을 받는다 — 줄을 서지 않으면 둘 다 빈 기록을 읽고 나중에
+      // 쓴 쪽이 먼저 쓴 열쇠를 덮는다.
+      gateway.batches
+        ..add([paymentLine(4500, '스타벅스 결제', _at)])
+        ..add([
+          paymentLine(5000, '메가커피 결제', _at.add(const Duration(minutes: 2))),
+        ]);
+      await Future.wait([
+        capture.drain(),
+        PaymentCapture(gateway: gateway).drain(),
+      ]);
+
+      final log = (await SharedPreferences.getInstance()).getStringList(
+        'payment_capture_log',
+      )!;
+      expect([for (final s in log) jsonDecode(s)['m']], ['스타벅스', '메가커피']);
+      expect(await _rows(), hasLength(2));
+    });
+
     test('꺼져 있으면 쌓인 줄을 버리기만 하고 적지 않는다', () async {
       await capture.setEnabled(false);
       gateway.queue.add(paymentLine(4500, '스타벅스 결제', _at));

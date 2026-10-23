@@ -38,6 +38,8 @@ void main() {
       'learning.time_patterns.since': '2026-10-01T09:00:00.000',
       'learning.recurring_detect.dismissed': ['{"i":false}'],
       'learning.quick_order.enabled': false,
+      'payment_capture_enabled': true,
+      'payment_capture_log': ['{"k":"4500|1|스타벅스","t":60000,"m":"스타벅스"}'],
     });
   });
 
@@ -83,6 +85,9 @@ void main() {
     expect(prefs.containsKey('learning.time_patterns.since'), isFalse);
     expect(prefs.containsKey('learning.recurring_detect.dismissed'), isFalse);
     expect(prefs.getBool('learning.quick_order.enabled'), isFalse);
+    // 결제 알림의 최근 결제 기록(가게·금액)은 지우고, 자동 기록을 켠 설정은 남긴다.
+    expect(prefs.containsKey('payment_capture_log'), isFalse);
+    expect(prefs.getBool('payment_capture_enabled'), isTrue);
   });
 
   test('DB 의 모든 테이블이 지울 목록이나 남길 목록에 있다', () async {

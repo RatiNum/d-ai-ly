@@ -9,6 +9,7 @@ import '../../features/insights/data/meta_extraction_pipeline.dart';
 import '../../features/insights/data/weekly_report.dart';
 import '../../features/nudge/data/morning_brief.dart';
 import '../../features/nudge/data/nudge_runner.dart';
+import '../../features/payments/data/payment_capture.dart';
 import '../platform/platform_caps.dart';
 
 const String dailyNudgeTask = 'daily-nudge';
@@ -39,6 +40,13 @@ Future<void> runBackgroundTask(String task) async {
       await service.runAutoBackup();
     }
   } else if (task == dailyMetaTask) {
+    // 결제 알림으로 쌓인 지출도 여기서 적는다 — 로컬 작업이라 네트워크 제약 없는 이 작업에
+    // 얹고(새 작업 ID 를 늘리지 않음), 실패해도 메타 추출을 막지 않는다. Android 외는 no-op.
+    try {
+      await PaymentCapture().runBackground();
+    } catch (e) {
+      debugPrint('payment capture skipped: $e');
+    }
     // 원문은 즉시 저장되고 메타데이터는 여기서 나중에 채운다(입력 경로 지연 0).
     // 결과 저장이 REPLACE 라 겹쳐 실행돼도 멱등 — 추출기가 LLM 으로 바뀌면
     // 재추출 비용이 실비용이 되므로 그때 claimed_at 도입.

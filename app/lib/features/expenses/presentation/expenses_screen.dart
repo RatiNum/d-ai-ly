@@ -820,11 +820,13 @@ class _ExpenseTile extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final category = expense['category'] as String?;
     final t = tint;
-    // 날짜는 그룹 헤더가 담당 — subtitle 은 카테고리와 영수증 출처만.
+    // 날짜는 그룹 헤더가 담당 — subtitle 은 카테고리와 자동 기록 출처(영수증·결제 알림)만.
     final subtitleParts = [
       if (category != null && category.isNotEmpty) category,
       if (expense['source'] == 'ocr')
         AppLocalizations.of(context)!.expenseSourceOcr,
+      if (expense['source'] == 'payment')
+        AppLocalizations.of(context)!.expenseSourcePayment,
     ];
     final actions = _RowActions(row: expense, isIncome: false, month: month);
     return actions.swipe(

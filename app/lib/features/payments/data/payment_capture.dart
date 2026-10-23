@@ -5,7 +5,7 @@
 /// 같은 결제를 두 번 적지 않고, 24시간 안의 취소 알림이 그 행을 지울 수 있게 한다.
 library;
 
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, unawaited;
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show debugPrint, immutable;
@@ -86,8 +86,8 @@ class PaymentCapture {
   static const notificationId = 7720;
 
   /// 같은 isolate 안에서 겹친 비우기(시작과 복귀가 잇달아 올 때)를 줄 세운다 — 둘이
-  /// 기록을 따로 읽고 쓰면 한쪽이 더한 열쇠가 사라진다.
-  static Future<void> _chain = Future.value();
+  /// 기록을 따로 읽고 쓰면 한쪽이 더한 열쇠가 사라진다. 도는 동안에만 값이 있다.
+  static Future<void>? _busy;
 
   final PaymentGateway _gateway;
   final ExpensesRepository _repo;
@@ -114,11 +114,19 @@ class PaymentCapture {
 
   /// 큐를 비워 지출을 적는다. 미지원이면 아무것도 하지 않는다. 스위치가 꺼진 채 쌓인
   /// 줄은 버린다(켜기 전의 알림을 뒤늦게 적지 않게).
-  Future<PaymentCaptureResult> drain() {
-    if (!supported) return Future.value(PaymentCaptureResult.empty);
-    final run = _chain.then((_) => _drain());
-    _chain = run.then<void>((_) {}, onError: (_) {});
-    return run;
+  Future<PaymentCaptureResult> drain() async {
+    if (!supported) return PaymentCaptureResult.empty;
+    while (_busy != null) {
+      await _busy;
+    }
+    final done = Completer<void>();
+    _busy = done.future;
+    try {
+      return await _drain();
+    } finally {
+      _busy = null;
+      done.complete();
+    }
   }
 
   Future<PaymentCaptureResult> _drain() async {

@@ -13,6 +13,9 @@ class FakePaymentGateway implements PaymentGateway {
   int drains = 0;
   final queue = <String>[];
 
+  /// 부를 때마다 하나씩 돌려줄 묶음(비면 [queue]) — 겹친 비우기를 흉내 낼 때.
+  final batches = <List<String>>[];
+
   @override
   Future<bool> isListenerEnabled() async => granted;
 
@@ -22,6 +25,7 @@ class FakePaymentGateway implements PaymentGateway {
   @override
   Future<List<String>> drain() async {
     drains++;
+    if (batches.isNotEmpty) return batches.removeAt(0);
     final lines = List.of(queue);
     queue.clear();
     return lines;
