@@ -83,6 +83,7 @@ class RecurrenceService {
         (r['date'] as String?, r['title'] as String?),
     };
     final alarmed = <Map<String, Object?>>[];
+    final inserted = <Map<String, Object?>>[];
     await db.transaction((txn) async {
       for (final tpl in templates) {
         final tplId = tpl['id'] as int;
@@ -110,6 +111,7 @@ class RecurrenceService {
               'created_at': DateTime.now().toIso8601String(),
             };
             final id = await txn.insert('calendar', row);
+            inserted.add({...row, 'id': id});
             if (row['alarm_yn'] == 1) alarmed.add({...row, 'id': id});
           }
           await _markLogged(txn, 'calendar', tplId, dateStr);
@@ -119,6 +121,8 @@ class RecurrenceService {
     for (final row in alarmed) {
       await CalendarReminders.sync(row);
     }
+    // 기기 캘린더 미러가 켜져 있으면 펼친 회차도 한 행씩 같이 쓴다.
+    await _calendar.mirrorInserted(inserted);
   }
 
   /// 매월 정기 수입([income])·지출의 회차를 만든다. 새 수입 회차는 배분 대기로 적는다.

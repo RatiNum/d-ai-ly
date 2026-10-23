@@ -1,8 +1,18 @@
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import '../../../core/database/database_helper.dart';
 import '../../../core/utils/date_keys.dart';
+import '../device/device_calendar_mirror.dart';
 import 'calendar_reminders.dart';
 
 class CalendarRepository {
+  /// [mirror] 는 테스트 주입용 — 기본은 이 기기의 기기 캘린더 미러(설정이 꺼져 있으면
+  /// 아무것도 쓰지 않는다).
+  CalendarRepository({DeviceCalendarMirror? mirror})
+    : _mirror = mirror ?? DeviceCalendarMirror();
+
+  final DeviceCalendarMirror _mirror;
+
   Future<int> insertEvent({
     required String title,
     required String date,
@@ -13,7 +23,7 @@ class CalendarRepository {
     String? endTime,
   }) async {
     final db = await DatabaseHelper.database;
-    final id = await db.insert('calendar', {
+    final row = <String, Object?>{
       'title': title,
       'date': date,
       'time': time,
@@ -22,7 +32,8 @@ class CalendarRepository {
       'repeat': repeat,
       'end_time': ?endTime,
       'created_at': DateTime.now().toIso8601String(),
-    });
+    };
+    final id = await db.insert('calendar', row);
     if (alarmYn == 1) {
       await CalendarReminders.sync({
         'id': id,
@@ -32,7 +43,31 @@ class CalendarRepository {
         'alarm_yn': 1,
       }, allowLate: true);
     }
+    await mirrorInserted([
+      {...row, 'id': id},
+    ]);
     return id;
+  }
+
+  /// 넣은 행을 기기 캘린더에도 쓰고(미러가 켜져 있을 때) 기기 쪽 id 를 남긴다. 저장소를
+  /// 거치지 않고 넣은 행(정기 일정 펼치기)도 이걸로 쓴다. 실패해도 던지지 않는다.
+  Future<void> mirrorInserted(List<Map<String, Object?>> rows) async {
+    final deviceIds = await _mirror.created(rows);
+    for (var i = 0; i < deviceIds.length; i++) {
+      final deviceId = deviceIds[i];
+      if (deviceId == null) continue;
+      try {
+        final db = await DatabaseHelper.database;
+        await db.update(
+          'calendar',
+          {'device_event_id': deviceId},
+          where: 'id = ?',
+          whereArgs: [rows[i]['id']],
+        );
+      } catch (e) {
+        debugPrint('device calendar link failed: $e');
+      }
+    }
   }
 
   /// 지운 일정을 같은 내용으로 되살린다(삭제 되돌리기). id 는 새로 난다.
@@ -103,6 +138,7 @@ class CalendarRepository {
         row.first,
         allowLate: date != null || time != null || clearTime || alarmYn != null,
       );
+      await _mirror.updated(row.first);
     }
   }
 
@@ -115,12 +151,24 @@ class CalendarRepository {
       where: 'id = ?',
       whereArgs: [id],
     );
+    final row = await db.query('calendar', where: 'id = ?', whereArgs: [id]);
+    if (row.isNotEmpty) await _mirror.updated(row.first);
   }
 
   Future<void> deleteEvent(int id) async {
     final db = await DatabaseHelper.database;
+    // 지우기 전에 기기 쪽 짝을 적어 둔다.
+    final linked = await db.query(
+      'calendar',
+      columns: ['device_event_id'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
     await db.delete('calendar', where: 'id = ?', whereArgs: [id]);
     await CalendarReminders.cancel(id);
+    await _mirror.deleted(
+      linked.isEmpty ? null : linked.first['device_event_id'] as String?,
+    );
   }
 
   /// 앞으로 올 알람 일정의 알림을 지금 DB 에 맞춘다(앱 시작 시). 걸려 있는 알림과

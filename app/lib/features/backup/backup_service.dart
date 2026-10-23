@@ -38,6 +38,11 @@ class BackupService {
   /// 자동 백업 보관 개수 상한 — 초과분은 오래된 것부터 삭제.
   static const maxAutoBackups = 7;
 
+  /// 기기 캘린더 짝 id 는 이 기기의 캘린더에서만 뜻이 있다 — 백업에 싣지 않고, 실린
+  /// 백업을 복원해도 비운다(다른 기기에서 같은 번호의 남의 일정을 고치거나 지우지 않게).
+  static Map<String, Object?> _withoutDeviceLink(Map<String, Object?> row) =>
+      {...row}..remove('device_event_id');
+
   Future<String> backupPath() async {
     final dir = await getApplicationDocumentsDirectory();
     return '${dir.path}/daily_backup.json';
@@ -52,7 +57,9 @@ class BackupService {
       'exported_at': DateTime.now().toIso8601String(),
     };
     for (final t in _tables) {
-      data[t] = await db.query(t);
+      data[t] = t == 'calendar'
+          ? [for (final r in await db.query(t)) _withoutDeviceLink(r)]
+          : await db.query(t);
     }
     final json = jsonEncode(data);
     if (passphrase == null || passphrase.isEmpty) return json;
@@ -121,7 +128,7 @@ class BackupService {
           if (t == 'expenses' || t == 'incomes') {
             m['category'] = normalizeCategory(m['category'] as String?);
           }
-          await txn.insert(t, m);
+          await txn.insert(t, t == 'calendar' ? _withoutDeviceLink(m) : m);
         }
       }
     });
@@ -203,13 +210,14 @@ class BackupService {
 
   Future<void> _pruneAutoBackups(Directory dir) async {
     final pattern = RegExp(r'daily_backup_\d{8}\.json$');
-    final files = dir
-        .listSync()
-        .whereType<File>()
-        .where((f) => pattern.hasMatch(f.path))
-        .toList()
-      // 파일명이 날짜라 사전순 정렬 = 시간순 정렬.
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final files =
+        dir
+            .listSync()
+            .whereType<File>()
+            .where((f) => pattern.hasMatch(f.path))
+            .toList()
+          // 파일명이 날짜라 사전순 정렬 = 시간순 정렬.
+          ..sort((a, b) => a.path.compareTo(b.path));
     for (var i = 0; i < files.length - maxAutoBackups; i++) {
       try {
         await files[i].delete();
