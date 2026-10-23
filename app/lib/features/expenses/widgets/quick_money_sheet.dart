@@ -13,6 +13,7 @@ import '../../../providers/home_refresh.dart';
 import '../../../providers/quick_money_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/widgets/tile_label.dart';
 import '../../../shared/quick/quick_kind_bar.dart';
 import '../../input/data/applied_record.dart';
 import '../../input/data/input_result_summary.dart' show undoneMessage;
@@ -857,11 +858,8 @@ class _CategoryTile extends StatelessWidget {
                 child: Icon(icon, size: 28, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 6),
-              Text(
+              TileLabel(
                 label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: tt.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w500,
                   color: scheme.onSurface,

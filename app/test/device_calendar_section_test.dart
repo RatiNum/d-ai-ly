@@ -82,7 +82,9 @@ Future<void> _pump(
 Future<SharedPreferences> _prefs() => SharedPreferences.getInstance();
 
 SwitchListTile _switch(WidgetTester tester, String title) =>
-    tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, title));
+    tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, keepAll(title)),
+    );
 
 CheckboxListTile _check(WidgetTester tester, String title) => tester
     .widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, title));
@@ -119,7 +121,7 @@ void main() {
   testWidgets('보기를 켜면 권한을 묻고, 모든 캘린더를 골라 저장하고, 체크를 끄면 저장', (tester) async {
     final g = _gateway(granted: false);
     await _pump(tester, g);
-    await tester.tap(find.text('기기 캘린더 일정 보기'));
+    await tester.tap(find.text(keepAll('기기 캘린더 일정 보기')));
     await tester.pumpAndSettle();
 
     expect(g.permissionRequests, 1);
@@ -138,10 +140,10 @@ void main() {
     expect(prefs.getStringList('device_calendar_ids'), ['c1', 'c3']);
 
     // 껐다 켜도 고른 캘린더는 그대로.
-    await tester.tap(find.text('기기 캘린더 일정 보기'));
+    await tester.tap(find.text(keepAll('기기 캘린더 일정 보기')));
     await tester.pumpAndSettle();
     expect(find.byType(CheckboxListTile), findsNothing);
-    await tester.tap(find.text('기기 캘린더 일정 보기'));
+    await tester.tap(find.text(keepAll('기기 캘린더 일정 보기')));
     await tester.pumpAndSettle();
     expect(_check(tester, '가족').value, isFalse);
     expect(prefs.getStringList('device_calendar_ids'), ['c1', 'c3']);
@@ -149,7 +151,7 @@ void main() {
 
   testWidgets('쓰기를 켜면 쓸 수 있는 캘린더만 고르게 하고, 기기 기본 캘린더가 먼저', (tester) async {
     await _pump(tester, _gateway());
-    await tester.tap(find.text('D-AI-LY 일정을 기기 캘린더에도 쓰기'));
+    await tester.tap(find.text(keepAll('D-AI-LY 일정을 기기 캘린더에도 쓰기')));
     await tester.pumpAndSettle();
 
     final prefs = await _prefs();
@@ -175,7 +177,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(prefs.getString('device_calendar_mirror_id'), 'c1');
 
-    await tester.tap(find.text('D-AI-LY 일정을 기기 캘린더에도 쓰기'));
+    await tester.tap(find.text(keepAll('D-AI-LY 일정을 기기 캘린더에도 쓰기')));
     await tester.pumpAndSettle();
     expect(prefs.getBool('device_calendar_mirror'), isFalse);
     expect(find.byType(DropdownButton<String>), findsNothing);
@@ -189,7 +191,7 @@ void main() {
   testWidgets('권한을 거부하면 스위치는 꺼진 채 까닭과 다시 시도, 허용하면 켜진다', (tester) async {
     final g = _gateway(granted: false, grantOnRequest: false);
     await _pump(tester, g);
-    await tester.tap(find.text('기기 캘린더 일정 보기'));
+    await tester.tap(find.text(keepAll('기기 캘린더 일정 보기')));
     await tester.pumpAndSettle();
 
     expect(_switch(tester, '기기 캘린더 일정 보기').value, isFalse);
@@ -216,7 +218,7 @@ void main() {
   testWidgets('쓰기를 거부해도 같은 안내, 다시 시도하면 쓰기가 켜진다', (tester) async {
     final g = _gateway(granted: false, grantOnRequest: false);
     await _pump(tester, g);
-    await tester.tap(find.text('D-AI-LY 일정을 기기 캘린더에도 쓰기'));
+    await tester.tap(find.text(keepAll('D-AI-LY 일정을 기기 캘린더에도 쓰기')));
     await tester.pumpAndSettle();
     expect(find.text(_denied), findsOneWidget);
     expect(_switch(tester, 'D-AI-LY 일정을 기기 캘린더에도 쓰기').value, isFalse);
@@ -254,7 +256,7 @@ void main() {
 
   testWidgets('쓸 수 있는 캘린더가 없으면 쓰기를 켜지 않고 알린다', (tester) async {
     await _pump(tester, _gateway(calendars: const [_holidays]));
-    await tester.tap(find.text('D-AI-LY 일정을 기기 캘린더에도 쓰기'));
+    await tester.tap(find.text(keepAll('D-AI-LY 일정을 기기 캘린더에도 쓰기')));
     await tester.pumpAndSettle();
     expect(_switch(tester, 'D-AI-LY 일정을 기기 캘린더에도 쓰기').value, isFalse);
     expect(find.text(keepAll('쓸 수 있는 기기 캘린더가 없어요')), findsOneWidget);
