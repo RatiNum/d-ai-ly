@@ -11,6 +11,7 @@ const quickEntryKinds = [
   QuickEntryKind.expense,
   QuickEntryKind.income,
   QuickEntryKind.event,
+  QuickEntryKind.goal,
 ];
 
 /// 시트가 다른 종류로 옮기겠다며 돌려주는 값 — 여는 쪽(openQuickEntry)이 이어서 연다.

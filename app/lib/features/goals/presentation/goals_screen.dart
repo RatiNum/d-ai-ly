@@ -14,11 +14,12 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../../../shared/xp_feedback.dart';
 import '../widgets/goal_detail_sheet.dart';
-import '../widgets/goal_form.dart';
 import '../widgets/task_actions.dart';
 import 'archived_goals_screen.dart';
 import 'saving_allocation_screen.dart';
 import '../../../shared/layout.dart';
+import '../../quick/quick_entry.dart';
+import '../../../shared/quick/quick_kind_bar.dart';
 
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
@@ -48,7 +49,7 @@ class GoalsScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: l.tooltipAddGoal,
-            onPressed: () => GoalFormSheet.show(context),
+            onPressed: () => openQuickEntry(context, QuickEntryKind.goal),
           ),
         ],
       ),
@@ -63,7 +64,7 @@ class GoalsScreen extends ConsumerWidget {
               subtitle: l.goalsEmptySub,
               // Things 3 식 빈 상태: 안내에서 끝내지 않고 첫 행동으로 직행.
               actionLabel: l.emptyCtaAddGoal,
-              onAction: () => GoalFormSheet.show(context),
+              onAction: () => openQuickEntry(context, QuickEntryKind.goal),
             );
           }
           return ListView(

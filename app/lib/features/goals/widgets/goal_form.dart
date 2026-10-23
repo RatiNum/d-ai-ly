@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
@@ -7,14 +8,37 @@ import '../../../providers/goals_provider.dart';
 
 /// 수동 목표 생성(오프라인 폴백/직접 추가). 태스크는 이후 분해로 추가.
 class GoalFormSheet extends ConsumerStatefulWidget {
-  const GoalFormSheet({super.key});
+  const GoalFormSheet({
+    super.key,
+    this.initialTitle,
+    this.initialType,
+    this.initialDeadline,
+    this.initialTarget,
+  });
 
-  static Future<void> show(BuildContext context) {
+  /// 목표 간편 만들기가 넘기는, 지금까지 고른 것(없으면 빈 폼).
+  final String? initialTitle;
+  final String? initialType;
+  final DateTime? initialDeadline;
+  final double? initialTarget;
+
+  static Future<void> show(
+    BuildContext context, {
+    String? initialTitle,
+    String? initialType,
+    DateTime? initialDeadline,
+    double? initialTarget,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => const GoalFormSheet(),
+      builder: (_) => GoalFormSheet(
+        initialTitle: initialTitle,
+        initialType: initialType,
+        initialDeadline: initialDeadline,
+        initialTarget: initialTarget,
+      ),
     );
   }
 
@@ -33,6 +57,20 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
     ('saving', l.typeSaving),
     ('project', l.typeProject),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _title.text = widget.initialTitle ?? '';
+    final target = widget.initialTarget;
+    if (target != null && target > 0) {
+      _target.text = NumberFormat.decimalPattern('ko').format(target.round());
+    }
+    if (const {'habit', 'saving', 'project'}.contains(widget.initialType)) {
+      _type = widget.initialType!;
+    }
+    _deadline = widget.initialDeadline;
+  }
 
   @override
   void dispose() {
