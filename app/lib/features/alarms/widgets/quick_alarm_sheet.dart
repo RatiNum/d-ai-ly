@@ -446,6 +446,7 @@ class _QuickAlarmSheetState extends ConsumerState<QuickAlarmSheet> {
     final l = AppLocalizations.of(context)!;
     final tt = Theme.of(context).textTheme;
     final korean = Localizations.localeOf(context).languageCode == 'ko';
+    final locale = Localizations.localeOf(context).toString();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
@@ -505,12 +506,11 @@ class _QuickAlarmSheetState extends ConsumerState<QuickAlarmSheet> {
                                 )?.icon ??
                                 Icons.history_rounded,
                             label: _name(l, a.label),
-                            caption: alarmWhenText(
-                              a,
-                              l,
-                              korean: korean,
-                              withDay: false,
-                            ),
+                            // 지난 날짜는 다시 맞출 때 뜻이 없어 시각과 반복만.
+                            captions: [
+                              alarmTimeText(a.time, l, korean: korean),
+                              ?alarmRepeatShort(a, l, locale: locale),
+                            ],
                             onTap: () => setState(() => _fill(a)),
                           ),
                         ),
@@ -665,7 +665,8 @@ class _QuickAlarmSheetState extends ConsumerState<QuickAlarmSheet> {
       createdAt: now,
     );
     final when = alarmWhenText(draft, l, korean: korean, now: now);
-    return '$when · ${_name(l, _label!)}';
+    // 줄이 바뀌면 '· 기상'이 함께 다음 줄로 간다(점이 줄 끝에 홀로 남지 않게).
+    return '$when ·\u00A0${_name(l, _label!)}';
   }
 
   /// 10분 뒤 · 30분 뒤 · 1시간 뒤 · 시각 고르기(칩에 없는 시각이면 그 시각이 보인다).
@@ -734,6 +735,8 @@ class _QuickAlarmSheetState extends ConsumerState<QuickAlarmSheet> {
                 : l.quickEventHourPm(h > 12 ? h - 12 : h),
           ),
           selected: manual && _hour == h,
+          // 체크 표시로 칩이 넓어지면 촘촘한 줄이 누르는 사이 다시 접힌다.
+          showCheckmark: false,
           onSelected: (v) => _setHour(v ? h : null),
         ),
     ];
@@ -755,6 +758,7 @@ class _QuickAlarmSheetState extends ConsumerState<QuickAlarmSheet> {
                     : l.quickAlarmMinute(m),
               ),
               selected: manual && _minute == m,
+              showCheckmark: false,
               onSelected: (_) => _setMinute(m),
             ),
         ]),
@@ -839,19 +843,19 @@ class _QuickAlarmSheetState extends ConsumerState<QuickAlarmSheet> {
   }
 }
 
-/// 1단계 이름 타일 — 동그란 아이콘 + 이름(+ 최근 알람이면 언제 울렸는지). 타일 전체가
+/// 1단계 이름 타일 — 동그란 아이콘 + 이름(+ 최근 알람이면 시각·반복 줄). 타일 전체가
 /// 버튼이다(일정 간편 입력의 제목 타일과 같은 모양).
 class _LabelTile extends StatelessWidget {
   const _LabelTile({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.caption,
+    this.captions = const [],
   });
 
   final IconData icon;
   final String label;
-  final String? caption;
+  final List<String> captions;
   final VoidCallback onTap;
 
   @override
@@ -886,9 +890,9 @@ class _LabelTile extends StatelessWidget {
                   color: scheme.onSurface,
                 ),
               ),
-              if (caption != null)
+              for (final c in captions)
                 TileLabel(
-                  caption!,
+                  c,
                   style: tt.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
             ],

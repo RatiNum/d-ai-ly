@@ -87,7 +87,9 @@ Future<void> _pump(
 }
 
 Finder _text(String text) => find.byWidgetPredicate(
-  (w) => w is Text && w.data?.replaceAll('⁠', '') == text,
+  (w) =>
+      w is Text &&
+      w.data?.replaceAll('\u2060', '').replaceAll('\u00A0', ' ') == text,
 );
 
 Finder _row(String title) =>

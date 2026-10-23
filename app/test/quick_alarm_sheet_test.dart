@@ -119,7 +119,9 @@ Future<void> _open(
 
 /// 글자 — 어절 결합자(keepAll)가 끼어도 같은 글자로 찾는다.
 Finder _text(String text) => find.byWidgetPredicate(
-  (w) => w is Text && w.data?.replaceAll('⁠', '') == text,
+  (w) =>
+      w is Text &&
+      w.data?.replaceAll('\u2060', '').replaceAll('\u00A0', ' ') == text,
 );
 
 /// 이름(또는 최근 타일의 시각)이 든 타일.
@@ -254,7 +256,13 @@ void main() {
 
     await _open(tester);
     expect(_tile('오전 6:40'), findsOneWidget, reason: '최근 타일은 시각을 함께 보인다');
-    expect(_tile('매일 오후 9:00'), findsOneWidget);
+    expect(_tile('오후 9:00'), findsOneWidget);
+    expect(_tile('매일'), findsOneWidget, reason: '반복은 시각 아래 줄');
+    // 새것부터 — 어제 맞춘 기상이 그제 맞춘 약보다 앞이다.
+    expect(
+      tester.getTopLeft(_tile('오전 6:40')).dx,
+      lessThan(tester.getTopLeft(_tile('오후 9:00')).dx),
+    );
     await _tap(tester, _tile('오전 6:40'));
     expect(_summary('내일 오전 6:40 · 기상'), findsOneWidget);
     await _tap(tester, _save);
@@ -262,7 +270,7 @@ void main() {
 
     await tester.tap(find.text('열기'));
     await tester.pumpAndSettle();
-    await _tap(tester, _tile('매일 오후 9:00'));
+    await _tap(tester, _tile('오후 9:00'));
     expect(_summary('매일 오후 9:00 · 약'), findsOneWidget);
     expect(_selected(tester, _chip('매일')), isTrue);
     await _tap(tester, _save);
@@ -284,7 +292,7 @@ void main() {
       ),
     );
     await _open(tester);
-    await _tap(tester, _tile('평일 오전 6:30'));
+    await _tap(tester, _tile('오전 6:30'));
     await _tap(tester, _save);
     expect(_p.repeating, isEmpty);
     expect(find.byType(QuickAlarmSheet), findsNothing);
@@ -572,7 +580,8 @@ void main() {
             await tester.tap(find.text('열기'));
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
-            await _tap(tester, _tile('매주 월·수·금 오전 6:15'));
+            expect(_tile('월·수·금'), findsOneWidget);
+            await _tap(tester, _tile('오전 6:15'));
             expect(_summary('매주 월·수·금 오전 6:15 · 아침 스트레칭'), findsOneWidget);
             expect(tester.takeException(), isNull);
           },

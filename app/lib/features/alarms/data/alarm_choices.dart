@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/services/notification_service.dart'
     show AlarmRepeatKind, parseAlarmRepeat;
@@ -129,20 +130,45 @@ String alarmTimeText(String time, AppLocalizations l, {required bool korean}) =>
       korean: korean,
     );
 
+/// 반복을 짧게 — '매일', '평일', '주말', '매월', '월·수·금'. 한 번이면 null. 최근 타일의
+/// 둘째 줄이다(좁은 칸·큰 글자에서도 시각이 잘리지 않게 시각과 나눠 적는다).
+String? alarmRepeatShort(
+  SavedAlarm a,
+  AppLocalizations l, {
+  required String locale,
+}) {
+  final rule = a.rule;
+  switch (rule.kind) {
+    case AlarmRepeatKind.once:
+      return null;
+    case AlarmRepeatKind.daily:
+      return l.repeatDaily;
+    case AlarmRepeatKind.monthly:
+      return l.repeatMonthly;
+    case AlarmRepeatKind.weekly:
+      final days = rule.weekdays.toSet();
+      if (setEquals(days, const {1, 2, 3, 4, 5})) return l.quickAlarmWeekdays;
+      if (setEquals(days, const {6, 7})) return l.quickAlarmWeekend;
+      // 2024-01-01 이 월요일이다.
+      return [
+        for (final d in rule.weekdays)
+          DateFormat.E(locale).format(DateTime(2024, 1, d)),
+      ].join('·');
+  }
+}
+
 /// 알람이 언제 울리는지 — '내일 오전 7:30', '평일 오전 6:30', '매달 24일 오전 7:30'.
 ///
 /// 결과 문장·맞춘 알람 목록과 같은 표기([describeAlarmWhen])에, 날짜 없이 맞춘 한 번짜리는
-/// 울릴 날을, 매달은 울릴 날을 더한다. [withDay] 가 false 면 시각과 반복만 — 최근 타일처럼
-/// 다시 맞출 때는 지난 날짜가 뜻이 없다.
+/// 울릴 날을, 매달은 울릴 날을 더한다.
 String alarmWhenText(
   SavedAlarm a,
   AppLocalizations l, {
   required bool korean,
   DateTime? now,
-  bool withDay = true,
 }) {
   final rule = a.rule;
-  if (withDay && rule.kind == AlarmRepeatKind.monthly) {
+  if (rule.kind == AlarmRepeatKind.monthly) {
     final first = _firstRing(a);
     if (first != null) {
       return l.alarmMonthlyOn(
@@ -151,7 +177,7 @@ String alarmWhenText(
       );
     }
   }
-  final at = withDay && rule.kind == AlarmRepeatKind.once ? a.onceAt : null;
+  final at = rule.kind == AlarmRepeatKind.once ? a.onceAt : null;
   return describeAlarmWhen(
     AppliedRecord(
       kind: 'alarm',

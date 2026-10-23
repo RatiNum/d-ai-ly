@@ -6,8 +6,14 @@ import 'package:daily_app/features/alarms/data/alarm_store.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('ko');
+    await initializeDateFormatting('en');
+  });
+
   final ko = lookupAppLocalizations(const Locale('ko'));
   final en = lookupAppLocalizations(const Locale('en'));
 
@@ -193,27 +199,20 @@ void main() {
       );
     });
 
-    test('최근 타일은 시각과 반복만(지난 날짜는 다시 맞출 때 뜻이 없다)', () {
-      expect(
-        alarmWhenText(
-          alarm('07:30', date: '2026-10-20'),
-          ko,
-          korean: true,
-          now: now,
-          withDay: false,
-        ),
-        '오전 7:30',
+    test('최근 타일의 반복 줄은 짧게, 한 번짜리는 없다', () {
+      String? short(String? repeat, {String locale = 'ko'}) => alarmRepeatShort(
+        alarm('07:30', repeat: repeat),
+        locale == 'ko' ? ko : en,
+        locale: locale,
       );
-      expect(
-        alarmWhenText(
-          alarm('07:30', repeat: 'monthly'),
-          ko,
-          korean: true,
-          now: now,
-          withDay: false,
-        ),
-        '매달 오전 7:30',
-      );
+      expect(short(null), isNull);
+      expect(short('daily'), '매일');
+      expect(short('monthly'), '매월');
+      expect(short('weekdays'), '평일');
+      expect(short('토,일'), '주말');
+      expect(short('월수금'), '월·수·금');
+      expect(short('월수금', locale: 'en'), 'Mon·Wed·Fri');
+      expect(alarmTimeText('21:05', ko, korean: true), '오후 9:05');
     });
   });
 
