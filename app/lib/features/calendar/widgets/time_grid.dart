@@ -10,6 +10,7 @@ import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/layout.dart';
 import '../data/calendar_views.dart';
+import '../device/device_event_rows.dart';
 import '../../../shared/widgets/holiday_dot.dart';
 
 /// 주·3일 뷰 — 날짜 열마다 시간 칸을 두고 일정을 시각 위치에 놓는다.
@@ -17,6 +18,8 @@ import '../../../shared/widgets/holiday_dot.dart';
 /// 빈 시간 칸을 누르면 그 날·그 30분 칸의 시작 시각으로 새 일정을 연다([onTapSlot]).
 /// 빈 칸을 길게 눌러 위아래로 끌면 범위를 골라 그 시작·끝으로 연다([onSelectRange]).
 /// 일정을 길게 눌렀다 그대로 놓으면 [onLongPressEvent], 끌어다 놓으면 [onMoveEvent].
+/// 기기 캘린더 일정은 테두리 블록(캘린더 색 띠)으로 그리고 읽기 전용이다 — 누르거나 길게
+/// 눌렀다 놓으면 [onTapEvent](상세), 끌어 옮기거나 [onLongPressEvent] 시트는 없다.
 class TimeGrid extends StatefulWidget {
   const TimeGrid({
     super.key,
@@ -142,6 +145,9 @@ class _TimeGridState extends State<TimeGrid> {
 
   _Drag? _drag;
 
+  /// 길게 누른 기기 캘린더 일정 — 놓으면 누르기와 같이 상세를 연다(들지 않는다).
+  Map<String, dynamic>? _pressedDevice;
+
   @override
   void dispose() {
     _scroll.dispose();
@@ -173,6 +179,11 @@ class _TimeGridState extends State<TimeGrid> {
       if (widget.onSelectRange == null) return;
       _drag = _Drag.range(col, TimeGrid.slotMinuteAt(p.dy));
     } else {
+      // 기기 캘린더 일정은 읽기 전용 — 들어 옮기지도, 수정·삭제 시트를 띄우지도 않는다.
+      if (isDeviceEvent(hit.event)) {
+        _pressedDevice = hit.event;
+        return;
+      }
       if (widget.onMoveEvent == null && widget.onLongPressEvent == null) return;
       _drag = _Drag.move(col, hit, TimeGrid.minuteAt(p.dy));
     }
@@ -203,6 +214,12 @@ class _TimeGridState extends State<TimeGrid> {
   }
 
   void _endDrag() {
+    final device = _pressedDevice;
+    if (device != null) {
+      _pressedDevice = null;
+      widget.onTapEvent(device);
+      return;
+    }
     final drag = _drag;
     if (drag == null) return;
     setState(() => _drag = null);
@@ -222,6 +239,7 @@ class _TimeGridState extends State<TimeGrid> {
   }
 
   void _cancelDrag() {
+    _pressedDevice = null;
     if (_drag != null) setState(() => _drag = null);
   }
 
@@ -383,13 +401,21 @@ class _TimeGridState extends State<TimeGrid> {
                       child: Column(
                         children: [
                           for (final e in x.allDay)
-                            _Chip(
-                              title: (e['title'] as String?) ?? '',
-                              onTap: () => widget.onTapEvent(e),
-                              onLongPress: widget.onLongPressEvent == null
-                                  ? null
-                                  : () => widget.onLongPressEvent!(e),
-                            ),
+                            if (isDeviceEvent(e))
+                              _DeviceChip(
+                                key: ValueKey('device-chip-${e['id']}'),
+                                title: (e['title'] as String?) ?? '',
+                                stripe: deviceCalendarColor(e),
+                                onTap: () => widget.onTapEvent(e),
+                              )
+                            else
+                              _Chip(
+                                title: (e['title'] as String?) ?? '',
+                                onTap: () => widget.onTapEvent(e),
+                                onLongPress: widget.onLongPressEvent == null
+                                    ? null
+                                    : () => widget.onLongPressEvent!(e),
+                              ),
                         ],
                       ),
                     ),
@@ -533,16 +559,24 @@ class _DayColumn extends StatelessWidget {
               for (final b in blocks)
                 Positioned.fromRect(
                   rect: TimeGrid.blockRect(b, w),
-                  child: Opacity(
-                    opacity: liftedId != null && b.event['id'] == liftedId
-                        ? 0.35
-                        : 1,
-                    child: _Block(
-                      title: (b.event['title'] as String?) ?? '',
-                      time: b.event['time'] as String?,
-                      onTap: () => onTapEvent(b.event),
-                    ),
-                  ),
+                  child: isDeviceEvent(b.event)
+                      ? _DeviceBlock(
+                          key: ValueKey('device-block-${b.event['id']}'),
+                          title: (b.event['title'] as String?) ?? '',
+                          time: b.event['time'] as String?,
+                          stripe: deviceCalendarColor(b.event),
+                          onTap: () => onTapEvent(b.event),
+                        )
+                      : Opacity(
+                          opacity: liftedId != null && b.event['id'] == liftedId
+                              ? 0.35
+                              : 1,
+                          child: _Block(
+                            title: (b.event['title'] as String?) ?? '',
+                            time: b.event['time'] as String?,
+                            onTap: () => onTapEvent(b.event),
+                          ),
+                        ),
                 ),
               if (range case (final s, final e)?)
                 Positioned(
@@ -604,6 +638,118 @@ class _Block extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   color: scheme.onPrimaryContainer,
                 ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 기기 캘린더 일정 블록 — 채우지 않은 테두리 블록, 왼쪽에 캘린더 색 띠. 누르면 상세
+/// (길게 누르기는 격자가 받아 놓을 때 상세를 연다).
+class _DeviceBlock extends StatelessWidget {
+  const _DeviceBlock({
+    super.key,
+    required this.title,
+    required this.time,
+    required this.stripe,
+    required this.onTap,
+  });
+
+  final String title;
+  final String? time;
+  final Color? stripe;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        side: BorderSide(color: scheme.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 3, color: stripe ?? scheme.outline),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                child: Text(
+                  time == null ? title : '$time $title',
+                  overflow: TextOverflow.fade,
+                  style: AppType.size(Theme.of(context).textTheme.labelSmall)
+                      .copyWith(
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 기기 캘린더의 종일 일정 칩 — 테두리만, 왼쪽에 캘린더 색 띠. 누르거나 길게 누르면 상세.
+class _DeviceChip extends StatelessWidget {
+  const _DeviceChip({
+    super.key,
+    required this.title,
+    required this.stripe,
+    required this.onTap,
+  });
+
+  final String title;
+  final Color? stripe;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(1, 0, 1, 2),
+      child: Material(
+        color: scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xs),
+          side: BorderSide(color: scheme.outline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onTap,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 3, color: stripe ?? scheme.outline),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.size(
+                        Theme.of(context).textTheme.labelSmall,
+                      ).copyWith(color: scheme.onSurface),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

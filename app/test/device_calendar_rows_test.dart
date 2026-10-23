@@ -93,6 +93,34 @@ void main() {
     expect(rows.first['calendar_name'], '집');
   });
 
+  test('종일 일정의 끝이 마지막 날 23:59:59(iOS 식)여도 그 날까지 든다', () {
+    final rows = deviceEventRows(
+      [
+        DeviceEvent(
+          id: 'trip',
+          calendarId: 'c1',
+          title: '출장',
+          start: DateTime(2026, 10, 30),
+          end: DateTime(2026, 11, 1, 23, 59, 59),
+          allDay: true,
+        ),
+      ],
+      calendars: _cals,
+      from: '2026-10-01',
+      to: '2026-11-30',
+    );
+    expect(rows.map((r) => r['date']), [
+      '2026-10-30',
+      '2026-10-31',
+      '2026-11-01',
+    ]);
+    expect(
+      allDayEndExclusive(DateTime.utc(2026, 11, 2).toLocal()),
+      DateTime(2026, 11, 2),
+      reason: 'Android 의 다음 날 UTC 0시는 그대로 끝(제외)',
+    );
+  });
+
   test('종일 일정의 끝이 시작과 같으면(일부 기기) 하루로 본다', () {
     final rows = deviceEventRows(
       [
@@ -141,6 +169,49 @@ void main() {
     );
     expect(rows.single['calendar_name'], isNull);
     expect(rows.single['calendar_color'], isNull);
+  });
+
+  test('캘린더 색은 불투명으로, 없으면 null', () {
+    expect(deviceCalendarColor({'calendar_color': 0x002962FF}), isNotNull);
+    expect(
+      deviceCalendarColor({'calendar_color': 0x002962FF})!.toARGB32(),
+      0xFF2962FF,
+    );
+    // Android 는 부호 있는 32비트 정수로 준다.
+    expect(
+      deviceCalendarColor({'calendar_color': -14575885})!.toARGB32(),
+      0xFF2196F3,
+    );
+    expect(deviceCalendarColor({'calendar_color': null}), isNull);
+  });
+
+  test('미러로 쓴 기기 쪽 사본은 화면에서 뺀다', () {
+    final app = [
+      {'id': 1, 'title': '치과', 'device_event_id': 'e1'},
+      {'id': 2, 'title': '회의', 'device_event_id': null},
+    ];
+    final device = [
+      {'id': 'device:c1:e1:d', 'device_id': 'e1', 'source': 'device'},
+      {'id': 'device:c1:e2:d', 'device_id': 'e2', 'source': 'device'},
+    ];
+    expect(visibleDeviceRows(app, device).map((e) => e['device_id']), ['e2']);
+    expect(visibleDeviceRows(app, const []), isEmpty);
+    expect(visibleDeviceRows(const [], device), hasLength(2));
+  });
+
+  test('하루 목록에 기기 일정을 시각 순서로 끼우고, 같은 시각이면 앱 일정이 앞', () {
+    final day = [
+      {'id': 1, 'time': null},
+      {'id': 2, 'time': '09:00'},
+      {'id': 3, 'time': '13:00'},
+    ];
+    final merged = insertByTime(day, [
+      {'id': 'b', 'time': '13:00'},
+      {'id': 'a', 'time': '10:30'},
+      {'id': 'z', 'time': null},
+      {'id': 'late', 'time': '22:00'},
+    ]);
+    expect(merged.map((e) => e['id']), [1, 'z', 2, 'a', 3, 'b', 'late']);
   });
 
   test('읽을 범위 — 보는 달·선택일의 달·오늘부터 30일을 앞뒤 한 주로 덮는다', () {

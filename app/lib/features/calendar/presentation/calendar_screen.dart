@@ -19,6 +19,9 @@ import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/action_sheet.dart';
 import '../data/schedule_photo.dart';
+import '../device/device_calendar_provider.dart';
+import '../device/device_event_rows.dart';
+import '../device/device_event_view.dart';
 import '../widgets/schedule_preview_sheet.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
@@ -41,6 +44,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   DateTime _month = DateTime.now();
   DateTime _selected = DateTime.now();
   int _navDir = 1; // 월 전환 슬라이드 방향(+1 다음, -1 이전)
+
+  /// 기기 캘린더 앱에서 일정을 바꾸고 돌아오면 기기 일정을 다시 읽는다.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.invalidate(deviceEventsProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -154,7 +174,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     // 오늘 표시는 지금 시각으로 그린다. 오늘을 보고 있었으면 자정에 새 오늘로 따라간다.
-    ref.watch(currentDayProvider);
+    final today = ref.watch(currentDayProvider);
     ref.listen(currentDayProvider, (prev, next) {
       if (prev == null || !_sameDay(_selected, prev)) return;
       setState(() {
@@ -165,6 +185,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       });
     });
     final events = ref.watch(calendarEventsProvider);
+    // 기기 캘린더 일정(보기 설정이 꺼져 있으면 빈 목록). 읽기 전용이고 DB 에 넣지 않는다.
+    final deviceRows =
+        ref
+            .watch(
+              deviceEventsProvider(
+                deviceEventRange(
+                  month: _month,
+                  selected: _selected,
+                  today: today,
+                ),
+              ),
+            )
+            .valueOrNull ??
+        const <Map<String, dynamic>>[];
     final view = ref.watch(calendarViewProvider);
     final l = AppLocalizations.of(context)!;
     return Scaffold(
@@ -222,14 +256,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
               ),
               data: (list) {
+                final device = visibleDeviceRows(list, deviceRows);
+                final all = device.isEmpty ? list : [...list, ...device];
                 if (view == CalendarView.week ||
                     view == CalendarView.threeDay) {
                   final week = view == CalendarView.week;
                   return TimeGrid(
                     days: visibleDays(week: week, selected: _selected),
-                    events: list,
+                    events: all,
                     selected: _selected,
-                    onTapEvent: (e) => editEventWithDelete(context, e),
+                    // 기기 캘린더 일정은 읽기 전용 — 상세 시트만.
+                    onTapEvent: (e) => isDeviceEvent(e)
+                        ? showDeviceEventSheet(context, e)
+                        : editEventWithDelete(context, e),
                     onSelectDay: (d) => setState(() => _selected = d),
                     onPrev: () => _shiftDays(week ? -7 : -3),
                     onNext: () => _shiftDays(week ? 7 : 3),
@@ -246,27 +285,41 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       initialTime: start,
                       initialEndTime: end,
                     ),
-                    onLongPressEvent: (e) => _showEventSheet(context, e),
+                    onLongPressEvent: (e) {
+                      if (!isDeviceEvent(e)) _showEventSheet(context, e);
+                    },
                     // 블록을 끌어다 놓으면 그 날·그 시각으로(길이는 그대로).
-                    onMoveEvent: (e, day, start) => moveEventWithUndo(
-                      context,
-                      e,
-                      date: ymd(day),
-                      start: start,
-                      message: l.calMoved,
-                    ),
+                    onMoveEvent: (e, day, start) {
+                      if (isDeviceEvent(e)) return;
+                      moveEventWithUndo(
+                        context,
+                        e,
+                        date: ymd(day),
+                        start: start,
+                        message: l.calMoved,
+                      );
+                    },
                   );
                 }
                 if (view == CalendarView.list) {
-                  return _Agenda(events: list);
+                  return _Agenda(events: all);
                 }
                 final eventDates = {
                   for (final e in list) (e['date'] as String? ?? ''),
                 };
+                // 기기 일정이 있는 날 → 그날 첫 기기 일정의 캘린더 색(테두리 점).
+                final deviceDates = <String, Color?>{};
+                for (final e in device) {
+                  deviceDates.putIfAbsent(
+                    e['date'] as String? ?? '',
+                    () => deviceCalendarColor(e),
+                  );
+                }
                 final selYmd = ymd(_selected);
-                final dayEvents = list
-                    .where((e) => e['date'] == selYmd)
-                    .toList();
+                final dayEvents = insertByTime(
+                  list.where((e) => e['date'] == selYmd).toList(),
+                  device.where((e) => e['date'] == selYmd),
+                );
                 return ListView(
                   padding: EdgeInsets.only(bottom: listBottomPadding(context)),
                   children: [
@@ -290,6 +343,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               month: _month,
                               weekdayLabels: l.weekdaysNarrow.split(','),
                               eventDates: eventDates,
+                              deviceDates: deviceDates,
                               selected: _selected,
                               onSelect: (d) => setState(() => _selected = d),
                               onPrev: _goPrevMonth,
@@ -418,8 +472,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         ),
                       )
                     else
-                      for (final e in dayEvents)
-                        _SwipeRow(key: ValueKey(e['id']), event: e),
+                      for (final e in dayEvents) _eventRow(e),
                   ],
                 );
               },
@@ -492,12 +545,17 @@ class _Agenda extends StatelessWidget {
               ),
             ),
           ),
-          for (final e in d.events) _SwipeRow(key: ValueKey(e['id']), event: e),
+          for (final e in d.events) _eventRow(e),
         ],
       ],
     );
   }
 }
+
+/// 목록 한 줄 — 앱 일정은 밀기·길게 누르기·메뉴가 있는 행, 기기 캘린더 일정은 읽기 전용 행.
+Widget _eventRow(Map<String, dynamic> e) => isDeviceEvent(e)
+    ? DeviceEventTile(key: ValueKey(e['id']), event: e)
+    : _SwipeRow(key: ValueKey(e['id']), event: e);
 
 /// 수정 시트를 띄우고, 시트 안의 '삭제'를 골랐으면 확인·되돌리기 흐름으로 잇는다.
 Future<void> editEventWithDelete(
