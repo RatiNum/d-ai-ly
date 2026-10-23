@@ -1,0 +1,23 @@
+flowchart TB
+  subgraph L1["① 네이티브 계층 (Android · iOS)"]
+    direction LR
+    OCR["영수증·사진 OCR<br/>ML Kit · Vision"] ~~~ NT["로컬 알림 · FCM<br/>알림에서 바로 답하기"] ~~~ OUT["앱 아이콘 바로가기<br/>음성 인식 · 기기 캘린더"] ~~~ AND["Android 전용<br/>홈 위젯 버튼 · 공유 받기<br/>결제 알림 읽기"] ~~~ WM["백그라운드 워커<br/>넛지 · 백업 · 결제 알림 대기열"]
+  end
+  subgraph L2["② 앱 계층 (Flutter + Riverpod)"]
+    direction LR
+    NL["4탭 UI · 뷰 8종<br/>자연어 입력바 · 음성"] --> DISP["FunctionDispatcher<br/>함수 실행 규칙<br/>날짜·금액 보정"] --> DB[("SQLite 13테이블<br/>로컬 전용")]
+    QK["간편 입력 시트<br/>밀기 · 길게 누르기<br/>빈 칸 누르기"] --> DB
+    ONDEV["FunctionGemma 270M<br/>온디바이스 폴백"] -. 오프라인 .-> DISP
+    DB -.-> LRN["학습 13종<br/>배운 것 화면"] -.-> QK
+  end
+  subgraph L3["③ 백엔드 계층 (FastAPI · Railway)"]
+    direction LR
+    API["/parse · /coach<br/>/nudge · /ocr"] --> PII["PII 마스킹"] --> GATE["계량 · 요금제 게이트<br/>BYOK"] --> LLMC["call_llm 단일 관문<br/>라우팅 · 폴백"]
+  end
+  subgraph L4["④ LLM 계층"]
+    direction LR
+    G1["Gemini 3.5 Flash-Lite"] ~~~ G2["Gemini 3.5 Flash (폴백)"]
+  end
+  L1 <--> L2
+  L2 == "HTTPS + API Key + install-id" ==> L3
+  L3 --> L4

@@ -1,0 +1,1 @@
+{"theme": "neutral", "fontFamily": "Pretendard, sans-serif", "themeVariables": {"fontSize": "20px"}, "themeCSS": ".nodeLabel, .edgeLabel, .cluster-label { word-break: keep-all; }", "flowchart": {"htmlLabels": true, "curve": "basis", "nodeSpacing": 24, "rankSpacing": 44, "padding": 10, "wrappingWidth": 320, "subGraphTitleMargin": {"top": 10, "bottom": 14}}}
