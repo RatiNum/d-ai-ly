@@ -9,6 +9,7 @@ import '../../../providers/clock_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/quick/quick_kind_bar.dart';
 import '../../../shared/widgets/day_chips.dart';
 import '../../insights/patterns/event_duration.dart';
 import '../../insights/patterns/event_titles.dart';
@@ -27,8 +28,9 @@ class QuickEventSheet extends ConsumerStatefulWidget {
   final DateTime? initialDate;
 
   /// 시트를 띄운다. 저장하면 시트를 닫고 '되돌리기' 스낵바를, '자세히 입력'을 고르면
-  /// 고른 것을 채운 일정 폼 시트를 띄운다.
-  static Future<void> show(
+  /// 고른 것을 채운 일정 폼 시트를 띄운다. 맨 위 칩 줄로 지출 같은 다른 종류를 고르면
+  /// 시트를 닫고 그 종류를 돌려준다(여는 쪽이 이어서 연다 — openQuickEntry).
+  static Future<QuickSwitch?> show(
     BuildContext context, {
     DateTime? initialDate,
   }) async {
@@ -43,6 +45,7 @@ class QuickEventSheet extends ConsumerStatefulWidget {
       useSafeArea: true,
       builder: (_) => QuickEventSheet(initialDate: initialDate),
     );
+    if (result is QuickSwitch) return result;
     if (result is QuickEventSaved) {
       _announce(messenger, container, l, result);
     } else if (result is _Draft && context.mounted) {
@@ -54,6 +57,7 @@ class QuickEventSheet extends ConsumerStatefulWidget {
         initialTitle: result.title,
       );
     }
+    return null;
   }
 
   /// '회의 일정을 저장했어요' + 되돌리기(넣은 행을 지운다).
@@ -353,6 +357,8 @@ class _QuickEventSheetState extends ConsumerState<QuickEventSheet> {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          const QuickKindBar(current: QuickEntryKind.event),
           if (_typing) ...[
             const SizedBox(height: 8),
             TextField(

@@ -1079,6 +1079,8 @@
   "kindIncome": "수입",
   "kindGoal": "목표",
   "kindTask": "할 일",
+  "kindAlarm": "알람",
+  "quickKindBarLabel": "간편 입력 종류 고르기",
   "searchFilterAll": "전체",
   "searchCount": "{label} {count}",
   "@searchCount": {

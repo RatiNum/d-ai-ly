@@ -16,9 +16,6 @@ import 'features/nudge/data/morning_brief.dart';
 import 'features/nudge/data/nudge_runner.dart';
 import 'features/calendar/data/calendar_repository.dart';
 import 'features/calendar/widgets/event_form.dart';
-import 'features/calendar/widgets/quick_event_sheet.dart';
-import 'features/expenses/data/quick_money_catalog.dart';
-import 'features/expenses/widgets/quick_money_sheet.dart';
 import 'features/goals/widgets/goal_detail_sheet.dart';
 import 'features/recurrence/recurrence_service.dart';
 import 'features/home/presentation/home_screen.dart';
@@ -41,6 +38,8 @@ import 'shared/app_snack.dart';
 import 'shared/keep_all.dart';
 import 'shared/widgets/demo_stage.dart';
 import 'app_restart.dart';
+import 'features/quick/quick_entry.dart';
+import 'shared/quick/quick_kind_bar.dart';
 
 class DailyApp extends ConsumerWidget {
   const DailyApp({super.key});
@@ -510,17 +509,15 @@ class _AppShellState extends ConsumerState<AppShell>
       case OpenTab(:final index):
         _selectTab(index.clamp(0, AppShell.tabCount - 1));
       case OpenQuickMoney(:final kind, :final category):
-        QuickMoneySheet.show(
+        openQuickEntry(
           context,
-          kind: kind == 'income'
-              ? QuickMoneyKind.income
-              : QuickMoneyKind.expense,
+          kind == 'income' ? QuickEntryKind.income : QuickEntryKind.expense,
           initialCategory: category,
         );
       case OpenEventForm():
         EventFormSheet.show(context);
       case OpenQuickEvent():
-        QuickEventSheet.show(context);
+        openQuickEntry(context, QuickEntryKind.event);
       case OpenSearch():
         Navigator.of(
           context,

@@ -972,6 +972,8 @@
   "kindIncome": "Income",
   "kindGoal": "Goal",
   "kindTask": "Task",
+  "kindAlarm": "Alarm",
+  "quickKindBarLabel": "Choose what to add",
   "searchFilterAll": "All",
   "searchCount": "{label} {count}",
   "searchDateTime": "{date}, {time}",

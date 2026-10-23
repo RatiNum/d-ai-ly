@@ -191,8 +191,8 @@ void main() {
     expect(find.text(keepAll('어디서 들어왔나요?')), findsOneWidget);
   });
 
-  testWidgets('입력바의 간편 입력 버튼은 어느 탭에서든 지출로 열고, 기록까지 이어진다', (tester) async {
-    await _pump(tester, tab: 'calendar');
+  testWidgets('입력바의 간편 입력 버튼은 홈·가계부 탭에서 지출로 열고, 기록까지 이어진다', (tester) async {
+    await _pump(tester, tab: 'home');
     final button = find.byTooltip('간편 입력');
     expect(button, findsOneWidget);
     final hit = tester.getSize(
@@ -213,6 +213,18 @@ void main() {
     expect(_money.saved.single, {'amount': 1000.0, 'category': '카페'});
     expect(find.text(keepAll('카페 1,000원을 기록했어요')), findsOneWidget);
     expect(_api.texts, isEmpty, reason: '간편 입력은 서버를 거치지 않는다');
+  });
+
+  testWidgets('캘린더 탭에서는 일정으로 열고, 맨 위 칩으로 지출로 옮긴다', (tester) async {
+    await _pump(tester, tab: 'calendar');
+    await tester.tap(find.byTooltip('간편 입력'));
+    await tester.pumpAndSettle();
+    expect(find.text(keepAll('무슨 일정인가요?')), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '지출'));
+    await tester.pumpAndSettle();
+    expect(find.text(keepAll('무슨 일정인가요?')), findsNothing);
+    expect(find.text(keepAll('어디에 썼나요?')), findsOneWidget);
   });
 
   testWidgets('간편 입력 버튼이 있어도 입력창 칩과 Enter 뒤 초점은 그대로다', (tester) async {

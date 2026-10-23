@@ -17,13 +17,14 @@ import '../device/device_event_view.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
-import '../widgets/quick_event_sheet.dart';
 import '../widgets/schedule_photo_scan.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../providers/view_mode_provider.dart';
 import '../data/calendar_views.dart';
 import '../widgets/time_grid.dart';
+import '../../quick/quick_entry.dart';
+import '../../../shared/quick/quick_kind_bar.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -151,7 +152,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: l.tooltipAddEvent,
-            onPressed: () => QuickEventSheet.show(context),
+            onPressed: () => openQuickEntry(context, QuickEntryKind.event),
           ),
         ],
       ),

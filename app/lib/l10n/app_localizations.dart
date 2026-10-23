@@ -2972,6 +2972,18 @@ abstract class AppLocalizations {
   /// **'할 일'**
   String get kindTask;
 
+  /// No description provided for @kindAlarm.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람'**
+  String get kindAlarm;
+
+  /// No description provided for @quickKindBarLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'간편 입력 종류 고르기'**
+  String get quickKindBarLabel;
+
   /// No description provided for @searchFilterAll.
   ///
   /// In ko, this message translates to:

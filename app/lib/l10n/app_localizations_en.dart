@@ -1675,6 +1675,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindTask => 'Task';
 
   @override
+  String get kindAlarm => 'Alarm';
+
+  @override
+  String get quickKindBarLabel => 'Choose what to add';
+
+  @override
   String get searchFilterAll => 'All';
 
   @override

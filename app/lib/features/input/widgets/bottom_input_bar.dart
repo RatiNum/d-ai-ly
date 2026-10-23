@@ -23,7 +23,6 @@ import '../../../providers/today_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
-import '../../expenses/widgets/quick_money_sheet.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../../insights/patterns/event_duration.dart';
 import '../../suggestions/clipboard_offer.dart';
@@ -44,6 +43,7 @@ import '../voice/voice_input.dart';
 import '../voice/voice_mic_button.dart';
 import 'ampm_correction_snack.dart';
 import 'input_assist_row.dart';
+import '../../quick/quick_entry.dart';
 
 /// 모든 탭 하단 고정 자연어 입력바.
 ///
@@ -915,7 +915,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                     IconButton.filledTonal(
                       tooltip: AppLocalizations.of(context)!.quickEntry,
                       icon: const Icon(Icons.grid_view_rounded, size: 20),
-                      onPressed: () => QuickMoneySheet.show(context),
+                      onPressed: () => openQuickEntry(
+                        context,
+                        quickKindForTab(widget.contextTab),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     _sparkleIcon(scheme),

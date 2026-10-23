@@ -13,6 +13,7 @@ import '../../../providers/home_refresh.dart';
 import '../../../providers/quick_money_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/quick/quick_kind_bar.dart';
 import '../../input/data/applied_record.dart';
 import '../../input/data/input_result_summary.dart' show undoneMessage;
 import '../../input/data/input_undo.dart';
@@ -53,8 +54,9 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
   final String? initialCategory;
 
   /// 시트를 띄운다. 저장하면 시트를 닫고 '되돌리기' 스낵바를, '자세히 입력'을 고르면
-  /// 그 종류의 폼 시트를 띄운다.
-  static Future<void> show(
+  /// 그 종류의 폼 시트를 띄운다. 맨 위 칩 줄로 일정 같은 다른 종류를 고르면 시트를 닫고
+  /// 그 종류를 돌려준다(여는 쪽이 이어서 연다 — openQuickEntry).
+  static Future<QuickSwitch?> show(
     BuildContext context, {
     QuickMoneyKind kind = QuickMoneyKind.expense,
     String? initialCategory,
@@ -71,6 +73,7 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
       builder: (_) =>
           QuickMoneySheet(initialKind: kind, initialCategory: initialCategory),
     );
+    if (result is QuickSwitch) return result;
     if (result is QuickSaved) {
       _announce(messenger, container, l, result);
     } else if (result is QuickMoneyKind && context.mounted) {
@@ -81,6 +84,7 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
         await IncomeFormSheet.show(context, month);
       }
     }
+    return null;
   }
 
   /// '간식 3,500원을 기록했어요' + 되돌리기. 저축 목표에 배분된 수입은 되돌리면 넣은
@@ -482,23 +486,21 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
             ],
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SegmentedButton<QuickMoneyKind>(
-              segments: [
-                ButtonSegment(
-                  value: QuickMoneyKind.expense,
-                  label: Text(l.expenseLabel),
-                ),
-                ButtonSegment(
-                  value: QuickMoneyKind.income,
-                  label: Text(l.incomeLabel),
-                ),
-              ],
-              selected: {_kind},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) => setState(() => _kind = s.first),
-            ),
+          // 지출 · 수입은 이 시트 안에서 바꾸고, 일정 같은 다른 종류는 그 시트로 옮긴다.
+          QuickKindBar(
+            current: _kind == QuickMoneyKind.income
+                ? QuickEntryKind.income
+                : QuickEntryKind.expense,
+            onSelected: (kind) {
+              final money = switch (kind) {
+                QuickEntryKind.expense => QuickMoneyKind.expense,
+                QuickEntryKind.income => QuickMoneyKind.income,
+                _ => null,
+              };
+              if (money == null) return false;
+              setState(() => _kind = money);
+              return true;
+            },
           ),
           const SizedBox(height: 16),
           Flexible(

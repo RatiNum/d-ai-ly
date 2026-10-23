@@ -1628,6 +1628,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get kindTask => '할 일';
 
   @override
+  String get kindAlarm => '알람';
+
+  @override
+  String get quickKindBarLabel => '간편 입력 종류 고르기';
+
+  @override
   String get searchFilterAll => '전체';
 
   @override

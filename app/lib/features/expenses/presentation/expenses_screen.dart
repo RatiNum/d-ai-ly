@@ -23,11 +23,12 @@ import '../widgets/income_form.dart';
 import '../widgets/money_actions.dart';
 import '../widgets/money_view_widgets.dart';
 import '../widgets/monthly_trend.dart';
-import '../widgets/quick_money_sheet.dart';
 import '../widgets/receipt_scan.dart';
 import '../../../providers/view_mode_provider.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../shared/layout.dart';
+import '../../quick/quick_entry.dart';
+import '../../../shared/quick/quick_kind_bar.dart';
 
 class ExpensesScreen extends ConsumerStatefulWidget {
   const ExpensesScreen({super.key});
@@ -412,9 +413,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     tt.bodyMedium,
                                   ).copyWith(fontWeight: FontWeight.w700),
                                 ),
-                                onPressed: () => QuickMoneySheet.show(
+                                onPressed: () => openQuickEntry(
                                   context,
-                                  kind: QuickMoneyKind.income,
+                                  QuickEntryKind.income,
                                 ),
                               ),
                             ),
@@ -438,7 +439,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                     tt.bodyMedium,
                                   ).copyWith(fontWeight: FontWeight.w700),
                                 ),
-                                onPressed: () => QuickMoneySheet.show(context),
+                                onPressed: () => openQuickEntry(
+                                  context,
+                                  QuickEntryKind.expense,
+                                ),
                               ),
                             ),
                           ],
@@ -713,11 +717,11 @@ class _EmptyHistory extends StatelessWidget {
               label: Text(
                 filter == 'income' ? l.addIncomeBtn : l.addExpenseBtn,
               ),
-              onPressed: () => QuickMoneySheet.show(
+              onPressed: () => openQuickEntry(
                 context,
-                kind: filter == 'income'
-                    ? QuickMoneyKind.income
-                    : QuickMoneyKind.expense,
+                filter == 'income'
+                    ? QuickEntryKind.income
+                    : QuickEntryKind.expense,
               ),
             ),
           ],
