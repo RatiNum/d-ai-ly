@@ -263,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @setAlarmsSub.
   ///
   /// In ko, this message translates to:
-  /// **'입력으로 맞춘 알람을 보고 끌 수 있어요'**
+  /// **'맞춘 알람을 보고 고치거나 끌 수 있어요'**
   String get setAlarmsSub;
 
   /// No description provided for @setMorningBrief.
@@ -1945,6 +1945,186 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'기타'**
   String get eventTemplateOther;
+
+  /// No description provided for @quickAlarmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'무슨 알람인가요?'**
+  String get quickAlarmTitle;
+
+  /// No description provided for @quickAlarmTypeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 입력'**
+  String get quickAlarmTypeLabel;
+
+  /// No description provided for @quickAlarmLabelHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람 이름'**
+  String get quickAlarmLabelHint;
+
+  /// No description provided for @quickAlarmBackToLabels.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름 다시 고르기'**
+  String get quickAlarmBackToLabels;
+
+  /// No description provided for @quickAlarmInMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}분 뒤'**
+  String quickAlarmInMinutes(int n);
+
+  /// No description provided for @quickAlarmInOneHour.
+  ///
+  /// In ko, this message translates to:
+  /// **'1시간 뒤'**
+  String get quickAlarmInOneHour;
+
+  /// No description provided for @quickAlarmPickTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각 고르기'**
+  String get quickAlarmPickTime;
+
+  /// No description provided for @quickAlarmMinuteRow.
+  ///
+  /// In ko, this message translates to:
+  /// **'분'**
+  String get quickAlarmMinuteRow;
+
+  /// No description provided for @quickAlarmMinute.
+  ///
+  /// In ko, this message translates to:
+  /// **'{m}분'**
+  String quickAlarmMinute(int m);
+
+  /// No description provided for @quickAlarmOnTheHour.
+  ///
+  /// In ko, this message translates to:
+  /// **'정각'**
+  String get quickAlarmOnTheHour;
+
+  /// No description provided for @quickAlarmOnce.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번'**
+  String get quickAlarmOnce;
+
+  /// No description provided for @quickAlarmWeekdays.
+  ///
+  /// In ko, this message translates to:
+  /// **'평일'**
+  String get quickAlarmWeekdays;
+
+  /// No description provided for @quickAlarmWeekend.
+  ///
+  /// In ko, this message translates to:
+  /// **'주말'**
+  String get quickAlarmWeekend;
+
+  /// No description provided for @quickAlarmPickDays.
+  ///
+  /// In ko, this message translates to:
+  /// **'요일 고르기'**
+  String get quickAlarmPickDays;
+
+  /// No description provided for @quickAlarmNeedTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각을 골라 주세요'**
+  String get quickAlarmNeedTime;
+
+  /// No description provided for @quickAlarmNeedDays.
+  ///
+  /// In ko, this message translates to:
+  /// **'요일을 골라 주세요'**
+  String get quickAlarmNeedDays;
+
+  /// No description provided for @quickAlarmSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞추기'**
+  String get quickAlarmSave;
+
+  /// No description provided for @quickAlarmReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get quickAlarmReplace;
+
+  /// No description provided for @quickAlarmSet.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {label} 알람을 맞췄어요'**
+  String quickAlarmSet(String when, String label);
+
+  /// No description provided for @quickAlarmExists.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 맞춰 둔 알람이에요'**
+  String get quickAlarmExists;
+
+  /// No description provided for @quickAlarmRestoredOld.
+  ///
+  /// In ko, this message translates to:
+  /// **'원래 알람으로 되돌렸어요'**
+  String get quickAlarmRestoredOld;
+
+  /// No description provided for @alarmTemplateWake.
+  ///
+  /// In ko, this message translates to:
+  /// **'기상'**
+  String get alarmTemplateWake;
+
+  /// No description provided for @alarmTemplateMedicine.
+  ///
+  /// In ko, this message translates to:
+  /// **'약 먹기'**
+  String get alarmTemplateMedicine;
+
+  /// No description provided for @alarmTemplateLeave.
+  ///
+  /// In ko, this message translates to:
+  /// **'출발'**
+  String get alarmTemplateLeave;
+
+  /// No description provided for @alarmTemplateWater.
+  ///
+  /// In ko, this message translates to:
+  /// **'물 마시기'**
+  String get alarmTemplateWater;
+
+  /// No description provided for @alarmTemplateWorkout.
+  ///
+  /// In ko, this message translates to:
+  /// **'운동'**
+  String get alarmTemplateWorkout;
+
+  /// No description provided for @alarmTemplateStudy.
+  ///
+  /// In ko, this message translates to:
+  /// **'공부'**
+  String get alarmTemplateStudy;
+
+  /// No description provided for @alarmTemplateMeeting.
+  ///
+  /// In ko, this message translates to:
+  /// **'회의'**
+  String get alarmTemplateMeeting;
+
+  /// No description provided for @alarmTemplateOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get alarmTemplateOther;
+
+  /// No description provided for @alarmMonthlyOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'매달 {day}일 {time}'**
+  String alarmMonthlyOn(int day, String time);
 
   /// No description provided for @calEventMenu.
   ///
@@ -3965,8 +4145,14 @@ abstract class AppLocalizations {
   /// No description provided for @alarmsEmptySub.
   ///
   /// In ko, this message translates to:
-  /// **'\'7시에 깨워줘\'처럼 입력하면 여기에 보여요'**
+  /// **'\'7시에 깨워줘\'처럼 입력하거나 + 버튼으로 맞추면 여기에 보여요'**
   String get alarmsEmptySub;
+
+  /// No description provided for @alarmsAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람 맞추기'**
+  String get alarmsAdd;
 
   /// No description provided for @alarmTurnOff.
   ///
@@ -3979,6 +4165,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'알람을 껐어요.'**
   String get alarmTurnedOff;
+
+  /// No description provided for @alarmRestored.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람을 다시 맞췄어요'**
+  String get alarmRestored;
+
+  /// No description provided for @alarmUnavailable.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 기기에서는 알람을 맞출 수 없어요. 알림이 꺼져 있다면 기기 설정에서 D-AI-LY 알림을 켜 주세요.'**
+  String get alarmUnavailable;
 
   /// No description provided for @photoScheduleTooltip.
   ///

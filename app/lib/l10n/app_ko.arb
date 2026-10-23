@@ -27,7 +27,7 @@
   "setReplayOnboardingSub": "다음에 앱을 열 때 소개 화면을 다시 보여 줘요",
   "setReplayOnboardingDone": "다음에 앱을 열면 소개 화면이 나와요.",
   "setAlarms": "맞춘 알람",
-  "setAlarmsSub": "입력으로 맞춘 알람을 보고 끌 수 있어요",
+  "setAlarmsSub": "맞춘 알람을 보고 고치거나 끌 수 있어요",
   "setMorningBrief": "아침 브리핑",
   "setMorningBriefSub": "오늘 일정·할 일·예산을 아침에 한 줄로 알려 줘요",
   "setEveningPrompt": "저녁 한 줄 기록",
@@ -591,6 +591,70 @@
   "eventTemplateBeauty": "미용",
   "eventTemplateShopping": "쇼핑",
   "eventTemplateOther": "기타",
+  "quickAlarmTitle": "무슨 알람인가요?",
+  "quickAlarmTypeLabel": "직접 입력",
+  "quickAlarmLabelHint": "알람 이름",
+  "quickAlarmBackToLabels": "이름 다시 고르기",
+  "quickAlarmInMinutes": "{n}분 뒤",
+  "@quickAlarmInMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "quickAlarmInOneHour": "1시간 뒤",
+  "quickAlarmPickTime": "시각 고르기",
+  "quickAlarmMinuteRow": "분",
+  "quickAlarmMinute": "{m}분",
+  "@quickAlarmMinute": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "quickAlarmOnTheHour": "정각",
+  "quickAlarmOnce": "한 번",
+  "quickAlarmWeekdays": "평일",
+  "quickAlarmWeekend": "주말",
+  "quickAlarmPickDays": "요일 고르기",
+  "quickAlarmNeedTime": "시각을 골라 주세요",
+  "quickAlarmNeedDays": "요일을 골라 주세요",
+  "quickAlarmSave": "맞추기",
+  "quickAlarmReplace": "바꾸기",
+  "quickAlarmSet": "{when} {label} 알람을 맞췄어요",
+  "@quickAlarmSet": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "quickAlarmExists": "이미 맞춰 둔 알람이에요",
+  "quickAlarmRestoredOld": "원래 알람으로 되돌렸어요",
+  "alarmTemplateWake": "기상",
+  "alarmTemplateMedicine": "약 먹기",
+  "alarmTemplateLeave": "출발",
+  "alarmTemplateWater": "물 마시기",
+  "alarmTemplateWorkout": "운동",
+  "alarmTemplateStudy": "공부",
+  "alarmTemplateMeeting": "회의",
+  "alarmTemplateOther": "기타",
+  "alarmMonthlyOn": "매달 {day}일 {time}",
+  "@alarmMonthlyOn": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "calEventMenu": "일정 메뉴",
   "calDeleteConfirmTitle": "일정 삭제",
   "calDeleteConfirmBody": "'{title}' 일정을 지울까요?",
@@ -1564,9 +1628,12 @@
   "appLockUnlockBtn": "잠금 해제",
   "inputAlarmDefaultLabel": "알람",
   "alarmsEmpty": "맞춰 둔 알람이 없어요",
-  "alarmsEmptySub": "'7시에 깨워줘'처럼 입력하면 여기에 보여요",
+  "alarmsEmptySub": "'7시에 깨워줘'처럼 입력하거나 + 버튼으로 맞추면 여기에 보여요",
+  "alarmsAdd": "알람 맞추기",
   "alarmTurnOff": "알람 끄기",
   "alarmTurnedOff": "알람을 껐어요.",
+  "alarmRestored": "알람을 다시 맞췄어요",
+  "alarmUnavailable": "이 기기에서는 알람을 맞출 수 없어요. 알림이 꺼져 있다면 기기 설정에서 D-AI-LY 알림을 켜 주세요.",
   "photoScheduleTooltip": "사진으로 일정 추가",
   "photoScheduleTitle": "시간표에서 찾은 수업",
   "photoScheduleHint": "저장할 수업을 고르세요. 매주 같은 요일·시각에 반복돼요.",
