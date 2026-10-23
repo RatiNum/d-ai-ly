@@ -8,4 +8,5 @@
     <color name="daily_widget_brand">#FFB9B7F5</color>
     <color name="daily_widget_over">#FFFFB4AB</color>
     <color name="daily_widget_track">#33EDEDF4</color>
+    <color name="daily_widget_button">#1FEDEDF4</color>
 </resources>

@@ -693,6 +693,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clipboardDismiss => '닫기';
 
   @override
+  String shareOffer(String text) {
+    return '공유한 문장: \'$text\'';
+  }
+
+  @override
+  String get shareImageReceipt => '영수증으로 읽기';
+
+  @override
+  String get shareImageSchedule => '일정 사진으로 읽기';
+
+  @override
   String get moodDialogTitle => '오늘 기분은 어때요?';
 
   @override
@@ -1310,6 +1321,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickEntry => '간편 입력';
 
   @override
+  String get shortcutExpense => '지출 기록';
+
+  @override
+  String get shortcutEvent => '일정 추가';
+
+  @override
+  String get shortcutSearch => '검색';
+
+  @override
   String get quickExpenseTitle => '어디에 썼나요?';
 
   @override
@@ -1570,6 +1590,14 @@ class AppLocalizationsKo extends AppLocalizations {
     final String budgetString = budgetNumberFormat.format(budget);
 
     return '$spentString원 / 예산 $budgetString원';
+  }
+
+  @override
+  String get widgetQuickMore => '더보기';
+
+  @override
+  String widgetQuickDesc(String category) {
+    return '$category 지출 기록';
   }
 
   @override

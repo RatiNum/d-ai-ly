@@ -40,15 +40,24 @@ String quickCategoryLabel(AppLocalizations l, QuickCategory c) =>
 /// 한 자리 지우기, Enter 는 기록, Esc 는 1단계로 돌아간다. 메모 칸에 초점이 있거나
 /// 한글을 조합하는 중에는 키를 가로채지 않는다.
 class QuickMoneySheet extends ConsumerStatefulWidget {
-  const QuickMoneySheet({super.key, this.initialKind = QuickMoneyKind.expense});
+  const QuickMoneySheet({
+    super.key,
+    this.initialKind = QuickMoneyKind.expense,
+    this.initialCategory,
+  });
 
   final QuickMoneyKind initialKind;
+
+  /// 이 분류의 2단계(금액)로 바로 연다 — 홈 위젯 버튼처럼 분류를 알고 오는 길.
+  /// 분류 이름('식비') 또는 열쇠('other'). 모르는 값이면 1단계.
+  final String? initialCategory;
 
   /// 시트를 띄운다. 저장하면 시트를 닫고 '되돌리기' 스낵바를, '자세히 입력'을 고르면
   /// 그 종류의 폼 시트를 띄운다.
   static Future<void> show(
     BuildContext context, {
     QuickMoneyKind kind = QuickMoneyKind.expense,
+    String? initialCategory,
   }) async {
     // 시트가 닫힌 뒤에 쓸 것들은 미리 잡아 둔다(입력바가 그사이 다시 그려질 수 있다).
     final messenger = ScaffoldMessenger.of(context);
@@ -59,7 +68,8 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => QuickMoneySheet(initialKind: kind),
+      builder: (_) =>
+          QuickMoneySheet(initialKind: kind, initialCategory: initialCategory),
     );
     if (result is QuickSaved) {
       _announce(messenger, container, l, result);
@@ -132,7 +142,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
   late QuickMoneyKind _kind = widget.initialKind;
 
   /// 고른 분류. null 이면 1단계(분류 고르기).
-  QuickCategory? _category;
+  late QuickCategory? _category = _initialCategory();
   int _amount = 0;
   late DateTime _date = ref.read(currentDayProvider);
   final _memo = TextEditingController();
@@ -179,6 +189,20 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
     _loadLearned();
   }
 
+  /// 분류를 알고 열렸으면 그 분류 — 이름이 먼저, 미분류처럼 이름이 없는 것은 열쇠로.
+  QuickCategory? _initialCategory() {
+    final key = widget.initialCategory;
+    if (key == null || key.isEmpty) return null;
+    final catalog = catalogFor(_kind);
+    for (final c in catalog) {
+      if (c.name == key) return c;
+    }
+    for (final c in catalog) {
+      if (c.id == key) return c;
+    }
+    return null;
+  }
+
   /// 지출·수입 학습 결과를 함께 읽어 둔다 — 종류를 바꿔도 격자가 뒤늦게 바뀌지 않게.
   /// 못 읽으면 학습 전처럼(손으로 둔 순서·기본 금액 버튼) 동작한다.
   void _loadLearned() {
@@ -198,9 +222,11 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
     }
   }
 
-  /// 분류 편집에서 돌아오면 다시 읽는다(자동 정렬 스위치를 바꿨을 수 있다).
+  /// 분류 편집에서 돌아오면 다시 읽는다(자동 정렬 스위치를 바꿨을 수 있다). 홈 위젯의
+  /// 간편 입력 버튼도 보이는 분류 앞의 셋이라 함께 갱신한다.
   Future<void> _editCategories() async {
     await QuickCategoryEditor.open(context, kind: _kind);
+    notifyMoneyChanged();
     if (mounted) _loadLearned();
   }
 

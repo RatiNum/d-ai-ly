@@ -392,6 +392,16 @@
   },
   "clipboardInsert": "넣기",
   "clipboardDismiss": "닫기",
+  "shareOffer": "공유한 문장: '{text}'",
+  "@shareOffer": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "shareImageReceipt": "영수증으로 읽기",
+  "shareImageSchedule": "일정 사진으로 읽기",
   "moodDialogTitle": "오늘 기분은 어때요?",
   "moodLogButton": "오늘 기분 기록",
   "moodTrend": "추이 보기",
@@ -833,6 +843,9 @@
   "quickAdd50k": "+5만",
   "quickAdd100k": "+10만",
   "quickEntry": "간편 입력",
+  "shortcutExpense": "지출 기록",
+  "shortcutEvent": "일정 추가",
+  "shortcutSearch": "검색",
   "quickExpenseTitle": "어디에 썼나요?",
   "quickIncomeTitle": "어디서 들어왔나요?",
   "quickEditCategories": "분류 편집",
@@ -1045,6 +1058,15 @@
       "budget": {
         "type": "int",
         "format": "decimalPattern"
+      }
+    }
+  },
+  "widgetQuickMore": "더보기",
+  "widgetQuickDesc": "{category} 지출 기록",
+  "@widgetQuickDesc": {
+    "placeholders": {
+      "category": {
+        "type": "String"
       }
     }
   },

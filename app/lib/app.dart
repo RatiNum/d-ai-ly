@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/demo_flags.dart';
 import 'core/launch/app_actions.dart';
+import 'core/launch/quick_shortcuts.dart';
+import 'core/launch/widget_launch.dart';
 import 'core/services/app_lock_service.dart';
 import 'core/services/desktop_window.dart';
 import 'core/services/notification_actions.dart';
@@ -14,6 +16,7 @@ import 'features/nudge/data/morning_brief.dart';
 import 'features/nudge/data/nudge_runner.dart';
 import 'features/calendar/data/calendar_repository.dart';
 import 'features/calendar/widgets/event_form.dart';
+import 'features/calendar/widgets/quick_event_sheet.dart';
 import 'features/expenses/data/quick_money_catalog.dart';
 import 'features/expenses/widgets/quick_money_sheet.dart';
 import 'features/goals/widgets/goal_detail_sheet.dart';
@@ -26,6 +29,9 @@ import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'features/payments/payment_capture_flow.dart';
 import 'features/search/presentation/search_screen.dart';
+import 'features/share/share_receiver.dart';
+import 'features/share/shared_image.dart';
+import 'features/suggestions/clipboard_offer.dart';
 import 'providers/clock_provider.dart';
 import 'providers/goals_provider.dart';
 import 'providers/home_refresh.dart';
@@ -362,6 +368,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         scheduleDailyBriefs();
         // 자리를 비운 사이 쌓인 결제 알림을 지출로 적는다(Android 에서 켰을 때만).
         drainPaymentsInForeground(context);
+        _takeShared();
       },
     );
     // 알림 초기화 + 권한 요청(화면이 뜬 포그라운드에서만 묻는다) + 정기 일정/수입 생성
@@ -374,6 +381,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) drainPaymentsInForeground(context);
     });
+    // 홈 위젯의 간편 입력 버튼 — 버튼으로 켜졌으면 그 분류의 금액 단계를 연다.
+    WidgetLaunch.install();
+    // 다른 앱의 '공유'로 켜졌으면 받은 글·사진을 넘긴다(돌아올 때도 본다).
+    _takeShared();
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
     RecurrenceService().run().then((_) async {
       // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).
@@ -405,10 +416,23 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 앱 아이콘 바로가기(지출 기록·일정 추가·검색) — 바로가기로 켜졌으면 그 동작도 넘긴다.
+    // 제목은 화면 언어를 따른다(설정에서 언어를 바꾸면 여기로 다시 온다).
+    QuickShortcuts.install(AppLocalizations.of(context)!);
+  }
+
+  @override
   void dispose() {
     _lifecycle.dispose();
     super.dispose();
   }
+
+  /// 다른 앱에서 공유받은 글은 입력창 위에서 넣을지 묻고, 사진은 셸이 무엇으로 읽을지
+  /// 묻는다(시연 레이아웃에서도 한 번만 — 셸마다 꺼내지 않는다).
+  void _takeShared() =>
+      ShareReceiver.poll(ref.read(clipboardOfferProvider.notifier));
 
   @override
   Widget build(BuildContext context) {
@@ -485,19 +509,34 @@ class _AppShellState extends ConsumerState<AppShell>
     switch (action) {
       case OpenTab(:final index):
         _selectTab(index.clamp(0, AppShell.tabCount - 1));
-      case OpenQuickMoney(:final kind):
+      case OpenQuickMoney(:final kind, :final category):
         QuickMoneySheet.show(
           context,
           kind: kind == 'income'
               ? QuickMoneyKind.income
               : QuickMoneyKind.expense,
+          initialCategory: category,
         );
       case OpenEventForm():
         EventFormSheet.show(context);
+      case OpenQuickEvent():
+        QuickEventSheet.show(context);
       case OpenSearch():
         Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
+      case ReadSharedImage(:final path):
+        // 고른 쪽 탭으로 옮긴 뒤 읽는다 — 저장한 지출·일정이 바로 보이게.
+        readSharedImage(
+          context,
+          ref,
+          path,
+          onChoice: (choice) => _selectTab(
+            choice == SharedImageChoice.receipt
+                ? OpenTab.expenses.index
+                : OpenTab.calendar.index,
+          ),
+        );
       case OpenGoal(:final id):
         _openGoal(id);
       case RefreshTasks():

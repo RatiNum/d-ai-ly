@@ -726,6 +726,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clipboardDismiss => 'Dismiss';
 
   @override
+  String shareOffer(String text) {
+    return 'Shared: \'$text\'';
+  }
+
+  @override
+  String get shareImageReceipt => 'Read as a receipt';
+
+  @override
+  String get shareImageSchedule => 'Read as a schedule photo';
+
+  @override
   String get moodDialogTitle => 'How do you feel today?';
 
   @override
@@ -1351,6 +1362,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickEntry => 'Quick entry';
 
   @override
+  String get shortcutExpense => 'Log expense';
+
+  @override
+  String get shortcutEvent => 'Add event';
+
+  @override
+  String get shortcutSearch => 'Search';
+
+  @override
   String get quickExpenseTitle => 'What did you spend on?';
 
   @override
@@ -1616,6 +1636,14 @@ class AppLocalizationsEn extends AppLocalizations {
     final String budgetString = budgetNumberFormat.format(budget);
 
     return '$spentString / budget $budgetString KRW';
+  }
+
+  @override
+  String get widgetQuickMore => 'More';
+
+  @override
+  String widgetQuickDesc(String category) {
+    return 'Log $category expense';
   }
 
   @override

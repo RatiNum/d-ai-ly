@@ -28,6 +28,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// | 홈 위젯         | ✓       | ✗   | ✗     | ✗       |                               |
 /// | 결제 알림 기록  | ✓       | ✗   | ✗     | ✗       | NotificationListenerService   |
 /// | 기기 캘린더     | ✓       | ✓   | ✗     | ✗       | device_calendar               |
+/// | 아이콘 바로가기 | ✓       | ✓   | ✗     | ✗       | quick_actions                 |
+/// | 공유 받기       | ✓       | ✗   | ✗     | ✗       | iOS 는 공유 확장 필요(미구현) |
 ///
 /// Windows(8주차)는 macOS 와 같은 채널 이름으로 runner C++ 에 대체 구현을 둔다
 /// (windows/runner/daily_channels.cpp). 온디바이스 모델은 x64 실기 실측 뒤 판정한다.
@@ -48,6 +50,8 @@ class PlatformCaps {
   static bool get homeWidget => forOs(_os).homeWidget;
   static bool get paymentCapture => forOs(_os).paymentCapture;
   static bool get deviceCalendar => forOs(_os).deviceCalendar;
+  static bool get appShortcuts => forOs(_os).appShortcuts;
+  static bool get shareTarget => forOs(_os).shareTarget;
   static bool get ffiSqlite => forOs(_os).ffiSqlite;
   static bool get excludeFromBackup => forOs(_os).excludeFromBackup;
   static bool get nativeOcrChannel => forOs(_os).nativeOcrChannel;
@@ -76,6 +80,8 @@ class PlatformCaps {
       homeWidget: android,
       paymentCapture: android,
       deviceCalendar: mobile,
+      appShortcuts: mobile,
+      shareTarget: android,
       ffiSqlite: desktop,
       excludeFromBackup: ios,
       windowChannel: macos || windows,
@@ -98,6 +104,8 @@ class PlatformCapSet {
     required this.homeWidget,
     required this.paymentCapture,
     required this.deviceCalendar,
+    required this.appShortcuts,
+    required this.shareTarget,
     required this.ffiSqlite,
     required this.excludeFromBackup,
     required this.windowChannel,
@@ -140,6 +148,13 @@ class PlatformCapSet {
   /// 기기 캘린더(device_calendar) 읽기·쓰기. 데스크톱은 플러그인이 없어 설정 항목도
   /// 숨긴다.
   final bool deviceCalendar;
+
+  /// 앱 아이콘을 길게 눌렀을 때의 바로가기(quick_actions).
+  final bool appShortcuts;
+
+  /// 다른 앱의 '공유'로 글·사진을 받는가(ACTION_SEND). iOS 는 공유 확장이 따로
+  /// 있어야 해서 아직 없다.
+  final bool shareTarget;
 
   /// sqflite 대신 FFI SQLite 를 써야 하는가(데스크톱).
   final bool ffiSqlite;

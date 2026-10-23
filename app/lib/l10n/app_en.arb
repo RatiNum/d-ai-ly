@@ -285,6 +285,16 @@
   "clipboardOffer": "Copied: '{text}'",
   "clipboardInsert": "Add",
   "clipboardDismiss": "Dismiss",
+  "shareOffer": "Shared: '{text}'",
+  "@shareOffer": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "shareImageReceipt": "Read as a receipt",
+  "shareImageSchedule": "Read as a schedule photo",
   "moodDialogTitle": "How do you feel today?",
   "moodLogButton": "Log today's mood",
   "moodTrend": "View trend",
@@ -726,6 +736,9 @@
   "quickAdd50k": "+50k",
   "quickAdd100k": "+100k",
   "quickEntry": "Quick entry",
+  "shortcutExpense": "Log expense",
+  "shortcutEvent": "Add event",
+  "shortcutSearch": "Search",
   "quickExpenseTitle": "What did you spend on?",
   "quickIncomeTitle": "Where did it come from?",
   "quickEditCategories": "Edit categories",
@@ -938,6 +951,15 @@
       "budget": {
         "type": "int",
         "format": "decimalPattern"
+      }
+    }
+  },
+  "widgetQuickMore": "More",
+  "widgetQuickDesc": "Log {category} expense",
+  "@widgetQuickDesc": {
+    "placeholders": {
+      "category": {
+        "type": "String"
       }
     }
   },

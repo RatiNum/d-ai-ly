@@ -23,6 +23,8 @@ void main() {
     expect(mac.homeWidget, isFalse);
     expect(mac.paymentCapture, isFalse);
     expect(mac.deviceCalendar, isFalse, reason: 'device_calendar 는 모바일 전용');
+    expect(mac.appShortcuts, isFalse);
+    expect(mac.shareTarget, isFalse);
     expect(mac.ffiSqlite, isTrue);
     expect(mac.excludeFromBackup, isFalse);
   });
@@ -48,6 +50,10 @@ void main() {
     expect(PlatformCaps.forOs('ios').paymentCapture, isFalse);
     expect(PlatformCaps.forOs('ios').excludeFromBackup, isTrue);
     expect(PlatformCaps.forOs('android').excludeFromBackup, isFalse);
+    expect(PlatformCaps.forOs('android').appShortcuts, isTrue);
+    expect(PlatformCaps.forOs('ios').appShortcuts, isTrue);
+    expect(PlatformCaps.forOs('android').shareTarget, isTrue);
+    expect(PlatformCaps.forOs('ios').shareTarget, isFalse, reason: '공유 확장이 없다');
   });
 
   test('Windows(8주차) — OCR·잠금은 앱 채널, 모델은 실측 전이라 닫힘', () {

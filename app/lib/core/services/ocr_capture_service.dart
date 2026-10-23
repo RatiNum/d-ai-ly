@@ -116,6 +116,29 @@ class OcrCaptureService {
     return (boxes: boxes, pixels: px, text: linesText(boxes));
   }
 
+  /// 이미 있는 사진 파일(다른 앱에서 공유받은 사진) → 일정 사진 캡처. 카메라·파일 선택
+  /// 없이 [captureSchedulePhoto] 와 같은 결과를 낸다. 파일은 부른 쪽이 지운다.
+  Future<ScheduleCapture> readScheduleFile(String path) =>
+      readSchedulePhoto(path, nativeChannel: PlatformCaps.nativeOcrChannel);
+
+  /// 이미 있는 사진 파일(다른 앱에서 공유받은 사진) → 영수증 글자. 파일은 부른 쪽이 지운다.
+  Future<String?> recognizeFile(String path) => _recognize(path);
+
+  Future<String?> _recognize(String path) async {
+    if (PlatformCaps.nativeOcrChannel) {
+      return _visionChannel.invokeMethod<String>('recognize', path);
+    }
+    final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
+    try {
+      final result = await recognizer.processImage(
+        InputImage.fromFilePath(path),
+      );
+      return result.text;
+    } finally {
+      await recognizer.close();
+    }
+  }
+
   Future<String?> captureAndRecognize({ImageSource? source}) async {
     // 데스크톱은 카메라 소스를 지원하지 않는다(image_picker_macos 가 StateError).
     final effective =
@@ -125,20 +148,7 @@ class OcrCaptureService {
     if (picked == null) return null;
 
     try {
-      if (PlatformCaps.nativeOcrChannel) {
-        return await _visionChannel.invokeMethod<String>(
-          'recognize',
-          picked.path,
-        );
-      }
-      final recognizer = TextRecognizer(script: TextRecognitionScript.korean);
-      try {
-        final input = InputImage.fromFilePath(picked.path);
-        final result = await recognizer.processImage(input);
-        return result.text;
-      } finally {
-        await recognizer.close();
-      }
+      return await _recognize(picked.path);
     } finally {
       // 처리 직후 이미지 즉시 삭제 — 카메라 촬영본은 임시 파일이라 지운다.
       // 사용자가 고른 원본 파일(데스크톱 갤러리 경로)은 우리 것이 아니므로

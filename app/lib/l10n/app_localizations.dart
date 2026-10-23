@@ -1346,6 +1346,24 @@ abstract class AppLocalizations {
   /// **'닫기'**
   String get clipboardDismiss;
 
+  /// No description provided for @shareOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'공유한 문장: \'{text}\''**
+  String shareOffer(String text);
+
+  /// No description provided for @shareImageReceipt.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증으로 읽기'**
+  String get shareImageReceipt;
+
+  /// No description provided for @shareImageSchedule.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 사진으로 읽기'**
+  String get shareImageSchedule;
+
   /// No description provided for @moodDialogTitle.
   ///
   /// In ko, this message translates to:
@@ -2432,6 +2450,24 @@ abstract class AppLocalizations {
   /// **'간편 입력'**
   String get quickEntry;
 
+  /// No description provided for @shortcutExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출 기록'**
+  String get shortcutExpense;
+
+  /// No description provided for @shortcutEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 추가'**
+  String get shortcutEvent;
+
+  /// No description provided for @shortcutSearch.
+  ///
+  /// In ko, this message translates to:
+  /// **'검색'**
+  String get shortcutSearch;
+
   /// No description provided for @quickExpenseTitle.
   ///
   /// In ko, this message translates to:
@@ -2869,6 +2905,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{spent}원 / 예산 {budget}원'**
   String widgetSpentWithBudget(int spent, int budget);
+
+  /// No description provided for @widgetQuickMore.
+  ///
+  /// In ko, this message translates to:
+  /// **'더보기'**
+  String get widgetQuickMore;
+
+  /// No description provided for @widgetQuickDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'{category} 지출 기록'**
+  String widgetQuickDesc(String category);
 
   /// No description provided for @monthlyTrendSection.
   ///

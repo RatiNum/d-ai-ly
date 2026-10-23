@@ -89,10 +89,16 @@ void main() {
       r'name: "(daily/[\w_]+)"',
     ).allMatches(appDelegate).map((m) => m.group(1)!).toSet();
     // daily/storage 는 iOS 전용(iCloud 백업 제외), daily/payments 는 Android 전용(결제
-    // 알림 리스너) — macOS 는 PlatformCaps 가 막는다.
+    // 알림 리스너), daily/share 는 Android 전용(공유 받기) — macOS 는 PlatformCaps 가 막는다.
     expect(
       swiftChannels,
-      containsAll(dartChannels.difference({'daily/storage', 'daily/payments'})),
+      containsAll(
+        dartChannels.difference({
+          'daily/storage',
+          'daily/payments',
+          'daily/share',
+        }),
+      ),
     );
   });
 
@@ -101,7 +107,7 @@ void main() {
     expect(appDelegate.contains('"ko-KR"'), isTrue);
     final ocr = _read('lib/core/services/ocr_capture_service.dart');
     expect(
-      ocr.contains("invokeMethod<String>(\n          'recognize'"),
+      RegExp(r"invokeMethod<String>\(\s*'recognize'").hasMatch(ocr),
       isTrue,
       reason: 'Dart 쪽 메서드 이름(recognize)',
     );

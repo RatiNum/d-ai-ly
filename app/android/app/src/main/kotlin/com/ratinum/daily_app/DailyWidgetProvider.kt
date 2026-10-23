@@ -3,9 +3,12 @@ package com.ratinum.daily_app
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
+import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
 
 // 문자열 조립·l10n 은 Flutter(WidgetService)가 끝낸다.
@@ -104,7 +107,92 @@ class DailyWidgetProvider : HomeWidgetProvider() {
                     HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),
                 )
             }
+            bindQuickRow(
+                context,
+                views,
+                widgetData,
+                hasRoomForQuickRow(appWidgetManager.getAppWidgetOptions(widgetId)),
+            )
             appWidgetManager.updateAppWidget(widgetId, views)
         }
+    }
+
+    // ── 간편 입력 버튼 줄 ────────────────────────────────────────────
+    // 보이는 지출 분류 앞의 셋 + 더보기. 누르면 daily://quick?kind=expense&category=…
+    // 주소로 앱을 켜고, 앱(WidgetLaunch)이 그 분류의 금액 단계로 간편 입력을 연다.
+
+    // 크기를 바꾸면(늘이거나 줄이면) 버튼 줄을 넣을지 다시 정한다.
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle?,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        onUpdate(
+            context,
+            appWidgetManager,
+            intArrayOf(appWidgetId),
+            HomeWidgetPlugin.getData(context),
+        )
+    }
+
+    // 문구·주소는 WidgetService 가 만든다(widget_quick{0..3}_{text,desc,uri}). 앱을 한 번도
+    // 열지 않아 값이 없으면 줄을 통째로 숨겨 예전 모습 그대로 둔다.
+    private fun bindQuickRow(
+        context: Context,
+        views: RemoteViews,
+        widgetData: SharedPreferences,
+        roomy: Boolean,
+    ) {
+        var shown = 0
+        for (i in QUICK_BUTTONS.indices) {
+            val viewId = QUICK_BUTTONS[i]
+            val text = widgetData.getString("widget_quick${i}_text", "") ?: ""
+            val uri = widgetData.getString("widget_quick${i}_uri", "") ?: ""
+            if (text.isEmpty() || uri.isEmpty()) {
+                views.setViewVisibility(viewId, View.GONE)
+                continue
+            }
+            shown++
+            views.setViewVisibility(viewId, View.VISIBLE)
+            views.setTextViewText(viewId, text)
+            views.setContentDescription(
+                viewId,
+                widgetData.getString("widget_quick${i}_desc", text) ?: text,
+            )
+            // 주소(data)가 버튼마다 달라 PendingIntent 도 버튼마다 따로 잡힌다.
+            views.setOnClickPendingIntent(
+                viewId,
+                HomeWidgetLaunchIntent.getActivity(
+                    context,
+                    MainActivity::class.java,
+                    Uri.parse(uri),
+                ),
+            )
+        }
+        views.setViewVisibility(
+            R.id.daily_widget_quick,
+            if (roomy && shown > 0) View.VISIBLE else View.GONE,
+        )
+    }
+
+    // 2칸보다 낮게 줄인 위젯에서는 버튼 줄을 빼서 위의 요약이 잘리지 않게 한다. 세로 화면의
+    // 높이가 MAX_HEIGHT 이고, 값을 주지 않는 런처(0)에서는 넣는다.
+    private fun hasRoomForQuickRow(options: Bundle?): Boolean {
+        val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0
+        return height == 0 || height >= QUICK_ROW_MIN_HEIGHT_DP
+    }
+
+    companion object {
+        private val QUICK_BUTTONS = intArrayOf(
+            R.id.daily_widget_quick0,
+            R.id.daily_widget_quick1,
+            R.id.daily_widget_quick2,
+            R.id.daily_widget_quick3,
+        )
+
+        // 요약(머리·오늘 할 일·예산 블록) 아래에 버튼 줄(약 44dp)까지 들어가는 높이.
+        private const val QUICK_ROW_MIN_HEIGHT_DP = 170
     }
 }

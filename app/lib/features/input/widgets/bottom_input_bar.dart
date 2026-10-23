@@ -391,8 +391,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     return ref.read(favoriteOfferProvider);
   }
 
-  /// 지금 묻고 있는 복사한 문장 — 입력창이 비어 있을 때만 보인다.
-  String? _clip() {
+  /// 지금 묻고 있는 복사한(또는 공유받은) 문장 — 입력창이 비어 있을 때만 보인다.
+  ClipOffer? _clip() {
     if (_pending != null || _isLoading) return null;
     if (_controller.text.trim().isNotEmpty) return null;
     return ref.read(clipboardOfferProvider);
@@ -1302,12 +1302,14 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     );
   }
 
-  /// "복사한 문장: '내일 7시 강남역 저녁'" [넣기] [×]. [넣기]는 평소 경로로 보내고(되돌리기·
-  /// 고치기 칩이 실수를 덮는다), 길게 누르면 고쳐서 입력한다.
-  Widget _clipRow(ColorScheme scheme, String text) {
+  /// "복사한 문장: '내일 7시 강남역 저녁'"(다른 앱에서 공유받았으면 "공유한 문장: '…'")
+  /// [넣기] [×]. [넣기]는 평소 경로로 보내고(되돌리기·고치기 칩이 실수를 덮는다), 길게 누르면
+  /// 고쳐서 입력한다.
+  Widget _clipRow(ColorScheme scheme, ClipOffer clip) {
     final l = AppLocalizations.of(context)!;
-    final chars = text.characters;
-    final shown = chars.length > 24 ? '${chars.take(24)}…' : text;
+    final chars = clip.text.characters;
+    final shown = chars.length > 24 ? '${chars.take(24)}…' : clip.text;
+    final shared = clip.source == ClipSource.share;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -1315,7 +1317,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       },
       child: AssistChipRow(
         leading: Icon(
-          Icons.content_paste_rounded,
+          shared ? Icons.share_rounded : Icons.content_paste_rounded,
           size: 16,
           color: scheme.onSurfaceVariant,
         ),
@@ -1323,7 +1325,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           GestureDetector(
             onLongPressStart: (d) => _clipMenu(d.globalPosition),
             child: Text(
-              l.clipboardOffer(shown),
+              shared ? l.shareOffer(shown) : l.clipboardOffer(shown),
               style: AppType.size(
                 Theme.of(context).textTheme.labelMedium,
               ).copyWith(color: scheme.onSurface),

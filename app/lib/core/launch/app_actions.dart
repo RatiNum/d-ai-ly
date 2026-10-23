@@ -32,9 +32,22 @@ class OpenEventForm extends AppAction {
   const OpenEventForm();
 }
 
+/// 일정 간편 입력 시트(제목 타일 → 날짜·시각 칩)를 연다 — 아이콘 바로가기 '일정 추가'.
+class OpenQuickEvent extends AppAction {
+  const OpenQuickEvent();
+}
+
 /// 통합 검색 화면을 연다.
 class OpenSearch extends AppAction {
   const OpenSearch();
+}
+
+/// 다른 앱에서 공유받은 사진을 영수증·일정 사진 중 무엇으로 읽을지 묻는다. [path] 는 앱
+/// 캐시에 복사해 둔 파일이다(읽고 나면 지운다).
+class ReadSharedImage extends AppAction {
+  const ReadSharedImage(this.path);
+
+  final String path;
 }
 
 /// 목표 상세 시트를 연다.

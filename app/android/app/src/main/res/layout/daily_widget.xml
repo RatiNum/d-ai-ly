@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 4x2 요약 위젯. RemoteViews 허용 뷰만 사용(LinearLayout/RelativeLayout/
      TextView/ProgressBar) — View·Space 는 허용 목록에 없어 여백은 layout_weight 로 만든다.
-     상단 워드마크 / 중앙 오늘 할 일(남는 공간을 차지해 세로 중앙) / 하단 예산 블록. -->
+     상단 워드마크 / 중앙 오늘 할 일(남는 공간을 차지해 세로 중앙) / 하단 예산 블록 /
+     맨 아래 간편 입력 버튼 줄. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/daily_widget_root"
     android:layout_width="match_parent"
@@ -146,5 +147,82 @@
             android:max="100"
             android:progressDrawable="@drawable/daily_widget_progress_over"
             android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 간편 입력 버튼 줄: 보이는 지출 분류 앞의 셋 + 더보기. 누르면 그 분류의 금액 단계로
+         앱이 열린다(daily://quick?…). 문구는 Flutter 가 채우고, 값이 없거나 위젯을 낮게
+         줄이면 DailyWidgetProvider 가 줄을 숨긴다(기본 숨김 — 앱을 열기 전 모습 그대로). -->
+    <LinearLayout
+        android:id="@+id/daily_widget_quick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/daily_widget_quick0"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/daily_widget_button"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minHeight="36dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textColor="@color/daily_widget_text_primary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/daily_widget_quick1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/daily_widget_button"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minHeight="36dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textColor="@color/daily_widget_text_primary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/daily_widget_quick2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/daily_widget_button"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minHeight="36dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textColor="@color/daily_widget_text_primary"
+            android:textSize="12sp" />
+
+        <!-- 더보기 — 간편 입력 1단계(분류 고르기) -->
+        <TextView
+            android:id="@+id/daily_widget_quick3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/daily_widget_button"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minHeight="36dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:textColor="@color/daily_widget_brand"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

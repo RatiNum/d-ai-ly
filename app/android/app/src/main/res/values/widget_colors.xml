@@ -10,4 +10,6 @@
     <color name="daily_widget_over">#FFB3261E</color>
     <!-- 진행 바 트랙: 카드 위에서 눈에 띄지 않을 만큼만 -->
     <color name="daily_widget_track">#2220213A</color>
+    <!-- 간편 입력 버튼 칸: 트랙보다 옅게(누를 때의 물결은 트랙 색) -->
+    <color name="daily_widget_button">#1420213A</color>
 </resources>
