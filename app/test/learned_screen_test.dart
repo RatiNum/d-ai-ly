@@ -93,6 +93,7 @@ void main() {
         'time_patterns',
         'recurring_detect',
         'frequent_money',
+        'routines',
         'event_duration',
         'event_titles',
         'ampm_preference',
@@ -100,7 +101,7 @@ void main() {
     );
     expect(
       container.read(learningSourcesProvider).map((s) => s.id).toSet(),
-      hasLength(11),
+      hasLength(12),
       reason: 'id 가 겹치면 설정 키가 섞인다',
     );
     final sections = [for (final e in entries) e.section];

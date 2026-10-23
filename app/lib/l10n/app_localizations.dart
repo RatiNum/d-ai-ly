@@ -2294,6 +2294,12 @@ abstract class AppLocalizations {
   /// **'숨기기'**
   String get frequentMoneyHide;
 
+  /// No description provided for @frequentMoneyMenuHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'묶음 만들기 · 숨기기'**
+  String get frequentMoneyMenuHint;
+
   /// No description provided for @frequentMoneyLearnTitle.
   ///
   /// In ko, this message translates to:
@@ -2311,6 +2317,132 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{label} {amount} · {count}번'**
   String frequentMoneyFact(String label, String amount, int count);
+
+  /// No description provided for @routineLearnTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'함께 적는 기록'**
+  String get routineLearnTitle;
+
+  /// No description provided for @routineLearnDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'같은 날 두 시간 안에 같이 적는 지출이 30일 동안 사흘 이상 보이면, 한 번에 적는 묶음으로 둘지 물어봐요. 묶음은 \'자주 쓰는 기록\' 맨 앞에 보이고, 초기화해도 남아요.'**
+  String get routineLearnDesc;
+
+  /// No description provided for @routineAutoName.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot, select, morning{아침 묶음} lunch{점심 묶음} afternoon{오후 묶음} evening{저녁 묶음} other{밤 묶음}}'**
+  String routineAutoName(String slot);
+
+  /// No description provided for @routineOffer.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot, select, morning{아침마다} lunch{점심마다} afternoon{오후마다} evening{저녁마다} other{밤마다}} {items}을 같이 적으시네요. 한 번에 적는 묶음으로 둘까요?'**
+  String routineOffer(String slot, String items);
+
+  /// No description provided for @routineItemsTwo.
+  ///
+  /// In ko, this message translates to:
+  /// **'{first}과 {second}'**
+  String routineItemsTwo(String first, String second);
+
+  /// No description provided for @routineItemsThree.
+  ///
+  /// In ko, this message translates to:
+  /// **'{first}, {second}과 {third}'**
+  String routineItemsThree(String first, String second, String third);
+
+  /// No description provided for @routineOfferKeep.
+  ///
+  /// In ko, this message translates to:
+  /// **'두기'**
+  String get routineOfferKeep;
+
+  /// No description provided for @routineOfferNo.
+  ///
+  /// In ko, this message translates to:
+  /// **'아니요'**
+  String get routineOfferNo;
+
+  /// No description provided for @routineDeclined.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 묶음은 다시 묻지 않을게요'**
+  String get routineDeclined;
+
+  /// No description provided for @routineCreated.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}{josa} 만들었어요'**
+  String routineCreated(String name, String josa);
+
+  /// No description provided for @routineTileSummary.
+  ///
+  /// In ko, this message translates to:
+  /// **'{amount} · {count}건'**
+  String routineTileSummary(String amount, int count);
+
+  /// No description provided for @routineRecorded.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} {count}건을 기록했어요'**
+  String routineRecorded(String name, int count);
+
+  /// No description provided for @routineMenuHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름 바꾸기 · 묶음 풀기'**
+  String get routineMenuHint;
+
+  /// No description provided for @routineRename.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름 바꾸기'**
+  String get routineRename;
+
+  /// No description provided for @routineNameLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'묶음 이름'**
+  String get routineNameLabel;
+
+  /// No description provided for @routineUnbundle.
+  ///
+  /// In ko, this message translates to:
+  /// **'묶음 풀기'**
+  String get routineUnbundle;
+
+  /// No description provided for @routineUnbundled.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}{josa} 풀었어요'**
+  String routineUnbundled(String name, String josa);
+
+  /// No description provided for @routineMake.
+  ///
+  /// In ko, this message translates to:
+  /// **'묶음 만들기'**
+  String get routineMake;
+
+  /// No description provided for @routineMakeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번에 적을 기록을 2~5개 골라요'**
+  String get routineMakeHint;
+
+  /// No description provided for @routineFact.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}: {items}'**
+  String routineFact(String name, String items);
+
+  /// No description provided for @routineFactSeen.
+  ///
+  /// In ko, this message translates to:
+  /// **'{slot, select, morning{아침마다} lunch{점심마다} afternoon{오후마다} evening{저녁마다} other{밤마다}} 같이 적어요: {items}'**
+  String routineFactSeen(String slot, String items);
 
   /// No description provided for @recurringMonthlyIncome.
   ///

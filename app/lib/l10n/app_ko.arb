@@ -721,6 +721,7 @@
   "moneyRepeatToday": "오늘 다시 기록",
   "frequentMoneyTitle": "자주 쓰는 기록",
   "frequentMoneyHide": "숨기기",
+  "frequentMoneyMenuHint": "묶음 만들기 · 숨기기",
   "frequentMoneyLearnTitle": "자주 쓰는 기록",
   "frequentMoneyLearnDesc": "최근 두 달 동안 두 번 이상 적은 지출·수입을 가계부 위에 타일로 띄워요. 한 번 누르면 오늘 날짜로 기록해요.",
   "frequentMoneyFact": "{label} {amount} · {count}번",
@@ -734,6 +735,127 @@
       },
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "routineLearnTitle": "함께 적는 기록",
+  "routineLearnDesc": "같은 날 두 시간 안에 같이 적는 지출이 30일 동안 사흘 이상 보이면, 한 번에 적는 묶음으로 둘지 물어봐요. 묶음은 '자주 쓰는 기록' 맨 앞에 보이고, 초기화해도 남아요.",
+  "routineAutoName": "{slot, select, morning{아침 묶음} lunch{점심 묶음} afternoon{오후 묶음} evening{저녁 묶음} other{밤 묶음}}",
+  "@routineAutoName": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "routineOffer": "{slot, select, morning{아침마다} lunch{점심마다} afternoon{오후마다} evening{저녁마다} other{밤마다}} {items}을 같이 적으시네요. 한 번에 적는 묶음으로 둘까요?",
+  "@routineOffer": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "routineItemsTwo": "{first}과 {second}",
+  "@routineItemsTwo": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "routineItemsThree": "{first}, {second}과 {third}",
+  "@routineItemsThree": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      }
+    }
+  },
+  "routineOfferKeep": "두기",
+  "routineOfferNo": "아니요",
+  "routineDeclined": "이 묶음은 다시 묻지 않을게요",
+  "routineCreated": "{name}{josa} 만들었어요",
+  "@routineCreated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "josa": {
+        "type": "String"
+      }
+    }
+  },
+  "routineTileSummary": "{amount} · {count}건",
+  "@routineTileSummary": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineRecorded": "{name} {count}건을 기록했어요",
+  "@routineRecorded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineMenuHint": "이름 바꾸기 · 묶음 풀기",
+  "routineRename": "이름 바꾸기",
+  "routineNameLabel": "묶음 이름",
+  "routineUnbundle": "묶음 풀기",
+  "routineUnbundled": "{name}{josa} 풀었어요",
+  "@routineUnbundled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "josa": {
+        "type": "String"
+      }
+    }
+  },
+  "routineMake": "묶음 만들기",
+  "routineMakeHint": "한 번에 적을 기록을 2~5개 골라요",
+  "routineFact": "{name}: {items}",
+  "@routineFact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "routineFactSeen": "{slot, select, morning{아침마다} lunch{점심마다} afternoon{오후마다} evening{저녁마다} other{밤마다}} 같이 적어요: {items}",
+  "@routineFactSeen": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
       }
     }
   },
