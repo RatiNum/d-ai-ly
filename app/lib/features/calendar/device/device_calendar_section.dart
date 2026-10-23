@@ -242,7 +242,7 @@ class _DeviceCalendarSectionState extends ConsumerState<DeviceCalendarSection> {
         ),
         SwitchListTile(
           secondary: const Icon(Icons.calendar_month_outlined),
-          title: Text(l.setDeviceCalShow),
+          title: Text(keepAll(l.setDeviceCalShow)),
           subtitle: Text(keepAll(l.setDeviceCalShowSub)),
           value: _show ?? false,
           onChanged: _show == null || _busy ? null : _onShow,
@@ -263,7 +263,7 @@ class _DeviceCalendarSectionState extends ConsumerState<DeviceCalendarSection> {
         ],
         SwitchListTile(
           secondary: const Icon(Icons.edit_calendar_outlined),
-          title: Text(l.setDeviceCalMirror),
+          title: Text(keepAll(l.setDeviceCalMirror)),
           subtitle: Text(keepAll(l.setDeviceCalMirrorSub)),
           value: _mirror ?? false,
           onChanged: _mirror == null || _busy ? null : _onMirror,

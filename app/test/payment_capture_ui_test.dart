@@ -122,7 +122,7 @@ void main() {
         );
         await pump(tester, PaymentCapture(gateway: gateway));
         expect(
-          find.text('결제 알림으로 자동 기록'),
+          find.text(keepAll('결제 알림으로 자동 기록')),
           os == 'android' ? findsOneWidget : findsNothing,
           reason: os,
         );
@@ -133,14 +133,18 @@ void main() {
       final gateway = FakePaymentGateway();
       final capture = PaymentCapture(gateway: gateway);
       await pump(tester, capture);
-      expect(find.text('알림 접근 허용하기'), findsNothing, reason: '꺼져 있으면 묻지 않는다');
+      expect(
+        find.text(keepAll('알림 접근 허용하기')),
+        findsNothing,
+        reason: '꺼져 있으면 묻지 않는다',
+      );
 
-      await tester.tap(find.text('결제 알림으로 자동 기록'));
+      await tester.tap(find.text(keepAll('결제 알림으로 자동 기록')));
       await tester.pumpAndSettle();
       expect(await capture.isEnabled(), isTrue);
       expect(find.text(keepAll('알림 접근을 허용해야 기록을 시작해요')), findsOneWidget);
 
-      await tester.tap(find.text('알림 접근 허용하기'));
+      await tester.tap(find.text(keepAll('알림 접근 허용하기')));
       await tester.pumpAndSettle();
       expect(gateway.opened, 1);
     });
@@ -149,13 +153,13 @@ void main() {
       SharedPreferences.setMockInitialValues({'payment_capture_enabled': true});
       final gateway = FakePaymentGateway();
       await pump(tester, PaymentCapture(gateway: gateway));
-      expect(find.text('알림 접근 허용하기'), findsOneWidget);
+      expect(find.text(keepAll('알림 접근 허용하기')), findsOneWidget);
 
       gateway.granted = true;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(find.text('알림 접근 허용하기'), findsNothing);
+      expect(find.text(keepAll('알림 접근 허용하기')), findsNothing);
       expect(find.text(keepAll('결제 알림을 읽어 가계부에 적고 있어요')), findsOneWidget);
     });
 
@@ -174,7 +178,7 @@ void main() {
             size: const Size(320, 900),
           );
           expect(tester.takeException(), isNull);
-          expect(find.text('알림 접근 허용하기'), findsOneWidget);
+          expect(find.text(keepAll('알림 접근 허용하기')), findsOneWidget);
         }
       }
     });

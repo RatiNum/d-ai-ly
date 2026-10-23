@@ -33,6 +33,13 @@ import 'package:daily_app/features/goals/presentation/goals_screen.dart';
 import 'package:daily_app/features/home/presentation/home_screen.dart';
 import 'package:daily_app/features/input/data/ampm_correction.dart';
 import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
+import 'package:daily_app/shared/quick/quick_kind_bar.dart';
+import 'package:daily_app/features/quick/quick_entry.dart';
+import 'package:daily_app/features/payments/widgets/payment_settings_section.dart';
+import 'package:daily_app/features/payments/data/payment_capture.dart';
+import 'package:daily_app/features/calendar/device/device_calendar_section.dart';
+import 'package:daily_app/features/calendar/device/device_calendar_provider.dart';
+import 'package:daily_app/features/calendar/device/device_calendar_gateway.dart';
 import 'package:daily_app/features/input/voice/voice_input.dart';
 import 'package:daily_app/features/insights/patterns/event_titles.dart';
 import 'package:daily_app/features/expenses/data/frequent_money.dart';
@@ -72,6 +79,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:daily_app/core/database/database_helper.dart';
+
+import '../support/fake_payment_gateway.dart';
+import '../support/fake_device_calendar_gateway.dart';
 
 final _env = Platform.environment;
 final _on = (_env['UI_SHOTS'] ?? '').isNotEmpty;
@@ -1917,6 +1927,220 @@ void main() {
           await tester.pumpAndSettle();
         });
       }
+    });
+
+    // 앱 밖에서 들어오는 기록 — 결제 알림·기기 캘린더 설정, 기기 일정 겹쳐 보기, 공유한
+    // 문장, 간편 입력 종류 칩. 파일명은 outside_<장면>_<팔레트·밝기>_<폭>.
+    group('앱 밖 기록', () {
+      const work = DeviceCalendarInfo(
+        id: 'c1',
+        name: '회사',
+        color: 0xFF2962FF,
+        isDefault: true,
+        accountName: 'me@gmail.com',
+      );
+      const family = DeviceCalendarInfo(
+        id: 'c2',
+        name: '가족',
+        color: 0xFFE91E63,
+      );
+      DateTime at(int h, [int m = 0]) =>
+          DateTime(today.year, today.month, today.day, h, m);
+      FakeDeviceCalendarGateway deviceCalendar() => FakeDeviceCalendarGateway(
+        calendars: const [work, family],
+        events: [
+          DeviceEvent(
+            id: 'e1',
+            calendarId: 'c1',
+            title: '분기 리뷰',
+            start: at(14, 30),
+            end: at(15, 30),
+            description: '3층 회의실',
+          ),
+          DeviceEvent(
+            id: 'e2',
+            calendarId: 'c2',
+            title: '엄마 병원 동행',
+            start: at(17),
+            end: at(18),
+          ),
+        ],
+      );
+
+      for (final (tag, dark, palette) in [
+        ('light_390', false, ThemePalette.classic),
+        ('coral_dark_390', true, ThemePalette.coralMocha),
+      ]) {
+        testWidgets('설정 결제 알림·기기 캘린더 $tag', (tester) async {
+          SharedPreferences.setMockInitialValues({
+            'payment_capture_enabled': true,
+            'device_calendar_show': true,
+            'device_calendar_ids': ['c1', 'c2'],
+            'device_calendar_mirror': true,
+            'device_calendar_mirror_id': 'c1',
+          });
+          size(tester, 390, 844);
+          await tester.pumpWidget(
+            _app(
+              Scaffold(
+                appBar: AppBar(title: const Text('설정')),
+                body: ListView(
+                  children: [
+                    PaymentSettingsSection(
+                      capture: PaymentCapture(gateway: FakePaymentGateway()),
+                    ),
+                    const DeviceCalendarSection(),
+                  ],
+                ),
+              ),
+              [
+                deviceCalendarGatewayProvider.overrideWithValue(
+                  deviceCalendar(),
+                ),
+              ],
+              dark: dark,
+              palette: palette,
+            ),
+          );
+          await tester.pumpAndSettle();
+          await shot(tester, 'outside_settings_$tag');
+        });
+      }
+
+      Future<void> calendarWithDevice(
+        WidgetTester tester,
+        String view, {
+        bool dark = false,
+        ThemePalette palette = ThemePalette.classic,
+      }) async {
+        SharedPreferences.setMockInitialValues({
+          'view_calendar': view,
+          'device_calendar_show': true,
+          'device_calendar_ids': ['c1', 'c2'],
+        });
+        size(tester, 390, 844);
+        await tester.pumpWidget(
+          _app(
+            const CalendarScreen(),
+            [
+              calendarEventsProvider.overrideWith((ref) async => events),
+              deviceCalendarGatewayProvider.overrideWithValue(deviceCalendar()),
+              eventDurationLearningProvider.overrideWithValue(
+                const _ShotNoLengths(),
+              ),
+            ],
+            dark: dark,
+            palette: palette,
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      for (final (tag, dark, palette) in [
+        ('light_390', false, ThemePalette.classic),
+        ('coral_dark_390', true, ThemePalette.coralMocha),
+      ]) {
+        testWidgets('캘린더 기기 일정 목록 $tag', (tester) async {
+          await calendarWithDevice(
+            tester,
+            'list',
+            dark: dark,
+            palette: palette,
+          );
+          await shot(tester, 'outside_device_list_$tag');
+        });
+      }
+
+      testWidgets('캘린더 기기 일정 주간 light 390', (tester) async {
+        await calendarWithDevice(tester, 'week');
+        await shot(tester, 'outside_device_week_light_390');
+      });
+
+      testWidgets('기기 일정 읽기 전용 시트 light 390', (tester) async {
+        await calendarWithDevice(tester, 'list');
+        await tester.tap(find.text('분기 리뷰').first);
+        await tester.pumpAndSettle();
+        await shot(tester, 'outside_device_sheet_light_390');
+      });
+
+      for (final (tag, dark, palette) in [
+        ('light_390', false, ThemePalette.classic),
+        ('coral_dark_390', true, ThemePalette.coralMocha),
+      ]) {
+        testWidgets('입력바 공유한 문장 $tag', (tester) async {
+          size(tester, 390, 844);
+          await tester.pumpWidget(
+            _app(
+              const Scaffold(
+                body: HomeScreen(),
+                bottomNavigationBar: BottomInputBar(),
+              ),
+              homeOverrides,
+              dark: dark,
+              palette: palette,
+            ),
+          );
+          await tester.pumpAndSettle();
+          ProviderScope.containerOf(
+            tester.element(find.byType(BottomInputBar)),
+          ).read(clipboardOfferProvider.notifier).offerShared('내일 7시 강남역에서 저녁');
+          await tester.tap(find.byType(TextField));
+          await tester.pumpAndSettle();
+          await shot(tester, 'outside_share_offer_$tag');
+        });
+      }
+
+      Future<void> openQuick(
+        WidgetTester tester,
+        QuickEntryKind kind, {
+        bool dark = false,
+        ThemePalette palette = ThemePalette.classic,
+        double textScale = 1,
+      }) async {
+        await tester.pumpWidget(
+          _app(
+            const Scaffold(),
+            [
+              ...ledgerOverrides,
+              eventDurationLearningProvider.overrideWithValue(
+                const _ShotNoLengths(),
+              ),
+              eventTitlesLearningProvider.overrideWithValue(
+                const _ShotTitles(),
+              ),
+            ],
+            dark: dark,
+            palette: palette,
+            textScale: textScale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        unawaited(openQuickEntry(tester.element(find.byType(Scaffold)), kind));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('간편 입력 종류 칩 가계부 light 390', (tester) async {
+        size(tester, 390, 844);
+        await openQuick(tester, QuickEntryKind.expense);
+        await shot(tester, 'outside_kindbar_money_light_390');
+      });
+
+      testWidgets('간편 입력 종류 칩 일정 coral dark 390', (tester) async {
+        size(tester, 390, 844);
+        await openQuick(
+          tester,
+          QuickEntryKind.event,
+          dark: true,
+          palette: ThemePalette.coralMocha,
+        );
+        await shot(tester, 'outside_kindbar_event_coral_dark_390');
+      });
+
+      testWidgets('간편 입력 종류 칩 가계부 light 320 x2', (tester) async {
+        size(tester, 320, 640);
+        await openQuick(tester, QuickEntryKind.expense, textScale: 2);
+        await shot(tester, 'outside_kindbar_money_light_320_x2');
+      });
     });
 
     // 수입 수정 — 저축 목표에 배분된 수입의 수정 시트(금액 칸 아래 안내)와 저장 뒤 알림.

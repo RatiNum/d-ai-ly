@@ -77,7 +77,7 @@ class _PaymentSettingsSectionState extends State<PaymentSettingsSection> {
       children: [
         SwitchListTile(
           secondary: const Icon(Icons.credit_card_rounded),
-          title: Text(l.setPaymentCapture),
+          title: Text(keepAll(l.setPaymentCapture)),
           subtitle: Text(keepAll(status)),
           value: on,
           onChanged: _enabled == null ? null : _toggle,
@@ -85,7 +85,7 @@ class _PaymentSettingsSectionState extends State<PaymentSettingsSection> {
         if (on && !_granted)
           ListTile(
             leading: const SizedBox.square(dimension: 24),
-            title: Text(l.setPaymentCaptureAllow),
+            title: Text(keepAll(l.setPaymentCaptureAllow)),
             subtitle: Text(keepAll(l.setPaymentCaptureAllowSub)),
             trailing: const Icon(Icons.open_in_new_rounded),
             onTap: _capture.openAccessSettings,
