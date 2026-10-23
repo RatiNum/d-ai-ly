@@ -74,6 +74,18 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- ── 결제 알림 자동 기록(설정에서 켜고 시스템의 알림 접근을 허용했을 때만 동작) ──
+             시스템만 붙을 수 있게 BIND_NOTIFICATION_LISTENER_SERVICE 로 막는다. -->
+        <service
+            android:name=".PaymentNotificationListener"
+            android:exported="true"
+            android:label="@string/payment_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+        <!-- ── 결제 알림 자동 기록 끝 ── -->
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

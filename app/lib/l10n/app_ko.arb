@@ -33,6 +33,12 @@
   "setEveningPrompt": "저녁 한 줄 기록",
   "setEveningPromptSub": "저녁에 오늘 쓴 돈이나 한 일을 물어요. 알림에서 바로 답할 수 있어요",
   "setBriefTime": "알림 시각",
+  "setPaymentCapture": "결제 알림으로 자동 기록",
+  "setPaymentCaptureSub": "카드·페이 앱의 결제 알림에서 금액과 가게를 읽어 가계부에 적어요. 알림 글은 저장하지 않고 기기 밖으로 보내지 않아요",
+  "setPaymentCaptureOn": "결제 알림을 읽어 가계부에 적고 있어요",
+  "setPaymentCaptureNeedsAccess": "알림 접근을 허용해야 기록을 시작해요",
+  "setPaymentCaptureAllow": "알림 접근 허용하기",
+  "setPaymentCaptureAllowSub": "시스템 설정에서 D-AI-LY 를 켜고 돌아오세요",
   "setExport": "데이터 내보내기",
   "setExportSub": "모든 데이터를 백업 파일로 저장해요",
   "setExportDone": "백업을 저장했어요: {path}",
@@ -604,6 +610,34 @@
   "ocrLanguagePackMissing": "한국어 OCR 언어 팩이 없어요. 설정 > 시간 및 언어 > 언어 및 지역에서 한국어를 추가해 주세요.",
   "ocrProcessed": "영수증을 처리했어요.",
   "expenseSourceOcr": "영수증 인식",
+  "expenseSourcePayment": "결제 알림",
+  "paymentCapturedOne": "결제 알림으로 {merchant} {amount}을 적었어요",
+  "@paymentCapturedOne": {
+    "placeholders": {
+      "merchant": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentCapturedMany": "결제 알림으로 지출 {n}건을 적었어요",
+  "@paymentCapturedMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentCapturedNotif": "자동으로 적은 지출 {n}건",
+  "@paymentCapturedNotif": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "addExpenseTitle": "지출 추가",
   "amountRequired": "금액 (필수)",
   "categoryHintExpense": "분류 (예: 식비)",

@@ -113,6 +113,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setBriefTime => 'Time';
 
   @override
+  String get setPaymentCapture => 'Record from payment alerts';
+
+  @override
+  String get setPaymentCaptureSub =>
+      'Reads the amount and merchant from card and pay app alerts and adds them to the ledger · alert text is never stored or sent off the device';
+
+  @override
+  String get setPaymentCaptureOn => 'Reading payment alerts into the ledger';
+
+  @override
+  String get setPaymentCaptureNeedsAccess =>
+      'Allow notification access to start recording';
+
+  @override
+  String get setPaymentCaptureAllow => 'Allow notification access';
+
+  @override
+  String get setPaymentCaptureAllowSub =>
+      'Turn on D-AI-LY in system settings and come back';
+
+  @override
   String get setExport => 'Export data';
 
   @override
@@ -1072,6 +1093,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseSourceOcr => 'Receipt scan';
+
+  @override
+  String get expenseSourcePayment => 'Payment alert';
+
+  @override
+  String paymentCapturedOne(String merchant, String amount) {
+    return 'Added $merchant $amount from a payment alert';
+  }
+
+  @override
+  String paymentCapturedMany(int n) {
+    return 'Added $n expenses from payment alerts';
+  }
+
+  @override
+  String paymentCapturedNotif(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n expenses recorded automatically',
+      one: '1 expense recorded automatically',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get addExpenseTitle => 'Add expense';

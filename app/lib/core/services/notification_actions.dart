@@ -229,6 +229,19 @@ class NotificationActions {
     }
   }
 
+  /// 버튼 없이 본문을 누르면 탭 하나를 여는 알림(결제 알림 요약 → 가계부)의 payload.
+  static String openTabPayload(int index) => jsonEncode({'open_tab': index});
+
+  static int? openTabOf(String? payload) {
+    if (payload == null || payload.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(payload);
+      return decoded is Map ? decoded['open_tab'] as int? : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 메인 isolate 가 받는 응답 — 본문 탭, 앱을 띄우는 버튼, macOS 의 모든 버튼.
   static Future<void> onResponse(NotificationResponse response) async {
     try {
@@ -256,13 +269,17 @@ class NotificationActions {
     }
   }
 
-  /// 버튼 id 에 따라 할 일을 한다. 본문 탭은 앱을 여는 것으로 끝이라 아무것도 하지 않는다.
+  /// 버튼 id 에 따라 할 일을 한다. 본문 탭은 앱을 여는 것으로 끝이라 아무것도 하지
+  /// 않는다 — payload 가 열 탭을 적어 둔 알림([openTabPayload])만 그 탭을 연다.
   static Future<NotificationOutcome> perform(
     NotificationResponse response,
   ) async {
     if (response.notificationResponseType !=
         NotificationResponseType.selectedNotificationAction) {
-      return NotificationOutcome.none;
+      final tab = openTabOf(response.payload);
+      return tab == null
+          ? NotificationOutcome.none
+          : NotificationOutcome(open: OpenTab(tab));
     }
     switch (response.actionId) {
       case NotificationActionIds.taskDone:

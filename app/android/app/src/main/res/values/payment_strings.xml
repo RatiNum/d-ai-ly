@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시스템 설정 > 알림 접근 목록에 보이는 결제 알림 리스너 이름. -->
+<resources>
+    <string name="payment_listener_label">D-AI-LY 결제 알림 기록</string>
+</resources>

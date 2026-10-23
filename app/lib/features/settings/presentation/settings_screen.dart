@@ -25,6 +25,7 @@ import '../../backup/backup_service.dart';
 import '../../expenses/widgets/budget_card.dart' show budgetsProvider;
 import '../../input/widgets/input_suggestions_tile.dart';
 import '../../learning/widgets/learned_settings_tile.dart';
+import '../../payments/widgets/payment_settings_section.dart';
 import '../../suggestions/widgets/clipboard_suggest_tile.dart';
 import '../../insights/data/insights_uploader.dart';
 import '../../nudge/data/morning_brief.dart';
@@ -171,6 +172,8 @@ class SettingsScreen extends ConsumerWidget {
           const LearnedSettingsTile(),
           const InputSuggestionsTile(),
           const ClipboardSuggestTile(),
+          // 결제 알림으로 자동 기록(Android 뿐 — 다른 플랫폼은 그리지 않는다).
+          const PaymentSettingsSection(),
           const _InsightsSyncTile(),
           const Divider(),
           ListTile(

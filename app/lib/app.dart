@@ -24,6 +24,7 @@ import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'features/payments/payment_capture_flow.dart';
 import 'features/search/presentation/search_screen.dart';
 import 'providers/clock_provider.dart';
 import 'providers/goals_provider.dart';
@@ -359,6 +360,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         // 아침 브리핑을 지금 데이터로 다시 건다.
         NotificationActions.drainQueued();
         scheduleDailyBriefs();
+        // 자리를 비운 사이 쌓인 결제 알림을 지출로 적는다(Android 에서 켰을 때만).
+        drainPaymentsInForeground(context);
       },
     );
     // 알림 초기화 + 권한 요청(화면이 뜬 포그라운드에서만 묻는다) + 정기 일정/수입 생성
@@ -367,6 +370,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // 알림 버튼으로 켜졌으면 그 동작을, 꺼진 사이 받은 답장·바뀐 할 일을 화면에 넘긴다.
     NotificationService.consumeLaunchAction();
     NotificationActions.drainQueued();
+    // 꺼져 있던 사이 쌓인 결제 알림도 — 결과를 스낵바로 알리므로 첫 프레임 뒤에.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) drainPaymentsInForeground(context);
+    });
     // 시작 작업이 DB 를 바꾸므로, 끝난 뒤 이미 렌더된 대시보드 프로바이더를 갱신한다.
     RecurrenceService().run().then((_) async {
       // 알람 일정 알림 재예약(재설치·백업 복원·기기 재부팅 뒤에도 살아나게).

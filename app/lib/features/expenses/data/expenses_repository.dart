@@ -137,6 +137,26 @@ class ExpensesRepository {
     );
   }
 
+  /// 이 사용처로 가장 자주 적은 분류(같으면 최근 것). 첫 낱말이 두 글자 이상이면 그
+  /// 낱말로 시작하는 사용처('스타벅스 강남점' ↔ '스타벅스')도 센다. 없으면 null.
+  Future<String?> topCategoryForMerchant(String merchant) async {
+    final name = merchant.trim();
+    if (name.isEmpty) return null;
+    final db = await DatabaseHelper.database;
+    final first = name.split(RegExp(r'\s+')).first;
+    final byPrefix = first.length >= 2;
+    final pattern =
+        '${first.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%';
+    final rows = await db.rawQuery(
+      'SELECT category, COUNT(*) AS n, MAX(date) AS last FROM expenses '
+      'WHERE category IS NOT NULL AND (merchant = ?'
+      "${byPrefix ? " OR merchant LIKE ? ESCAPE '\\'" : ''}) "
+      'GROUP BY category ORDER BY n DESC, last DESC LIMIT 1',
+      [name, if (byPrefix) pattern],
+    );
+    return rows.isEmpty ? null : rows.first['category'] as String?;
+  }
+
   /// null 인 인자는 건드리지 않는다. 분류·사용처를 비우려면 [clearCategory]·[clearMerchant].
   Future<void> updateExpense(
     int id, {

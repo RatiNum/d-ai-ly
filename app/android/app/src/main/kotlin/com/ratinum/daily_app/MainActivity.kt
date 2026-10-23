@@ -9,6 +9,9 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // ── 결제 알림 자동 기록: 'daily/payments'(PaymentNotificationListener.kt) ──
+        PaymentChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        // ── 결제 알림 자동 기록 끝 ──
         // 앱 잠금이 켜진 동안 스크린샷·최근 앱 미리보기로 내용이 새는 것을 막는다.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "daily/secure")
             .setMethodCallHandler { call, result ->

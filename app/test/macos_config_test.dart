@@ -88,10 +88,11 @@ void main() {
     final swiftChannels = RegExp(
       r'name: "(daily/[\w_]+)"',
     ).allMatches(appDelegate).map((m) => m.group(1)!).toSet();
-    // daily/storage 는 iOS 전용(iCloud 백업 제외) — macOS 는 PlatformCaps 가 막는다.
+    // daily/storage 는 iOS 전용(iCloud 백업 제외), daily/payments 는 Android 전용(결제
+    // 알림 리스너) — macOS 는 PlatformCaps 가 막는다.
     expect(
       swiftChannels,
-      containsAll(dartChannels.difference({'daily/storage'})),
+      containsAll(dartChannels.difference({'daily/storage', 'daily/payments'})),
     );
   });
 

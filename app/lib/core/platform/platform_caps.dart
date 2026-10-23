@@ -26,6 +26,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// | 로컬 알림       | ✓       | ✓   | ✓     | ✓ 토스트 |                              |
 /// | 푸시(FCM)       | ✓       | ✓   | ✗     | ✗       | 로컬 알림으로 대체            |
 /// | 홈 위젯         | ✓       | ✗   | ✗     | ✗       |                               |
+/// | 결제 알림 기록  | ✓       | ✗   | ✗     | ✗       | NotificationListenerService   |
 ///
 /// Windows(8주차)는 macOS 와 같은 채널 이름으로 runner C++ 에 대체 구현을 둔다
 /// (windows/runner/daily_channels.cpp). 온디바이스 모델은 x64 실기 실측 뒤 판정한다.
@@ -44,6 +45,7 @@ class PlatformCaps {
   static bool get inAppScheduler => forOs(_os).inAppScheduler;
   static bool get push => forOs(_os).push;
   static bool get homeWidget => forOs(_os).homeWidget;
+  static bool get paymentCapture => forOs(_os).paymentCapture;
   static bool get ffiSqlite => forOs(_os).ffiSqlite;
   static bool get excludeFromBackup => forOs(_os).excludeFromBackup;
   static bool get nativeOcrChannel => forOs(_os).nativeOcrChannel;
@@ -70,6 +72,7 @@ class PlatformCaps {
       inAppScheduler: desktop,
       push: mobile,
       homeWidget: android,
+      paymentCapture: android,
       ffiSqlite: desktop,
       excludeFromBackup: ios,
       windowChannel: macos || windows,
@@ -90,6 +93,7 @@ class PlatformCapSet {
     required this.inAppScheduler,
     required this.push,
     required this.homeWidget,
+    required this.paymentCapture,
     required this.ffiSqlite,
     required this.excludeFromBackup,
     required this.windowChannel,
@@ -125,6 +129,9 @@ class PlatformCapSet {
 
   /// 홈스크린 위젯 갱신.
   final bool homeWidget;
+
+  /// 결제 알림 자동 기록(NotificationListenerService) — Android 뿐.
+  final bool paymentCapture;
 
   /// sqflite 대신 FFI SQLite 를 써야 하는가(데스크톱).
   final bool ffiSqlite;

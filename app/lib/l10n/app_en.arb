@@ -33,6 +33,12 @@
   "setEveningPrompt": "Evening one-liner",
   "setEveningPromptSub": "Asks in the evening what you spent or did · reply right from the notification",
   "setBriefTime": "Time",
+  "setPaymentCapture": "Record from payment alerts",
+  "setPaymentCaptureSub": "Reads the amount and merchant from card and pay app alerts and adds them to the ledger · alert text is never stored or sent off the device",
+  "setPaymentCaptureOn": "Reading payment alerts into the ledger",
+  "setPaymentCaptureNeedsAccess": "Allow notification access to start recording",
+  "setPaymentCaptureAllow": "Allow notification access",
+  "setPaymentCaptureAllowSub": "Turn on D-AI-LY in system settings and come back",
   "setExport": "Export data",
   "setExportSub": "Save all data to a backup file",
   "setExportDone": "Backup saved: {path}",
@@ -497,6 +503,34 @@
   "ocrLanguagePackMissing": "The Korean OCR language pack is missing. Add Korean in Settings > Time & language > Language & region.",
   "ocrProcessed": "Receipt processed.",
   "expenseSourceOcr": "Receipt scan",
+  "expenseSourcePayment": "Payment alert",
+  "paymentCapturedOne": "Added {merchant} {amount} from a payment alert",
+  "@paymentCapturedOne": {
+    "placeholders": {
+      "merchant": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentCapturedMany": "Added {n} expenses from payment alerts",
+  "@paymentCapturedMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "paymentCapturedNotif": "{n, plural, =1{1 expense recorded automatically} other{{n} expenses recorded automatically}}",
+  "@paymentCapturedNotif": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "addExpenseTitle": "Add expense",
   "amountRequired": "Amount (required)",
   "categoryHintExpense": "Category (e.g. Food)",

@@ -108,6 +108,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setBriefTime => '알림 시각';
 
   @override
+  String get setPaymentCapture => '결제 알림으로 자동 기록';
+
+  @override
+  String get setPaymentCaptureSub =>
+      '카드·페이 앱의 결제 알림에서 금액과 가게를 읽어 가계부에 적어요. 알림 글은 저장하지 않고 기기 밖으로 보내지 않아요';
+
+  @override
+  String get setPaymentCaptureOn => '결제 알림을 읽어 가계부에 적고 있어요';
+
+  @override
+  String get setPaymentCaptureNeedsAccess => '알림 접근을 허용해야 기록을 시작해요';
+
+  @override
+  String get setPaymentCaptureAllow => '알림 접근 허용하기';
+
+  @override
+  String get setPaymentCaptureAllowSub => '시스템 설정에서 D-AI-LY 를 켜고 돌아오세요';
+
+  @override
   String get setExport => '데이터 내보내기';
 
   @override
@@ -1042,6 +1061,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get expenseSourceOcr => '영수증 인식';
+
+  @override
+  String get expenseSourcePayment => '결제 알림';
+
+  @override
+  String paymentCapturedOne(String merchant, String amount) {
+    return '결제 알림으로 $merchant $amount을 적었어요';
+  }
+
+  @override
+  String paymentCapturedMany(int n) {
+    return '결제 알림으로 지출 $n건을 적었어요';
+  }
+
+  @override
+  String paymentCapturedNotif(int n) {
+    return '자동으로 적은 지출 $n건';
+  }
 
   @override
   String get addExpenseTitle => '지출 추가';
