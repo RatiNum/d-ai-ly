@@ -65,6 +65,14 @@ void main() {
     );
   });
 
+  test('메신저 알림은 보낸 이가 카드사·은행·페이일 때만 본다(대화 속 금액을 적지 않게)', () {
+    expect(_listener, contains('"com.kakao.talk"'));
+    expect(
+      _listener,
+      contains('pkg in messengers && !issuerWords.containsMatchIn(title)'),
+    );
+  });
+
   test('매니페스트의 리스너는 시스템만 붙을 수 있고, 이름 문자열이 있다', () {
     final manifest = _read('android/app/src/main/AndroidManifest.xml');
     final service = RegExp(

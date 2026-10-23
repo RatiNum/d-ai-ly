@@ -66,6 +66,22 @@ object PaymentQueue {
     private val payWords = Regex("승인|결제|출금|사용|이체")
     private val cancelWords = Regex("취소|환불")
 
+    // 메신저 알림은 대화일 수 있다('어제 결제한 4,500원 보내 줘'). 보낸 이(제목)가 카드사·
+    // 은행·페이일 때만 본다 — 카드사 알림톡은 채널 이름('KB국민카드')이 제목으로 온다.
+    private val messengers = setOf(
+        "com.kakao.talk",
+        "jp.naver.line.android",
+        "org.telegram.messenger",
+        "com.whatsapp",
+        "com.facebook.orca",
+        "com.instagram.android",
+        "com.discord",
+        "com.Slack",
+        "com.microsoft.teams",
+        "com.google.android.apps.dynamite",
+    )
+    private val issuerWords = Regex("카드|은행|뱅크|페이|토스|금고|신협|우체국|[Pp]ay|PAY")
+
     // 같은 알림이 고쳐져 곧바로 다시 올라오면(같은 key·같은 내용) 한 번만 쌓는다.
     private val recent = LinkedHashMap<String, Long>()
 
@@ -76,6 +92,7 @@ object PaymentQueue {
     // 결제 알림이 아니면 null. 남기는 것은 금액·금액과 네 자리 넘는 번호를 지운 60자
     // 조각·패키지·시각·취소 여부뿐이다(알림 글 원문은 남기지 않는다).
     fun redact(title: String, body: String, pkg: String, postedAt: Long): JSONObject? {
+        if (pkg in messengers && !issuerWords.containsMatchIn(title)) return null
         val text = listOf(title, body).filter { it.isNotBlank() }.joinToString("\n")
         if (!payWords.containsMatchIn(text)) return null
         if (text.contains("(광고)") || text.contains("[광고]")) return null

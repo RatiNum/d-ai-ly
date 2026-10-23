@@ -1109,7 +1109,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String paymentCapturedNotif(int n) {
-    return '$n expenses recorded automatically';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n expenses recorded automatically',
+      one: '1 expense recorded automatically',
+    );
+    return '$_temp0';
   }
 
   @override

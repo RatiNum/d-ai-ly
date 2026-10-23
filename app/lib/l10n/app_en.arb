@@ -523,7 +523,7 @@
       }
     }
   },
-  "paymentCapturedNotif": "{n} expenses recorded automatically",
+  "paymentCapturedNotif": "{n, plural, =1{1 expense recorded automatically} other{{n} expenses recorded automatically}}",
   "@paymentCapturedNotif": {
     "placeholders": {
       "n": {
