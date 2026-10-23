@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -10,20 +9,13 @@ import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/clock_provider.dart';
 import '../../../core/platform/platform_caps.dart';
-import '../../../core/services/ocr_capture_service.dart';
-import '../../input/data/function_dispatcher.dart';
-import '../../../core/network/gate_denied.dart';
-import '../../../core/services/ocr_api_service.dart';
-import '../../../shared/app_snack.dart';
-import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/action_sheet.dart';
-import '../data/schedule_photo.dart';
-import '../widgets/schedule_preview_sheet.dart';
 import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
 import '../widgets/quick_event_sheet.dart';
+import '../widgets/schedule_photo_scan.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../providers/view_mode_provider.dart';
@@ -91,66 +83,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     });
   }
 
-  /// 일정 사진 → 저장 후보 → 미리보기에서 고른 것만 저장. 시간표 격자는 기기에서
-  /// 해석하고(매주 반복), 포스터·공지는 텍스트만 서버로 보낸다. 이미지는 보내지 않는다.
-  Future<void> _scanSchedulePhoto() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final l = AppLocalizations.of(context)!;
-    try {
-      final capture = await OcrCaptureService().captureSchedulePhoto();
-      if (capture == null || !mounted) return;
-      final plan = await planSchedulePhoto(
-        boxes: capture.boxes,
-        text: capture.text,
-        pixels: capture.pixels,
-        serverParse: (text) => OcrApiService().parseSchedule(text),
-      );
-      if (!mounted) return;
-      if (plan.items.isEmpty) {
-        showAppSnack(messenger, plan.message ?? l.photoScheduleNotFound);
-        return;
-      }
-      final picked = await SchedulePreviewSheet.show(context, plan);
-      if (picked == null || picked.isEmpty || !mounted) return;
-      // 매주 반복 수업은 디스패처가 저장 끝에 한 번 펼친다(앱 시작 때만 펼치면 다음
-      // 주가 비어 보였다). 같은 시간표를 다시 찍어도 이미 있는 수업은 다시 넣지 않는다.
-      final dispatcher = FunctionDispatcher(
-        ref,
-        alarmDefaultLabel: l.inputAlarmDefaultLabel,
-        allowedFunctions: const {'add_calendar'},
-        skipExistingSeries: true,
-      );
-      await dispatcher.applyAll(plan.pick(picked));
-      final saved = dispatcher.applied.length;
-      final skipped = dispatcher.skippedExisting;
-      showAppSnack(
-        messenger,
-        skipped == 0
-            ? l.photoScheduleSaved(saved)
-            : saved == 0
-            ? l.photoScheduleAllExisting
-            : l.photoScheduleSavedSkipped(saved, skipped),
-      );
-    } catch (e) {
-      debugPrint('schedule photo failed: $e');
-      final gate = e is DioException ? GateDenied.tryParse(e) : null;
-      if (!mounted) return;
-      // 한도·권한 안내는 실패가 아니라 정보 — 오류 색은 진짜 실패에만.
-      if (gate != null) {
-        showAppSnack(messenger, gateMessage(context, gate));
-      } else if (OcrCaptureService.isLanguagePackMissing(e)) {
-        showAppSnack(
-          messenger,
-          l.ocrLanguagePackMissing,
-          tone: SnackTone.error,
-          duration: const Duration(seconds: 8),
-        );
-      } else {
-        showAppSnack(messenger, l.photoScheduleFailed, tone: SnackTone.error);
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // 오늘 표시는 지금 시각으로 그린다. 오늘을 보고 있었으면 자정에 새 오늘로 따라간다.
@@ -180,7 +112,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             IconButton(
               icon: const Icon(Icons.document_scanner_outlined),
               tooltip: l.photoScheduleTooltip,
-              onPressed: _scanSchedulePhoto,
+              onPressed: () => scanSchedulePhoto(context, ref),
             ),
           IconButton(
             icon: const Icon(Icons.add),
