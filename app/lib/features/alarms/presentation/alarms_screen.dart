@@ -106,6 +106,11 @@ class _AlarmsScreenState extends ConsumerState<AlarmsScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final alarms = ref.watch(savedAlarmsProvider);
+    // 목록에서 빠진 알람은 더 걸러 둘 필요가 없다(같은 id 가 다시 쓰여도 보이게).
+    ref.listen(savedAlarmsProvider, (_, next) {
+      final ids = next.value?.map((a) => a.id).toSet();
+      if (ids != null) _swiped.retainAll(ids);
+    });
     return Scaffold(
       appBar: AppBar(title: Text(l.setAlarms)),
       floatingActionButton: FloatingActionButton(
