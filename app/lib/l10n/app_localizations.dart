@@ -1460,6 +1460,282 @@ abstract class AppLocalizations {
   /// **'첫 목표 만들기'**
   String get emptyCtaAddGoal;
 
+  /// No description provided for @goalQuickTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 목표인가요?'**
+  String get goalQuickTitle;
+
+  /// No description provided for @goalQuickManual.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 입력'**
+  String get goalQuickManual;
+
+  /// No description provided for @goalKindExam.
+  ///
+  /// In ko, this message translates to:
+  /// **'시험·자격증'**
+  String get goalKindExam;
+
+  /// No description provided for @goalKindWorkout.
+  ///
+  /// In ko, this message translates to:
+  /// **'운동 습관'**
+  String get goalKindWorkout;
+
+  /// No description provided for @goalKindStudy.
+  ///
+  /// In ko, this message translates to:
+  /// **'공부 습관'**
+  String get goalKindStudy;
+
+  /// No description provided for @goalKindReading.
+  ///
+  /// In ko, this message translates to:
+  /// **'독서'**
+  String get goalKindReading;
+
+  /// No description provided for @goalQuickBack.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 다시 고르기'**
+  String get goalQuickBack;
+
+  /// No description provided for @goalQuickTitleLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 이름'**
+  String get goalQuickTitleLabel;
+
+  /// 목표 간편 만들기 머리의 기간 요약('4주 · 11월 20일까지').
+  ///
+  /// In ko, this message translates to:
+  /// **'{weeks}주 · {date}까지'**
+  String goalQuickPeriod(int weeks, String date);
+
+  /// No description provided for @goalQuickPeriodLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'기간'**
+  String get goalQuickPeriodLabel;
+
+  /// No description provided for @goalWeeks.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}주'**
+  String goalWeeks(int n);
+
+  /// No description provided for @goalQuickScoreLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 점수'**
+  String get goalQuickScoreLabel;
+
+  /// No description provided for @goalScore.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}점'**
+  String goalScore(int n);
+
+  /// No description provided for @goalToeicName.
+  ///
+  /// In ko, this message translates to:
+  /// **'토익'**
+  String get goalToeicName;
+
+  /// 점수 목표의 제목('토익 900점').
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} {score}점'**
+  String goalTitleScore(String name, int score);
+
+  /// No description provided for @goalQuickFreqLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'빈도'**
+  String get goalQuickFreqLabel;
+
+  /// No description provided for @goalFreqDaily.
+  ///
+  /// In ko, this message translates to:
+  /// **'매일'**
+  String get goalFreqDaily;
+
+  /// No description provided for @goalFreqWeekly.
+  ///
+  /// In ko, this message translates to:
+  /// **'주 {n}회'**
+  String goalFreqWeekly(int n);
+
+  /// No description provided for @goalQuickAmountLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번에'**
+  String get goalQuickAmountLabel;
+
+  /// No description provided for @goalAmountPages.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}쪽'**
+  String goalAmountPages(int n);
+
+  /// No description provided for @goalAmountChapters.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}장'**
+  String goalAmountChapters(int n);
+
+  /// No description provided for @goalActWorkout.
+  ///
+  /// In ko, this message translates to:
+  /// **'운동'**
+  String get goalActWorkout;
+
+  /// No description provided for @goalActStudy.
+  ///
+  /// In ko, this message translates to:
+  /// **'공부'**
+  String get goalActStudy;
+
+  /// No description provided for @goalActReading.
+  ///
+  /// In ko, this message translates to:
+  /// **'독서'**
+  String get goalActReading;
+
+  /// 습관 목표의 제목('매일 30분 운동'). 고르지 않은 빈도·양은 빈칸으로 빠진다.
+  ///
+  /// In ko, this message translates to:
+  /// **'{freq} {amount} {activity}'**
+  String goalTitleHabit(String freq, String amount, String activity);
+
+  /// No description provided for @goalTitleExam.
+  ///
+  /// In ko, this message translates to:
+  /// **'시험 준비'**
+  String get goalTitleExam;
+
+  /// No description provided for @goalTitleProject.
+  ///
+  /// In ko, this message translates to:
+  /// **'프로젝트 완성'**
+  String get goalTitleProject;
+
+  /// No description provided for @goalQuickPurposeLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'목적'**
+  String get goalQuickPurposeLabel;
+
+  /// No description provided for @goalPurposeTrip.
+  ///
+  /// In ko, this message translates to:
+  /// **'여행'**
+  String get goalPurposeTrip;
+
+  /// No description provided for @goalPurposeEmergency.
+  ///
+  /// In ko, this message translates to:
+  /// **'비상금'**
+  String get goalPurposeEmergency;
+
+  /// No description provided for @goalPurposeGadget.
+  ///
+  /// In ko, this message translates to:
+  /// **'전자기기'**
+  String get goalPurposeGadget;
+
+  /// No description provided for @goalPurposeGift.
+  ///
+  /// In ko, this message translates to:
+  /// **'선물'**
+  String get goalPurposeGift;
+
+  /// No description provided for @goalPurposeOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get goalPurposeOther;
+
+  /// No description provided for @goalSavingTrip.
+  ///
+  /// In ko, this message translates to:
+  /// **'여행 자금'**
+  String get goalSavingTrip;
+
+  /// No description provided for @goalSavingEmergency.
+  ///
+  /// In ko, this message translates to:
+  /// **'비상금'**
+  String get goalSavingEmergency;
+
+  /// No description provided for @goalSavingGadget.
+  ///
+  /// In ko, this message translates to:
+  /// **'전자기기 자금'**
+  String get goalSavingGadget;
+
+  /// No description provided for @goalSavingGift.
+  ///
+  /// In ko, this message translates to:
+  /// **'선물 자금'**
+  String get goalSavingGift;
+
+  /// 저축 목표의 제목('여행 자금 100만 원').
+  ///
+  /// In ko, this message translates to:
+  /// **'{purpose} {amount}'**
+  String goalTitleSaving(String purpose, String amount);
+
+  /// No description provided for @goalTitleSaveAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{amount} 모으기'**
+  String goalTitleSaveAmount(String amount);
+
+  /// No description provided for @goalQuickPickAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액 고르기'**
+  String get goalQuickPickAmount;
+
+  /// No description provided for @goalQuickMakePlan.
+  ///
+  /// In ko, this message translates to:
+  /// **'계획 만들기'**
+  String get goalQuickMakePlan;
+
+  /// No description provided for @goalQuickPlanning.
+  ///
+  /// In ko, this message translates to:
+  /// **'계획을 만드는 중…'**
+  String get goalQuickPlanning;
+
+  /// No description provided for @goalQuickNeedAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표 금액을 골라 주세요'**
+  String get goalQuickNeedAmount;
+
+  /// No description provided for @goalQuickOffline.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프라인이라 계획을 만들 수 없어요. 연결되면 다시 눌러 주세요.'**
+  String get goalQuickOffline;
+
+  /// No description provided for @goalQuickWithoutPlan.
+  ///
+  /// In ko, this message translates to:
+  /// **'계획 없이 만들기'**
+  String get goalQuickWithoutPlan;
+
+  /// No description provided for @goalQuickCreated.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 목표를 만들었어요'**
+  String goalQuickCreated(String title);
+
   /// No description provided for @tooltipSavingAlloc.
   ///
   /// In ko, this message translates to:

@@ -795,6 +795,185 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyCtaAddGoal => 'Create your first goal';
 
   @override
+  String get goalQuickTitle => 'What\'s your goal?';
+
+  @override
+  String get goalQuickManual => 'Enter manually';
+
+  @override
+  String get goalKindExam => 'Exam & license';
+
+  @override
+  String get goalKindWorkout => 'Exercise habit';
+
+  @override
+  String get goalKindStudy => 'Study habit';
+
+  @override
+  String get goalKindReading => 'Reading';
+
+  @override
+  String get goalQuickBack => 'Back to goals';
+
+  @override
+  String get goalQuickTitleLabel => 'Goal name';
+
+  @override
+  String goalQuickPeriod(int weeks, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks wks',
+      one: '1 wk',
+    );
+    return '$_temp0 · by $date';
+  }
+
+  @override
+  String get goalQuickPeriodLabel => 'Duration';
+
+  @override
+  String goalWeeks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n wks',
+      one: '1 wk',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalQuickScoreLabel => 'Target score';
+
+  @override
+  String goalScore(int n) {
+    return '$n';
+  }
+
+  @override
+  String get goalToeicName => 'TOEIC';
+
+  @override
+  String goalTitleScore(String name, int score) {
+    return '$name $score';
+  }
+
+  @override
+  String get goalQuickFreqLabel => 'How often';
+
+  @override
+  String get goalFreqDaily => 'daily';
+
+  @override
+  String goalFreqWeekly(int n) {
+    return '${n}x a week';
+  }
+
+  @override
+  String get goalQuickAmountLabel => 'Each time';
+
+  @override
+  String goalAmountPages(int n) {
+    return '$n pages';
+  }
+
+  @override
+  String goalAmountChapters(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n chapters',
+      one: '1 chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalActWorkout => 'Exercise';
+
+  @override
+  String get goalActStudy => 'Study';
+
+  @override
+  String get goalActReading => 'Read';
+
+  @override
+  String goalTitleHabit(String freq, String amount, String activity) {
+    return '$activity $amount $freq';
+  }
+
+  @override
+  String get goalTitleExam => 'Exam prep';
+
+  @override
+  String get goalTitleProject => 'Finish a project';
+
+  @override
+  String get goalQuickPurposeLabel => 'For';
+
+  @override
+  String get goalPurposeTrip => 'Travel';
+
+  @override
+  String get goalPurposeEmergency => 'Emergency';
+
+  @override
+  String get goalPurposeGadget => 'Gadgets';
+
+  @override
+  String get goalPurposeGift => 'Gifts';
+
+  @override
+  String get goalPurposeOther => 'Other';
+
+  @override
+  String get goalSavingTrip => 'Travel fund';
+
+  @override
+  String get goalSavingEmergency => 'Emergency fund';
+
+  @override
+  String get goalSavingGadget => 'Gadget fund';
+
+  @override
+  String get goalSavingGift => 'Gift fund';
+
+  @override
+  String goalTitleSaving(String purpose, String amount) {
+    return '$purpose $amount';
+  }
+
+  @override
+  String goalTitleSaveAmount(String amount) {
+    return 'Save $amount';
+  }
+
+  @override
+  String get goalQuickPickAmount => 'Other amount';
+
+  @override
+  String get goalQuickMakePlan => 'Make a plan';
+
+  @override
+  String get goalQuickPlanning => 'Making a plan…';
+
+  @override
+  String get goalQuickNeedAmount => 'Choose a target amount';
+
+  @override
+  String get goalQuickOffline =>
+      'You\'re offline, so a plan can\'t be made. Try again once you\'re connected.';
+
+  @override
+  String get goalQuickWithoutPlan => 'Create without a plan';
+
+  @override
+  String goalQuickCreated(String title) {
+    return 'Created goal \'$title\'';
+  }
+
+  @override
   String get tooltipSavingAlloc => 'Savings split';
 
   @override

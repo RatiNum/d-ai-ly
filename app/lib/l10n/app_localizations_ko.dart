@@ -762,6 +762,166 @@ class AppLocalizationsKo extends AppLocalizations {
   String get emptyCtaAddGoal => '첫 목표 만들기';
 
   @override
+  String get goalQuickTitle => '어떤 목표인가요?';
+
+  @override
+  String get goalQuickManual => '직접 입력';
+
+  @override
+  String get goalKindExam => '시험·자격증';
+
+  @override
+  String get goalKindWorkout => '운동 습관';
+
+  @override
+  String get goalKindStudy => '공부 습관';
+
+  @override
+  String get goalKindReading => '독서';
+
+  @override
+  String get goalQuickBack => '목표 다시 고르기';
+
+  @override
+  String get goalQuickTitleLabel => '목표 이름';
+
+  @override
+  String goalQuickPeriod(int weeks, String date) {
+    return '$weeks주 · $date까지';
+  }
+
+  @override
+  String get goalQuickPeriodLabel => '기간';
+
+  @override
+  String goalWeeks(int n) {
+    return '$n주';
+  }
+
+  @override
+  String get goalQuickScoreLabel => '목표 점수';
+
+  @override
+  String goalScore(int n) {
+    return '$n점';
+  }
+
+  @override
+  String get goalToeicName => '토익';
+
+  @override
+  String goalTitleScore(String name, int score) {
+    return '$name $score점';
+  }
+
+  @override
+  String get goalQuickFreqLabel => '빈도';
+
+  @override
+  String get goalFreqDaily => '매일';
+
+  @override
+  String goalFreqWeekly(int n) {
+    return '주 $n회';
+  }
+
+  @override
+  String get goalQuickAmountLabel => '한 번에';
+
+  @override
+  String goalAmountPages(int n) {
+    return '$n쪽';
+  }
+
+  @override
+  String goalAmountChapters(int n) {
+    return '$n장';
+  }
+
+  @override
+  String get goalActWorkout => '운동';
+
+  @override
+  String get goalActStudy => '공부';
+
+  @override
+  String get goalActReading => '독서';
+
+  @override
+  String goalTitleHabit(String freq, String amount, String activity) {
+    return '$freq $amount $activity';
+  }
+
+  @override
+  String get goalTitleExam => '시험 준비';
+
+  @override
+  String get goalTitleProject => '프로젝트 완성';
+
+  @override
+  String get goalQuickPurposeLabel => '목적';
+
+  @override
+  String get goalPurposeTrip => '여행';
+
+  @override
+  String get goalPurposeEmergency => '비상금';
+
+  @override
+  String get goalPurposeGadget => '전자기기';
+
+  @override
+  String get goalPurposeGift => '선물';
+
+  @override
+  String get goalPurposeOther => '기타';
+
+  @override
+  String get goalSavingTrip => '여행 자금';
+
+  @override
+  String get goalSavingEmergency => '비상금';
+
+  @override
+  String get goalSavingGadget => '전자기기 자금';
+
+  @override
+  String get goalSavingGift => '선물 자금';
+
+  @override
+  String goalTitleSaving(String purpose, String amount) {
+    return '$purpose $amount';
+  }
+
+  @override
+  String goalTitleSaveAmount(String amount) {
+    return '$amount 모으기';
+  }
+
+  @override
+  String get goalQuickPickAmount => '금액 고르기';
+
+  @override
+  String get goalQuickMakePlan => '계획 만들기';
+
+  @override
+  String get goalQuickPlanning => '계획을 만드는 중…';
+
+  @override
+  String get goalQuickNeedAmount => '목표 금액을 골라 주세요';
+
+  @override
+  String get goalQuickOffline => '오프라인이라 계획을 만들 수 없어요. 연결되면 다시 눌러 주세요.';
+
+  @override
+  String get goalQuickWithoutPlan => '계획 없이 만들기';
+
+  @override
+  String goalQuickCreated(String title) {
+    return '$title 목표를 만들었어요';
+  }
+
+  @override
   String get tooltipSavingAlloc => '저축 배분';
 
   @override
