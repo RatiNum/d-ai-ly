@@ -159,7 +159,8 @@ class RecurringEventCardOverGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 머리는 글자 크기를 따라 커지고, 시간 칸 두 칸(1시간 48dp)은 그대로다.
+    // 격자에 남길 높이 — 두 시간 칸(1시간 48dp, 글자 크기와 상관없다) 100 + 기간·날짜
+    // 머리(보통 글자에서 100, 글자를 키우면 따라 커진다).
     final reserve = 100 + MediaQuery.textScalerOf(context).scale(100);
     return LayoutBuilder(
       builder: (context, c) => Column(
