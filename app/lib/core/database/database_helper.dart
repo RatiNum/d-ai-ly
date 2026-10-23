@@ -32,7 +32,7 @@ class DatabaseHelper {
     if (override != null) {
       return openDatabase(
         override,
-        version: 13,
+        version: 14,
         onCreate: _createTables,
         onUpgrade: _onUpgrade,
       );
@@ -41,7 +41,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 13,
+      version: 14,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -176,6 +176,20 @@ class DatabaseHelper {
       // 전 일정은 NULL 그대로(거꾸로 채우지 않는다).
       await db.execute('ALTER TABLE calendar ADD COLUMN device_event_id TEXT');
     }
+    if (oldVersion < 14) {
+      await _createDateIndexes(db);
+    }
+  }
+
+  /// 수입·일정의 날짜 인덱스 — 달·주 단위로 읽는 화면(가계부 수입, 캘린더, 자주 쓰는 기록,
+  /// 반복 감지)이 표 전체를 훑지 않게. 지출은 처음부터 있었다(idx_expenses_date).
+  static Future<void> _createDateIndexes(Database db) async {
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_incomes_date ON incomes(date)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_calendar_date ON calendar(date)',
+    );
   }
 
   /// 상호작용 로그 + 메타데이터 — 프리미엄 기능(회고·패턴 분석·변화 추적)의 재료.
@@ -358,6 +372,7 @@ class DatabaseHelper {
       'CREATE INDEX idx_tasks_scheduled_date ON tasks(scheduled_date)',
     );
     await db.execute('CREATE INDEX idx_expenses_date ON expenses(date)');
+    await _createDateIndexes(db);
     await db.execute(
       'CREATE INDEX idx_nudge_log_goal_id ON nudge_log(goal_id, sent_at)',
     );

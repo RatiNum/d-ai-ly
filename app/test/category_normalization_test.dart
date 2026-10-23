@@ -19,6 +19,18 @@ void main() {
     });
   });
 
+  test('새로 만든 DB 에도 수입·일정 날짜 인덱스가 있다', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await DatabaseHelper.resetForTest();
+    final db = await DatabaseHelper.database;
+    final indexes = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='index' AND name IN "
+      "('idx_expenses_date', 'idx_incomes_date', 'idx_calendar_date')",
+    );
+    expect(indexes, hasLength(3));
+  });
+
   test('v9 → v10: expenses/incomes 의 \'기타\' 가 NULL 이 되고 budgets 는 그대로', () async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -33,7 +45,7 @@ void main() {
           'CREATE TABLE expenses (id INTEGER PRIMARY KEY, amount REAL, category TEXT)',
         );
         await db.execute(
-          'CREATE TABLE incomes (id INTEGER PRIMARY KEY, amount REAL, category TEXT)',
+          'CREATE TABLE incomes (id INTEGER PRIMARY KEY, amount REAL, category TEXT, date TEXT)',
         );
         await db.execute(
           'CREATE TABLE budgets (id INTEGER PRIMARY KEY, amount REAL, category TEXT)',
@@ -52,7 +64,13 @@ void main() {
 
     await DatabaseHelper.resetForTest(path: path);
     final db = await DatabaseHelper.database;
-    expect(await db.getVersion(), 13);
+    expect(await db.getVersion(), 14);
+    // v14: 수입·일정 날짜 인덱스.
+    final indexes = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='index' AND name IN "
+      "('idx_incomes_date', 'idx_calendar_date')",
+    );
+    expect(indexes, hasLength(2));
     final exp = await db.query('expenses', orderBy: 'id');
     expect(exp.map((r) => r['category']), [null, '커피']);
     final inc = await db.query('incomes');
