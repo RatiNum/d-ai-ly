@@ -12,7 +12,6 @@ import 'package:flutter/foundation.dart' show debugPrint, immutable;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/launch/app_actions.dart';
-import '../../../core/services/expense_category.dart';
 import '../../../core/services/notification_actions.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/widget_service.dart';
@@ -47,7 +46,11 @@ class CapturedExpense {
 /// 한 번 비운 결과.
 @immutable
 class PaymentCaptureResult {
-  const PaymentCaptureResult({this.inserted = const [], this.cancelled = 0});
+  const PaymentCaptureResult({
+    this.inserted = const [],
+    this.cancelled = 0,
+    this.months = const {},
+  });
 
   static const empty = PaymentCaptureResult();
 
@@ -56,10 +59,10 @@ class PaymentCaptureResult {
   /// 취소 알림으로 지운 행 수.
   final int cancelled;
 
-  bool get isEmpty => inserted.isEmpty && cancelled == 0;
+  /// 행이 더해지거나 지워진 달('YYYY-MM') — 프로바이더 무효화용.
+  final Set<String> months;
 
-  /// 바뀐 행이 속한 달('YYYY-MM') — 프로바이더 무효화용.
-  Set<String> get months => {for (final e in inserted) e.date.substring(0, 7)};
+  bool get isEmpty => inserted.isEmpty && cancelled == 0;
 }
 
 class PaymentCapture {
@@ -67,8 +70,11 @@ class PaymentCapture {
     : _gateway = gateway ?? MethodChannelPaymentGateway(),
       _repo = repo ?? ExpensesRepository();
 
+  // 스위치 키는 네이티브 리스너도 읽는다(FlutterSharedPreferences 의
+  // 'flutter.payment_capture_enabled') — 꺼져 있으면 알림을 큐에 쓰지 않는다.
   static const _kEnabled = 'payment_capture_enabled';
   static const _kLog = 'payment_capture_log';
+  static const _kBackgroundMonths = 'payment_capture_bg_months';
 
   /// 기록에 남기는 최근 결제 수 — 중복 판정과 취소 짝짓기의 범위.
   static const maxLogEntries = 300;
@@ -76,8 +82,12 @@ class PaymentCapture {
   /// 취소 알림이 앞선 승인을 지울 수 있는 시간.
   static const cancelWindow = Duration(hours: 24);
 
-  /// 백그라운드 요약 알림 id(회고 7700·브리핑 7701 옆).
+  /// 백그라운드 요약 알림 id(회고 7700·브리핑 7701·7702 옆).
   static const notificationId = 7720;
+
+  /// 같은 isolate 안에서 겹친 비우기(시작과 복귀가 잇달아 올 때)를 줄 세운다 — 둘이
+  /// 기록을 따로 읽고 쓰면 한쪽이 더한 열쇠가 사라진다.
+  static Future<void> _chain = Future.value();
 
   final PaymentGateway _gateway;
   final ExpensesRepository _repo;
@@ -90,9 +100,11 @@ class PaymentCapture {
     return p.getBool(_kEnabled) ?? false;
   }
 
+  /// 끄면 아직 옮기지 않은 큐도 바로 버린다(알림 조각이 기기에 남지 않게).
   Future<void> setEnabled(bool value) async {
     final p = await SharedPreferences.getInstance();
     await p.setBool(_kEnabled, value);
+    if (!value) await _gateway.drain();
   }
 
   /// 시스템의 알림 접근 허용 여부.
@@ -100,26 +112,34 @@ class PaymentCapture {
 
   Future<void> openAccessSettings() => _gateway.openSettings();
 
-  /// 큐를 비워 지출을 적는다. 미지원·꺼짐이면 아무것도 하지 않는다. 스위치가 꺼진 채
-  /// 쌓인 줄은 버린다(켜기 전의 알림을 뒤늦게 적지 않게).
-  Future<PaymentCaptureResult> drain() async {
-    if (!supported) return PaymentCaptureResult.empty;
+  /// 큐를 비워 지출을 적는다. 미지원이면 아무것도 하지 않는다. 스위치가 꺼진 채 쌓인
+  /// 줄은 버린다(켜기 전의 알림을 뒤늦게 적지 않게).
+  Future<PaymentCaptureResult> drain() {
+    if (!supported) return Future.value(PaymentCaptureResult.empty);
+    final run = _chain.then((_) => _drain());
+    _chain = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<PaymentCaptureResult> _drain() async {
     final enabled = await isEnabled();
     final lines = await _gateway.drain();
     if (!enabled || lines.isEmpty) return PaymentCaptureResult.empty;
 
     final log = await _readLog();
     final inserted = <CapturedExpense>[];
+    final months = <String>{};
     var cancelled = 0;
     for (final line in lines) {
       final notice = PaymentNotice.fromLine(line);
-      if (notice == null) continue;
-      final parsed = parsePayment(notice);
+      final parsed = notice == null ? null : PaymentParser.parse(notice);
+      if (parsed == null) continue;
       if (log.any((e) => e.key == parsed.dedupeKey)) continue;
       if (parsed.isCancel) {
         final target = _matchCancel(log, parsed);
         if (target != null && await _deleteCaptured(target)) {
           target.id = null;
+          months.add(ym(target.postedAt));
           cancelled++;
         }
         log.add(_LogEntry(key: parsed.dedupeKey, postedAt: parsed.postedAt));
@@ -143,6 +163,7 @@ class PaymentCapture {
           date: date,
         ),
       );
+      months.add(ym(parsed.postedAt));
       log.add(
         _LogEntry(
           key: parsed.dedupeKey,
@@ -154,7 +175,11 @@ class PaymentCapture {
       );
     }
     await _writeLog(log);
-    return PaymentCaptureResult(inserted: inserted, cancelled: cancelled);
+    return PaymentCaptureResult(
+      inserted: inserted,
+      cancelled: cancelled,
+      months: months,
+    );
   }
 
   /// 되돌리기 — 적은 행을 지운다. 기록의 열쇠는 남겨 같은 알림이 다시 적히지 않게 한다.
@@ -169,10 +194,17 @@ class PaymentCapture {
     await _writeLog(log);
   }
 
-  /// 백그라운드 작업의 길 — 적은 것이 있으면 요약 알림 한 건(누르면 가계부 탭).
+  /// 백그라운드 작업의 길 — 적은 것이 있으면 요약 알림 한 건(누르면 가계부 탭). 바뀐
+  /// 달을 남겨 두어, 프로세스가 살아 있던 앱이 돌아올 때 가계부를 다시 읽게 한다.
   Future<void> runBackground() async {
     final result = await drain();
     if (result.isEmpty) return;
+    final p = await SharedPreferences.getInstance();
+    await p.reload();
+    await p.setStringList(
+      _kBackgroundMonths,
+      {...?p.getStringList(_kBackgroundMonths), ...result.months}.toList(),
+    );
     unawaited(WidgetService.update());
     if (result.inserted.isEmpty) return;
     final l = await notificationL10n();
@@ -183,8 +215,29 @@ class PaymentCapture {
     );
   }
 
+  /// 백그라운드 작업이 바꾼 달을 꺼내고 비운다(다른 isolate 가 적은 값이라 다시 읽는다).
+  Future<Set<String>> takeBackgroundMonths() async {
+    final p = await SharedPreferences.getInstance();
+    await p.reload();
+    final months = p.getStringList(_kBackgroundMonths) ?? const [];
+    if (months.isNotEmpty) await p.remove(_kBackgroundMonths);
+    return months.toSet();
+  }
+
+  /// 기기 기록 모두 지우기 — 최근 결제 기록(금액·가게·시각)과 아직 옮기지 않은 큐를
+  /// 지운다. 스위치는 설정이라 남긴다.
+  static Future<void> wipeRecords(
+    SharedPreferences prefs, {
+    PaymentGateway? gateway,
+  }) async {
+    await prefs.remove(_kLog);
+    await prefs.remove(_kBackgroundMonths);
+    final g = gateway ?? MethodChannelPaymentGateway();
+    if (g.supported) await g.drain();
+  }
+
   /// 분류 — 이 가게로 적어 온 분류, 없으면 낱말 규칙(스타벅스 → 카페), 그것도 없으면
-  /// 미분류(null).
+  /// 미분류(null, '기타'로 보인다).
   Future<String?> _guessCategory(String? merchant) async {
     if (merchant == null) return null;
     try {
@@ -193,41 +246,40 @@ class PaymentCapture {
     } catch (e) {
       debugPrint('merchant category lookup failed: $e');
     }
-    return guessExpenseCategory(merchant);
+    return PaymentParser.keywordCategory(merchant);
   }
 
   /// 취소와 짝이 되는 승인 — 같은 금액, 취소보다 앞서고 24시간 안. 가게 이름이 같은
   /// 것을 먼저, 그다음 가장 최근 것.
   _LogEntry? _matchCancel(List<_LogEntry> log, ParsedPayment cancel) {
     _LogEntry? best;
+    var bestSame = false;
     for (final e in log) {
       if (e.id == null || e.amount != cancel.amount) continue;
       final gap = cancel.postedAt.difference(e.postedAt);
       if (gap.isNegative || gap > cancelWindow) continue;
-      if (best == null) {
+      final same = cancel.merchant != null && e.merchant == cancel.merchant;
+      if (best == null ||
+          (same && !bestSame) ||
+          (same == bestSame && e.postedAt.isAfter(best.postedAt))) {
         best = e;
-        continue;
-      }
-      final sameMerchant =
-          cancel.merchant != null && e.merchant == cancel.merchant;
-      final bestSame =
-          cancel.merchant != null && best.merchant == cancel.merchant;
-      if (sameMerchant && !bestSame) {
-        best = e;
-      } else if (sameMerchant == bestSame &&
-          e.postedAt.isAfter(best.postedAt)) {
-        best = e;
+        bestSame = same;
       }
     }
     return best;
   }
 
-  /// 자동으로 적은 행만 지운다 — 이미 지웠거나 사용자가 다른 출처로 손본 행이면
-  /// 건드리지 않는다. 행의 날짜는 승인 시각의 날이라 그 달에서 찾는다.
+  /// 자동으로 적은 그 행만 지운다 — 이미 지웠거나, 출처·금액이 달라졌으면(사용자가 손본
+  /// 행, 백업 복원으로 id 가 다른 행을 가리키면) 건드리지 않는다. 행의 날짜는 승인 시각의
+  /// 날이라 그 달에서 찾는다.
   Future<bool> _deleteCaptured(_LogEntry target) async {
     final rows = await _repo.getExpensesByMonth(ym(target.postedAt));
     final row = rows.where((r) => r['id'] == target.id).firstOrNull;
-    if (row == null || row['source'] != expenseSourcePayment) return false;
+    if (row == null ||
+        row['source'] != expenseSourcePayment ||
+        (row['amount'] as num?)?.round() != target.amount) {
+      return false;
+    }
     await _repo.deleteExpense(target.id!);
     return true;
   }

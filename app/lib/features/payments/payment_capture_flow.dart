@@ -7,8 +7,8 @@ import '../../shared/app_snack.dart';
 import 'data/payment_capture.dart';
 
 /// 앱이 뜨거나 돌아올 때 — 결제 알림 큐를 비워 지출을 적고, 적은 것을 스낵바로 알린다
-/// ('결제 알림으로 스타벅스 4,500원을 적었어요' + 되돌리기). 취소로 지운 행만 있으면
-/// 조용히 가계부만 새로 읽는다.
+/// ('결제 알림으로 스타벅스 4,500원을 적었어요' + 되돌리기). 취소로 지운 행만 있거나
+/// 백그라운드 작업이 이미 적어 두었으면 조용히 가계부만 다시 읽는다.
 ///
 /// 스낵바 콜백이 돌 때 부른 화면이 이미 바뀌었을 수 있어 메신저·컨테이너를 먼저 잡고
 /// 컨테이너로 무효화한다(지출 삭제 되돌리기와 같은 구조). 미지원·꺼짐은 안에서 걸러진다.
@@ -21,9 +21,10 @@ Future<void> drainPaymentsInForeground(
   final l = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final container = ProviderScope.containerOf(context, listen: false);
+  final background = await service.takeBackgroundMonths();
   final result = await service.drain();
-  if (result.isEmpty) return;
-  _refresh(container, result.months);
+  final months = {...background, ...result.months};
+  _refresh(container, months);
   final rows = result.inserted;
   if (rows.isEmpty || messenger == null) return;
   final first = rows.first;
@@ -44,10 +45,6 @@ Future<void> drainPaymentsInForeground(
 }
 
 void _refresh(ProviderContainer container, Set<String> months) {
-  if (months.isEmpty) {
-    invalidateMoneyRelatedIn(container, income: false);
-    return;
-  }
   for (final month in months) {
     invalidateMoneyRelatedIn(container, month: month, income: false);
   }
