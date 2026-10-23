@@ -118,6 +118,8 @@ void main() {
     expect(e.start, tz.TZDateTime.utc(2026, 12, 31));
     expect(e.end, tz.TZDateTime.utc(2026, 12, 31));
     expect(e.start!.location.name, 'UTC');
+    // iOS 에서 플러그인이 이 이름으로 DB 를 찾는다(없으면 종일 쓰기가 실패한다).
+    expect(tz.timeZoneDatabase.locations.containsKey('UTC'), isTrue);
   });
 
   test('시각 일정은 같은 순간을 앱의 시간대로 넘기고, 제목·메모·id 를 옮긴다', () {
