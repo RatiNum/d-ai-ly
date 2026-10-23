@@ -196,4 +196,16 @@ void main() {
     expect(provider, contains('HomeWidgetLaunchIntent.getActivity('));
     expect(provider, contains('Uri.parse(uri)'));
   });
+
+  test('버튼 주소를 Flutter 딥 링크가 화면 경로로 밀어 넣지 않는다(이 앱에는 경로가 없다)', () {
+    final manifest = File(
+      'android/app/src/main/AndroidManifest.xml',
+    ).readAsStringSync();
+    expect(
+      RegExp(
+        r'android:name="flutter_deeplinking_enabled"\s*android:value="false"',
+      ).hasMatch(manifest),
+      isTrue,
+    );
+  });
 }

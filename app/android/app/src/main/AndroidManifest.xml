@@ -40,6 +40,13 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- 홈 위젯 버튼의 daily://quick?… 주소는 앱(WidgetLaunch)이 직접 읽는다. Flutter 딥
+                 링크(기본 켜짐)가 같은 주소를 화면 경로로 밀어 넣으면 이 앱에는 그런 경로가 없어
+                 누를 때마다 오류가 난다 — 끈다. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
