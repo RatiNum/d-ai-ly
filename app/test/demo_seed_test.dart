@@ -3,6 +3,8 @@
 import 'package:daily_app/core/database/database_helper.dart';
 import 'package:daily_app/core/utils/date_keys.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
+import 'package:daily_app/features/expenses/data/frequent_money.dart';
+import 'package:daily_app/features/expenses/data/routines.dart';
 import 'package:daily_app/features/expenses/data/quick_amount_steps.dart';
 import 'package:daily_app/features/expenses/data/quick_memo_suggest.dart';
 import 'package:daily_app/features/goals/data/goals_repository.dart';
@@ -11,6 +13,7 @@ import 'package:daily_app/features/input/data/input_suggestions.dart';
 import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:daily_app/features/insights/data/weekly_stats.dart';
 import 'package:daily_app/features/insights/patterns/event_duration.dart';
+import 'package:daily_app/features/insights/patterns/event_titles.dart';
 import 'package:daily_app/features/recurrence/recurrence_service.dart';
 import 'package:daily_app/features/recurrence/recurring_learning.dart';
 import 'package:daily_app/features/settings/data/demo_seed_service.dart';
@@ -380,4 +383,26 @@ void main() {
       );
     });
   });
+
+  // 전시(11/26 목·11/27 금) 시간에 넣어도 누르기 입력의 재료가 시드만으로 보인다.
+  for (final at in [DateTime(2026, 11, 26, 10), DateTime(2026, 11, 27, 14)]) {
+    test('전시 날 $at — 자주 쓰는 기록 타일, 묶음 제안, 일정 제목 칩', () async {
+      await service.seed(now: at);
+      final tiles = await FrequentMoneyLearning(
+        ExpensesRepository(),
+      ).combos(now: at);
+      expect(
+        tiles.any(
+          (c) => c.category == '카페' && c.note == '스타벅스' && c.amount == 4500,
+        ),
+        isTrue,
+      );
+      final bundles = await RoutinesLearning(
+        ExpensesRepository(),
+        clock: () => at,
+      ).candidates(today: at);
+      expect(bundles, isNotEmpty);
+      expect(await const EventTitlesLearning().learned(), contains('팀 회의'));
+    });
+  }
 }
