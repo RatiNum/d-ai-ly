@@ -27,6 +27,7 @@ import '../../expenses/widgets/budget_card.dart' show budgetsProvider;
 import '../../input/widgets/input_suggestions_tile.dart';
 import '../../learning/widgets/learned_settings_tile.dart';
 import '../../payments/widgets/payment_settings_section.dart';
+import '../../recurrence/recurrence_service.dart';
 import '../../suggestions/widgets/clipboard_suggest_tile.dart';
 import '../../insights/data/insights_uploader.dart';
 import '../../nudge/data/morning_brief.dart';
@@ -940,7 +941,13 @@ class _DemoSeedTileState extends ConsumerState<_DemoSeedTile> {
       ),
     );
     if (choice == 'seed') {
-      await _run((l) async => l.setDemoSeedDone((await _service.seed()).total));
+      await _run((l) async {
+        final total = (await _service.seed()).total;
+        // 반복 일정·월급 회차는 앱 시작 때만 펼쳐진다 — 넣은 직후 주 보기의 월·화·목이
+        // 비지 않게 지금 펼친다(10-28 확인, 관람객 사이 정리는 재실행을 건너뛸 수 있다).
+        await RecurrenceService().run();
+        return l.setDemoSeedDone(total);
+      });
     } else if (choice == 'clear') {
       await _run((l) async {
         await _service.clear();
