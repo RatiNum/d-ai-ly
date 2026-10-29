@@ -384,6 +384,24 @@ void main() {
     });
   });
 
+  test('관람객 사이 정리처럼 다시 넣고 바로 펼쳐도 이번 주 월요일 팀 회의가 한 번 보인다', () async {
+    // 설정의 넣기는 시드 뒤 바로 RecurrenceService().run() 을 부른다(10-28 맥 확인).
+    final today = DateTime.now();
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    for (var i = 0; i < 2; i++) {
+      await service.seed(now: today);
+      await RecurrenceService().run();
+      expect(
+        await count('calendar', 'title = ? AND date = ?', [
+          '팀 주간 회의',
+          ymd(monday),
+        ]),
+        1,
+        reason: '${i + 1}번째 넣기',
+      );
+    }
+  });
+
   // 전시(11/26 목·11/27 금) 시간에 넣어도 누르기 입력의 재료가 시드만으로 보인다.
   for (final at in [DateTime(2026, 11, 26, 10), DateTime(2026, 11, 27, 14)]) {
     test('전시 날 $at — 자주 쓰는 기록 타일, 묶음 제안, 일정 제목 칩', () async {
