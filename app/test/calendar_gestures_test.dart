@@ -391,7 +391,9 @@ void main() {
   });
 
   testWidgets('320dp·글자 200% — 범위 칠·고스트·밀기 띠가 넘치지 않는다', (tester) async {
-    await _pump(tester, view: 'week', size: const Size(320, 640), textScale: 2);
+    // 높이는 넉넉히 — 주가 두 달에 걸치면('10월 26일 – 11월 1일') 제목이 두 줄로 내려가
+    // 격자가 밀리고, 640 높이에서는 누를 13:30 칸이 화면 밖으로 나갔다(10-29). 보는 것은 폭이다.
+    await _pump(tester, view: 'week', size: const Size(320, 900), textScale: 2);
     var g = await _longPressAt(tester, _slotPoint(tester, 210));
     await g.moveBy(const Offset(0, TimeGrid.hourHeight * 2));
     await tester.pump();
