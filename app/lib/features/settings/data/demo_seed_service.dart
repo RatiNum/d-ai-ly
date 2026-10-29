@@ -269,7 +269,7 @@ class DemoSeedService {
       'created_at': today.subtract(const Duration(days: 21)).toIso8601String(),
     });
     final habitTasks = db.batch();
-    var habitCount = 0;
+    var habitCount = 0, habitDone = 0;
     final startMonday = _onOrBefore(
       today,
       DateTime.monday,
@@ -293,9 +293,18 @@ class DemoSeedService {
               : null,
         });
         habitCount++;
+        if (done) habitDone++;
       }
     }
     await habitTasks.commit(noResult: true);
+    // 진척은 끝낸 회차 비율 — 0 으로 두면 시드 직후 0% 였다가 일기로 한 회차를 끝내면
+    // 73% 로 뛰었다(10-29 리허설). 태스크를 끝낼 때 다시 계산하는 값과 같은 식이다.
+    await db.update(
+      'goals',
+      {'progress': habitDone / habitCount * 100},
+      where: 'id = ?',
+      whereArgs: [habitId],
+    );
 
     // 기분 — 지난 14일 하루 한 번(밤 9시 반). 지지난 주보다 지난주가 좋고 월요일이 낮다.
     final moodIds = <String>[];

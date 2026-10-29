@@ -126,6 +126,15 @@ void main() {
     final goal = await GoalsRepository().findGoalByHint('자격증');
     final p = await GoalsRepository().getProgress(goal!['id'] as int);
     expect((p.total, p.done), (8, 3));
+    // 습관 목표의 진척도 끝낸 회차 비율이다 — 0% 로 두면 첫 완료에 크게 뛴다.
+    final habit = (await (await DatabaseHelper.database).query(
+      'goals',
+      where: 'title = ?',
+      whereArgs: [DemoSeedService.habitTitle],
+    )).single;
+    final hp = await GoalsRepository().getProgress(habit['id'] as int);
+    expect(habit['progress'], closeTo(hp.done / hp.total * 100, 0.01));
+    expect(hp.done, greaterThan(0));
     // 지난 급여일: 9/29 기준 9/25.
     expect(
       await count('incomes', 'date = ? AND is_recurring = 1', ['2026-09-25']),

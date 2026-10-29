@@ -42,6 +42,25 @@ DioException _dio(DioExceptionType type, {int? status, Object? data}) {
   );
 }
 
+/// 서버 분해가 [tasks] 를 그대로 돌려주는 저장소.
+class _PlanRepo extends CoachRepository {
+  _PlanRepo(this.tasks);
+
+  final List<GoalTask> tasks;
+
+  @override
+  Future<DecomposeResult> decomposePlan({
+    required String title,
+    required String type,
+    String? deadline,
+    double? targetValue,
+    List<String> blockedDates = const [],
+    String? templateKey,
+    String? frequency,
+    LifeContext? context,
+  }) async => DecomposeResult(success: true, totalWeeks: 1, tasks: tasks);
+}
+
 class _Repo extends CoachRepository {
   List<GoalTask>? confirmed;
 
@@ -113,6 +132,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.confirmed!.map((t) => t.title), ['LC 파트1·2', 'LC 파트3·4']);
   });
+
+  // 맥락 한 줄의 '선호 요일에 배치'는 실제로 그 요일에 놓인 태스크가 있을 때만(10-29 리허설:
+  // 태스크가 모두 수요일인데 '토요일에 배치했어요'가 떴다).
+  for (final (name, date, preferredShown) in [
+    ('선호 요일(토)에 놓이면 알린다', '2026-11-07', true),
+    ('선호 요일에 하나도 없으면 말하지 않는다', '2026-11-04', false),
+  ]) {
+    testWidgets('맥락 한 줄 — $name', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          coachRepositoryProvider.overrideWithValue(
+            _PlanRepo([
+              GoalTask(weekNumber: 1, title: 'a', scheduledDate: date),
+            ]),
+          ),
+          goalPlanControllerProvider.overrideWith(
+            (ref) => GoalPlanController(
+              ref.watch(coachRepositoryProvider),
+              loadContext: () async => const LifeContext(
+                busyWeekdays: [1, 2, 4],
+                preferredWeekdays: [6],
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(goalPlanControllerProvider.notifier)
+          .generate(title: '정보처리기사', type: 'project');
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale('ko'),
+            home: Scaffold(body: TaskConfirmSheet()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining(keepAll('일정이 많은 월·화·목요일은 피했어요')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(keepAll('평소 잘 끝내는 토요일에 배치했어요')),
+        preferredShown ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   for (final (name, error, message) in [
     (

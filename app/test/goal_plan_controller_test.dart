@@ -245,5 +245,37 @@ void main() {
       );
       expect(p.tasks.single.scheduledDate, '2026-10-02');
     });
+
+    test('템플릿 분해는 바쁘지 않은 날도 같은 주의 선호 요일로 옮긴다', () {
+      // 2026-10-29(목) 시작 → 주차 마지막 날이 수요일(바쁘지 않음). 같은 주 토(선호)로.
+      final p = spreadTemplateTasks(
+        const [
+          GoalTask(weekNumber: 1, title: 'a'),
+          GoalTask(weekNumber: 2, title: 'b'),
+          GoalTask(weekNumber: 3, title: 'c'),
+        ],
+        now: DateTime(2026, 10, 29),
+        context: const LifeContext(
+          busyWeekdays: [1, 2, 4],
+          preferredWeekdays: [6],
+        ),
+      );
+      expect(p.tasks.map((t) => t.scheduledDate), [
+        '2026-11-07',
+        '2026-11-14',
+        '2026-11-21',
+      ]);
+    });
+
+    test('선호 요일이 마감 뒤면 옮기지 않는다', () {
+      // 1주차 마지막 날 11/4(수), 같은 주 토 11/7 은 마감(11/5) 뒤.
+      final p = spreadTemplateTasks(
+        const [GoalTask(weekNumber: 1, title: 'a')],
+        deadline: '2026-11-05',
+        now: DateTime(2026, 10, 29),
+        context: const LifeContext(preferredWeekdays: [6]),
+      );
+      expect(p.tasks.single.scheduledDate, '2026-11-04');
+    });
   });
 }

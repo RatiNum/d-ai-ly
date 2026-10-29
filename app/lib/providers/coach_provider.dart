@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/network/gate_denied.dart';
 
 import '../core/services/coach_api_service.dart';
+import '../core/utils/date_keys.dart';
 import '../features/goals/data/coach_models.dart';
 import '../features/goals/data/coach_repository.dart';
 import '../features/goals/data/life_context.dart';
@@ -285,12 +286,12 @@ SpreadPlan spreadTemplateTasks(
     }
     // 맥락 인식: 바쁜 요일·몰린 날이면 같은 주의 좋은 날로(서버 분해와 같은 규칙).
     if (context != null && !context.isEmpty) {
-      d = placeOnGoodDay(
-        d,
-        context: context,
-        start: today,
-        deadline: due == null ? null : DateTime(due.year, due.month, due.day),
-      );
+      final end = due == null ? null : DateTime(due.year, due.month, due.day);
+      d = placeOnGoodDay(d, context: context, start: today, deadline: end);
+      // 서버 분해는 모델이 선호 요일을 고르지만 템플릿에는 고를 모델이 없다 — 바쁜 날이
+      // 아니어도 같은 주의 선호 요일로 옮긴다. 목요일에 분해하면 태스크가 수요일에 놓인 채
+      // "토요일에 배치했어요"가 뜨던 것(10-29 리허설).
+      d = _onPreferredDay(d, context: context, start: today, deadline: end);
     }
     return '${d.year.toString().padLeft(4, '0')}-'
         '${d.month.toString().padLeft(2, '0')}-'
@@ -311,6 +312,40 @@ SpreadPlan spreadTemplateTasks(
       }(),
   ];
   return (totalWeeks: totalWeeks, tasks: out);
+}
+
+/// [d] 가 선호 요일이 아니면 같은 주(월~일)의 가장 가까운 선호 요일로 옮긴다. 바쁜
+/// 요일·몰린 날, 시작일 이전·마감 이후로는 옮기지 않고, 마땅한 날이 없으면 그대로다.
+DateTime _onPreferredDay(
+  DateTime d, {
+  required LifeContext context,
+  required DateTime start,
+  DateTime? deadline,
+}) {
+  final pref = context.preferredWeekdays.toSet();
+  if (pref.isEmpty || pref.contains(d.weekday)) return d;
+  final busy = context.busyWeekdays.toSet();
+  final crowded = context.busyDates.toSet();
+  final ok =
+      [
+        for (var i = 1; i <= 7; i++)
+          DateTime(d.year, d.month, d.day - d.weekday + i),
+      ].where(
+        (x) =>
+            pref.contains(x.weekday) &&
+            !busy.contains(x.weekday) &&
+            !crowded.contains(ymd(x)) &&
+            !x.isBefore(start) &&
+            (deadline == null || !x.isAfter(deadline)),
+      );
+  if (ok.isEmpty) return d;
+  // 일수는 UTC 자정끼리 잰다 — 서머타임 전환일에도 정확하다.
+  int gap(DateTime x) => DateTime.utc(
+    x.year,
+    x.month,
+    x.day,
+  ).difference(DateTime.utc(d.year, d.month, d.day)).inDays.abs();
+  return ok.reduce((a, b) => gap(b) < gap(a) ? b : a);
 }
 
 final goalPlanControllerProvider =

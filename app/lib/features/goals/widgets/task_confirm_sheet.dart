@@ -161,10 +161,16 @@ String? _contextNote(BuildContext context, GoalPlanState state) {
   if (c == null) return null;
   final l = AppLocalizations.of(context)!;
   String days(List<int> ds) => ds.map((d) => l.weekdayShort('$d')).join('·');
+  // '선호 요일에 배치했어요'는 실제로 그 요일에 놓인 태스크가 있을 때만 — 서버 분해는
+  // 모델이 고르므로 선호 요일에 하나도 안 놓일 수 있다.
+  final placed = {
+    for (final t in state.tasks)
+      if (DateTime.tryParse(t.scheduledDate ?? '') case final d?) d.weekday,
+  };
+  final preferred = c.preferredWeekdays.where(placed.contains).toList();
   final parts = [
     if (c.busyWeekdays.isNotEmpty) l.planContextBusy(days(c.busyWeekdays)),
-    if (c.preferredWeekdays.isNotEmpty)
-      l.planContextPreferred(days(c.preferredWeekdays)),
+    if (preferred.isNotEmpty) l.planContextPreferred(days(preferred)),
     if (c.completionRate != null && c.completionRate! < 0.5) l.planContextSmall,
   ];
   return parts.isEmpty ? null : parts.join(' · ');
