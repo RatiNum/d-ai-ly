@@ -8,7 +8,7 @@ WIDTHS: 1800,8180
 | Field | Applied AI (LLM function calling, intent recognition) · Mobile HCI |
 | Course | AIML Applied Project 2 · Final report |
 | Period | Fall semester weeks 1–9 (Sep 1 – Nov 8, 2026). Exhibition (Nov 26–27) and usability results will be added afterwards |
-| Author | Yunsoo Lee (C235303), solo full-stack |
+| Author | Team 10 · Yoonsoo Lee (C235303), solo full-stack |
 
 # 1. Summary
 

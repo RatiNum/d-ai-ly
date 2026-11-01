@@ -1,0 +1,70 @@
+<section id="arch" data-transition="fade" style="background:#ECEBF4;color:#1D1E3B;font-family:'Noto Sans KR', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;font-weight:700;color:#4F4FA3;letter-spacing:2px;white-space:nowrap">03 · 시스템 구성도</p>
+<h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">LLM은 해석만, 실행과 기록은 기기 안에서</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:8px;align-items:stretch">
+<div style="width:370px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">① 기기 · 네이티브</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Android · iOS</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>사진 글자 인식</li>
+<li>음성 인식 · 알림(FCM)</li>
+<li>바로가기 · 기기 캘린더</li>
+</ul>
+<p style="font-size:24px;line-height:1.45;color:#5E5F75;white-space:nowrap">Android 전용: 홈 위젯,<br>공유 받기, 결제 알림</p>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:480px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:2px solid #4F4FA3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">② 앱</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Flutter · Riverpod</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>입력: 문장·음성·간편 입력·제스처</li>
+<li>실행기: 함수 10개</li>
+<li>날짜·금액·오전오후 보정</li>
+<li>오프라인: FunctionGemma 270M</li>
+<li>학습 13종: 기기 안에서만</li>
+<li>SQLite 13개 테이블</li>
+</ul>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:340px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">③ 백엔드</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">FastAPI · Railway</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>/parse · /coach</li>
+<li>/nudge · /ocr</li>
+<li>개인정보 가리기</li>
+<li>계량 · 요금제 게이트</li>
+<li>사용자 키</li>
+<li>call_llm 단일 관문</li>
+<li>라우팅 · 폴백</li>
+</ul>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:310px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">④ LLM</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Google Gemini</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>3.5 Flash-Lite</li>
+<li>3.5 Flash (폴백)</li>
+<li>API 키는 서버에만</li>
+</ul>
+</div>
+</div>
+<div style="display:flex;gap:24px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">기기에만 저장</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">일정·가계부·할 일·목표, 입력한 문장 기록, 학습 결과.<br>사진은 기기에서 글자만 읽습니다.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">서버는 처리만</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">개인정보를 가린 문장, 인식한 글자, 요일별 비율 같은<br>집계 숫자만 받고, 응답한 뒤 버립니다.</p>
+</div>
+</div>
+<div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">D-AI-LY · AIML 응용프로젝트2 · 10조</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">3 / 8</p>
+</div>
+<aside>구조는 네 계층입니다. 기기 계층의 글자 인식, 알림, 바로가기, 기기 캘린더, 음성 인식과 Android의 홈 위젯, 공유 받기, 결제 알림이 앱 계층으로 입력을 넘깁니다. 앱은 문장을 실행기(FunctionDispatcher)로 함수 10개에 맞춰 실행하고, 날짜·금액·오전오후를 결정적인 규칙으로 보정합니다. 누르기로 넣은 기록은 실행기를 거치지 않고 저장소에 바로 씁니다. 네트워크가 없으면 온디바이스 모델 FunctionGemma 270M이 같은 함수를 부릅니다. 서버는 개인정보를 가린 뒤 LLM을 부르는 관문 하나뿐이고, Gemini 키는 서버에만 있습니다. 일정과 가계부 원본, 학습 결과는 기기 밖으로 나가지 않습니다.</aside>
+</section>

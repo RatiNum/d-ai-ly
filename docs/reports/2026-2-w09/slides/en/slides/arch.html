@@ -1,0 +1,70 @@
+<section id="arch" data-transition="fade" style="background:#ECEBF4;color:#1D1E3B;font-family:'Noto Sans KR', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;font-weight:700;color:#4F4FA3;letter-spacing:2px;white-space:nowrap">03 · SYSTEM ARCHITECTURE</p>
+<h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">The LLM interprets; the device executes and stores</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:8px;align-items:stretch">
+<div style="width:370px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">① Device · native</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Android · iOS</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>Photo text recognition</li>
+<li>Speech · notifications</li>
+<li>Shortcuts, calendar</li>
+</ul>
+<p style="font-size:24px;line-height:1.45;color:#5E5F75;white-space:nowrap">Android only: widget,<br>share target, payments</p>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:480px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:2px solid #4F4FA3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">② App</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Flutter · Riverpod</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>Input: text, voice, quick entry</li>
+<li>Executor: 10 functions</li>
+<li>Date, amount, AM/PM rules</li>
+<li>Offline: FunctionGemma 270M</li>
+<li>13 learners, on device only</li>
+<li>SQLite, 13 tables</li>
+</ul>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:340px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">③ Backend</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">FastAPI · Railway</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>/parse · /coach</li>
+<li>/nudge · /ocr</li>
+<li>PII masking</li>
+<li>Metering · plan gates</li>
+<li>Bring your own key</li>
+<li>call_llm gateway</li>
+<li>Routing · fallback</li>
+</ul>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:310px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">④ LLM</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Google Gemini</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>3.5 Flash-Lite</li>
+<li>3.5 Flash (fallback)</li>
+<li>Key on server only</li>
+</ul>
+</div>
+</div>
+<div style="display:flex;gap:24px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">Stored only on the device</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">Events, ledger, tasks, goals, input history, learned results.<br>Photos are read on the device; only text leaves.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">The server only processes</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">It receives masked sentences, recognized text, and<br>aggregate numbers, and discards them after replying.</p>
+</div>
+</div>
+<div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">D-AI-LY · AIML Applied Project 2 · Team 10</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">3 / 8</p>
+</div>
+<aside>There are four layers. The device layer, with text recognition, notifications, shortcuts, the device calendar, speech recognition, and on Android the home-screen widget, share target, and payment notifications, hands input to the app. The app runs sentences through the executor against 10 functions and corrects dates, amounts, and AM/PM with deterministic rules. Records entered by tapping skip the executor and go straight to storage. Without a network, the on-device FunctionGemma 270M model calls the same functions. The server is a single gateway that masks personal data before calling the LLM, and the Gemini key lives only on the server. Schedules, the ledger, and learned results never leave the device.</aside>
+</section>
