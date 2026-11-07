@@ -73,4 +73,4 @@ WIDTHS: 2400,7580
 | 온디바이스 모델 | FunctionGemma 270M 한국어 LoRA 파인튜닝(PyTorch, Transformers, PEFT, TRL), LiteRT-LM q8 변환(284MB), flutter_gemma |
 | 글자 인식 | Google ML Kit (Android·iOS), Apple Vision (macOS) |
 | 테스트·배포 | flutter test, pytest, GitHub Actions |
-| 개발 도구 | [주로 쓴 편집기], Xcode (macOS·iOS 빌드), Android SDK, Git·GitHub |
+| 개발 도구 | VS Code, Xcode (macOS·iOS 빌드), Android SDK, Git·GitHub |
