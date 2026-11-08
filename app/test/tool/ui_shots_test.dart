@@ -89,6 +89,62 @@ import '../support/fake_device_calendar_gateway.dart';
 final _env = Platform.environment;
 final _on = (_env['UI_SHOTS'] ?? '').isNotEmpty;
 final _dir = _env['UI_SHOTS_DIR'] ?? '';
+
+/// 캡처 언어 — UI_SHOTS_LOCALE=en 이면 영어 화면과 영어 예시 데이터로 찍는다.
+final _lang = _env['UI_SHOTS_LOCALE'] ?? 'ko';
+final _en = _lang == 'en';
+
+/// 영어 캡처용 예시 데이터 — 화면에 보이는 일정 제목·분류·가맹점만 옮긴다.
+const _enWords = {
+  '주거': 'Housing',
+  '식비': 'Food',
+  '카페': 'Cafe',
+  '교통': 'Transport',
+  '쇼핑': 'Shopping',
+  '문화': 'Culture',
+  '통신': 'Phone',
+  '의료': 'Medical',
+  '배달': 'Delivery',
+  '월급': 'Salary',
+  '용돈': 'Allowance',
+  '아파트 관리비': 'Apartment fee',
+  '김밥천국': 'Gimbap Heaven',
+  '스타벅스': 'Starbucks',
+  '지하철': 'Subway',
+  '무신사': 'Musinsa',
+  '배달의민족': 'Baemin',
+  '휴대폰 요금': 'Phone bill',
+  '투썸플레이스': 'A Twosome Place',
+  '이마트': 'E-Mart',
+  '택시': 'Taxi',
+  '약국': 'Pharmacy',
+  '할머니 용돈': 'From grandma',
+  '팀 회의': 'Team meeting',
+  '엄마 생신': "Mom's birthday",
+  '저녁 약속': 'Dinner plans',
+  '치과 예약': 'Dentist',
+  '중간고사': 'Midterm',
+  '스터디': 'Study group',
+};
+String _t(String s) => _en ? (_enWords[s] ?? s) : s;
+dynamic _tv(dynamic v) => v is String ? _t(v) : v;
+
+/// 영어 캡처에서 간편 입력 분류 이름도 옮긴다(분류 열쇠·아이콘·금액 버튼은 그대로).
+class _EnQuickCategories extends QuickCategoriesController {
+  _EnQuickCategories(super.prefs, super.kind) {
+    state = [
+      for (final c in state)
+        QuickCategory(
+          c.id,
+          c.name == null ? null : _t(c.name!),
+          c.icon,
+          c.steps,
+          c.group,
+        ),
+    ];
+  }
+}
+
 const _skip = 'UI_SHOTS=1 UI_SHOTS_DIR=<절대 경로> 로 돌릴 때만';
 
 /// 두 팔레트 × 라이트·다크 — 파일 꼬리표, 다크 여부, 팔레트.
@@ -142,7 +198,7 @@ Widget _app(
     theme: _withEmoji(
       dark ? AppTheme.dark(palette: palette) : AppTheme.light(palette: palette),
     ),
-    locale: const Locale('ko'),
+    locale: Locale(_lang),
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
@@ -528,6 +584,16 @@ void main() {
     ],
   };
 
+  if (_en) {
+    for (final list in [...expenses.values, ...incomes.values]) {
+      for (final e in list) {
+        for (final k in ['category', 'merchant', 'memo']) {
+          e[k] = _tv(e[k]);
+        }
+      }
+    }
+  }
+
   final ledgerOverrides = <Override>[
     expensesProvider.overrideWith((ref, m) async => expenses[m] ?? []),
     incomesProvider.overrideWith((ref, m) async => incomes[m] ?? []),
@@ -555,6 +621,9 @@ void main() {
     {'id': 5, 'date': day(3), 'time': '09:00', 'title': '중간고사'},
     {'id': 6, 'date': day(7), 'time': '13:00', 'title': '스터디'},
   ];
+  for (final e in events) {
+    e['title'] = _tv(e['title']);
+  }
 
   // 홈·목표 — 프로젝트(밀린 일 1건)·습관(4일 연속)·저축 목표 셋.
   String rel(int days) => ymd(today.add(Duration(days: days)));
@@ -1267,7 +1336,7 @@ void main() {
     group('간편 입력', () {
       final frequent = quickFrequentAmountsProvider.overrideWith(
         (ref, key) async => switch (key.name) {
-          '카페' => [4500, 5000],
+          '카페' || 'Cafe' => [4500, 5000],
           '월급' => [3200000],
           _ => <int>[],
         },
@@ -1283,7 +1352,15 @@ void main() {
         await tester.pumpWidget(
           _app(
             const ExpensesScreen(),
-            [...ledgerOverrides, frequent],
+            [
+              ...ledgerOverrides,
+              frequent,
+              if (_en)
+                quickCategoriesProvider.overrideWith(
+                  (ref, kind) =>
+                      _EnQuickCategories(ref.watch(appPrefsProvider), kind),
+                ),
+            ],
             dark: dark,
             palette: palette,
             textScale: textScale,
@@ -1335,7 +1412,7 @@ void main() {
       testWidgets('지출 2단계 금액·메모 light 390', (tester) async {
         size(tester, 390, 844);
         await open(tester);
-        await fill(tester, '카페', ['4', '5', '00'], memo: '스타벅스');
+        await fill(tester, _t('카페'), ['4', '5', '00'], memo: _t('스타벅스'));
         await shot(tester, 'quick_step2_expense_light_390');
       });
 
@@ -1815,7 +1892,7 @@ void main() {
         FrequentCombo(
           kind: QuickMoneyKind.expense,
           category: '교통',
-          note: '지하철',
+          note: _t('지하철'),
           amount: 1450,
           count: 12,
           lastDate: day(6),
@@ -1823,7 +1900,7 @@ void main() {
         FrequentCombo(
           kind: QuickMoneyKind.expense,
           category: '카페',
-          note: '스타벅스',
+          note: _t('스타벅스'),
           amount: 4500,
           count: 6,
           lastDate: day(5),
@@ -1831,7 +1908,7 @@ void main() {
         FrequentCombo(
           kind: QuickMoneyKind.expense,
           category: '식비',
-          note: '김밥천국',
+          note: _t('김밥천국'),
           amount: 9000,
           count: 4,
           lastDate: day(2),
@@ -1839,7 +1916,7 @@ void main() {
         FrequentCombo(
           kind: QuickMoneyKind.expense,
           category: '배달',
-          note: '배달의민족',
+          note: _t('배달의민족'),
           amount: 32000,
           count: 2,
           lastDate: day(5),
@@ -1864,7 +1941,7 @@ void main() {
         await tester.pumpAndSettle();
         // 타일 줄은 내역 목록 머리에 있다 — 거기까지 내린다.
         await tester.scrollUntilVisible(
-          find.text('자주 쓰는 기록'),
+          find.text(_en ? 'Frequent entries' : '자주 쓰는 기록'),
           200,
           scrollable: find
               .byWidgetPredicate(
