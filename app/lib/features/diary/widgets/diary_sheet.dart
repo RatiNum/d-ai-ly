@@ -7,7 +7,9 @@ import '../../../providers/input_provider.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/keep_all.dart';
 import '../../input/data/function_dispatcher.dart';
+import '../../input/data/input_evidence.dart';
 import '../../input/widgets/ampm_correction_snack.dart';
+import '../../input/widgets/evidence_sheet.dart';
 import '../data/diary_plan.dart';
 
 /// 하루 한 줄 일기 — 한 문장을 적으면 지출·끝낸 할 일·일정·기분으로 나눠 보여 주고,
@@ -146,12 +148,36 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
       contextTab: 'home',
       source: plan.source == DiarySource.online ? 'diary' : 'diary_on_device',
     );
+    // 근거 보기 — 일기 시트는 곧 닫히므로 내비게이터의 오버레이(시트 아래 화면)에서 연다.
+    final evidence = buildInputEvidence(
+      text: inputText,
+      origin: plan.source == DiarySource.online
+          ? EvidenceOrigin.server
+          : EvidenceOrigin.deviceRules,
+      calls: dispatcher.batchCalls,
+      applied: dispatcher.applied,
+      appliedFrom: dispatcher.appliedFrom,
+      notes: plan.notes,
+    );
+    final VoidCallback? openEvidence = evidence.isEmpty
+        ? null
+        : () {
+            final host = navigator.overlay?.context;
+            if (host != null && host.mounted) {
+              showEvidenceSheet(host, evidence);
+            }
+          };
     // 저장 중 사용자가 시트를 내렸으면 닫지 않는다 — 아래 화면이 대신 닫힌다.
     if (mounted) navigator.pop();
     // 일정 시각을 오전/오후 규칙으로 고른 경우 입력바와 같은 원탭 정정('내일 9시').
     // 저장 안내를 띄웠다가 바로 걷지 않게, 그때는 정정 스낵바가 저장 안내를 본문으로 쓴다.
     if (dispatcher.ambiguousTimes.isEmpty) {
-      showAppSnack(messenger, l.diarySaved(calls.length));
+      showAppSnack(
+        messenger,
+        l.diarySaved(calls.length),
+        detailsLabel: openEvidence == null ? null : l.evOpen,
+        onDetails: openEvidence,
+      );
     } else {
       // 일기 문장에는 시각이 여럿일 수 있어 어느 시각을 골랐는지 둘째 줄로 밝힌다.
       final a = dispatcher.ambiguousTimes.first;
@@ -166,6 +192,7 @@ class _DiarySheetState extends ConsumerState<DiarySheet> {
         ambiguous: dispatcher.ambiguousTimes,
         inputText: inputText,
         message: '${l.diarySaved(calls.length)}\n$which',
+        onDetails: openEvidence,
       );
     }
   }

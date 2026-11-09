@@ -1,6 +1,7 @@
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/past_spend.dart';
 import '../../../core/services/relative_time.dart';
+import '../../../core/services/verification_note.dart';
 
 /// 백엔드(/parse) 응답의 함수 호출에 앱의 결정적 규칙을 덧입힌다.
 ///
@@ -32,9 +33,20 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
   List<Map<String, dynamic>> calls,
   String text, {
   DateTime? now,
+}) => harmonizeBackendCallsWithNotes(calls, text, now: now).calls;
+
+/// 보정 결과와 함께, 규칙마다 무엇을 했는지 [VerificationNote] 로 남긴다('근거 보기').
+/// 호출 목록은 [harmonizeBackendCalls] 와 같다 — 기록은 결과를 바꾸지 않는다.
+/// 기록의 `call` 은 돌려준 `calls` 안의 자리다(지운 호출은 null).
+({List<Map<String, dynamic>> calls, List<VerificationNote> notes})
+harmonizeBackendCallsWithNotes(
+  List<Map<String, dynamic>> calls,
+  String text, {
+  DateTime? now,
 }) {
   final base = now ?? DateTime.now();
-  calls = _retargetAmountless(calls, text);
+  final notes = <VerificationNote>[];
+  calls = _retargetAmountless(calls, text, notes);
   final single = calls.length == 1;
   final dateCount = countKoreanDateExprs(text);
   final timeCount = countKoreanTimeExprs(text);
@@ -67,6 +79,20 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
         (name == 'set_alarm' && args['repeat'] == null);
     // 코드가 계산한 날짜인가 — 연도 보정은 모델이 준 날짜에만 한다.
     var codeDate = false;
+    // 근거 보기용 — 이 호출의 자리와 이름, 모델이 처음 준 날짜.
+    final at = out.length;
+    final subject = callSubject(call);
+    final modelDate = args['date'] as String?;
+    void note(NoteKind kind, {String? before, String? after}) => notes.add(
+      VerificationNote(
+        kind,
+        call: at,
+        fn: name,
+        subject: subject,
+        before: before,
+        after: after,
+      ),
+    );
     if (dated &&
         dateCount == 1 &&
         !(name == 'set_alarm' && _hasOffsetFromEvent(text))) {
@@ -74,18 +100,26 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
       if (d != null) {
         args['date'] = d;
         codeDate = true;
+        note(NoteKind.dateComputed, before: modelDate, after: d);
       }
     } else if (aligned && dated) {
       final seg = segments[i];
+      final own = countKoreanDateExprs(seg) == 1
+          ? extractKoreanDate(seg, now: base)
+          : null;
+      final relative = own == null ? relativeToPrevDate(seg, prevDate) : null;
       final segDate =
-          (countKoreanDateExprs(seg) == 1
-              ? extractKoreanDate(seg, now: base)
-              : null) ??
-          relativeToPrevDate(seg, prevDate) ??
-          (countKoreanDateExprs(seg) == 0 ? prevDate : null);
+          own ?? relative ?? (countKoreanDateExprs(seg) == 0 ? prevDate : null);
       if (segDate != null) {
         args['date'] = segDate;
         codeDate = true;
+        note(
+          own != null || relative != null
+              ? NoteKind.dateComputed
+              : NoteKind.dateInherited,
+          before: modelDate,
+          after: segDate,
+        );
       }
       // 같은 문장의 알람은 앞 일정의 날을 따른다 — '동창회 넣고 6시 반 알람도'에서
       // 서버가 알람을 일주일 뒤에 둔 10-03 비교 실험 31번.
@@ -101,6 +135,13 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
         base,
       );
       clamped = args['date'] != before;
+      if (clamped) {
+        note(
+          NoteKind.pastSpendClamped,
+          before: before,
+          after: args['date'] as String?,
+        );
+      }
     }
     // 바로잡은 지출 날짜는 뒤 조각에 물려주지 않는다(그 조각의 날짜 말이 아니다).
     if (aligned &&
@@ -116,7 +157,11 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
         !codeDate &&
         !clamped &&
         args['date'] is String) {
-      args['date'] = sanitizeYear(args['date'] as String, text, now: base);
+      final before = args['date'] as String;
+      args['date'] = sanitizeYear(before, text, now: base);
+      if (args['date'] != before) {
+        note(NoteKind.yearFixed, before: before, after: args['date'] as String);
+      }
     }
 
     // '매월 25일 월급' — 서버가 반복일을 빠뜨리면 반복 회차가 생기지 않는다(규칙 파서와
@@ -126,7 +171,10 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
         num.tryParse('${args['is_recurring']}') == 1 &&
         args['recur_day'] == null) {
       final day = monthlyRecurDay(text);
-      if (day != null) args['recur_day'] = day;
+      if (day != null) {
+        args['recur_day'] = day;
+        note(NoteKind.recurDayFilled, after: '$day');
+      }
     }
 
     if (name == 'add_calendar' || name == 'set_alarm') {
@@ -136,13 +184,22 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
             : TimeIntent.calendar;
         final info = extractKoreanTimeInfo(text, intent: intent);
         if (info != null) {
+          note(
+            NoteKind.timeFromRule,
+            before: args['time'] as String?,
+            after: info.time,
+          );
           args['time'] = info.time;
-          if (info.inferred) args['ampm_inferred'] = 1;
+          if (info.inferred) {
+            args['ampm_inferred'] = 1;
+            note(NoteKind.ampmInferred, after: info.time);
+          }
         }
       } else if (name == 'add_calendar' &&
           args['time'] is String &&
           !textMentionsHour(text, args['time'] as String)) {
         // 알람은 시각이 본질이라 지우지 않는다(지우면 호출 자체가 무효).
+        note(NoteKind.inventedTimeRemoved, before: args['time'] as String);
         args.remove('time');
         args.remove('ampm_inferred');
       }
@@ -152,12 +209,33 @@ List<Map<String, dynamic>> harmonizeBackendCalls(
   }
   // 상대 시각('1시간 뒤에 깨워줘')은 기기 시계로 계산한 값으로 맞춘다 — 위의 시각 규칙은
   // '1시간'을 1시로 읽어 서버의 옳은 값을 13:00 으로 덮을 수 있다(10-03 범위 C).
-  return applyRelativeTime(out, text, now: base);
+  final relative = applyRelativeTime(out, text, now: base);
+  notes.addAll(relativeTimeNotes(out, relative));
+  return (calls: relative, notes: notes);
 }
+
+/// [applyRelativeTime] 앞뒤를 견주어 기기 시계로 맞춘 호출을 기록한다(같은 길이·순서 —
+/// 손대지 않은 호출은 같은 객체로 돌아온다).
+List<VerificationNote> relativeTimeNotes(
+  List<Map<String, dynamic>> before,
+  List<Map<String, dynamic>> after,
+) => [
+  for (var i = 0; i < before.length && i < after.length; i++)
+    if (!identical(before[i], after[i]))
+      VerificationNote(
+        NoteKind.relativeTime,
+        call: i,
+        fn: after[i]['name'] as String?,
+        subject: callSubject(after[i]),
+        before: (before[i]['arguments'] as Map?)?['time'] as String?,
+        after: (after[i]['arguments'] as Map?)?['time'] as String?,
+      ),
+];
 
 List<Map<String, dynamic>> _retargetAmountless(
   List<Map<String, dynamic>> calls,
   String text,
+  List<VerificationNote> notes,
 ) {
   if (textHasAmount(text)) return calls;
   final hasWhen =
@@ -169,8 +247,28 @@ List<Map<String, dynamic>> _retargetAmountless(
       out.add(c);
       continue;
     }
-    if (!hasWhen || looksLikeChatter(text)) continue;
     final args = Map<String, dynamic>.from(c['arguments'] as Map? ?? const {});
+    final amount = args['amount'] == null ? null : '${args['amount']}';
+    if (!hasWhen || looksLikeChatter(text)) {
+      notes.add(
+        VerificationNote(
+          NoteKind.amountlessDropped,
+          fn: name as String?,
+          subject: callSubject(c),
+          before: amount,
+        ),
+      );
+      continue;
+    }
+    notes.add(
+      VerificationNote(
+        NoteKind.amountlessToCalendar,
+        call: out.length,
+        fn: name as String?,
+        subject: callSubject(c),
+        before: amount,
+      ),
+    );
     out.add({
       'name': 'add_calendar',
       'arguments': {

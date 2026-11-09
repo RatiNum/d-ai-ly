@@ -15,6 +15,7 @@ import 'ios_storage.dart';
 import 'on_device_llm.dart';
 import 'past_spend.dart';
 import 'rule_based_offline_llm.dart';
+import 'verification_note.dart';
 
 /// FunctionGemma 270M(LiteRT-LM, q8 ~289MB) 온디바이스 구현 — BASIC 4함수.
 ///
@@ -22,7 +23,7 @@ import 'rule_based_offline_llm.dart';
 /// 활성화되고, 없거나 초기화에 실패하면 빈 결과를 돌려 규칙 파서 폴백을 탄다.
 /// 내려받기는 설정 화면의 버튼([downloadModel])에서만 한다 — 제출 경로는 받지 않는다.
 /// 엔진 등록은 main.dart 의 `FlutterGemma.initialize(inferenceEngines:)` 에서.
-class FunctionGemmaLlm implements OnDeviceLlm {
+class FunctionGemmaLlm implements OnDeviceLlm, VerificationReporter {
   FunctionGemmaLlm._({
     String? modelPath,
     Dio? dio,
@@ -425,16 +426,29 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     final model = await _ensureModel();
     if (model == null) return const [];
 
-    // 1차: 전체 문장 파싱.
-    final whole = await _parseOnce(model, text);
+    // 1차: 전체 문장 파싱. 보정 단계가 한 일은 근거 보기용으로 따로 모은다.
+    final notes = <VerificationNote>[];
+    final whole = await _parseOnce(model, text, notes);
     final segments = intentSegments(text);
     // 호출이 조각보다 적을 때만 조각마다 다시 묻는다 — 모델이 뒤 조각을 놓친 경우.
     List<List<Map<String, dynamic>>>? segCalls;
     if (segments.length > 1 && whole.length < segments.length) {
-      segCalls = [for (final seg in segments) await _parseOnce(model, seg)];
+      segCalls = [
+        for (final seg in segments) await _parseOnce(model, seg, notes),
+      ];
     }
-    return assemble(text, whole, segCalls, now: _now);
+    final out = assemble(text, whole, segCalls, now: _now, notes: notes);
+    _notedText = text;
+    _notes = {...notes}.toList();
+    return out;
   }
+
+  String? _notedText;
+  List<VerificationNote> _notes = const [];
+
+  @override
+  List<VerificationNote> notesFor(String text) =>
+      text == _notedText ? List.unmodifiable(_notes) : const [];
 
   /// 모델 출력(통째 질의 [whole], 조각별 질의 [segCalls])을 최종 호출로 묶는다. 추론이
   /// 없는 순수 함수라, 기기 로그(FG_EVAL 의 whole·segments)에 그대로 다시 적용해 정책을
@@ -450,6 +464,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     List<List<Map<String, dynamic>>>? segCalls, {
     required DateTime now,
     bool reaskAll = false,
+    List<VerificationNote>? notes,
   }) {
     final segments = intentSegments(text);
 
@@ -458,7 +473,11 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     // 제목·라벨 보정은 한 의도 문장에도 건다 — '금요일 저녁 7시 반 회식'의 제목이
     // '식비'로 나온 10-03 비교 실험(기준일이 바뀌자 270M 출력이 달라졌다).
     if (segments.length == 1) {
-      return fixTitlesToSegment(dedupeSingleIntent(whole, text), text);
+      return fixTitlesToSegment(
+        dedupeSingleIntent(whole, text),
+        text,
+        notes: notes,
+      );
     }
 
     if (reaskAll &&
@@ -577,9 +596,35 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   @visibleForTesting
   static List<Map<String, dynamic>> fixTitlesToSegment(
     List<Map<String, dynamic>> calls,
-    String segment,
-  ) {
+    String segment, {
+    List<VerificationNote>? notes,
+  }) {
     final norm = segment.replaceAll(RegExp(r'\s+'), '');
+    final out = _fixTitles(calls, segment, norm);
+    // 근거 보기 — 바뀐 제목·라벨을 남긴다(같은 길이·순서).
+    for (var i = 0; notes != null && i < calls.length; i++) {
+      if (identical(calls[i], out[i])) continue;
+      final before = callSubject(calls[i]);
+      final after = callSubject(out[i]);
+      if (before == after) continue;
+      notes.add(
+        VerificationNote(
+          NoteKind.titleFixed,
+          fn: out[i]['name'] as String?,
+          subject: after,
+          before: before,
+          after: after,
+        ),
+      );
+    }
+    return out;
+  }
+
+  static List<Map<String, dynamic>> _fixTitles(
+    List<Map<String, dynamic>> calls,
+    String segment,
+    String norm,
+  ) {
     return [
       for (final c in calls)
         if (c['name'] == 'add_calendar' &&
@@ -658,22 +703,38 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   @visibleForTesting
   static List<Map<String, dynamic>> dropInventedTimes(
     List<Map<String, dynamic>> calls,
-    String text,
-  ) => [
-    for (final c in calls)
-      if (c['name'] == 'add_calendar' &&
-          (c['arguments'] as Map)['time'] is String &&
-          !textMentionsHour(text, (c['arguments'] as Map)['time'] as String))
-        {
-          'name': c['name'],
-          'arguments': {
-            for (final e in (c['arguments'] as Map).entries)
-              if (e.key != 'time' && e.key != 'ampm_inferred') e.key: e.value,
-          },
-        }
-      else
-        c,
-  ];
+    String text, {
+    List<VerificationNote>? notes,
+  }) {
+    final out = [
+      for (final c in calls)
+        if (c['name'] == 'add_calendar' &&
+            (c['arguments'] as Map)['time'] is String &&
+            !textMentionsHour(text, (c['arguments'] as Map)['time'] as String))
+          {
+            'name': c['name'],
+            'arguments': {
+              for (final e in (c['arguments'] as Map).entries)
+                if (e.key != 'time' && e.key != 'ampm_inferred') e.key: e.value,
+            },
+          }
+        else
+          c,
+    ];
+    // 근거 보기 — 지운 시각을 남긴다(같은 길이·순서, 손대지 않은 호출은 같은 객체).
+    for (var i = 0; notes != null && i < calls.length; i++) {
+      if (identical(calls[i], out[i])) continue;
+      notes.add(
+        VerificationNote(
+          NoteKind.inventedTimeRemoved,
+          fn: 'add_calendar',
+          subject: callSubject(calls[i]),
+          before: (calls[i]['arguments'] as Map)['time'] as String,
+        ),
+      );
+    }
+    return out;
+  }
 
   /// 본문에 근거가 없는 금액 호출을 제거.
   ///
@@ -689,8 +750,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   @visibleForTesting
   static List<Map<String, dynamic>> dropGhostAmountCalls(
     List<Map<String, dynamic>> calls,
-    String text,
-  ) {
+    String text, {
+    List<VerificationNote>? notes,
+  }) {
     const moneyFns = {'add_expense', 'add_income'};
     final money = [
       for (var i = 0; i < calls.length; i++)
@@ -705,6 +767,16 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     }).toSet();
     if (keep.isEmpty || keep.length == money.length) return calls;
     final drop = money.toSet().difference(keep);
+    for (final i in drop) {
+      notes?.add(
+        VerificationNote(
+          NoteKind.ghostAmountDropped,
+          fn: calls[i]['name'] as String?,
+          subject: callSubject(calls[i]),
+          before: '${(calls[i]['arguments'] as Map)['amount']}',
+        ),
+      );
+    }
     return [
       for (var i = 0; i < calls.length; i++)
         if (!drop.contains(i)) calls[i],
@@ -728,8 +800,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
   @visibleForTesting
   static List<Map<String, dynamic>> retargetMisclassified(
     List<Map<String, dynamic>> calls,
-    String text,
-  ) {
+    String text, {
+    List<VerificationNote>? notes,
+  }) {
     // 돈 어휘만 있고 금액이 없으면('이번 달 말일 오후 5시 월세 송금') 지출·수입이 될 수
     // 없다 — 금액은 필수인데 문장에 없으니 모델이 지어낸 것이다(10-03 비교 실험 15번:
     // 5만 원). 그런 호출은 날짜·시각이 있으면 일정으로 돌린다.
@@ -742,6 +815,15 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     for (final c in calls) {
       final name = c['name'] as String;
       final args = Map<String, dynamic>.from(c['arguments'] as Map);
+      // 근거 보기 — 종류를 바꾸거나 버린 호출을 남긴다.
+      void note(NoteKind kind) => notes?.add(
+        VerificationNote(
+          kind,
+          fn: name,
+          subject: callSubject(c),
+          before: args['amount']?.toString(),
+        ),
+      );
       Map<String, dynamic> asCalendar(String? title) => {
         'name': 'add_calendar',
         'arguments': {
@@ -759,6 +841,7 @@ class FunctionGemmaLlm implements OnDeviceLlm {
             final incomeOnly =
                 _incomeCue.hasMatch(text) && !_spendCue.hasMatch(text);
             if (name == 'add_expense' && incomeOnly) {
+              note(NoteKind.expenseToIncome);
               out.add({
                 'name': 'add_income',
                 'arguments': {
@@ -771,25 +854,33 @@ class FunctionGemmaLlm implements OnDeviceLlm {
               out.add(c);
             }
           } else if (hasWhen && !chatter) {
+            note(NoteKind.amountlessToCalendar);
             out.add(
               asCalendar(
                 args['merchant'] as String? ?? koreanTitleFallback(text),
               ),
             );
+          } else {
+            note(NoteKind.amountlessDropped);
           }
           break;
         case 'set_alarm':
           if (hasAlarm) {
             out.add(c);
           } else if (!chatter) {
+            note(NoteKind.alarmToCalendar);
             out.add(
               asCalendar(koreanTitleFallback(text) ?? args['label'] as String?),
             );
+          } else {
+            note(NoteKind.calendarDropped);
           }
           break;
         case 'add_calendar':
-          if (chatter) break;
-          if (!hasWhen && !_scheduleVerb.hasMatch(text)) break;
+          if (chatter || (!hasWhen && !_scheduleVerb.hasMatch(text))) {
+            note(NoteKind.calendarDropped);
+            break;
+          }
           out.add(c);
           break;
         default:
@@ -844,8 +935,9 @@ class FunctionGemmaLlm implements OnDeviceLlm {
 
   Future<List<Map<String, dynamic>>> _parseOnce(
     InferenceModel model,
-    String text,
-  ) async {
+    String text, [
+    List<VerificationNote>? notes,
+  ]) async {
     try {
       final chat = await model.createChat(
         tools: _tools,
@@ -900,8 +992,10 @@ class FunctionGemmaLlm implements OnDeviceLlm {
         retargetMisclassified(
           calls.where((c) => _allowed.contains(c['name'])).toList(),
           text,
+          notes: notes,
         ),
         text,
+        notes: notes,
       );
       return dropInventedTimes(
         filtered
@@ -911,10 +1005,12 @@ class FunctionGemmaLlm implements OnDeviceLlm {
                 c['arguments'] as Map<String, dynamic>,
                 text,
                 totalCalls: filtered.length,
+                notes: notes,
               ),
             )
             .toList(),
         text,
+        notes: notes,
       );
     } catch (e) {
       debugPrint('FunctionGemma parse failed: $e');
@@ -956,8 +1052,15 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     Map<String, dynamic> args,
     String text, {
     required int totalCalls,
+    List<VerificationNote>? notes,
   }) {
-    final fixed = fixDateTime(name, args, text, totalCalls: totalCalls);
+    final fixed = fixDateTime(
+      name,
+      args,
+      text,
+      totalCalls: totalCalls,
+      notes: notes,
+    );
     if (ampmInferredFor(name, text, totalCalls: totalCalls)) {
       (fixed['arguments'] as Map<String, dynamic>)['ampm_inferred'] = 1;
     }
@@ -973,28 +1076,57 @@ class FunctionGemmaLlm implements OnDeviceLlm {
     Map<String, dynamic> args,
     String text, {
     required int totalCalls,
+    List<VerificationNote>? notes,
   }) {
     final single = totalCalls == 1;
+    // 근거 보기 — 덮어쓴 값을 모델 값과 함께 남긴다(인자 집합은 그대로).
+    final subject = callSubject({'arguments': args});
+    void note(NoteKind kind, Object? before, Object? after) => notes?.add(
+      VerificationNote(
+        kind,
+        fn: name,
+        subject: subject,
+        before: before?.toString(),
+        after: after?.toString(),
+      ),
+    );
     if (name == 'add_calendar' || name == 'add_expense') {
       final dateCount = countKoreanDateExprs(text);
       if (single && dateCount == 1) {
         final d = extractKoreanDate(text, now: _now);
-        if (d != null) args['date'] = d;
+        if (d != null) {
+          note(NoteKind.dateComputed, args['date'], d);
+          args['date'] = d;
+        }
       } else if (name == 'add_expense' && dateCount == 0) {
+        if (args['date'] != null) {
+          note(NoteKind.dateComputed, args['date'], null);
+        }
         args.remove('date'); // 환각 방지 — 언급 없으면 오늘로
       }
     }
     if (name == 'add_calendar' || name == 'set_alarm') {
       if (single && countKoreanTimeExprs(text) == 1) {
         final tm = extractKoreanTime(text);
-        if (tm != null) args['time'] = tm;
+        if (tm != null) {
+          note(NoteKind.timeFromRule, args['time'], tm);
+          args['time'] = tm;
+        }
       }
     }
     // 압축 금액('만 2천원'·'45만원')의 자릿수 산술도 날짜와 같은 이유로 덮어쓴다.
     if (name == 'add_expense' || name == 'add_income') {
       if (single && countKoreanAmountExprs(text) == 1) {
         final a = extractKoreanAmount(text);
-        if (a != null) args['amount'] = a;
+        if (a != null) {
+          final before = num.tryParse('${args['amount']}');
+          note(
+            NoteKind.amountComputed,
+            before == null ? args['amount'] : before.round(),
+            a,
+          );
+          args['amount'] = a;
+        }
       }
     }
     return {'name': name, 'arguments': args};

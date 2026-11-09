@@ -33,7 +33,9 @@ import '../../suggestions/suggestion_actions.dart';
 import '../../suggestions/suggestion_providers.dart';
 import '../data/applied_record.dart';
 import '../data/clarification.dart';
+import '../data/evidence_log.dart';
 import '../data/function_dispatcher.dart';
+import '../data/input_evidence.dart';
 import '../data/input_result_summary.dart';
 import '../data/input_suggestions.dart';
 import '../data/input_submission_controller.dart';
@@ -42,6 +44,7 @@ import '../data/record_correction.dart';
 import '../voice/voice_input.dart';
 import '../voice/voice_mic_button.dart';
 import 'ampm_correction_snack.dart';
+import 'evidence_sheet.dart';
 import 'input_assist_row.dart';
 import '../../quick/quick_entry.dart';
 import '../../usability/data/usability_probe.dart';
@@ -430,13 +433,19 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   Future<void> _suggestionMenu(InputSuggestion s, Offset at) async {
     final l = AppLocalizations.of(context)!;
     final canPin = ref.read(favoritesEnabledProvider).valueOrNull ?? false;
+    // 이번 실행에서 보낸 문장이면 그때의 근거를 다시 연다.
+    final evidence = ref.read(evidenceLogProvider.notifier).of(s.text);
     final choice = await _menuAt(at, [
       PopupMenuItem(value: 'edit', child: Text(l.suggestEdit)),
+      if (evidence != null) PopupMenuItem(value: 'why', child: Text(l.evOpen)),
       if (canPin) PopupMenuItem(value: 'pin', child: Text(l.favoriteAdd)),
       PopupMenuItem(value: 'hide', child: Text(l.suggestHide)),
     ]);
     if (!mounted) return;
     if (choice == 'edit') _fill(s.text);
+    if (choice == 'why' && evidence != null) {
+      await showEvidenceSheet(context, evidence);
+    }
     if (choice == 'pin') await _pinFavorite(Favorite.text(s.text));
     if (choice == 'hide') await _hideSuggestion(s);
   }
@@ -648,6 +657,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           ),
         );
       }
+      // 근거 보기 — 저장한 값마다의 출처와 검증이 바꾼 것. 결과 알림의 본문 링크로 열고,
+      // 알림이 닫힌 뒤에는 최근 입력 칩의 메뉴로 다시 연다.
+      final openEvidence = tone == SnackTone.info
+          ? _evidenceOpener(container, text, logic, dispatcher)
+          : null;
       if (dispatcher.ambiguousTimes.isNotEmpty) {
         // 오전/오후를 규칙이 고른 시각이 있으면 정정 버튼이 되돌리기보다 먼저다 —
         // 스낵바 버튼은 하나이고, 이 경우 틀렸을 가능성이 가장 큰 것이 그 시각이다.
@@ -659,9 +673,18 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           ambiguous: dispatcher.ambiguousTimes,
           inputText: text,
           message: msg,
+          onDetails: openEvidence,
         );
       } else {
-        _showResult(messenger, container, l, msg, tone, dispatcher.applied);
+        _showResult(
+          messenger,
+          container,
+          l,
+          msg,
+          tone,
+          dispatcher.applied,
+          onDetails: openEvidence,
+        );
       }
     } catch (e) {
       debugPrint('parse error: $e');
@@ -787,8 +810,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     AppLocalizations l,
     String msg,
     SnackTone tone,
-    List<AppliedRecord> applied,
-  ) {
+    List<AppliedRecord> applied, {
+    VoidCallback? onDetails,
+  }) {
     final records = List<AppliedRecord>.unmodifiable(applied);
     final undo = tone == SnackTone.info && canUndoAll(records);
     showAppSnack(
@@ -796,6 +820,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       msg,
       tone: tone,
       replace: true,
+      detailsLabel: onDetails == null ? null : l.evOpen,
+      onDetails: onDetails,
       actionLabel: undo ? l.commonUndo : null,
       onAction: undo
           ? () async {
@@ -820,6 +846,32 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             }
           : null,
     );
+  }
+
+  /// 이번 제출의 근거를 만들어 기록해 두고, 여는 함수를 돌려준다. 반영한 호출이
+  /// 없거나 보여 줄 것이 없으면 null.
+  VoidCallback? _evidenceOpener(
+    ProviderContainer container,
+    String submitted,
+    InputSubmissionController logic,
+    FunctionDispatcher dispatcher,
+  ) {
+    final read = logic.evidenceText;
+    if (read == null) return null;
+    final evidence = buildInputEvidence(
+      text: read,
+      origin: logic.evidenceOrigin,
+      calls: dispatcher.batchCalls,
+      applied: dispatcher.applied,
+      appliedFrom: dispatcher.appliedFrom,
+      notes: logic.notes,
+    );
+    if (evidence.isEmpty) return null;
+    container.read(evidenceLogProvider.notifier).add(submitted, evidence);
+    return () {
+      // 알림은 입력바보다 오래 살 수 있다 — 화면이 떠났으면 열지 않는다.
+      if (mounted) unawaited(showEvidenceSheet(context, evidence));
+    };
   }
 
   /// 함수 실행 규칙은 [FunctionDispatcher] 가 갖는다. 위젯은 UI 조각만 주입한다.
@@ -1321,6 +1373,10 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           onLongPress: (at) => _suggestionMenu(s, at),
           semanticActions: {
             CustomSemanticsAction(label: l.suggestEdit): () => _fill(s.text),
+            if (ref.read(evidenceLogProvider.notifier).of(s.text)
+                case final evidence?)
+              CustomSemanticsAction(label: l.evOpen): () =>
+                  showEvidenceSheet(context, evidence),
             CustomSemanticsAction(label: l.suggestHide): () =>
                 _hideSuggestion(s),
           },
