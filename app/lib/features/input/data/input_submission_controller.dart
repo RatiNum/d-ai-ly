@@ -14,6 +14,7 @@ import '../../../core/services/relative_time.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
 import 'clarification.dart';
+import 'input_normalizer.dart';
 import 'short_forms.dart';
 
 /// 제출 한 건이 어떻게 끝났는가. 위젯은 이 값을 l10n 문구로 바꿔 보여줄 뿐이다.
@@ -102,6 +103,9 @@ class InputSubmissionController {
   /// 제출이 끝난 뒤 도착한 초안은 버린다(백엔드 결과가 이미 반영됐다).
   bool _settled = false;
 
+  /// 사용자가 친 그대로의 문장 — 기록용. 파서·보정은 정규화한 문장을 받는다.
+  String _typed = '';
+
   /// 이번 제출의 상호작용 기록(기다리지 않고 남긴다). 최근 입력 제안처럼 기록에서
   /// 계산하는 것은 이것이 끝난 뒤 다시 읽는다. 기록하지 않은 제출이면 null.
   Future<void>? get logged => _logged;
@@ -117,8 +121,11 @@ class InputSubmissionController {
   }) async {
     _settled = false;
     _pendingOnDevice = null;
-    // 짧게 친 요일('토 7시 영화')을 편다 — 서버·기기 경로가 같은 문장을 받는다.
-    text = expandWeekdayShorthand(text);
+    // 기록(최근 입력·회고)에는 사용자가 친 그대로 남긴다 — 정규화는 해석용이다.
+    _typed = text;
+    // 지저분한 입력('낼3시치과ㄱㄱ', '오후 세 시에 회 의')을 파서가 읽는 꼴로 펴고, 짧게 친
+    // 요일('토 7시 영화')도 편다 — 서버·기기 경로와 아래 보정이 모두 같은 문장을 받는다.
+    text = parseInputOf(text);
     try {
       // 링크가 아예 없으면 백엔드를 두드릴 이유가 없다(연결 타임아웃 대기 회피).
       if (!await connectivity.isConnected()) {
@@ -257,10 +264,7 @@ class InputSubmissionController {
       funcs = await ruleBased.parse(text, basicOnly: true);
     }
     if (funcs.isEmpty) return SubmitOutcome(whenEmpty);
-    // 상대 시각은 기기 시계로 — 기기 모델이 '3분 뒤'를 03:00 으로 읽었다(10-03 범위 C).
-    funcs = applyRelativeTime(funcs, text);
-    // 기기 경로는 지출 분류를 비워 두는 일이 많다 — 문장 낱말로 채운다(10-06 확인 리허설).
-    funcs = fillExpenseCategories(funcs, text);
+    funcs = postProcessOnDeviceCalls(funcs, text);
     onInputConsumed();
     await apply(funcs);
     unawaited(_logged = _log(text, funcs, contextTab, source: 'on_device'));
@@ -294,10 +298,23 @@ class InputSubmissionController {
     required String source,
   }) async {
     await interactions.logInteraction(
-      inputText: text,
+      inputText: _typed.isEmpty ? text : _typed,
       functions: calls,
       contextTab: contextTab,
       source: source,
     );
   }
+}
+
+/// 기기 경로(모델·규칙 파서) 호출에 앱이 덧입히는 결정적 후처리 — 오프라인 체인과
+/// 측정 도구(test/tool/noisy_eval_test.dart)가 같은 함수를 지난다.
+List<Map<String, dynamic>> postProcessOnDeviceCalls(
+  List<Map<String, dynamic>> funcs,
+  String text, {
+  DateTime? now,
+}) {
+  // 상대 시각은 기기 시계로 — 기기 모델이 '3분 뒤'를 03:00 으로 읽었다(10-03 범위 C).
+  funcs = applyRelativeTime(funcs, text, now: now);
+  // 기기 경로는 지출 분류를 비워 두는 일이 많다 — 문장 낱말로 채운다(10-06 확인 리허설).
+  return fillExpenseCategories(funcs, text);
 }
