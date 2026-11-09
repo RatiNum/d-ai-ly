@@ -92,9 +92,19 @@ Rules:
 
 # 가리키는 대상 없는 대명사만 있는 goal_hint — '그거 다음 주로 미뤄줘'.
 _BARE_REFERENT = re.compile(
-    r"^\s*(그거|그것|그건|이거|이것|이건|저거|저것|그|이|저)?\s*(목표|일정|거|것|계획)?\s*$"
+    r"^\s*(그거|그것|그건|이거|이것|이건|저거|저것|그|이|저)?\s*(목표|일정|거|것|계획|기록|내역)?\s*$"
 )
-_NEEDS_REFERENT = ("reschedule_goal", "check_progress")
+# 함수 → 대상을 가리키는 인자. 고치기·지우기도 대상이 없으면 앱이 아무 기록이나 건드릴 수 있다.
+_NEEDS_REFERENT = {
+    "reschedule_goal": "goal_hint",
+    "check_progress": "goal_hint",
+    "edit_record": "target_hint",
+    "delete_record": "target_hint",
+}
+_REFERENT_QUESTION = {
+    "goal_hint": "어느 목표를 말씀하시는지 알려주세요.",
+    "target_hint": "어떤 기록을 말씀하시는지 알려주세요.",
+}
 
 
 def guard_referent(functions_called: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -106,20 +116,28 @@ def guard_referent(functions_called: List[Dict[str, Any]]) -> List[Dict[str, Any
     한 번 더 본다(LLM 은 고르고 코드는 검증한다).
     '커피 4500원 쓰고 그거 미뤄줘'처럼 다른 일이 섞이면 지출은 그대로 저장하고 미루기만
     묻는다 — 앱은 저장 문장과 되묻기 질문을 함께 보여 준다. 되묻기는 한 번만 넣는다.
+    고치기·지우기(edit_record·delete_record)도 같다 — '그거 지워줘'의 '그거'를 고르면 문장에
+    없던 기록을 지운다. 단 '방금 거 취소'(kind=last)는 앱이 아는 바로 앞 입력이 대상이고,
+    날짜를 말한 '내일 일정 지워줘'는 앱이 그 날의 일정에서 찾거나 고르게 하므로 묻지 않는다.
     """
     out: List[Dict[str, Any]] = []
     asked = any(f.get("name") == "request_clarification" for f in functions_called)
     for f in functions_called:
-        hint = str((f.get("arguments") or {}).get("goal_hint") or "")
-        if f.get("name") in _NEEDS_REFERENT and _BARE_REFERENT.match(hint):
+        args = f.get("arguments") or {}
+        field = _NEEDS_REFERENT.get(f.get("name") or "")
+        hint = str(args.get(field) or "") if field else ""
+        bare = field is not None and _BARE_REFERENT.match(hint) is not None
+        if bare and field == "target_hint":
+            bare = args.get("kind") != "last" and not str(args.get("target_date") or "").strip()
+        if bare:
             if not asked:
                 out.append(
                     {
                         "name": "request_clarification",
                         "arguments": {
                             "intent": f["name"],
-                            "missing_fields": ["goal_hint"],
-                            "question_ko": "어느 목표를 말씀하시는지 알려주세요.",
+                            "missing_fields": [field],
+                            "question_ko": _REFERENT_QUESTION[field],
                         },
                     }
                 )
@@ -226,6 +244,29 @@ def backfill_diary_mood(
     return functions_called
 
 
+EDIT_RULES = """
+CHANGING OR REMOVING SAVED RECORDS (edit_record / delete_record):
+- Use edit_record / delete_record ONLY when the user changes or removes something that is
+  ALREADY saved: "치과 4시로 옮겨줘", "내일 회의 모레로 미뤄줘", "점심값 9천원 아니고 8천원이야",
+  "금요일 회식 지워줘", "7시 알람 꺼줘". Words like 옮겨·미뤄·당겨·늦춰·바꿔·고쳐·수정·변경·
+  아니고 mean edit; 지워·삭제·취소·빼·꺼 mean delete.
+- A sentence that asks to CREATE something ("잡아줘", "넣어줘", "추가해줘", "기록해줘",
+  "맞춰줘", "등록해줘") is an add_* call even when it names a time — never edit_record.
+- kind: event (일정), expense (지출), income (수입), alarm (알람).
+- target_hint = the user's words that identify the saved record: its title, merchant or alarm
+  name, plus its OLD time or OLD amount if said ("점심값 9천원 아니고 8천원이야" →
+  target_hint "점심값 9천원", new_amount 8000; "7시 알람 6시 반으로" → target_hint "7시 알람",
+  new_time "6시 반"). The record's OLD date words go in target_date ("내일 회의" → "내일").
+- Copy dates and times EXACTLY AS WRITTEN: new_date "모레", new_time "4시", target_date "금요일".
+  Do NOT convert them to YYYY-MM-DD or HH:MM and do not add 오전/오후 the user did not say —
+  the app computes them against the saved record (it keeps the event's length).
+- Only an interval ("하루 미뤄줘", "30분 당겨줘", "1시간 늦춰줘") → shift with the words as written.
+- Undo of the previous input ("방금 거 취소", "방금 거 지워줘", "방금 한 거 되돌려줘") →
+  delete_record(kind="last", target_hint="방금 거"). Do not guess a kind for it.
+- If the saved record is named only by a pronoun ("그거 지워줘") → request_clarification.
+"""
+
+
 DIARY_RULES = """
 DIARY MODE — the input is a one-line diary entry about the user's day, not a command.
 Extract EVERY distinct fact it contains, each as its own call, in the order written:
@@ -274,7 +315,8 @@ class LLMService:
         base = SYSTEM_PROMPT.format(
             today=today.isoformat(), weekday=today.strftime("%A"), now=now
         )
-        return base + DIARY_RULES if mode == functions.DIARY else base
+        # 일기 모드에는 고치기·지우기 함수가 없으니 그 규칙도 넣지 않는다.
+        return base + (DIARY_RULES if mode == functions.DIARY else EDIT_RULES)
 
     def _config(
         self, mode: str, offline: bool, today: date, now: str = "09:00"

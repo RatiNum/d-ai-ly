@@ -3,7 +3,8 @@ eval_100.py — 함수 선택 정확도 실측(기초 제안서 100케이스 + 2
 
 원 20케이스(v8 방식) + 신규 80케이스(BASIC 30·COACH 30·경계 20) = scripts/eval_cases_100.json.
 2학기 확장 30케이스(일기 15·사진 15) = scripts/eval_cases_ext30.json. 제안서 목표는 130케이스
-95% 이상 유지다.
+95% 이상 유지다. 같은 파일 끝에 고치기·지우기 15케이스(group "edit": edit_record·delete_record,
+만들기와의 경계, 대상 없는 지우기)를 붙였다 — 기본 실행은 145케이스다.
 케이스: {"text","required":[],"allow":[], "mode"?, "count"?, "args"?}
   · mode 없음 → /parse coach 모드(입력바)
   · mode "diary" → /parse diary 모드(하루 한 줄 일기, 되묻기 없음)
@@ -19,9 +20,11 @@ eval_100.py — 함수 선택 정확도 실측(기초 제안서 100케이스 + 2
 
 실행 (GEMINI_API_KEY 필요):
     cd C:\\D-AI-LY\\backend
-    python scripts\\eval_100.py              # 130케이스 전부
+    python scripts\\eval_100.py              # 145케이스 전부
+    python scripts\\eval_100.py --only 130   # 이전 130케이스(고치기·지우기 제외)
     python scripts\\eval_100.py --only 100   # 기존 100케이스만(이전 수치와 비교)
     python scripts\\eval_100.py --only ext   # 사진·일기 30케이스만
+    python scripts\\eval_100.py --only edit  # 고치기·지우기 15케이스만
     (무료/저쿼터 키는 EVAL_DELAY_MS=4000 으로 호출 간격을 벌린다 — 15 RPM 대응)
 """
 import asyncio
@@ -60,12 +63,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def load_cases(only: str | None = None) -> list[dict]:
     base = json.load(open(os.path.join(HERE, "eval_cases_100.json"), encoding="utf-8"))
-    ext = json.load(open(os.path.join(HERE, "eval_cases_ext30.json"), encoding="utf-8"))
+    ext_all = json.load(open(os.path.join(HERE, "eval_cases_ext30.json"), encoding="utf-8"))
+    # 고치기·지우기 케이스(group "edit")는 확장 파일 끝에 붙어 있다. 이전 130케이스 수치와
+    # 비교할 때는 --only 130 으로 뺀다.
+    edit = [c for c in ext_all if c.get("group") == "edit"]
+    ext = [c for c in ext_all if c.get("group") != "edit"]
     if only == "100":
         return base
     if only == "ext":
         return ext
-    return base + ext
+    if only == "edit":
+        return edit
+    if only == "130":
+        return base + ext
+    return base + ext + edit
 
 
 def score(case: dict, calls: list[dict]) -> bool:

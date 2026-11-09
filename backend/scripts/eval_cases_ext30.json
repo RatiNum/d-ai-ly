@@ -270,5 +270,192 @@
   "required": [],
   "allow": [],
   "count": 0
+ },
+ {
+  "group": "edit",
+  "text": "치과 4시로 옮겨줘",
+  "required": [
+   "edit_record"
+  ],
+  "allow": [],
+  "args": {
+   "edit_record": {
+    "kind": "event"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "내일 회의 모레로 미뤄줘",
+  "required": [
+   "edit_record"
+  ],
+  "allow": [],
+  "args": {
+   "edit_record": {
+    "kind": "event"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "팀 회의 하루만 미뤄줘",
+  "required": [
+   "edit_record"
+  ],
+  "allow": [],
+  "args": {
+   "edit_record": {
+    "kind": "event"
+   }
+  },
+  "note": "간격만 말한 미루기 — shift"
+ },
+ {
+  "group": "edit",
+  "text": "점심값 9천원 아니고 8천원이야",
+  "required": [
+   "edit_record"
+  ],
+  "allow": [],
+  "args": {
+   "edit_record": {
+    "kind": "expense",
+    "new_amount": 8000
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "어제 택시비 1만 2천원으로 고쳐줘",
+  "required": [
+   "edit_record"
+  ],
+  "allow": [],
+  "args": {
+   "edit_record": {
+    "kind": "expense",
+    "new_amount": 12000
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "기상 알람 6시 반으로 바꿔줘",
+  "required": [
+   "edit_record"
+  ],
+  "allow": [],
+  "args": {
+   "edit_record": {
+    "kind": "alarm"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "이번 달 용돈 수입 5만원으로 수정해줘",
+  "required": [
+   "edit_record"
+  ],
+  "allow": [],
+  "args": {
+   "edit_record": {
+    "kind": "income",
+    "new_amount": 50000
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "방금 거 취소",
+  "required": [
+   "delete_record"
+  ],
+  "allow": [],
+  "args": {
+   "delete_record": {
+    "kind": "last"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "방금 거 지워줘",
+  "required": [
+   "delete_record"
+  ],
+  "allow": [],
+  "args": {
+   "delete_record": {
+    "kind": "last"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "금요일 회식 지워줘",
+  "required": [
+   "delete_record"
+  ],
+  "allow": [],
+  "args": {
+   "delete_record": {
+    "kind": "event"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "7시 알람 꺼줘",
+  "required": [
+   "delete_record"
+  ],
+  "allow": [],
+  "args": {
+   "delete_record": {
+    "kind": "alarm"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "어제 편의점 지출 삭제해줘",
+  "required": [
+   "delete_record"
+  ],
+  "allow": [],
+  "args": {
+   "delete_record": {
+    "kind": "expense"
+   }
+  }
+ },
+ {
+  "group": "edit",
+  "text": "내일 오후 3시 치과 예약 잡아줘",
+  "required": [
+   "add_calendar"
+  ],
+  "allow": [],
+  "note": "만들라는 말 — 시각이 있어도 고치기가 아니다"
+ },
+ {
+  "group": "edit",
+  "text": "커피 4500원 기록하고 회의는 모레로 미뤄줘",
+  "required": [
+   "add_expense",
+   "edit_record"
+  ],
+  "allow": []
+ },
+ {
+  "group": "edit",
+  "text": "그거 지워줘",
+  "required": [
+   "request_clarification"
+  ],
+  "allow": [],
+  "note": "대상 없는 지우기는 되묻는다(서버 가드)"
  }
 ]

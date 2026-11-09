@@ -413,3 +413,73 @@ def test_backfill_diary_mood_uses_the_real_mood_word_after_a_negated_one():
 
     out = backfill_diary_mood([], "돈은 별로 안 썼는데 너무 피곤했다", "diary")
     assert out[0]["arguments"] == {"level": 2, "note": "돈은 별로 안 썼는데"}
+
+
+# ── 고치기·지우기(edit_record·delete_record) ─────────────────────────────
+
+
+def test_edit_rules_in_prompt_except_diary():
+    """기록을 고치고 지우는 규칙은 입력바(coach·basic) 프롬프트에만 — 일기 모드엔 그 함수가 없다."""
+    from datetime import date
+
+    coach = LLMService.system_prompt(date(2026, 11, 9), "coach", "10:00")
+    basic = LLMService.system_prompt(date(2026, 11, 9), "basic", "10:00")
+    diary = LLMService.system_prompt(date(2026, 11, 9), "diary", "10:00")
+    for p in (coach, basic):
+        assert "edit_record" in p and "delete_record" in p
+        # 날짜·시각은 말 그대로 — 앱이 원래 기록 기준으로 계산한다.
+        assert "EXACTLY AS WRITTEN" in p and 'new_date "모레"' in p
+        # 만들라는 말은 추가다(고치기와 가르는 규칙).
+        assert "잡아줘" in p and "never edit_record" in p
+        assert 'kind="last"' in p
+    assert "edit_record" not in diary
+
+
+@pytest.mark.parametrize(
+    "name,args",
+    [
+        ("delete_record", {"kind": "event", "target_hint": "그거"}),
+        ("edit_record", {"kind": "event", "target_hint": "그 일정", "new_time": "4시"}),
+        ("delete_record", {"kind": "expense", "target_hint": ""}),
+    ],
+)
+def test_bare_referent_edit_call_becomes_clarification(name, args):
+    """'그거 지워줘' — 무엇을 지울지 문장에 없으면 앱이 아무 기록이나 지우지 않게 되묻는다."""
+    from services.llm_service import guard_referent
+
+    out = guard_referent([{"name": name, "arguments": args}])
+    assert [f["name"] for f in out] == ["request_clarification"]
+    assert out[0]["arguments"]["intent"] == name
+    assert out[0]["arguments"]["missing_fields"] == ["target_hint"]
+    assert "기록" in out[0]["arguments"]["question_ko"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"kind": "last", "target_hint": "방금 거"},
+        {"kind": "event", "target_hint": "일정", "target_date": "내일"},
+        {"kind": "event", "target_hint": "치과", "new_time": "4시"},
+        {"kind": "alarm", "target_hint": "7시 알람"},
+    ],
+)
+def test_edit_calls_with_a_target_pass_the_guard(args):
+    """'방금 거 취소'(last)·날짜가 있는 '내일 일정 지워줘'·이름 있는 대상은 그대로 간다."""
+    from services.llm_service import guard_referent
+
+    calls = [{"name": "delete_record", "arguments": args}]
+    assert guard_referent(calls) == calls
+
+
+def test_edit_call_passes_through_parse(monkeypatch):
+    """서버는 고치기 인자를 바꾸지 않는다 — 말 그대로의 '모레'·'4시'를 앱에 넘긴다."""
+    svc = LLMService(api_key="test-key")
+    args = {"kind": "event", "target_hint": "회의", "target_date": "내일", "new_date": "모레"}
+
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
+        return _fake_response(parts=[_fn_part("edit_record", dict(args))])
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    out = asyncio.run(svc.call_function(text="내일 회의 모레로 미뤄줘"))
+    assert out["needs_clarification"] is False
+    assert out["functions_called"] == [{"name": "edit_record", "arguments": args}]

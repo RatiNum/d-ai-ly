@@ -20,6 +20,21 @@ SOT_SPEC = {
     "reschedule_goal": ({"goal_hint"}, {"goal_hint", "mode"}),
     "check_progress": ({"goal_hint"}, {"goal_hint"}),
     "record_mood": ({"level"}, {"level", "note"}),
+    "edit_record": (
+        {"kind", "target_hint"},
+        {
+            "kind",
+            "target_hint",
+            "target_date",
+            "new_date",
+            "new_time",
+            "shift",
+            "new_title",
+            "new_amount",
+            "new_category",
+        },
+    ),
+    "delete_record": ({"kind", "target_hint"}, {"kind", "target_hint", "target_date"}),
     "request_clarification": (
         {"intent", "missing_fields", "question_ko"},
         {"intent", "missing_fields", "question_ko"},
@@ -27,9 +42,10 @@ SOT_SPEC = {
 }
 
 
-def test_total_count_is_ten():
-    assert len(functions.ALL_DECLARATIONS) == 10
+def test_total_count_is_twelve():
+    assert len(functions.ALL_DECLARATIONS) == 12
     assert len(functions.BASIC_FUNCTIONS) == 4
+    assert len(functions.EDIT_FUNCTIONS) == 2
     assert len(functions.COACH_FUNCTIONS) == 4
 
 
@@ -67,19 +83,41 @@ def test_string_enums_present():
     reschedule = functions.DECLARATIONS_BY_NAME["reschedule_goal"].parameters.properties["mode"]
     assert list(create_goal.enum) == ["habit", "saving", "project"]
     assert list(reschedule.enum) == ["sprint", "extend", "redistribute"]
+    edit_kind = functions.DECLARATIONS_BY_NAME["edit_record"].parameters.properties["kind"]
+    delete_kind = functions.DECLARATIONS_BY_NAME["delete_record"].parameters.properties["kind"]
+    assert list(edit_kind.enum) == ["event", "expense", "income", "alarm"]
+    # '방금 거 취소'는 지우기의 한 종류(last)로 받는다 — 고치기에는 없다.
+    assert list(delete_kind.enum) == ["event", "expense", "income", "alarm", "last"]
+
+
+def test_edit_functions_ask_for_words_not_computed_dates():
+    """고치기·지우기는 날짜·시각을 말 그대로 받는다 — 계산은 앱이 한다(원래 기록의
+    시각을 보고 오전/오후를 정하고 일정 길이를 지킨다)."""
+    edit = functions.DECLARATIONS_BY_NAME["edit_record"].parameters.properties
+    for field in ("target_date", "new_date", "new_time"):
+        desc = edit[field].description
+        assert "말 그대로" in desc, field
+    assert "계산하지 않는다" in edit["new_date"].description
+    assert "오전/오후" in edit["new_time"].description
 
 
 def test_get_tool_subsets():
     coach = functions.get_tool("coach")
     basic = functions.get_tool("basic")
     offline = functions.get_tool("basic", offline=True)
-    assert len(coach.function_declarations) == 9
-    assert "record_mood" not in {d.name for d in coach.function_declarations}
+    assert len(coach.function_declarations) == 11
+    coach_names = {d.name for d in coach.function_declarations}
+    assert "record_mood" not in coach_names
+    assert functions.EDIT_FUNCTION_NAMES <= coach_names
     # 일기: 지출·수입·태스크 완료·일정·기분, 되묻기 없음
     diary = {d.name for d in functions.get_tool("diary").function_declarations}
     assert diary == {"add_expense", "add_income", "complete_task", "add_calendar", "record_mood"}
-    # basic 온라인: 기본 4 + 되묻기
+    # 일기는 기록이지 고치라는 말이 아니다 — 고치기·지우기를 열지 않는다.
+    assert not (diary & functions.EDIT_FUNCTION_NAMES)
+    # basic 온라인: 기본 4 + 고치기·지우기 2 + 되묻기
     basic_names = {d.name for d in basic.function_declarations}
-    assert basic_names == functions.BASIC_FUNCTION_NAMES | {"request_clarification"}
-    # 오프라인 폴백: 기본 4개만
+    assert basic_names == (
+        functions.BASIC_FUNCTION_NAMES | functions.EDIT_FUNCTION_NAMES | {"request_clarification"}
+    )
+    # 오프라인 폴백: 기본 4개만(온디바이스 모델은 고치기·지우기를 배우지 않았다)
     assert {d.name for d in offline.function_declarations} == functions.BASIC_FUNCTION_NAMES
