@@ -2755,6 +2755,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read by the app\'s rules on this device, without a language model';
 
   @override
+  String evTypedAs(String typed) {
+    return 'You typed \"$typed\"; the app tidied spacing, short forms and typos and read it as';
+  }
+
+  @override
   String get evOriginPhoto =>
       'The server interpreted the text recognized from your photo';
 

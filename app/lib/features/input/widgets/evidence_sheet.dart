@@ -268,6 +268,24 @@ class _SentenceCard extends StatelessWidget {
         child: SingleChildScrollView(child: body),
       );
     }
+    final typed = evidence.typed;
+    if (typed != null) {
+      // 입력 정규화가 문장을 폈다 — 친 문장을 먼저 밝히고, 밑줄은 편 문장에 긋는다.
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppLocalizations.of(context)!.evTypedAs(typed),
+            key: const ValueKey('evidence-typed'),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          body,
+        ],
+      );
+    }
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

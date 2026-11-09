@@ -2653,6 +2653,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get evOriginDeviceRules => '언어 모델 없이 이 기기의 규칙으로 읽었어요';
 
   @override
+  String evTypedAs(String typed) {
+    return '입력한 문장 \"$typed\"을(를) 띄어쓰기·줄임말·오타를 펴서 이렇게 읽었어요';
+  }
+
+  @override
   String get evOriginPhoto => '사진에서 읽은 글자를 서버가 해석했어요';
 
   @override

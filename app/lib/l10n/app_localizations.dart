@@ -4676,6 +4676,12 @@ abstract class AppLocalizations {
   /// **'언어 모델 없이 이 기기의 규칙으로 읽었어요'**
   String get evOriginDeviceRules;
 
+  /// No description provided for @evTypedAs.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력한 문장 \"{typed}\"을(를) 띄어쓰기·줄임말·오타를 펴서 이렇게 읽었어요'**
+  String evTypedAs(String typed);
+
   /// No description provided for @evOriginPhoto.
   ///
   /// In ko, this message translates to:

@@ -153,10 +153,12 @@ void main() {
 
     expect(find.text('어떻게 이해했나요'), findsOneWidget);
     expect(_underlined(tester), [
-      ('이번주 금욜', TextDecorationStyle.solid),
+      ('이번주 금요일', TextDecorationStyle.solid),
       ('저녁', TextDecorationStyle.wavy),
       ('회식', TextDecorationStyle.dotted),
     ]);
+    // 입력 정규화가 '금욜'을 폈다 — 친 문장을 먼저 밝힌다.
+    expect(find.byKey(const ValueKey('evidence-typed')), findsOneWidget);
     expect(find.text('검증이 바꾼 것'), findsOneWidget);
     expect(
       find.text(keepAll('모델이 넣은 시각(오후 7:00)이 문장에 없어서 지우고 종일 일정으로 저장했어요')),

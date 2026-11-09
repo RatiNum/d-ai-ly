@@ -175,6 +175,7 @@ class InputEvidence {
     required this.rows,
     required this.changes,
     required this.now,
+    this.typed,
   });
 
   /// 읽은 문장(사진이면 읽은 글자).
@@ -190,6 +191,9 @@ class InputEvidence {
 
   /// 계산 기준 시각(오늘·내일 표기).
   final DateTime now;
+
+  /// 사용자가 친 원문 — 입력 정규화가 문장을 폈을 때만(같으면 null). [text] 는 편 문장이다.
+  final String? typed;
 
   bool get isEmpty => rows.isEmpty && changes.isEmpty;
 }
@@ -210,6 +214,7 @@ InputEvidence buildInputEvidence({
   required List<int> appliedFrom,
   List<VerificationNote> notes = const [],
   DateTime? now,
+  String? typed,
 }) {
   final base = now ?? DateTime.now();
   final b = _Builder(text, origin, base);
@@ -267,6 +272,7 @@ InputEvidence buildInputEvidence({
     rows: rows,
     changes: _dedupe(changes),
     now: base,
+    typed: typed == null || typed.trim() == text.trim() ? null : typed.trim(),
   );
 }
 

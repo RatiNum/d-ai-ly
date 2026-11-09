@@ -301,6 +301,9 @@ class InputSubmissionController {
   /// 근거 보기의 재료 — 이번 제출에서 읽은 문장(요일 줄임말을 편 뒤), 읽은 쪽, 보정
   /// 규칙이 남긴 기록. 호출을 반영하지 않은 제출이면 [evidenceText] 가 null 이다.
   String? get evidenceText => _evidenceText;
+
+  /// 사용자가 친 원문(정규화 전) — 근거 보기가 '이렇게 펴서 읽었다'를 밝힌다.
+  String get evidenceTyped => _typed;
   EvidenceOrigin get evidenceOrigin => _evidenceOrigin;
   List<VerificationNote> get notes => List.unmodifiable(_notes);
   String? _evidenceText;

@@ -1412,6 +1412,7 @@
   "evOriginServer": "Read by the server's language model; the app recomputed dates and times on this device",
   "evOriginDeviceModel": "Read by the on-device language model; the app computed dates, times and amounts",
   "evOriginDeviceRules": "Read by the app's rules on this device, without a language model",
+  "evTypedAs": "You typed \"{typed}\"; the app tidied spacing, short forms and typos and read it as",
   "evOriginPhoto": "The server interpreted the text recognized from your photo",
   "evSentence": "Your sentence",
   "evSentencePhoto": "Text from the photo",

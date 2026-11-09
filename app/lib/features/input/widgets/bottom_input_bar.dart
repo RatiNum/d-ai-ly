@@ -882,6 +882,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       applied: dispatcher.applied,
       appliedFrom: dispatcher.appliedFrom,
       notes: logic.notes,
+      typed: logic.evidenceTyped,
     );
     if (evidence.isEmpty) return null;
     container.read(evidenceLogProvider.notifier).add(submitted, evidence);
