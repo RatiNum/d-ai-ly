@@ -14,6 +14,7 @@ import '../../../shared/widgets/day_chips.dart';
 import '../../input/data/applied_record.dart';
 import '../../insights/patterns/event_duration.dart';
 import '../../insights/patterns/event_titles.dart';
+import '../../usability/data/usability_probe.dart';
 
 /// 일정 폼 시트 — 새 일정 추가와 기존 일정 수정을 한 화면으로 처리한다.
 ///
@@ -331,6 +332,12 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       }
     }
     invalidateCalendarRelated(ref);
+    // 사용성 측정: 폼으로 새로 넣은 것은 '기타' 저장, 고친 것은 정정.
+    if (_editing) {
+      UsabilityProbe.corrected();
+    } else {
+      UsabilityProbe.saved(UsabilityMethod.other, const ['calendar']);
+    }
     if (mounted) Navigator.of(context).pop(EventFormResult.saved);
   }
 

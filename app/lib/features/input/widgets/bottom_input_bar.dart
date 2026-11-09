@@ -44,6 +44,7 @@ import '../voice/voice_mic_button.dart';
 import 'ampm_correction_snack.dart';
 import 'input_assist_row.dart';
 import '../../quick/quick_entry.dart';
+import '../../usability/data/usability_probe.dart';
 
 /// 모든 탭 하단 고정 자연어 입력바.
 ///
@@ -256,6 +257,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 들은 글자로 입력창을 채운다. 포커스는 주지 않는다 — 말로 넣은 직후 키보드가 올라오면
   /// 안 된다.
   void _fillFromVoice(String text) {
+    UsabilityProbe.voiceUsed(); // 사용성 측정: 이어지는 문장 저장을 음성으로 센다
     _controller.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -595,6 +597,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         container
             .read(eventDurationLearningProvider)
             .noteFilled(dispatcher.applied),
+      );
+      // 사용성 측정: 문장 길로 저장한 종류를 알린다(측정이 꺼져 있으면 아무 일 없음).
+      UsabilityProbe.saved(
+        UsabilityMethod.sentence,
+        dispatcher.applied.map((r) => r.kind),
       );
       // 화면이 떠났으면 알리지 않는다(예전 _snack 과 같은 규칙). gateMessage 가 context 를 쓴다.
       if (!mounted) return;

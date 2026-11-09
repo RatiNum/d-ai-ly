@@ -10,6 +10,7 @@ import '../../../providers/clock_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/widgets/day_chips.dart';
+import '../../usability/data/usability_probe.dart';
 import '../data/quick_money_catalog.dart';
 import 'category_chips.dart';
 import 'money_actions.dart';
@@ -152,6 +153,12 @@ class _ExpenseFormSheetState extends ConsumerState<ExpenseFormSheet> {
       );
     }
     invalidateMoneyRelated(ref, month: date.substring(0, 7), income: false);
+    // 사용성 측정: 폼으로 새로 적은 것은 '기타' 저장, 고친 것은 정정.
+    if (_editing) {
+      UsabilityProbe.corrected();
+    } else {
+      UsabilityProbe.saved(UsabilityMethod.other, const ['expense']);
+    }
     if (mounted) Navigator.of(context).pop(MoneyFormResult.saved);
   }
 

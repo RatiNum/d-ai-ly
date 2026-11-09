@@ -8,6 +8,7 @@ import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/mood_provider.dart';
 import '../../alarms/data/alarm_store.dart';
+import '../../usability/data/usability_probe.dart';
 import 'applied_record.dart';
 
 /// 알람 알림 취소(기본값 NotificationService.cancel) — 테스트에서 교체 가능.
@@ -24,6 +25,7 @@ Future<void> undoApplied(
   NotificationCanceller? cancelNotification,
 }) async {
   final cancel = cancelNotification ?? NotificationService.cancel;
+  UsabilityProbe.corrected(); // 사용성 측정: 되돌리기는 정정으로 센다
   for (final r in records.reversed) {
     final id = r.id;
     if (id == null || !r.undoable) continue;

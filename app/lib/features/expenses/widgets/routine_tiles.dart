@@ -15,6 +15,7 @@ import '../../input/data/applied_record.dart';
 import '../../input/data/input_result_summary.dart' show undoneMessage;
 import '../../input/data/input_undo.dart';
 import '../../suggestions/data/favorites.dart' show josaEulReul;
+import '../../usability/data/usability_probe.dart';
 import '../data/quick_money_catalog.dart';
 import '../data/routines.dart';
 
@@ -49,6 +50,7 @@ Future<void> recordRoutineWithUndo(
     return;
   }
   invalidateMoneyRelatedIn(container, month: ym(today), income: false);
+  UsabilityProbe.saved(UsabilityMethod.tile, records.map((r) => r.kind));
   final undo = canUndoAll(records);
   showAppSnack(
     messenger,

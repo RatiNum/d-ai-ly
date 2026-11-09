@@ -14,6 +14,7 @@ import '../../../shared/quick/quick_kind_bar.dart';
 import '../../../shared/widgets/day_chips.dart';
 import '../../insights/patterns/event_duration.dart';
 import '../../insights/patterns/event_titles.dart';
+import '../../usability/data/usability_probe.dart';
 import '../data/event_templates.dart';
 import '../data/quick_event_saver.dart';
 import 'event_form.dart';
@@ -48,6 +49,7 @@ class QuickEventSheet extends ConsumerStatefulWidget {
     );
     if (result is QuickSwitch) return result;
     if (result is QuickEventSaved) {
+      UsabilityProbe.saved(UsabilityMethod.quick, const ['calendar']);
       _announce(messenger, container, l, result);
     } else if (result is _Draft && context.mounted) {
       await EventFormSheet.show(
@@ -74,6 +76,7 @@ class QuickEventSheet extends ConsumerStatefulWidget {
       replace: true,
       actionLabel: l.commonUndo,
       onAction: () async {
+        UsabilityProbe.corrected();
         try {
           await container
               .read(calendarRepositoryProvider)

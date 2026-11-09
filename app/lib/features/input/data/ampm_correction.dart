@@ -8,6 +8,7 @@ import '../../calendar/data/calendar_repository.dart';
 import '../../insights/data/interaction_repository.dart';
 import '../../insights/patterns/event_duration.dart'
     show hhmmPlus, minutesBetween;
+import '../../usability/data/usability_probe.dart';
 import 'function_dispatcher.dart';
 
 /// 오전/오후를 규칙이 골라 저장한 레코드 — 결과 카드의 원탭 정정 대상.
@@ -107,6 +108,7 @@ class AmpmCorrectionService {
     AmbiguousTime target, {
     required String inputText,
   }) async {
+    UsabilityProbe.corrected(); // 사용성 측정: 오전/오후 정정
     var next = target.withTime(target.flipped);
     if (target.kind == 'calendar') {
       await calendar.updateEvent(target.id, time: next.time);

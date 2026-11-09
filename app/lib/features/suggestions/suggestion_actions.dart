@@ -12,6 +12,7 @@ import '../expenses/data/quick_money_saver.dart';
 import '../input/data/applied_record.dart';
 import '../input/data/input_result_summary.dart' show undoneMessage;
 import '../input/data/input_undo.dart';
+import '../usability/data/usability_probe.dart';
 import 'data/favorites.dart';
 import 'data/suggestion_saver.dart';
 import 'data/time_patterns.dart';
@@ -26,6 +27,8 @@ void announceSuggestedSave(
   AppliedRecord record, {
   required String label,
 }) {
+  // 사용성 측정: 자주 쓰는 기록 타일·즐겨찾기·시간대 제안·오늘 다시 기록이 모두 이 길이다.
+  UsabilityProbe.saved(UsabilityMethod.tile, [record.kind]);
   final records = [record];
   final undo = canUndoAll(records);
   showAppSnack(

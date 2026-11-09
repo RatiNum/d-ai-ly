@@ -842,6 +842,246 @@ abstract class AppLocalizations {
   /// **'시연용 데이터를 지웠어요'**
   String get setDemoSeedCleared;
 
+  /// No description provided for @usabilityMode.
+  ///
+  /// In ko, this message translates to:
+  /// **'사용성 측정'**
+  String get usabilityMode;
+
+  /// No description provided for @usabilityModeSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'전시 부스용이에요. 과제마다 누른 횟수와 걸린 시간을 재고, 기록은 이 기기에만 남아요'**
+  String get usabilityModeSub;
+
+  /// No description provided for @usabilityResults.
+  ///
+  /// In ko, this message translates to:
+  /// **'측정 결과'**
+  String get usabilityResults;
+
+  /// No description provided for @usabilityResultsSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'참가자·과제별 기록과 입력 방식별 평균을 보고 CSV로 내보내요'**
+  String get usabilityResultsSub;
+
+  /// No description provided for @usabilityPanelOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'측정 패널 열기'**
+  String get usabilityPanelOpen;
+
+  /// No description provided for @usabilityPanelClose.
+  ///
+  /// In ko, this message translates to:
+  /// **'측정 패널 접기'**
+  String get usabilityPanelClose;
+
+  /// No description provided for @usabilityParticipant.
+  ///
+  /// In ko, this message translates to:
+  /// **'참가자'**
+  String get usabilityParticipant;
+
+  /// No description provided for @usabilityNextParticipant.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 참가자'**
+  String get usabilityNextParticipant;
+
+  /// No description provided for @usabilityEnterParticipant.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 입력'**
+  String get usabilityEnterParticipant;
+
+  /// No description provided for @usabilityParticipantHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: P6'**
+  String get usabilityParticipantHint;
+
+  /// No description provided for @usabilityParticipantNeeded.
+  ///
+  /// In ko, this message translates to:
+  /// **'참가자를 먼저 고르세요'**
+  String get usabilityParticipantNeeded;
+
+  /// No description provided for @usabilityTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'과제'**
+  String get usabilityTask;
+
+  /// No description provided for @usabilityStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작'**
+  String get usabilityStart;
+
+  /// No description provided for @usabilityStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝내기'**
+  String get usabilityStop;
+
+  /// No description provided for @usabilitySkip.
+  ///
+  /// In ko, this message translates to:
+  /// **'건너뛰기'**
+  String get usabilitySkip;
+
+  /// No description provided for @usabilityLive.
+  ///
+  /// In ko, this message translates to:
+  /// **'{taps}탭 · {seconds}초'**
+  String usabilityLive(int taps, int seconds);
+
+  /// No description provided for @usabilityAttemptLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'{method} · {taps}탭 · {seconds}초'**
+  String usabilityAttemptLine(String method, int taps, String seconds);
+
+  /// No description provided for @usabilityMethodSentence.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장'**
+  String get usabilityMethodSentence;
+
+  /// No description provided for @usabilityMethodVoice.
+  ///
+  /// In ko, this message translates to:
+  /// **'음성'**
+  String get usabilityMethodVoice;
+
+  /// No description provided for @usabilityMethodQuick.
+  ///
+  /// In ko, this message translates to:
+  /// **'간편 입력'**
+  String get usabilityMethodQuick;
+
+  /// No description provided for @usabilityMethodTile.
+  ///
+  /// In ko, this message translates to:
+  /// **'자주 쓰는 기록'**
+  String get usabilityMethodTile;
+
+  /// No description provided for @usabilityMethodOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get usabilityMethodOther;
+
+  /// No description provided for @usabilityMethodNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장 없음'**
+  String get usabilityMethodNone;
+
+  /// No description provided for @usabilityEndSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'성공'**
+  String get usabilityEndSaved;
+
+  /// No description provided for @usabilityEndStopped.
+  ///
+  /// In ko, this message translates to:
+  /// **'중단'**
+  String get usabilityEndStopped;
+
+  /// No description provided for @usabilityEndSkipped.
+  ///
+  /// In ko, this message translates to:
+  /// **'건너뜀'**
+  String get usabilityEndSkipped;
+
+  /// No description provided for @usabilityCorrected.
+  ///
+  /// In ko, this message translates to:
+  /// **'정정함'**
+  String get usabilityCorrected;
+
+  /// No description provided for @usabilityWrongSaves.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 종류로 {n}번 저장'**
+  String usabilityWrongSaves(int n);
+
+  /// No description provided for @usabilityByMethod.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력 방식별 평균(성공한 시도)'**
+  String get usabilityByMethod;
+
+  /// No description provided for @usabilityStatLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}회 · 탭 평균 {meanTaps}(중앙값 {medianTaps}) · 평균 {meanSeconds}초(중앙값 {medianSeconds}초)'**
+  String usabilityStatLine(
+    int n,
+    String meanTaps,
+    String medianTaps,
+    String meanSeconds,
+    String medianSeconds,
+  );
+
+  /// No description provided for @usabilityByParticipant.
+  ///
+  /// In ko, this message translates to:
+  /// **'참가자별 기록'**
+  String get usabilityByParticipant;
+
+  /// No description provided for @usabilityEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 측정한 시도가 없어요.\n설정에서 사용성 측정을 켜면 화면에 측정 패널이 떠요.'**
+  String get usabilityEmpty;
+
+  /// No description provided for @usabilityExport.
+  ///
+  /// In ko, this message translates to:
+  /// **'CSV 내보내기'**
+  String get usabilityExport;
+
+  /// No description provided for @usabilityCopy.
+  ///
+  /// In ko, this message translates to:
+  /// **'CSV 복사'**
+  String get usabilityCopy;
+
+  /// No description provided for @usabilityCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'CSV를 클립보드에 복사했어요'**
+  String get usabilityCopied;
+
+  /// No description provided for @usabilityClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 지우기'**
+  String get usabilityClear;
+
+  /// No description provided for @usabilityClearTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'측정 기록을 모두 지울까요?'**
+  String get usabilityClearTitle;
+
+  /// No description provided for @usabilityClearBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'참가자 목록과 시도 기록이 이 기기에서 지워져요. 남기려면 먼저 CSV로 내보내 두세요.'**
+  String get usabilityClearBody;
+
+  /// No description provided for @usabilityCleared.
+  ///
+  /// In ko, this message translates to:
+  /// **'측정 기록을 지웠어요'**
+  String get usabilityCleared;
+
   /// No description provided for @setVersion.
   ///
   /// In ko, this message translates to:

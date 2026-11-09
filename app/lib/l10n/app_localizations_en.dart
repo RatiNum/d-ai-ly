@@ -422,6 +422,142 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setDemoSeedCleared => 'Demo data cleared';
 
   @override
+  String get usabilityMode => 'Usability test';
+
+  @override
+  String get usabilityModeSub =>
+      'For the exhibition booth. Measures taps and time per task; results stay on this device';
+
+  @override
+  String get usabilityResults => 'Test results';
+
+  @override
+  String get usabilityResultsSub =>
+      'Per-participant attempts, averages by input method, CSV export';
+
+  @override
+  String get usabilityPanelOpen => 'Open test panel';
+
+  @override
+  String get usabilityPanelClose => 'Collapse test panel';
+
+  @override
+  String get usabilityParticipant => 'Participant';
+
+  @override
+  String get usabilityNextParticipant => 'Next participant';
+
+  @override
+  String get usabilityEnterParticipant => 'Enter ID';
+
+  @override
+  String get usabilityParticipantHint => 'e.g. P6';
+
+  @override
+  String get usabilityParticipantNeeded => 'Pick a participant first';
+
+  @override
+  String get usabilityTask => 'Task';
+
+  @override
+  String get usabilityStart => 'Start';
+
+  @override
+  String get usabilityStop => 'Stop';
+
+  @override
+  String get usabilitySkip => 'Skip';
+
+  @override
+  String usabilityLive(int taps, int seconds) {
+    return '$taps taps · ${seconds}s';
+  }
+
+  @override
+  String usabilityAttemptLine(String method, int taps, String seconds) {
+    return '$method · $taps taps · ${seconds}s';
+  }
+
+  @override
+  String get usabilityMethodSentence => 'Sentence';
+
+  @override
+  String get usabilityMethodVoice => 'Voice';
+
+  @override
+  String get usabilityMethodQuick => 'Quick entry';
+
+  @override
+  String get usabilityMethodTile => 'Frequent tile';
+
+  @override
+  String get usabilityMethodOther => 'Other';
+
+  @override
+  String get usabilityMethodNone => 'Not saved';
+
+  @override
+  String get usabilityEndSaved => 'Saved';
+
+  @override
+  String get usabilityEndStopped => 'Stopped';
+
+  @override
+  String get usabilityEndSkipped => 'Skipped';
+
+  @override
+  String get usabilityCorrected => 'Corrected';
+
+  @override
+  String usabilityWrongSaves(int n) {
+    return 'Saved as another kind ${n}x';
+  }
+
+  @override
+  String get usabilityByMethod =>
+      'Averages by input method (successful attempts)';
+
+  @override
+  String usabilityStatLine(
+    int n,
+    String meanTaps,
+    String medianTaps,
+    String meanSeconds,
+    String medianSeconds,
+  ) {
+    return '$n runs · taps mean $meanTaps (median $medianTaps) · mean ${meanSeconds}s (median ${medianSeconds}s)';
+  }
+
+  @override
+  String get usabilityByParticipant => 'By participant';
+
+  @override
+  String get usabilityEmpty =>
+      'No attempts yet.\nTurn on Usability test in Settings to show the test panel.';
+
+  @override
+  String get usabilityExport => 'Export CSV';
+
+  @override
+  String get usabilityCopy => 'Copy CSV';
+
+  @override
+  String get usabilityCopied => 'CSV copied to the clipboard';
+
+  @override
+  String get usabilityClear => 'Clear all';
+
+  @override
+  String get usabilityClearTitle => 'Clear all test results?';
+
+  @override
+  String get usabilityClearBody =>
+      'The participant list and attempts are removed from this device. Export the CSV first to keep them.';
+
+  @override
+  String get usabilityCleared => 'Test results cleared';
+
+  @override
   String get setVersion => 'Version';
 
   @override

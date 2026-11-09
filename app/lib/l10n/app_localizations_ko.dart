@@ -401,6 +401,140 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setDemoSeedCleared => '시연용 데이터를 지웠어요';
 
   @override
+  String get usabilityMode => '사용성 측정';
+
+  @override
+  String get usabilityModeSub =>
+      '전시 부스용이에요. 과제마다 누른 횟수와 걸린 시간을 재고, 기록은 이 기기에만 남아요';
+
+  @override
+  String get usabilityResults => '측정 결과';
+
+  @override
+  String get usabilityResultsSub => '참가자·과제별 기록과 입력 방식별 평균을 보고 CSV로 내보내요';
+
+  @override
+  String get usabilityPanelOpen => '측정 패널 열기';
+
+  @override
+  String get usabilityPanelClose => '측정 패널 접기';
+
+  @override
+  String get usabilityParticipant => '참가자';
+
+  @override
+  String get usabilityNextParticipant => '다음 참가자';
+
+  @override
+  String get usabilityEnterParticipant => '직접 입력';
+
+  @override
+  String get usabilityParticipantHint => '예: P6';
+
+  @override
+  String get usabilityParticipantNeeded => '참가자를 먼저 고르세요';
+
+  @override
+  String get usabilityTask => '과제';
+
+  @override
+  String get usabilityStart => '시작';
+
+  @override
+  String get usabilityStop => '끝내기';
+
+  @override
+  String get usabilitySkip => '건너뛰기';
+
+  @override
+  String usabilityLive(int taps, int seconds) {
+    return '$taps탭 · $seconds초';
+  }
+
+  @override
+  String usabilityAttemptLine(String method, int taps, String seconds) {
+    return '$method · $taps탭 · $seconds초';
+  }
+
+  @override
+  String get usabilityMethodSentence => '문장';
+
+  @override
+  String get usabilityMethodVoice => '음성';
+
+  @override
+  String get usabilityMethodQuick => '간편 입력';
+
+  @override
+  String get usabilityMethodTile => '자주 쓰는 기록';
+
+  @override
+  String get usabilityMethodOther => '기타';
+
+  @override
+  String get usabilityMethodNone => '저장 없음';
+
+  @override
+  String get usabilityEndSaved => '성공';
+
+  @override
+  String get usabilityEndStopped => '중단';
+
+  @override
+  String get usabilityEndSkipped => '건너뜀';
+
+  @override
+  String get usabilityCorrected => '정정함';
+
+  @override
+  String usabilityWrongSaves(int n) {
+    return '다른 종류로 $n번 저장';
+  }
+
+  @override
+  String get usabilityByMethod => '입력 방식별 평균(성공한 시도)';
+
+  @override
+  String usabilityStatLine(
+    int n,
+    String meanTaps,
+    String medianTaps,
+    String meanSeconds,
+    String medianSeconds,
+  ) {
+    return '$n회 · 탭 평균 $meanTaps(중앙값 $medianTaps) · 평균 $meanSeconds초(중앙값 $medianSeconds초)';
+  }
+
+  @override
+  String get usabilityByParticipant => '참가자별 기록';
+
+  @override
+  String get usabilityEmpty =>
+      '아직 측정한 시도가 없어요.\n설정에서 사용성 측정을 켜면 화면에 측정 패널이 떠요.';
+
+  @override
+  String get usabilityExport => 'CSV 내보내기';
+
+  @override
+  String get usabilityCopy => 'CSV 복사';
+
+  @override
+  String get usabilityCopied => 'CSV를 클립보드에 복사했어요';
+
+  @override
+  String get usabilityClear => '모두 지우기';
+
+  @override
+  String get usabilityClearTitle => '측정 기록을 모두 지울까요?';
+
+  @override
+  String get usabilityClearBody =>
+      '참가자 목록과 시도 기록이 이 기기에서 지워져요. 남기려면 먼저 CSV로 내보내 두세요.';
+
+  @override
+  String get usabilityCleared => '측정 기록을 지웠어요';
+
+  @override
   String get setVersion => '버전';
 
   @override

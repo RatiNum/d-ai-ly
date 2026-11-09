@@ -11,6 +11,7 @@ import '../../../shared/keep_all.dart';
 import '../../../shared/quick/quick_kind_bar.dart';
 import '../../../shared/widgets/tile_label.dart';
 import '../../input/data/function_dispatcher.dart' show FunctionDispatcher;
+import '../../usability/data/usability_probe.dart';
 import '../data/alarm_choices.dart';
 import '../data/alarm_scheduler.dart';
 import '../data/alarm_store.dart';
@@ -51,6 +52,12 @@ class QuickAlarmSheet extends ConsumerStatefulWidget {
       case final QuickSwitch s:
         return s;
       case final _Set set:
+        // 사용성 측정: 새로 맞춘 것은 간편 입력 저장, 있던 알람을 고친 것은 정정.
+        if (set.replaced == null) {
+          UsabilityProbe.saved(UsabilityMethod.quick, const ['alarm']);
+        } else {
+          UsabilityProbe.corrected();
+        }
         _announce(messenger, container, l, set, korean: korean);
       case _AlreadySet():
         showAppSnack(messenger, l.quickAlarmExists, replace: true);
@@ -82,6 +89,7 @@ class QuickAlarmSheet extends ConsumerStatefulWidget {
       onAction: () async {
         final store = container.read(alarmStoreProvider);
         final platform = container.read(alarmPlatformProvider);
+        UsabilityProbe.corrected();
         try {
           await turnOffAlarm(alarm.id, store: store, cancel: platform.cancel);
           final old = set.replaced;

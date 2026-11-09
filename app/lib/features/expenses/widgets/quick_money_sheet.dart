@@ -19,6 +19,7 @@ import '../../input/data/applied_record.dart';
 import '../../input/data/input_result_summary.dart' show undoneMessage;
 import '../../input/data/input_undo.dart';
 import '../../suggestions/favorite_offers.dart';
+import '../../usability/data/usability_probe.dart';
 import '../data/quick_amount.dart';
 import '../data/quick_money_catalog.dart';
 import '../data/quick_money_saver.dart';
@@ -76,6 +77,9 @@ class QuickMoneySheet extends ConsumerStatefulWidget {
     );
     if (result is QuickSwitch) return result;
     if (result is QuickSaved) {
+      UsabilityProbe.saved(UsabilityMethod.quick, [
+        result.kind == QuickMoneyKind.expense ? 'expense' : 'income',
+      ]);
       _announce(messenger, container, l, result);
     } else if (result is QuickMoneyKind && context.mounted) {
       final month = ym(container.read(currentDayProvider));
