@@ -1,44 +1,38 @@
 <section id="motive" data-transition="fade" style="background:#F6F5F1;color:#1D1E3B;font-family:'Noto Sans KR', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:36px">
 <div style="display:flex;flex-direction:column;gap:12px">
 <p style="font-size:24px;font-weight:700;color:#4F4FA3;letter-spacing:2px;white-space:nowrap">02 · 개발 동기</p>
-<h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">기록이 번거로우면 데이터가 끊기고, 코칭도 멈춥니다</h2>
+<h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">AI 일정 입력은 말하지 않은 것까지 저장합니다</h2>
 </div>
 <div style="display:flex;gap:28px">
 <div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FFFFFF;padding:32px;border:1px solid #DEDDE8;border-radius:16px">
-<h3 style="font-size:36px;font-weight:700;line-height:1.2;color:#1D1E3B;white-space:nowrap">매번 긴 문장</h3>
-<p style="font-size:28px;line-height:1.5;color:#4A4B63;white-space:nowrap">AI 앱에서는 같은 기록도<br>매번 문장 전체를 다시 써야 합니다.</p>
-<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">휴대폰 자판으로 "내일 오후 2시 회의"<br>한 줄을 보내는 데 약 25번 누릅니다</p>
-</div>
-<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FFFFFF;padding:32px;border:1px solid #DEDDE8;border-radius:16px">
-<h3 style="font-size:36px;font-weight:700;line-height:1.2;color:#1D1E3B;white-space:nowrap">기기에 닿지 못하는 챗봇</h3>
-<p style="font-size:28px;line-height:1.5;color:#4A4B63;white-space:nowrap">범용 AI 챗봇은 문장은 이해해도<br>캘린더·알림·위젯은 못 다루고,<br>기록을 서버에 남깁니다.</p>
-</div>
-<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FFFFFF;padding:32px;border:1px solid #DEDDE8;border-radius:16px">
 <h3 style="font-size:36px;font-weight:700;line-height:1.2;color:#1D1E3B;white-space:nowrap">지어낸 시각</h3>
-<p style="font-size:28px;line-height:1.5;color:#4A4B63;white-space:nowrap">"이번주 금욜 저녁 회식 있음"처럼<br>저녁만 말해도 AI 일정 입력은<br>18:00이나 19:00을 채워 저장합니다.</p>
-<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">50문장 중 Google 캘린더(Gemini) 3건,<br>같은 모델 단독 2건</p>
+<p style="font-size:28px;line-height:1.5;color:#4A4B63;white-space:nowrap">"이번주 금욜 저녁 회식 있음"에<br>18:00이나 19:00을 채워 저장합니다.</p>
+<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">다른 앱 할루시네이션 7건 중 6건이<br>저녁만 말한 문장이었습니다</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FFFFFF;padding:32px;border:1px solid #DEDDE8;border-radius:16px">
+<h3 style="font-size:36px;font-weight:700;line-height:1.2;color:#1D1E3B;white-space:nowrap">틀린 오전·오후</h3>
+<p style="font-size:28px;line-height:1.5;color:#4A4B63;white-space:nowrap">"8시 약속"처럼 단서가 없으면<br>오전·오후를 아무렇게나 고릅니다.</p>
+<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">모호한 8문장 중 Google 캘린더 6,<br>같은 모델 단독 5, Trace 4문장 정답</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:14px;background:#FFFFFF;padding:32px;border:1px solid #DEDDE8;border-radius:16px">
+<h3 style="font-size:36px;font-weight:700;line-height:1.2;color:#1D1E3B;white-space:nowrap">빠진 기록</h3>
+<p style="font-size:28px;line-height:1.5;color:#4A4B63;white-space:nowrap">한 문장에 기록이 둘이면 하나를 놓치고,<br>지출 문장은 아예 받지 못합니다.</p>
+<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">복합 의도 8문장 중<br>Google 캘린더 4, Trace 2문장 정답</p>
 </div>
 </div>
-<div style="display:flex;flex-direction:column;gap:16px;background:#1D1E3B;padding:32px 40px;border-radius:16px">
-<p style="font-size:24px;font-weight:700;color:#E8836C;letter-spacing:2px;white-space:nowrap">D-AI-LY의 답</p>
-<div style="display:flex;gap:40px">
+<div style="display:flex;flex-direction:row;gap:48px;align-items:center;background:#1D1E3B;padding:32px 40px;border-radius:16px">
+<div style="width:520px;display:flex;flex-direction:column;gap:6px">
+<p style="font-size:24px;font-weight:700;color:#E8836C;letter-spacing:2px;white-space:nowrap">왜 문제인가</p>
+<p style="font-size:28px;font-weight:700;line-height:1.4;color:#F6F5F1;white-space:nowrap">한 번 틀린 비서는 매번 확인해야 하고,<br>확인할 바에는 직접 적습니다.</p>
+</div>
 <div style="flex:1;display:flex;flex-direction:column;gap:6px">
-<h3 style="font-size:32px;font-weight:700;line-height:1.25;color:#F6F5F1;white-space:nowrap">한 문장 → 함수 → 기기에서 실행</h3>
-<p style="font-size:24px;line-height:1.45;color:#B8B9D6;white-space:nowrap">LLM은 문장을 함수 10개로 구조화만 하고,<br>저장은 앱이 합니다.</p>
-</div>
-<div style="flex:1;display:flex;flex-direction:column;gap:6px">
-<h3 style="font-size:32px;font-weight:700;line-height:1.25;color:#F6F5F1;white-space:nowrap">자주 하는 기록은 누르기만</h3>
-<p style="font-size:24px;line-height:1.45;color:#B8B9D6;white-space:nowrap">간편 입력, 자주 쓰는 기록, 홈 위젯,<br>결제 알림으로 매번 문장을 쓰지 않습니다.</p>
-</div>
-<div style="flex:1;display:flex;flex-direction:column;gap:6px">
-<h3 style="font-size:32px;font-weight:700;line-height:1.25;color:#F6F5F1;white-space:nowrap">개인 기록은 기기에만</h3>
-<p style="font-size:24px;line-height:1.45;color:#B8B9D6;white-space:nowrap">일정·가계부·목표와 학습 결과는<br>기기 안에 두고, 서버는 처리만 합니다.</p>
-</div>
+<p style="font-size:24px;font-weight:700;color:#E8836C;letter-spacing:2px;white-space:nowrap">D-AI-LY의 목표</p>
+<p style="font-size:28px;font-weight:700;line-height:1.4;color:#F6F5F1;white-space:nowrap">해석은 LLM에게 맡기되,<br>저장되는 값은 앱이 책임집니다.</p>
 </div>
 </div>
 <div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
-<p style="font-size:24px;color:#5E5F75;white-space:nowrap">D-AI-LY · AIML 응용프로젝트2 · 10조</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">같은 50문장을 각 앱에 넣고 실제로 저장된 제목·날짜·시각으로 채점</p>
 <p style="font-size:24px;color:#5E5F75;white-space:nowrap">2 / 6</p>
 </div>
-<aside>기록 앱의 가장 큰 적은 번거로움입니다. AI 앱은 문장을 알아듣지만, 같은 기록도 매번 문장 전체를 다시 입력해야 합니다. 휴대폰 자판으로 "내일 오후 2시 회의" 한 줄을 보내는 데만 약 25번을 누르고, 기록이 끊기면 그 위에서 돌아가야 할 코칭도 멈춥니다. 범용 챗봇은 기기의 캘린더나 알림을 직접 다루지 못하고, 타 앱 비교 실험에서는 저녁만 말한 문장에 시각을 지어내는 할루시네이션도 보였습니다. 그래서 D-AI-LY는 LLM에게 해석만 맡기고 실행은 앱이 하며, 자주 하는 기록은 문장 없이 누르기만으로 끝나게 했습니다.</aside>
+<aside>문장을 알아듣는 AI는 이미 많습니다. 문제는 알아들은 뒤에 말하지 않은 것까지 저장한다는 점입니다. 같은 50문장을 Google 캘린더의 Gemini, AI 캘린더 앱 Trace, 그리고 D-AI-LY와 같은 모델에 넣고, 응답 문구가 아니라 실제로 저장된 제목과 날짜와 시각으로 채점했습니다. "이번주 금욜 저녁 회식 있음"처럼 저녁만 말한 문장에 18시나 19시를 채워 넣는 일이 다른 앱 할루시네이션 7건 중 6건이었습니다. "8시 약속"처럼 오전·오후 단서가 없는 문장과, 일정과 지출이 한 문장에 섞인 문장에서도 정답이 크게 떨어졌습니다. 한 번 틀린 비서는 매번 확인해야 하고, 확인할 바에는 사용자가 직접 적습니다. 그래서 D-AI-LY는 해석은 LLM에게 맡기되, 저장되는 값은 앱이 책임지는 것을 목표로 삼았습니다.</aside>
 </section>

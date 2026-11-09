@@ -1,60 +1,42 @@
 <section id="input" data-transition="fade" style="background:#ECEBF4;color:#1D1E3B;font-family:'Noto Sans KR', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
 <div style="display:flex;flex-direction:column;gap:12px">
-<p style="font-size:24px;font-weight:700;color:#4F4FA3;letter-spacing:2px;white-space:nowrap">06 · ANALYSIS ② INPUT COST</p>
-<h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">Sentences only when needed; frequent records take a tap</h2>
+<p style="font-size:24px;font-weight:700;color:#4F4FA3;letter-spacing:2px;white-space:nowrap">06 · ANALYSIS ② LEARNING AND TAPS</p>
+<h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">Fixes are learned; repeats are never reparsed</h2>
 </div>
 <div style="display:flex;flex-direction:row;gap:40px">
-<div style="width:1080px;display:flex;flex-direction:column;gap:12px">
-<div style="display:flex;flex-direction:row;gap:20px;align-items:flex-end;padding:0 20px">
-<div style="width:64px;height:8px"></div>
-<div style="width:470px;display:flex;flex-direction:column;gap:2px">
-<h3 style="font-size:28px;font-weight:700;line-height:1.3;color:#5E5F75;white-space:nowrap">Other AI apps</h3>
-<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">type the full sentence every time</p>
+<div style="width:1080px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#FFFFFF;padding:24px 28px;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.3;color:#1D1E3B;white-space:nowrap">Corrections are learned</h3>
+<div style="display:flex;flex-direction:row;gap:14px;align-items:center">
+<div style="display:flex;flex-direction:row;align-items:center;background:#ECEBF4;padding:10px 20px;border-radius:28px">
+<p style="font-size:24px;color:#1D1E3B;white-space:nowrap">"Meeting at 9 on Friday"</p>
 </div>
-<div style="flex:1;display:flex;flex-direction:column;gap:2px">
-<h3 style="font-size:28px;font-weight:700;line-height:1.3;color:#4F4FA3;white-space:nowrap">D-AI-LY</h3>
-<p style="font-size:24px;line-height:1.4;color:#4A4B63;white-space:nowrap">quick entry first, then a tile</p>
+<x-shape kind="arrow-right" style="width:28px;height:16px;background:#8A8BA0"></x-shape>
+<p style="font-size:24px;color:#1D1E3B;white-space:nowrap">saved 9:00 PM</p>
+<p style="font-size:24px;font-weight:700;color:#FFFFFF;background:#4F4FA3;padding:4px 14px;border-radius:999px;white-space:nowrap">To AM</p>
+<x-shape kind="arrow-right" style="width:28px;height:16px;background:#8A8BA0"></x-shape>
+<p style="font-size:24px;font-weight:700;color:#4F4FA3;white-space:nowrap">next time, 09:00 first</p>
 </div>
+<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">Flips are tallied by hour and become the next default.<br>Times you state yourself are never touched.</p>
 </div>
-<div style="display:flex;flex-direction:row;gap:20px;align-items:center;background:#FFFFFF;padding:14px 20px;border-radius:16px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#FFFFFF;padding:24px 28px;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.3;color:#1D1E3B;white-space:nowrap">Repeat records skip the LLM</h3>
+<div style="display:flex;flex-direction:row;gap:20px;align-items:center">
 <p style="width:64px;font-size:28px;font-weight:700;color:#1D1E3B;text-align:center;white-space:nowrap">Mon</p>
-<div style="width:470px;display:flex;flex-direction:row;align-items:center;gap:14px;background:#ECEBF4;padding:12px 20px;border-radius:28px">
-<p style="flex:1;font-size:24px;color:#4A4B63;white-space:nowrap">Starbucks Americano 4,500 won</p>
-<x-shape kind="arrow-right" style="width:28px;height:16px;background:#8A8BA0"></x-shape>
-</div>
-<div style="flex:1;display:flex;flex-direction:row;align-items:center;gap:12px">
 <p style="font-size:24px;font-weight:700;color:#FFFFFF;background:#4F4FA3;padding:4px 14px;border-radius:999px;white-space:nowrap">Quick entry</p>
-<p style="font-size:24px;color:#1D1E3B;white-space:nowrap">Cafe → amount → record</p>
+<p style="font-size:24px;color:#1D1E3B;white-space:nowrap">Cafe → 4,500 won → record</p>
 </div>
-</div>
-<div style="display:flex;flex-direction:row;gap:20px;align-items:center;background:#FFFFFF;padding:14px 20px;border-radius:16px">
-<p style="width:64px;font-size:28px;font-weight:700;color:#1D1E3B;text-align:center;white-space:nowrap">Tue</p>
-<div style="width:470px;display:flex;flex-direction:row;align-items:center;gap:14px;background:#ECEBF4;padding:12px 20px;border-radius:28px">
-<p style="flex:1;font-size:24px;color:#4A4B63;white-space:nowrap">Starbucks Americano 4,500 won</p>
-<x-shape kind="arrow-right" style="width:28px;height:16px;background:#8A8BA0"></x-shape>
-</div>
-<div style="flex:1;display:flex;flex-direction:row;align-items:center;gap:12px">
-<p style="font-size:24px;font-weight:700;color:#FFFFFF;background:#4F4FA3;padding:4px 14px;border-radius:999px;white-space:nowrap">Quick entry</p>
-<p style="font-size:24px;color:#1D1E3B;white-space:nowrap">Cafe → amount → record</p>
-</div>
-</div>
-<div style="display:flex;flex-direction:row;gap:20px;align-items:center;background:#FFFFFF;padding:14px 20px;border-radius:16px">
+<div style="display:flex;flex-direction:row;gap:20px;align-items:center">
 <p style="width:64px;font-size:28px;font-weight:700;color:#1D1E3B;text-align:center;white-space:nowrap">Wed</p>
-<div style="width:470px;display:flex;flex-direction:row;align-items:center;gap:14px;background:#ECEBF4;padding:12px 20px;border-radius:28px">
-<p style="flex:1;font-size:24px;color:#4A4B63;white-space:nowrap">Starbucks Americano 4,500 won</p>
-<x-shape kind="arrow-right" style="width:28px;height:16px;background:#8A8BA0"></x-shape>
-</div>
-<div style="flex:1;display:flex;flex-direction:row;align-items:center;gap:18px">
 <img src="/_blob/4622008c15e61608e100f795de402994" alt="Frequent-record tile: Starbucks -4,500 won" style="width:120px;height:84px;object-fit:cover;border-radius:12px;border:2px solid #4F4FA3">
 <p style="font-size:28px;font-weight:700;color:#4F4FA3;white-space:nowrap">one tap on the tile</p>
 </div>
-</div>
-<div style="display:flex;flex-direction:row;gap:20px;align-items:center;background:#FFFFFF;padding:14px 20px;border-radius:16px">
+<div style="display:flex;flex-direction:row;gap:20px;align-items:center">
 <p style="width:64px;font-size:28px;font-weight:700;color:#1D1E3B;text-align:center;white-space:nowrap">Pay</p>
-<p style="width:470px;font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">type it again for every payment</p>
-<p style="flex:1;font-size:24px;line-height:1.4;font-weight:700;color:#1D1E3B;white-space:nowrap">with payment notifications on,<br>recorded with no tap (Android)</p>
+<p style="font-size:24px;color:#1D1E3B;white-space:nowrap">With payment notifications on, recorded with no tap (Android)</p>
 </div>
-<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">Also: widget buttons (Android), tapping an empty slot in week view, one more from<br>today's event, and amount buttons and memo chips that adapt as you use them.</p>
+<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">A tile reuses its saved values: nothing to parse, nothing to get wrong.</p>
+</div>
 </div>
 <div style="flex:1;display:flex;flex-direction:row;gap:28px">
 <div style="flex:1;display:flex;flex-direction:column;gap:10px;align-items:center">
@@ -68,8 +50,8 @@
 </div>
 </div>
 <div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
-<p style="font-size:24px;color:#5E5F75;white-space:nowrap">A tile appears once the same record is entered twice in 60 days</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">All 13 learners run on the device and can be viewed or turned off · a tile appears after 2 entries in 60 days</p>
 <p style="font-size:24px;color:#5E5F75;white-space:nowrap">6 / 6</p>
 </div>
-<aside>Other AI apps understand sentences just as well, but they need the full sentence for every record; even the daily coffee means typing "Starbucks Americano 4,500 won" again. D-AI-LY keeps sentence input and adds paths that end with a tap. The first time, you pick the category and amount in quick entry; once the same record is entered twice, a tile appears above the ledger list and the next one takes a single tap. On Android, with payment notifications turned on, card and pay-app notifications are recorded with no tap at all. Events work the same way: tap an empty slot in week view or pick one more from today's event, and amount buttons and memo chips adapt on the device as you use them. Sentences are for when you need them, such as several records at once.</aside>
+<aside>Some errors cannot be caught by verification alone. When a sentence like "meeting at 9 on Friday" does not say AM or PM, a rule saves 9 PM and shows a button to switch it to AM. Once you tap it, the app tallies that flip by hour and saves 9 AM from the start next time. Times you state yourself never use the learned value. The other case is repeat records. Typing the daily coffee as a sentence every time means parsing it every time, and each parse is a chance to be wrong. In D-AI-LY you first tap the category and amount in quick entry, and after the same record is entered twice within 60 days, a tile appears above the ledger list. A tile reuses the values it saved, so it skips the LLM: there is nothing to parse and nothing to get wrong. On Android, with payment notifications turned on, payments are recorded without a tap. All 13 of these learners run on the device, and settings show what each has learned and let you turn it off.</aside>
 </section>
