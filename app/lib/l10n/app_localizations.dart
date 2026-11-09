@@ -4442,6 +4442,150 @@ abstract class AppLocalizations {
   /// **'오프라인으로 처리했어요.'**
   String get offlineDone;
 
+  /// No description provided for @resEditedEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 일정을 바꿨어요 · {when}'**
+  String resEditedEvent(String title, String when);
+
+  /// No description provided for @resEditedExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} 지출을 바꿨어요 · {when} {amount}'**
+  String resEditedExpense(String label, String when, String amount);
+
+  /// No description provided for @resEditedIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} 수입을 바꿨어요 · {amount}'**
+  String resEditedIncome(String label, String amount);
+
+  /// No description provided for @resEditedAlarm.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람을 바꿨어요 · {when}'**
+  String resEditedAlarm(String when);
+
+  /// No description provided for @resEditedAlarmLabeled.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{label}\' 알람을 바꿨어요 · {when}'**
+  String resEditedAlarmLabeled(String label, String when);
+
+  /// No description provided for @resDeletedEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {title} 일정을 지웠어요'**
+  String resDeletedEvent(String when, String title);
+
+  /// No description provided for @resDeletedExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} {label} {amount} 지출을 지웠어요'**
+  String resDeletedExpense(String when, String label, String amount);
+
+  /// No description provided for @resDeletedIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'{label} {amount} 수입을 지웠어요'**
+  String resDeletedIncome(String label, String amount);
+
+  /// No description provided for @resDeletedAlarm.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} 알람을 껐어요'**
+  String resDeletedAlarm(String when);
+
+  /// No description provided for @resDeletedAlarmLabeled.
+  ///
+  /// In ko, this message translates to:
+  /// **'{when} \'{label}\' 알람을 껐어요'**
+  String resDeletedAlarmLabeled(String when, String label);
+
+  /// No description provided for @resEditedShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 바꿈'**
+  String resEditedShort(String title);
+
+  /// No description provided for @resDeletedShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 지움'**
+  String resDeletedShort(String title);
+
+  /// No description provided for @resUndoneShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'{title} 되돌림'**
+  String resUndoneShort(String title);
+
+  /// No description provided for @editKindEvent.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정'**
+  String get editKindEvent;
+
+  /// No description provided for @editKindExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출'**
+  String get editKindExpense;
+
+  /// No description provided for @editKindIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입'**
+  String get editKindIncome;
+
+  /// No description provided for @editKindAlarm.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람'**
+  String get editKindAlarm;
+
+  /// No description provided for @editNotFound.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{hint}\'에 맞는 {kind}을 찾지 못해 아무것도 바꾸지 않았어요'**
+  String editNotFound(String hint, String kind);
+
+  /// No description provided for @editNotFoundNoHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꿀 {kind}을 찾지 못해 아무것도 바꾸지 않았어요'**
+  String editNotFoundNoHint(String kind);
+
+  /// No description provided for @editNotChosen.
+  ///
+  /// In ko, this message translates to:
+  /// **'고르지 않아 아무것도 바꾸지 않았어요'**
+  String get editNotChosen;
+
+  /// No description provided for @editNoChange.
+  ///
+  /// In ko, this message translates to:
+  /// **'무엇으로 바꿀지 알아듣지 못해 그대로 두었어요'**
+  String get editNoChange;
+
+  /// No description provided for @editNothingToUndo.
+  ///
+  /// In ko, this message translates to:
+  /// **'되돌릴 방금 입력이 없어요'**
+  String get editNothingToUndo;
+
+  /// No description provided for @editChooseTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어느 {kind}을 바꿀까요?'**
+  String editChooseTitle(String kind);
+
+  /// No description provided for @deleteChooseTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어느 {kind}을 지울까요?'**
+  String deleteChooseTitle(String kind);
+
   /// No description provided for @offlineFail.
   ///
   /// In ko, this message translates to:

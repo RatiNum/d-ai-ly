@@ -2495,6 +2495,112 @@ class AppLocalizationsKo extends AppLocalizations {
   String get offlineDone => '오프라인으로 처리했어요.';
 
   @override
+  String resEditedEvent(String title, String when) {
+    return '$title 일정을 바꿨어요 · $when';
+  }
+
+  @override
+  String resEditedExpense(String label, String when, String amount) {
+    return '$label 지출을 바꿨어요 · $when $amount';
+  }
+
+  @override
+  String resEditedIncome(String label, String amount) {
+    return '$label 수입을 바꿨어요 · $amount';
+  }
+
+  @override
+  String resEditedAlarm(String when) {
+    return '알람을 바꿨어요 · $when';
+  }
+
+  @override
+  String resEditedAlarmLabeled(String label, String when) {
+    return '\'$label\' 알람을 바꿨어요 · $when';
+  }
+
+  @override
+  String resDeletedEvent(String when, String title) {
+    return '$when $title 일정을 지웠어요';
+  }
+
+  @override
+  String resDeletedExpense(String when, String label, String amount) {
+    return '$when $label $amount 지출을 지웠어요';
+  }
+
+  @override
+  String resDeletedIncome(String label, String amount) {
+    return '$label $amount 수입을 지웠어요';
+  }
+
+  @override
+  String resDeletedAlarm(String when) {
+    return '$when 알람을 껐어요';
+  }
+
+  @override
+  String resDeletedAlarmLabeled(String when, String label) {
+    return '$when \'$label\' 알람을 껐어요';
+  }
+
+  @override
+  String resEditedShort(String title) {
+    return '$title 바꿈';
+  }
+
+  @override
+  String resDeletedShort(String title) {
+    return '$title 지움';
+  }
+
+  @override
+  String resUndoneShort(String title) {
+    return '$title 되돌림';
+  }
+
+  @override
+  String get editKindEvent => '일정';
+
+  @override
+  String get editKindExpense => '지출';
+
+  @override
+  String get editKindIncome => '수입';
+
+  @override
+  String get editKindAlarm => '알람';
+
+  @override
+  String editNotFound(String hint, String kind) {
+    return '\'$hint\'에 맞는 $kind을 찾지 못해 아무것도 바꾸지 않았어요';
+  }
+
+  @override
+  String editNotFoundNoHint(String kind) {
+    return '바꿀 $kind을 찾지 못해 아무것도 바꾸지 않았어요';
+  }
+
+  @override
+  String get editNotChosen => '고르지 않아 아무것도 바꾸지 않았어요';
+
+  @override
+  String get editNoChange => '무엇으로 바꿀지 알아듣지 못해 그대로 두었어요';
+
+  @override
+  String get editNothingToUndo => '되돌릴 방금 입력이 없어요';
+
+  @override
+  String editChooseTitle(String kind) {
+    return '어느 $kind을 바꿀까요?';
+  }
+
+  @override
+  String deleteChooseTitle(String kind) {
+    return '어느 $kind을 지울까요?';
+  }
+
+  @override
   String get offlineFail =>
       '오프라인이라 이해하지 못했어요. 금액·시간을 넣어 다시 입력하거나, 각 탭의 + 버튼을 이용해 주세요.';
 

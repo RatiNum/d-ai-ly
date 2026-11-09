@@ -1,5 +1,6 @@
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/past_spend.dart';
+import '../../../core/services/record_edit_rules.dart';
 import '../../../core/services/relative_time.dart';
 import '../../../core/services/verification_note.dart';
 
@@ -64,6 +65,18 @@ harmonizeBackendCallsWithNotes(
     final name = call['name'] as String?;
     if (name == null) {
       out.add(call);
+      continue;
+    }
+    // 기록 고치기·지우기는 아래 추가용 규칙(날짜 덮기·만든 시각 지우기)을 지나지 않는다 —
+    // 새 값은 그 호출의 조각에서 다시 읽는다(record_edit_rules).
+    if (isRecordEditCall(name)) {
+      out.add(
+        harmonizeEditCall(
+          call,
+          aligned ? segments[i] : (single ? text : null),
+          now: base,
+        ),
+      );
       continue;
     }
     final args = Map<String, dynamic>.from(

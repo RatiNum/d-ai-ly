@@ -27,7 +27,7 @@ LLM Function Calling 기반 통합 일상·목표 관리 모바일 AI 코치 앱
 
 ```
 backend/                FastAPI 백엔드 — 상세는 backend/README.md
-├─ functions.py         Function Calling 단일 진실(10개 함수)
+├─ functions.py         Function Calling 단일 진실(12개 함수)
 ├─ main.py              진입점(/health, /parse, /coach/*, /nudge/*, /ocr/*, /insights/*, /push/*, /account, /ops)
 ├─ config/              model_routing.json(기능 → 모델 체인·단가) · feature_gates.json(요금제 상한)
 ├─ services/llm_call.py 모든 LLM 호출의 단일 관문(계량·라우팅·폴백·BYOK)
@@ -66,8 +66,9 @@ models/                 온디바이스 모델 로컬 산출물(git 미포함). 
 
 ## 함수 (functions.py = 단일 진실)
 
-기본 4(`add_calendar`·`set_alarm`·`add_expense`·`add_income`) + COACH 4(`create_goal`·`complete_task`·
-`reschedule_goal`·`check_progress`) + 기분 1(`record_mood`) + 입력 보조 1(`request_clarification`) = 10개.
+기본 4(`add_calendar`·`set_alarm`·`add_expense`·`add_income`) + 고치기·지우기 2(`edit_record`·
+`delete_record`) + COACH 4(`create_goal`·`complete_task`·`reschedule_goal`·`check_progress`) + 기분 1
+(`record_mood`) + 입력 보조 1(`request_clarification`) = 12개.
 
 함수는 자연어에서 hint 만 뽑고, 실제 DB id 는 앱이 해소한다(함수 파라미터 ≠ DB 컬럼). `add_calendar` 는
 반복(`repeat`)과 알림(`alarm_yn`)을, `set_alarm` 은 한 번 울릴 날짜(`date`)를 받는다. `complete_task`·

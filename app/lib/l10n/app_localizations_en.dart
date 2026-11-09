@@ -2590,6 +2590,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String get offlineDone => 'Saved offline.';
 
   @override
+  String resEditedEvent(String title, String when) {
+    return 'Changed $title · $when';
+  }
+
+  @override
+  String resEditedExpense(String label, String when, String amount) {
+    return 'Changed the $label expense · $amount $when';
+  }
+
+  @override
+  String resEditedIncome(String label, String amount) {
+    return 'Changed the $label income · $amount';
+  }
+
+  @override
+  String resEditedAlarm(String when) {
+    return 'Changed the alarm · $when';
+  }
+
+  @override
+  String resEditedAlarmLabeled(String label, String when) {
+    return 'Changed alarm \'$label\' · $when';
+  }
+
+  @override
+  String resDeletedEvent(String when, String title) {
+    return 'Deleted $title $when';
+  }
+
+  @override
+  String resDeletedExpense(String when, String label, String amount) {
+    return 'Deleted the $label $amount expense $when';
+  }
+
+  @override
+  String resDeletedIncome(String label, String amount) {
+    return 'Deleted the $label $amount income';
+  }
+
+  @override
+  String resDeletedAlarm(String when) {
+    return 'Turned off the $when alarm';
+  }
+
+  @override
+  String resDeletedAlarmLabeled(String when, String label) {
+    return 'Turned off alarm \'$label\' ($when)';
+  }
+
+  @override
+  String resEditedShort(String title) {
+    return '$title changed';
+  }
+
+  @override
+  String resDeletedShort(String title) {
+    return '$title deleted';
+  }
+
+  @override
+  String resUndoneShort(String title) {
+    return '$title undone';
+  }
+
+  @override
+  String get editKindEvent => 'event';
+
+  @override
+  String get editKindExpense => 'expense';
+
+  @override
+  String get editKindIncome => 'income';
+
+  @override
+  String get editKindAlarm => 'alarm';
+
+  @override
+  String editNotFound(String hint, String kind) {
+    return 'Couldn\'t find a $kind matching \'$hint\', so nothing changed';
+  }
+
+  @override
+  String editNotFoundNoHint(String kind) {
+    return 'Couldn\'t find the $kind, so nothing changed';
+  }
+
+  @override
+  String get editNotChosen => 'Nothing was picked, so nothing changed';
+
+  @override
+  String get editNoChange =>
+      'Couldn\'t tell what to change it to, so it was left as is';
+
+  @override
+  String get editNothingToUndo => 'There\'s no recent input to undo';
+
+  @override
+  String editChooseTitle(String kind) {
+    return 'Which $kind should I change?';
+  }
+
+  @override
+  String deleteChooseTitle(String kind) {
+    return 'Which $kind should I delete?';
+  }
+
+  @override
   String get offlineFail =>
       'Offline - couldn\'t parse. Include an amount or time, or use the + buttons in each tab.';
 

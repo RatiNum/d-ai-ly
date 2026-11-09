@@ -29,7 +29,33 @@ def test_case_counts_match_the_plan():
     assert len(ext) == 30
     assert sum(c["mode"] == "diary" for c in ext) == 15
     assert sum(c["mode"] == "photo" for c in ext) == 15
-    assert len(eval_100.load_cases()) == 130
+    assert len(eval_100.load_cases("130")) == 130
+    edit = eval_100.load_cases("edit")
+    assert len(edit) == 15
+    assert len(eval_100.load_cases()) == 145
+
+
+def test_edit_cases_cover_each_kind_and_the_add_boundary():
+    """고치기·지우기 케이스는 종류(event·expense·income·alarm·last)마다 있고, 만들라는 말
+    ('잡아줘')·대상 없는 지우기('그거 지워줘')처럼 고치기가 아닌 경계 문장도 있다."""
+    edit = eval_100.load_cases("edit")
+    assert all(c.get("mode", "coach") == "coach" for c in edit)
+    kinds = {
+        (fn, want["kind"])
+        for c in edit
+        for fn, want in (c.get("args") or {}).items()
+        if "kind" in want
+    }
+    for kind in ("event", "expense", "income", "alarm"):
+        assert ("edit_record", kind) in kinds or ("delete_record", kind) in kinds, kind
+    assert ("delete_record", "last") in kinds
+    assert any(c["required"] == ["add_calendar"] for c in edit)
+    assert any(c["required"] == ["request_clarification"] for c in edit)
+    # 일기 케이스는 고치기·지우기를 기대하지 않는다(일기 모드엔 그 함수가 없다).
+    assert all(
+        not ({"edit_record", "delete_record"} & set(c["required"]))
+        for c in eval_100.load_cases("ext")
+    )
 
 
 def test_every_expected_function_exists_in_its_mode():

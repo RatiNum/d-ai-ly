@@ -297,7 +297,7 @@ class PendingClarification {
   ///     그 시각으로 바꾼다.
   ///   · 날짜: 앞에 붙인다('회의 잡아줘' → '내일 회의 잡아줘').
   ///   · 시각: 앞의 날짜 말 뒤에 넣는다('내일 회의' → '내일 오후 3시 회의').
-  ///   · 그 밖: 뒤에 붙인다.
+  ///   · 그 밖: 가리키는 말('그거')이 있으면 답으로 바꾸고, 없으면 뒤에 붙인다.
   String compose(String answer) {
     final a = answer.trim();
     if (a.isEmpty) return sentence;
@@ -322,7 +322,8 @@ class PendingClarification {
         return '${sentence.substring(0, lead.end).trimRight()} $a '
             '${sentence.substring(lead.end).trimLeft()}';
       case ClarifyKind.other:
-        return '$sentence $a';
+        // '그거 지워줘'에 '치과'라고 답하면 '치과 지워줘'(서버가 대상 기록을 물었다).
+        return _replaceReferent(sentence, a) ?? '$sentence $a';
     }
   }
 

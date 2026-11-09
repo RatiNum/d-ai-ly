@@ -10,6 +10,7 @@ import '../../../providers/mood_provider.dart';
 import '../../alarms/data/alarm_store.dart';
 import '../../usability/data/usability_probe.dart';
 import 'applied_record.dart';
+import 'record_change.dart';
 
 /// 알람 알림 취소(기본값 NotificationService.cancel) — 테스트에서 교체 가능.
 typedef NotificationCanceller = Future<void> Function(int id);
@@ -29,6 +30,12 @@ Future<void> undoApplied(
   for (final r in records.reversed) {
     final id = r.id;
     if (id == null || !r.undoable) continue;
+    // 문장으로 고치거나 지운 것(되돌린 것 포함) — 앞뒤를 바꿔 적용하면 원래대로다.
+    final change = r.change;
+    if (change != null) {
+      await RecordEditor(EditorDeps.ofContainer(container)).revert(change);
+      continue;
+    }
     switch (r.kind) {
       case 'calendar':
         // 일정 알림(alarm_yn)도 deleteEvent 가 함께 취소한다.

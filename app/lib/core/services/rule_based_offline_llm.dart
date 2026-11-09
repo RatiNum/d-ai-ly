@@ -4,8 +4,10 @@ import 'korean_datetime.dart';
 import 'relative_time.dart';
 import 'on_device_llm.dart';
 import 'past_spend.dart';
+import 'record_edit_rules.dart';
 
-/// 규칙 기반 오프라인 파서 — BASIC 4함수(add_expense/add_income/set_alarm/add_calendar).
+/// 규칙 기반 오프라인 파서 — BASIC 4함수(add_expense/add_income/set_alarm/add_calendar)와
+/// 단순한 꼴의 고치기·지우기(edit_record/delete_record, [editCallsFromText]).
 ///
 /// 오프라인 폴백을 '실제로 동작'하게 하는 1차 구현. FunctionGemma(LiteRT) 온디바이스
 /// 모델이 준비되면 같은 [OnDeviceLlm] 인터페이스로 교체/체이닝한다.
@@ -83,6 +85,10 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
   }) async {
     final t = text.trim();
     if (t.isEmpty) return const [];
+    // 이미 저장한 기록 고치기·지우기('치과 4시로 옮겨줘', '방금 거 취소')가 먼저다 —
+    // 아래 규칙은 이 문장을 새 일정으로 읽는다.
+    final edit = editCallsFromText(t);
+    if (edit.isNotEmpty) return edit;
     final segments = intentSegments(t);
     if (segments.length >= 2) {
       final out = <Map<String, dynamic>>[];

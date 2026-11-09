@@ -1,7 +1,7 @@
 """main.py — D-AI-LY 정식 백엔드 진입점 (FastAPI).
 
 MVP(C:\\dev\\daily_backend)를 참고해 새로 작성한 정식 버전.
-현재 범위: /health, /parse (Function Calling 10개 함수, mode=coach·basic·diary), /coach (목표 분해·재조정),
+현재 범위: /health, /parse (Function Calling 12개 함수, mode=coach·basic·diary), /coach (목표 분해·재조정),
 /nudge (이탈 감지·넛지 문구), /ocr (영수증 텍스트 → 지출), /push (FCM),
 /account (소셜 로그인 계정), /ops (운영 확인 — ADMIN_TOKEN 전용).
 """

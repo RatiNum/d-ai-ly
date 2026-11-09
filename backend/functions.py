@@ -1,7 +1,8 @@
 """
 functions.py — D-AI-LY Function Calling 단일 진실 공급원(SOT).
 
-도메인 9 + 입력 보조 1 = 총 10개 함수. record_mood 는 일기 모드(diary)에서만 노출한다.
+도메인 11 + 입력 보조 1 = 총 12개 함수. record_mood 는 일기 모드(diary)에서만 노출하고,
+고치기·지우기(edit_record·delete_record)는 일기 모드와 오프라인 목록에 넣지 않는다.
 
 설계 원칙:
 - 함수는 자연어에서 *hint* 만 추출한다. 실제 DB id(goal_id 등)는 앱이 해소한다.
@@ -10,7 +11,8 @@ functions.py — D-AI-LY Function Calling 단일 진실 공급원(SOT).
 - 함수/스키마 변경은 *이 파일 한 곳* 에서만. 변경 시 Notion SOT('클로드 기록 정리')도 갱신
   (흐름은 한 방향: 코드 → SOT).
 - 파괴적/광범위 권한 함수는 추가하지 않는다. 불완전·모호 입력은 추측하지 말고
-  request_clarification 로 되묻는다.
+  request_clarification 로 되묻는다. 예외인 edit_record·delete_record 는 기록 한 건만
+  건드리고(대상은 앱이 찾고, 여럿이면 사용자가 고른다), 앱이 되돌리기로 원래대로 되살린다.
 
 ⚠️ Gemini(google-genai) 변환 함정 — 안 지키면 400 INVALID_ARGUMENT:
 - OpenAI 전용 `strict` / `additionalProperties: false` 사용 금지.
@@ -190,6 +192,109 @@ ADD_INCOME = types.FunctionDeclaration(
 )
 
 
+# ── 고치기·지우기 함수 (EDIT) ─────────────────────────────────────────────────
+# 이미 저장된 기록을 바꾸거나 지운다. 모델은 대상의 '단서'와 사용자가 한 말만 넘기고,
+# 실제 레코드를 찾고 새 날짜·시각을 계산하는 것은 앱이다(complete_task 와 같은 계층 분리).
+# 날짜·시각을 계산하지 않고 말 그대로 넘기게 하는 이유: 앱이 원래 기록의 시각을 보고
+# 오전/오후를 정하고('7시 알람 6시로' → 오전 6시), 일정 길이를 지켜 끝 시각을 옮긴다.
+# 파괴적이지만 앱이 결과 줄에 '되돌리기'를 달아 원래 상태로 되살린다.
+_EDIT_KINDS = ["event", "expense", "income", "alarm"]
+
+_TARGET_HINT_DESC = (
+    "바꾸거나 지울 기존 기록을 가리키는 사용자 말 그대로 (필수). 일정 제목·사용처·알람 이름, "
+    "원래 시각·원래 금액도 함께 적는다. 예: '치과', '회의', '점심값 9천원', '7시 알람'. "
+    "앱이 이 단서로 실제 기록을 찾는다."
+)
+_TARGET_DATE_DESC = (
+    "그 기록의 원래 날짜를 사용자 말 그대로 (선택). 예: '내일', '금요일', '어제'. "
+    "YYYY-MM-DD 로 계산하지 않는다(앱이 계산). 언급이 없으면 생략."
+)
+
+EDIT_RECORD = types.FunctionDeclaration(
+    name="edit_record",
+    description=(
+        "이미 저장된 일정·지출·수입·알람 하나의 날짜·시각·제목·금액·분류를 바꾼다"
+        "('치과 4시로 옮겨줘', '내일 회의 모레로 미뤄줘', '점심값 9천원 아니고 8천원이야'). "
+        "새 기록을 만드는 말('잡아줘', '넣어줘', '기록해줘')에는 쓰지 않는다."
+    ),
+    parameters=types.Schema(
+        type=_Type.OBJECT,
+        properties={
+            "kind": types.Schema(
+                type=_Type.STRING,
+                enum=_EDIT_KINDS,
+                description=(
+                    "바꿀 기록의 종류 (필수). event=일정, expense=지출, income=수입, alarm=알람."
+                ),
+            ),
+            "target_hint": types.Schema(type=_Type.STRING, description=_TARGET_HINT_DESC),
+            "target_date": types.Schema(type=_Type.STRING, description=_TARGET_DATE_DESC),
+            "new_date": types.Schema(
+                type=_Type.STRING,
+                description=(
+                    "새 날짜를 사용자 말 그대로 (선택). 예: '모레', '다음 주 금요일', '10월 20일'. "
+                    "YYYY-MM-DD 로 계산하지 않는다."
+                ),
+            ),
+            "new_time": types.Schema(
+                type=_Type.STRING,
+                description=(
+                    "새 시각을 사용자 말 그대로 (선택). 예: '4시', '오후 4시', '6시 반'. "
+                    "사용자가 말하지 않은 오전/오후를 붙이지 않는다."
+                ),
+            ),
+            "shift": types.Schema(
+                type=_Type.STRING,
+                description=(
+                    "새 날짜·시각 대신 간격만 말했을 때 그 말 그대로 (선택). "
+                    "예: '하루 미뤄', '30분 앞당겨', '1시간 늦춰'."
+                ),
+            ),
+            "new_title": types.Schema(
+                type=_Type.STRING,
+                description="새 제목(일정)·사용처(지출)·이름(알람) (선택). 바꾸라고 할 때만.",
+            ),
+            "new_amount": types.Schema(
+                type=_Type.NUMBER,
+                description="새 금액(원) (선택). 숫자만. '9천원 아니고 8천원' → 8000.",
+            ),
+            "new_category": types.Schema(
+                type=_Type.STRING,
+                description="새 분류 (선택). 예: 식비, 교통, 월급.",
+            ),
+        },
+        required=["kind", "target_hint"],
+    ),
+)
+
+DELETE_RECORD = types.FunctionDeclaration(
+    name="delete_record",
+    description=(
+        "이미 저장된 일정·지출·수입을 지우거나 알람을 끈다('금요일 회식 지워줘', '7시 알람 꺼줘'). "
+        "'방금 거 취소', '방금 거 지워줘'처럼 바로 앞 입력을 되돌리라는 말이면 kind=last."
+    ),
+    parameters=types.Schema(
+        type=_Type.OBJECT,
+        properties={
+            "kind": types.Schema(
+                type=_Type.STRING,
+                enum=[*_EDIT_KINDS, "last"],
+                description=(
+                    "지울 기록의 종류 (필수). event=일정, expense=지출, income=수입, alarm=알람, "
+                    "last=방금 입력해 저장한 것 전체(되돌리기)."
+                ),
+            ),
+            "target_hint": types.Schema(
+                type=_Type.STRING,
+                description=_TARGET_HINT_DESC + " kind=last 이면 '방금 거'처럼 말 그대로.",
+            ),
+            "target_date": types.Schema(type=_Type.STRING, description=_TARGET_DATE_DESC),
+        },
+        required=["kind", "target_hint"],
+    ),
+)
+
+
 # ── COACH 함수 ──────────────────────────────────────────────────────────────
 CREATE_GOAL = types.FunctionDeclaration(
     name="create_goal",
@@ -346,26 +451,37 @@ REQUEST_CLARIFICATION = types.FunctionDeclaration(
 
 # ── 레지스트리 ──────────────────────────────────────────────────────────────
 BASIC_FUNCTIONS = [ADD_CALENDAR, SET_ALARM, ADD_EXPENSE, ADD_INCOME]
+# 기본 4함수가 만든 기록을 고치고 지운다. 온디바이스 모델은 이 둘을 배우지 않았으므로
+# 오프라인 목록에는 넣지 않는다(앱의 규칙 파서가 단순한 꼴만 맡는다).
+EDIT_FUNCTIONS = [EDIT_RECORD, DELETE_RECORD]
 COACH_FUNCTIONS = [CREATE_GOAL, COMPLETE_TASK, RESCHEDULE_GOAL, CHECK_PROGRESS]
 
 # 하루 한 줄 일기: 지난 지출·수입, 끝낸 할 일, 앞으로의 일정, 기분. 되묻지 않는다
-# (일기는 대화가 아니라 기록이다 — 모르는 것은 건너뛴다).
+# (일기는 대화가 아니라 기록이다 — 모르는 것은 건너뛴다). 고치기·지우기는 열지 않는다
+# (일기는 그날 있었던 일을 적는 곳이지 기록을 바꾸라는 말이 아니다).
 DIARY_FUNCTIONS = [ADD_EXPENSE, ADD_INCOME, COMPLETE_TASK, ADD_CALENDAR, RECORD_MOOD]
 
-# 도메인 함수 9개 + 입력 보조 1개 = 10개
-ALL_DECLARATIONS = [*BASIC_FUNCTIONS, *COACH_FUNCTIONS, RECORD_MOOD, REQUEST_CLARIFICATION]
+# 도메인 함수 11개 + 입력 보조 1개 = 12개
+ALL_DECLARATIONS = [
+    *BASIC_FUNCTIONS,
+    *EDIT_FUNCTIONS,
+    *COACH_FUNCTIONS,
+    RECORD_MOOD,
+    REQUEST_CLARIFICATION,
+]
 
 DECLARATIONS_BY_NAME = {d.name: d for d in ALL_DECLARATIONS}
 BASIC_FUNCTION_NAMES = {d.name for d in BASIC_FUNCTIONS}
+EDIT_FUNCTION_NAMES = {d.name for d in EDIT_FUNCTIONS}
 
 
 def get_declarations(mode: str = COACH, *, offline: bool = False) -> list[types.FunctionDeclaration]:
     """모드에 맞는 FunctionDeclaration 목록을 돌려준다.
 
-    - offline=True (온디바이스 폴백): 기본 4개만 노출(되묻기·COACH 제외).
-    - mode='coach' (온라인): record_mood 를 뺀 9개.
-    - mode='diary' (온라인): 지출·수입·태스크 완료·일정·기분 5개(되묻기 없음).
-    - mode='basic' (온라인): 기본 4개 + request_clarification.
+    - offline=True (온디바이스 폴백): 기본 4개만 노출(되묻기·고치기·COACH 제외).
+    - mode='coach' (온라인): record_mood 를 뺀 11개.
+    - mode='diary' (온라인): 지출·수입·태스크 완료·일정·기분 5개(되묻기·고치기 없음).
+    - mode='basic' (온라인): 기본 4개 + 고치기·지우기 2개 + request_clarification.
     """
     if offline:
         return list(BASIC_FUNCTIONS)
@@ -373,7 +489,7 @@ def get_declarations(mode: str = COACH, *, offline: bool = False) -> list[types.
         return list(DIARY_FUNCTIONS)
     if mode == COACH:
         return [d for d in ALL_DECLARATIONS if d is not RECORD_MOOD]
-    return [*BASIC_FUNCTIONS, REQUEST_CLARIFICATION]
+    return [*BASIC_FUNCTIONS, *EDIT_FUNCTIONS, REQUEST_CLARIFICATION]
 
 
 def get_tool(mode: str = COACH, *, offline: bool = False) -> types.Tool:

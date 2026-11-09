@@ -9,6 +9,7 @@ import '../../../core/services/api_service.dart';
 import '../../../core/services/connectivity_service.dart';
 import '../../../core/services/expense_category.dart';
 import '../../../core/services/on_device_llm.dart';
+import '../../../core/services/record_edit_rules.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../core/services/relative_time.dart';
 import '../../../core/services/verification_note.dart';
@@ -138,7 +139,10 @@ class InputSubmissionController {
       // 도착하면 확정 전 초안을 알리고(쓰기 없음), 백엔드 응답이 오면 그것으로
       // 대체된다. 늦게 도착하면 아무것도 하지 않으므로 기본 경로를 늦추지 않는다.
       // 부수 효과: 아래 강등 분기가 이 결과를 재사용해 추론을 두 번 돌리지 않는다.
-      if (draftEnabled) _startDraft(text, onDraft);
+      // 고치기·지우기 문장은 초안을 띄우지 않는다 — 기기 모델은 이 문장을 새 일정으로 읽는다.
+      if (draftEnabled && !looksLikeRecordEdit(text)) {
+        _startDraft(text, onDraft);
+      }
 
       final Map<String, dynamic> result;
       try {
@@ -249,6 +253,9 @@ class InputSubmissionController {
     // 근거 보기 — 누가 읽었는가(완료 표현·규칙 파서는 언어 모델이 아니다).
     var origin = EvidenceOrigin.deviceRules;
     final notes = <VerificationNote>[];
+    // 이미 저장한 기록 고치기·지우기('치과 4시로 옮겨줘', '방금 거 취소')는 기기 모델보다
+    // 먼저 규칙으로 — 기기 모델은 고치기를 배우지 않아 새 일정을 하나 더 만든다.
+    if (funcs.isEmpty) funcs = editCallsFromText(text);
     if (funcs.isEmpty) {
       // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
       try {
