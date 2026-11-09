@@ -24,12 +24,21 @@ python gen_dataset.py                # data/train.jsonl · eval 홀드아웃
 # 2) (선택) 페르소나 패러프레이즈 증강 — 6종 말투, 금액·시각·날짜 토큰 보존 검증
 python paraphrase.py                 # data/train_para.jsonl (train_lora 가 자동 병합)
 
+# 2b) (선택) 지저분한 입력 증강 — 띄어쓰기·두벌식 오타·줄임말·어순·한글 수사·받아쓰기·복합 7유형.
+#     날짜·시각·금액이 같은 값으로 읽히는 변형만 채택하고(라벨 상속), 벤치마크
+#     docs/experiments/noisy 의 문장은 원본·증강 모두 뺀다. 1·2 뒤, 3 앞에 돌린다.
+python noise_aug.py --self-test      # 모델·GPU 없이 수 초(CI parity 잡에서도 돈다)
+python noise_aug.py 1                # data/train_noisy.jsonl (train_lora 가 자동 병합)
+#     패러프레이즈분까지 비틀려면: python noise_aug.py 1 --src data/train.jsonl data/train_para.jsonl
+
 # 3) LoRA 학습 — r16, completion_only_loss=True(프롬프트 손실 제외), ~3.5분
 python train_lora.py                 # out/adapter + out/merged
 
 # 4) 평가 — 표준 홀드아웃 + 도전 52케이스(시스템 보정 포함 채점)
 python eval_model.py out/merged
 python challenge_eval.py out/merged  # data/challenge.jsonl (git 커밋 — 회귀 기준)
+#    지저분한 입력 224문장(원문·정규화 전후): docs/experiments/noisy/README.md
+#    (오프라인은 앱 test/tool/noisy_eval_test.dart, 온라인은 noisy_online_eval.py, 채점 noisy_score.py)
 
 # 5) .litertlm 변환 (WSL에서)
 wsl ~/fgconv/bin/python convert_litertlm.py   # out/litertlm/*.litertlm (q8, ekv1024)

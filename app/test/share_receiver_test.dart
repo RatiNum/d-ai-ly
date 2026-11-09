@@ -10,6 +10,7 @@ import 'package:daily_app/core/services/connectivity_service.dart';
 import 'package:daily_app/core/services/on_device_llm.dart';
 import 'package:daily_app/features/expenses/data/expenses_repository.dart';
 import 'package:daily_app/features/goals/data/goals_repository.dart';
+import 'package:daily_app/features/input/data/input_normalizer.dart';
 import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:daily_app/features/share/share_receiver.dart';
 import 'package:daily_app/features/share/shared_image.dart';
@@ -302,7 +303,8 @@ void main() {
 
       await tester.tap(find.text('넣기'));
       await tester.pumpAndSettle();
-      expect(api.texts, ['점심 9,000원 김밥천국']);
+      // 서버에는 평소 제출처럼 정규화한 문장이 간다(금액이 가운데 온 메모 → '점심 김밥천국 9,000원').
+      expect(api.texts, [parseInputOf('점심 9,000원 김밥천국')]);
       expect(find.text(row), findsNothing);
       expect(find.text('되돌리기'), findsOneWidget);
 

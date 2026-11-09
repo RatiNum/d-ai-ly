@@ -55,6 +55,9 @@ def main():
     direction = os.path.join(HERE, "data", "train_direction.jsonl")
     if os.path.exists(direction):  # 수입/지출 방향 슬라이스(gen_direction_aug.py)
         train_files.append(direction)
+    noisy = os.path.join(HERE, "data", "train_noisy.jsonl")
+    if os.path.exists(noisy):  # 지저분한 입력 7유형 증강(noise_aug.py, 라벨 상속)
+        train_files.append(noisy)
     ds = load_dataset(
         "json",
         data_files={
