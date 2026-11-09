@@ -15,6 +15,7 @@ import '../../../core/network/gate_denied.dart';
 import '../../../core/services/expense_category.dart';
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
+import '../../../core/services/verification_note.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../input/data/backend_harmonizer.dart';
 
@@ -37,9 +38,16 @@ class DiaryPlan {
     required this.source,
     this.items = const [],
     this.calls = const [],
+    this.notes = const [],
   });
 
   final DiarySource source;
+
+  /// 보정 규칙이 남긴 기록(근거 보기). 호출 자리 없이 남는다.
+  final List<VerificationNote> notes;
+
+  DiaryPlan withNotes(List<VerificationNote> notes) =>
+      DiaryPlan(source: source, items: items, calls: calls, notes: notes);
 
   /// [items] 와 [calls] 는 같은 순서·같은 길이.
   final List<DiaryItem> items;
@@ -400,10 +408,14 @@ Map<String, dynamic> _withDiaryDate(
 /// 지출의 미래 날짜는 오늘로. 상호가 문장에 그대로 없어도 같은 규칙을 지난다.
 /// 일정은 기기 경로처럼 지난 날짜면 버리고, 미래(또는 날짜 없는) 일정을 일기의 지난
 /// 날짜 말('어제')로 옮기지 않는다.
+///
+/// [notes] 를 주면 일정의 보정 기록을 거기에 더한다(근거 보기). 일기는 고른 것만
+/// 저장하므로 기록은 호출 자리 없이(call: null) 남긴다.
 List<Map<String, dynamic>> harmonizeDiaryCalls(
   List<Map<String, dynamic>> calls,
   String text, {
   DateTime? now,
+  List<VerificationNote>? notes,
 }) {
   final base = now ?? DateTime.now();
   final today = ymd(base);
@@ -431,11 +443,13 @@ List<Map<String, dynamic>> harmonizeDiaryCalls(
     switch (c['name']) {
       case 'add_calendar':
         final i = segmentOf((c['arguments'] as Map?)?['title'] as String?);
-        final fixed = harmonizeBackendCalls(
+        final harmonized = harmonizeBackendCallsWithNotes(
           [c],
           i == null ? text : segments[i],
           now: base,
-        ).single;
+        );
+        notes?.addAll(harmonized.notes.map((n) => n.at(null)));
+        final fixed = harmonized.calls.single;
         final args = Map<String, dynamic>.from(fixed['arguments'] as Map);
         final before = (c['arguments'] as Map?)?['date'];
         if (past(args['date']) && !past(before)) {
@@ -486,11 +500,13 @@ Future<DiaryPlan> analyzeDiary(
           for (final f in (r['functions_called'] as List?) ?? const [])
             Map<String, dynamic>.from(f as Map),
         ];
-        return await planFromCalls(
-          harmonizeDiaryCalls(funcs, text, now: now),
+        final notes = <VerificationNote>[];
+        final plan = await planFromCalls(
+          harmonizeDiaryCalls(funcs, text, now: now, notes: notes),
           source: DiarySource.online,
           matchTask: matchTask,
         );
+        return plan.withNotes(notes);
       }
     } on DioException catch (e) {
       // 한도·요금제 거부(402)도 기기 경로로 — 입력바와 같다(강등 판정은 402 를 모른다).

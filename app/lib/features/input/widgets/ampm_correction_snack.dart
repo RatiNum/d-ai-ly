@@ -29,15 +29,19 @@ void showAmpmCorrection({
   required List<AmbiguousTime> ambiguous,
   required String inputText,
   String? message,
+  VoidCallback? onDetails,
 }) {
   if (ambiguous.isEmpty) return;
   final a = ambiguous.first;
   // 6초 뒤 닫힘(10-06 리허설 결함 3)과 스크린리더 예외는 showAppSnack 이 맡는다.
+  // 근거 보기는 본문 아래 링크다 — 버튼 자리는 정정이 쓴다.
   showAppSnack(
     messenger,
     message ??
         (a.isPm ? l.ampmRegisteredPm(a.hour12) : l.ampmRegisteredAm(a.hour12)),
     replace: true,
+    detailsLabel: onDetails == null ? null : l.evOpen,
+    onDetails: onDetails,
     actionLabel: a.isPm ? l.ampmToAm : l.ampmToPm,
     onAction: () async {
       try {

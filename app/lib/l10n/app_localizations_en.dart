@@ -2487,6 +2487,288 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get evOpen => 'Show why';
+
+  @override
+  String get evOpenHint => 'See where each saved value came from';
+
+  @override
+  String get evTitle => 'How your sentence was read';
+
+  @override
+  String get evTagline =>
+      'The language model only interprets; the app checks every value it saves.';
+
+  @override
+  String get evOriginServer =>
+      'Read by the server\'s language model; the app recomputed dates and times on this device';
+
+  @override
+  String get evOriginDeviceModel =>
+      'Read by the on-device language model; the app computed dates, times and amounts';
+
+  @override
+  String get evOriginDeviceRules =>
+      'Read by the app\'s rules on this device, without a language model';
+
+  @override
+  String get evOriginPhoto =>
+      'The server interpreted the text recognized from your photo';
+
+  @override
+  String get evSentence => 'Your sentence';
+
+  @override
+  String get evSentencePhoto => 'Text from the photo';
+
+  @override
+  String get evSaved => 'What was saved';
+
+  @override
+  String get evNothingSaved => 'Nothing was saved';
+
+  @override
+  String get evChanges => 'What the checks changed';
+
+  @override
+  String get evNoChanges =>
+      'Nothing. The model\'s reading matched your sentence.';
+
+  @override
+  String get evSpanDate => 'Date';
+
+  @override
+  String get evSpanTime => 'Time';
+
+  @override
+  String get evSpanAmount => 'Amount';
+
+  @override
+  String get evSpanWhat => 'What';
+
+  @override
+  String get evSpanRepeat => 'Repeat';
+
+  @override
+  String get evSpanCue => 'Clue';
+
+  @override
+  String get evKindCalendar => 'Event';
+
+  @override
+  String get evKindExpense => 'Expense';
+
+  @override
+  String get evKindIncome => 'Income';
+
+  @override
+  String get evKindAlarm => 'Alarm';
+
+  @override
+  String get evKindMood => 'Mood';
+
+  @override
+  String get evKindTask => 'Completed task';
+
+  @override
+  String get evKindGoal => 'Goal';
+
+  @override
+  String get evFieldTitle => 'Name';
+
+  @override
+  String get evFieldDate => 'Date';
+
+  @override
+  String get evFieldTime => 'Time';
+
+  @override
+  String get evFieldEnd => 'Ends';
+
+  @override
+  String get evFieldAmount => 'Amount';
+
+  @override
+  String get evFieldCategory => 'Category';
+
+  @override
+  String get evFieldRepeat => 'Repeats';
+
+  @override
+  String get evFieldRecurDay => 'Monthly on';
+
+  @override
+  String get evAllDay => 'All day';
+
+  @override
+  String get evDefaultName => 'Default name';
+
+  @override
+  String get evRepeatDaily => 'Every day';
+
+  @override
+  String get evRepeatWeekly => 'Every week';
+
+  @override
+  String get evRepeatMonthly => 'Every month';
+
+  @override
+  String evDayOfMonth(String day) {
+    return 'day $day';
+  }
+
+  @override
+  String evSrcSentence(String phrase) {
+    return 'From “$phrase” in your sentence';
+  }
+
+  @override
+  String evSrcComputed(String phrase, String value) {
+    return '“$phrase” → $value';
+  }
+
+  @override
+  String get evHowClock => 'computed with this device\'s clock';
+
+  @override
+  String get evHowMatches => 'matches your words';
+
+  @override
+  String get evSrcAmpmGuess =>
+      'You didn\'t say AM or PM, so a rule picked it. The button on the result flips it.';
+
+  @override
+  String evSrcAmpmCue(String cue) {
+    return 'AM/PM picked from the word “$cue”';
+  }
+
+  @override
+  String get evSrcLearned => 'AM/PM follows a correction you made before';
+
+  @override
+  String evSrcCategoryCue(String cue) {
+    return 'Category picked from the word “$cue”';
+  }
+
+  @override
+  String evSrcUsualLength(String length) {
+    return 'You didn\'t say when it ends, so your usual length ($length) was used';
+  }
+
+  @override
+  String get evSrcInherited =>
+      'No date in this part, so it follows the one before';
+
+  @override
+  String get evSrcPastSpend =>
+      'Already spent, so it\'s recorded today rather than on a future date';
+
+  @override
+  String get evSrcToday => 'No date given, so it\'s recorded today';
+
+  @override
+  String get evSrcReceiptToday =>
+      'Receipts are recorded today, not on the printed date';
+
+  @override
+  String get evSrcAllDay => 'No time given, so it\'s all day';
+
+  @override
+  String get evSrcRemoved =>
+      'The model\'s time isn\'t in your sentence, so it was cleared';
+
+  @override
+  String get evSrcDefaultName => 'No name given, so the default is used';
+
+  @override
+  String get evSrcRuleFilled =>
+      'The model left it out, so it was filled in from your sentence';
+
+  @override
+  String get evSrcModel =>
+      'Chosen by the model. It isn\'t word for word in your sentence.';
+
+  @override
+  String evNoteInventedTime(String time) {
+    return 'The model added a time ($time) that isn\'t in your sentence, so it was removed and the event saved as all day';
+  }
+
+  @override
+  String get evNoteAmountlessExpense =>
+      'There\'s no amount in your sentence, so it was saved as an event instead of an expense';
+
+  @override
+  String get evNoteAmountlessIncome =>
+      'There\'s no amount in your sentence, so it was saved as an event instead of income';
+
+  @override
+  String get evNoteAmountlessDropped =>
+      'There\'s no amount in your sentence, so the money record the model made up wasn\'t saved';
+
+  @override
+  String evNoteDate(String change) {
+    return 'Recomputed the date with this device\'s clock: $change';
+  }
+
+  @override
+  String evNoteYear(String change) {
+    return 'Fixed the year the model gave: $change';
+  }
+
+  @override
+  String evNotePastSpend(String change) {
+    return 'Already spent, so recorded today instead of a future date: $change';
+  }
+
+  @override
+  String evNoteTime(String change) {
+    return 'Re-read the time from your sentence: $change';
+  }
+
+  @override
+  String evNoteRelative(String change) {
+    return 'Computed the relative time with this device\'s clock: $change';
+  }
+
+  @override
+  String evNoteRecurDay(String day) {
+    return 'Filled in the monthly day the model left out: day $day';
+  }
+
+  @override
+  String evNoteAmount(String change) {
+    return 'Recomputed the amount from your sentence: $change';
+  }
+
+  @override
+  String evNoteGhostAmount(String amount) {
+    return 'Removed a record whose amount ($amount) isn\'t in your sentence';
+  }
+
+  @override
+  String get evNoteAlarmToCalendar =>
+      'You didn\'t ask for an alarm, so it was saved as an event';
+
+  @override
+  String get evNoteExpenseToIncome =>
+      'Your sentence is about money coming in, so it was saved as income';
+
+  @override
+  String get evNoteCalendarDropped =>
+      'Your sentence isn\'t a request, so the event the model made wasn\'t saved';
+
+  @override
+  String evNoteTitle(String change) {
+    return 'Replaced a name that isn\'t in your sentence: $change';
+  }
+
+  @override
+  String get evNoteZeroAmount => 'The amount was 0, so it wasn\'t saved';
+
+  @override
+  String get evNoValue => 'none';
+
+  @override
   String lengthHours(int h) {
     return '$h hr';
   }

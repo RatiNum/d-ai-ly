@@ -11,9 +11,11 @@ import '../../../core/services/expense_category.dart';
 import '../../../core/services/on_device_llm.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../core/services/relative_time.dart';
+import '../../../core/services/verification_note.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
 import 'clarification.dart';
+import 'input_evidence.dart' show EvidenceOrigin;
 import 'short_forms.dart';
 
 /// 제출 한 건이 어떻게 끝났는가. 위젯은 이 값을 l10n 문구로 바꿔 보여줄 뿐이다.
@@ -185,10 +187,13 @@ class InputSubmissionController {
       }
       final funcs = (result['functions_called'] as List?) ?? const [];
       // 날짜·시각은 온디바이스 경로와 같은 결정적 규칙을 지난다(경로별 결과 차이 방지).
-      final calls = harmonizeBackendCalls(
+      // 규칙마다 한 일은 근거 보기용으로 함께 받는다(호출 목록은 같다).
+      final harmonized = harmonizeBackendCallsWithNotes(
         funcs.map((f) => Map<String, dynamic>.from(f as Map)).toList(),
         text,
       );
+      final calls = harmonized.calls;
+      _noteEvidence(text, EvidenceOrigin.server, harmonized.notes);
       await apply(calls);
       // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
       // 방금 사용자가 한 작업에는 영향이 없다.
@@ -241,6 +246,9 @@ class InputSubmissionController {
     // '<할 일> 완료'는 끝낸 일을 말한 문장이다 — 그 이름의 열린 할 일이 있으면 모델·규칙
     // 파서(기본 4함수만 안다)보다 먼저 완료로 읽는다.
     var funcs = await _completion(text);
+    // 근거 보기 — 누가 읽었는가(완료 표현·규칙 파서는 언어 모델이 아니다).
+    var origin = EvidenceOrigin.deviceRules;
+    final notes = <VerificationNote>[];
     if (funcs.isEmpty) {
       // 선행 초안이 이미 돌고 있으면 그 결과를 쓴다 — 같은 문장을 두 번 추론하지 않는다.
       try {
@@ -252,19 +260,47 @@ class InputSubmissionController {
         debugPrint('on-device parse failed, falling back to rules: $e');
         funcs = const [];
       }
+      if (funcs.isNotEmpty) {
+        origin = EvidenceOrigin.deviceModel;
+        if (onDevice case final VerificationReporter r) {
+          notes.addAll(r.notesFor(text));
+        }
+      }
     }
     if (funcs.isEmpty) {
       funcs = await ruleBased.parse(text, basicOnly: true);
     }
     if (funcs.isEmpty) return SubmitOutcome(whenEmpty);
     // 상대 시각은 기기 시계로 — 기기 모델이 '3분 뒤'를 03:00 으로 읽었다(10-03 범위 C).
+    final beforeRelative = funcs;
     funcs = applyRelativeTime(funcs, text);
+    notes.addAll(relativeTimeNotes(beforeRelative, funcs));
+    _noteEvidence(text, origin, notes);
     // 기기 경로는 지출 분류를 비워 두는 일이 많다 — 문장 낱말로 채운다(10-06 확인 리허설).
     funcs = fillExpenseCategories(funcs, text);
     onInputConsumed();
     await apply(funcs);
     unawaited(_logged = _log(text, funcs, contextTab, source: 'on_device'));
     return SubmitOutcome(whenDone);
+  }
+
+  /// 근거 보기의 재료 — 이번 제출에서 읽은 문장(요일 줄임말을 편 뒤), 읽은 쪽, 보정
+  /// 규칙이 남긴 기록. 호출을 반영하지 않은 제출이면 [evidenceText] 가 null 이다.
+  String? get evidenceText => _evidenceText;
+  EvidenceOrigin get evidenceOrigin => _evidenceOrigin;
+  List<VerificationNote> get notes => List.unmodifiable(_notes);
+  String? _evidenceText;
+  EvidenceOrigin _evidenceOrigin = EvidenceOrigin.server;
+  List<VerificationNote> _notes = const [];
+
+  void _noteEvidence(
+    String text,
+    EvidenceOrigin origin,
+    List<VerificationNote> notes,
+  ) {
+    _evidenceText = text;
+    _evidenceOrigin = origin;
+    _notes = notes;
   }
 
   /// '<할 일> 완료' — 그 이름의 열린 할 일이 있을 때만 complete_task 하나.

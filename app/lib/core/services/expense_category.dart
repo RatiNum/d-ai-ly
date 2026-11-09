@@ -41,6 +41,20 @@ String? guessExpenseCategory(String text) {
   return null;
 }
 
+/// [guessExpenseCategory] 가 고른 분류와 그 근거 낱말의 자리 — 근거 보기('점심' → 식비).
+/// [category] 를 주면 그 분류의 낱말만 찾는다. 없으면 null.
+({String category, int start, int end})? expenseCategoryCue(
+  String text, {
+  String? category,
+}) {
+  for (final (c, pattern) in _rules) {
+    if (category != null && c != category) continue;
+    final m = RegExp(pattern).firstMatch(text);
+    if (m != null) return (category: c, start: m.start, end: m.end);
+  }
+  return null;
+}
+
 /// 분류가 빈 지출 호출에 [guessExpenseCategory] 를 채운다. 금액이 든 의도 조각이 있으면
 /// 그 조각의 낱말을 본다(한 문장에 지출이 둘일 때 섞이지 않게).
 List<Map<String, dynamic>> fillExpenseCategories(

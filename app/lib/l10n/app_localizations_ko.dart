@@ -2392,6 +2392,269 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get evOpen => '근거 보기';
+
+  @override
+  String get evOpenHint => '저장한 값이 어디서 왔는지 보기';
+
+  @override
+  String get evTitle => '어떻게 이해했나요';
+
+  @override
+  String get evTagline => '언어 모델은 해석만 하고, 저장한 값은 앱이 하나하나 확인해요.';
+
+  @override
+  String get evOriginServer => '서버의 언어 모델이 읽고, 날짜·시각은 앱이 이 기기에서 다시 계산했어요';
+
+  @override
+  String get evOriginDeviceModel => '기기 안의 언어 모델이 읽고, 날짜·시각·금액은 앱이 계산했어요';
+
+  @override
+  String get evOriginDeviceRules => '언어 모델 없이 이 기기의 규칙으로 읽었어요';
+
+  @override
+  String get evOriginPhoto => '사진에서 읽은 글자를 서버가 해석했어요';
+
+  @override
+  String get evSentence => '문장';
+
+  @override
+  String get evSentencePhoto => '사진에서 읽은 글자';
+
+  @override
+  String get evSaved => '저장한 것';
+
+  @override
+  String get evNothingSaved => '저장한 것이 없어요';
+
+  @override
+  String get evChanges => '검증이 바꾼 것';
+
+  @override
+  String get evNoChanges => '바꾼 것은 없어요. 모델의 해석이 문장과 맞았어요.';
+
+  @override
+  String get evSpanDate => '날짜';
+
+  @override
+  String get evSpanTime => '시각';
+
+  @override
+  String get evSpanAmount => '금액';
+
+  @override
+  String get evSpanWhat => '무엇';
+
+  @override
+  String get evSpanRepeat => '반복';
+
+  @override
+  String get evSpanCue => '단서';
+
+  @override
+  String get evKindCalendar => '일정';
+
+  @override
+  String get evKindExpense => '지출';
+
+  @override
+  String get evKindIncome => '수입';
+
+  @override
+  String get evKindAlarm => '알람';
+
+  @override
+  String get evKindMood => '기분';
+
+  @override
+  String get evKindTask => '끝낸 할 일';
+
+  @override
+  String get evKindGoal => '목표';
+
+  @override
+  String get evFieldTitle => '이름';
+
+  @override
+  String get evFieldDate => '날짜';
+
+  @override
+  String get evFieldTime => '시각';
+
+  @override
+  String get evFieldEnd => '끝';
+
+  @override
+  String get evFieldAmount => '금액';
+
+  @override
+  String get evFieldCategory => '분류';
+
+  @override
+  String get evFieldRepeat => '반복';
+
+  @override
+  String get evFieldRecurDay => '매달 받는 날';
+
+  @override
+  String get evAllDay => '종일';
+
+  @override
+  String get evDefaultName => '기본 이름';
+
+  @override
+  String get evRepeatDaily => '매일';
+
+  @override
+  String get evRepeatWeekly => '매주';
+
+  @override
+  String get evRepeatMonthly => '매달';
+
+  @override
+  String evDayOfMonth(String day) {
+    return '$day일';
+  }
+
+  @override
+  String evSrcSentence(String phrase) {
+    return '문장의 ‘$phrase’';
+  }
+
+  @override
+  String evSrcComputed(String phrase, String value) {
+    return '‘$phrase’ → $value';
+  }
+
+  @override
+  String get evHowClock => '기기 시계로 계산';
+
+  @override
+  String get evHowMatches => '문장의 말과 같아요';
+
+  @override
+  String get evSrcAmpmGuess => '오전/오후는 말하지 않아 규칙이 골랐어요. 결과 알림의 버튼으로 바꿀 수 있어요.';
+
+  @override
+  String evSrcAmpmCue(String cue) {
+    return '오전/오후는 ‘$cue’ 낱말로 골랐어요';
+  }
+
+  @override
+  String get evSrcLearned => '오전/오후는 지난번에 고친 것을 배워 골랐어요';
+
+  @override
+  String evSrcCategoryCue(String cue) {
+    return '‘$cue’ 낱말로 분류를 골랐어요';
+  }
+
+  @override
+  String evSrcUsualLength(String length) {
+    return '끝은 말하지 않아 평소 길이($length)로 채웠어요';
+  }
+
+  @override
+  String get evSrcInherited => '날짜 말이 없어 앞 일정의 날짜를 따랐어요';
+
+  @override
+  String get evSrcPastSpend => '이미 쓴 돈이라 미래 날짜 대신 오늘로 기록했어요';
+
+  @override
+  String get evSrcToday => '날짜를 말하지 않아 오늘로 기록했어요';
+
+  @override
+  String get evSrcReceiptToday => '영수증은 찍힌 날짜 대신 오늘로 기록해요';
+
+  @override
+  String get evSrcAllDay => '시각을 말하지 않아 종일 일정이에요';
+
+  @override
+  String get evSrcRemoved => '모델이 넣은 시각은 문장에 없어서 비웠어요';
+
+  @override
+  String get evSrcDefaultName => '이름을 말하지 않아 기본 이름을 썼어요';
+
+  @override
+  String get evSrcRuleFilled => '모델이 빠뜨려 문장대로 채웠어요';
+
+  @override
+  String get evSrcModel => '모델이 정한 값이에요. 문장에 그대로 있지는 않아요.';
+
+  @override
+  String evNoteInventedTime(String time) {
+    return '모델이 넣은 시각($time)이 문장에 없어서 지우고 종일 일정으로 저장했어요';
+  }
+
+  @override
+  String get evNoteAmountlessExpense => '문장에 금액이 없어서 지출 대신 일정으로 저장했어요';
+
+  @override
+  String get evNoteAmountlessIncome => '문장에 금액이 없어서 수입 대신 일정으로 저장했어요';
+
+  @override
+  String get evNoteAmountlessDropped => '문장에 금액이 없어서 모델이 만든 돈 기록을 저장하지 않았어요';
+
+  @override
+  String evNoteDate(String change) {
+    return '날짜를 기기 시계로 다시 계산했어요: $change';
+  }
+
+  @override
+  String evNoteYear(String change) {
+    return '모델이 준 연도를 바로잡았어요: $change';
+  }
+
+  @override
+  String evNotePastSpend(String change) {
+    return '이미 쓴 돈이라 미래 날짜 대신 오늘로 기록했어요: $change';
+  }
+
+  @override
+  String evNoteTime(String change) {
+    return '시각을 문장대로 다시 읽었어요: $change';
+  }
+
+  @override
+  String evNoteRelative(String change) {
+    return '상대 시각을 기기 시계로 계산했어요: $change';
+  }
+
+  @override
+  String evNoteRecurDay(String day) {
+    return '모델이 빠뜨린 반복일을 문장대로 채웠어요: 매달 $day일';
+  }
+
+  @override
+  String evNoteAmount(String change) {
+    return '금액을 문장대로 다시 계산했어요: $change';
+  }
+
+  @override
+  String evNoteGhostAmount(String amount) {
+    return '문장에 없는 금액($amount)의 기록을 지웠어요';
+  }
+
+  @override
+  String get evNoteAlarmToCalendar => '알람을 말하지 않아서 알람 대신 일정으로 저장했어요';
+
+  @override
+  String get evNoteExpenseToIncome => '들어온 돈을 말한 문장이라 지출 대신 수입으로 저장했어요';
+
+  @override
+  String get evNoteCalendarDropped => '요청이 아닌 문장이라 모델이 만든 일정을 저장하지 않았어요';
+
+  @override
+  String evNoteTitle(String change) {
+    return '문장에 없는 이름을 문장의 말로 바꿨어요: $change';
+  }
+
+  @override
+  String get evNoteZeroAmount => '금액이 0원이라 저장하지 않았어요';
+
+  @override
+  String get evNoValue => '없음';
+
+  @override
   String lengthHours(int h) {
     return '$h시간';
   }

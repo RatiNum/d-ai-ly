@@ -10,6 +10,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../input/data/function_dispatcher.dart';
+import '../../input/data/input_evidence.dart';
+import '../../input/widgets/evidence_sheet.dart';
 
 /// 영수증 읽기 — 사진의 글자(기기 OCR) → /ocr/parse → 지출·수입 저장 → 결과 스낵바.
 ///
@@ -32,6 +34,7 @@ Future<void> scanReceipt(
     final text = await read();
     if (text == null || text.trim().isEmpty) return;
     final result = await OcrApiService().parseReceipt(text);
+    VoidCallback? openEvidence;
     if (result['success'] == true) {
       final funcs = (result['functions_called'] as List?) ?? const [];
       // 실행 규칙(금액 문자열 파싱·0원 가드·무효화 범위·저축 배분)은
@@ -39,15 +42,36 @@ Future<void> scanReceipt(
       // 오면 OCR 만 조용히 버리는 식으로 경로가 갈라져 있었다.
       // 영수증 경로의 불변식 두 가지(함수 집합 제한·오늘 날짜)는 디스패처 옵션으로
       // 건다 — 화면은 호출 목록을 만지지 않는다(architecture_test 규칙).
-      await FunctionDispatcher(
+      final dispatcher = FunctionDispatcher(
         ref,
         alarmDefaultLabel: l.inputAlarmDefaultLabel,
         expenseSource: 'ocr',
         allowedFunctions: const {'add_expense', 'add_income'},
         dateFromToday: true,
-      ).applyAll(funcs.map((f) => Map<String, dynamic>.from(f as Map)));
+      );
+      await dispatcher.applyAll(
+        funcs.map((f) => Map<String, dynamic>.from(f as Map)),
+      );
+      // 근거 보기 — 사진에서 읽은 글자가 원문이다.
+      final evidence = buildInputEvidence(
+        text: text.trim(),
+        origin: EvidenceOrigin.photo,
+        calls: dispatcher.batchCalls,
+        applied: dispatcher.applied,
+        appliedFrom: dispatcher.appliedFrom,
+      );
+      if (evidence.rows.isNotEmpty) {
+        openEvidence = () {
+          if (context.mounted) showEvidenceSheet(context, evidence);
+        };
+      }
     }
-    showAppSnack(messenger, (result['message'] as String?) ?? l.ocrProcessed);
+    showAppSnack(
+      messenger,
+      (result['message'] as String?) ?? l.ocrProcessed,
+      detailsLabel: openEvidence == null ? null : l.evOpen,
+      onDetails: openEvidence,
+    );
   } catch (e) {
     // 게이트 거부는 실패가 아니라 안내 — 사유·초기화 시각을 그대로 보여준다.
     final gate = e is DioException ? GateDenied.tryParse(e) : null;

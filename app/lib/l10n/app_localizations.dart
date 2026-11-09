@@ -4250,6 +4250,468 @@ abstract class AppLocalizations {
   /// **'평소처럼 {length}'**
   String resUsualLengthShort(String length);
 
+  /// No description provided for @evOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'근거 보기'**
+  String get evOpen;
+
+  /// No description provided for @evOpenHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장한 값이 어디서 왔는지 보기'**
+  String get evOpenHint;
+
+  /// No description provided for @evTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떻게 이해했나요'**
+  String get evTitle;
+
+  /// No description provided for @evTagline.
+  ///
+  /// In ko, this message translates to:
+  /// **'언어 모델은 해석만 하고, 저장한 값은 앱이 하나하나 확인해요.'**
+  String get evTagline;
+
+  /// No description provided for @evOriginServer.
+  ///
+  /// In ko, this message translates to:
+  /// **'서버의 언어 모델이 읽고, 날짜·시각은 앱이 이 기기에서 다시 계산했어요'**
+  String get evOriginServer;
+
+  /// No description provided for @evOriginDeviceModel.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 안의 언어 모델이 읽고, 날짜·시각·금액은 앱이 계산했어요'**
+  String get evOriginDeviceModel;
+
+  /// No description provided for @evOriginDeviceRules.
+  ///
+  /// In ko, this message translates to:
+  /// **'언어 모델 없이 이 기기의 규칙으로 읽었어요'**
+  String get evOriginDeviceRules;
+
+  /// No description provided for @evOriginPhoto.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진에서 읽은 글자를 서버가 해석했어요'**
+  String get evOriginPhoto;
+
+  /// No description provided for @evSentence.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장'**
+  String get evSentence;
+
+  /// No description provided for @evSentencePhoto.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진에서 읽은 글자'**
+  String get evSentencePhoto;
+
+  /// No description provided for @evSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장한 것'**
+  String get evSaved;
+
+  /// No description provided for @evNothingSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장한 것이 없어요'**
+  String get evNothingSaved;
+
+  /// No description provided for @evChanges.
+  ///
+  /// In ko, this message translates to:
+  /// **'검증이 바꾼 것'**
+  String get evChanges;
+
+  /// No description provided for @evNoChanges.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾼 것은 없어요. 모델의 해석이 문장과 맞았어요.'**
+  String get evNoChanges;
+
+  /// No description provided for @evSpanDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜'**
+  String get evSpanDate;
+
+  /// No description provided for @evSpanTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각'**
+  String get evSpanTime;
+
+  /// No description provided for @evSpanAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액'**
+  String get evSpanAmount;
+
+  /// No description provided for @evSpanWhat.
+  ///
+  /// In ko, this message translates to:
+  /// **'무엇'**
+  String get evSpanWhat;
+
+  /// No description provided for @evSpanRepeat.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복'**
+  String get evSpanRepeat;
+
+  /// No description provided for @evSpanCue.
+  ///
+  /// In ko, this message translates to:
+  /// **'단서'**
+  String get evSpanCue;
+
+  /// No description provided for @evKindCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정'**
+  String get evKindCalendar;
+
+  /// No description provided for @evKindExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'지출'**
+  String get evKindExpense;
+
+  /// No description provided for @evKindIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입'**
+  String get evKindIncome;
+
+  /// No description provided for @evKindAlarm.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람'**
+  String get evKindAlarm;
+
+  /// No description provided for @evKindMood.
+  ///
+  /// In ko, this message translates to:
+  /// **'기분'**
+  String get evKindMood;
+
+  /// No description provided for @evKindTask.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝낸 할 일'**
+  String get evKindTask;
+
+  /// No description provided for @evKindGoal.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표'**
+  String get evKindGoal;
+
+  /// No description provided for @evFieldTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름'**
+  String get evFieldTitle;
+
+  /// No description provided for @evFieldDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜'**
+  String get evFieldDate;
+
+  /// No description provided for @evFieldTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각'**
+  String get evFieldTime;
+
+  /// No description provided for @evFieldEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝'**
+  String get evFieldEnd;
+
+  /// No description provided for @evFieldAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액'**
+  String get evFieldAmount;
+
+  /// No description provided for @evFieldCategory.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류'**
+  String get evFieldCategory;
+
+  /// No description provided for @evFieldRepeat.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복'**
+  String get evFieldRepeat;
+
+  /// No description provided for @evFieldRecurDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'매달 받는 날'**
+  String get evFieldRecurDay;
+
+  /// No description provided for @evAllDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'종일'**
+  String get evAllDay;
+
+  /// No description provided for @evDefaultName.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 이름'**
+  String get evDefaultName;
+
+  /// No description provided for @evRepeatDaily.
+  ///
+  /// In ko, this message translates to:
+  /// **'매일'**
+  String get evRepeatDaily;
+
+  /// No description provided for @evRepeatWeekly.
+  ///
+  /// In ko, this message translates to:
+  /// **'매주'**
+  String get evRepeatWeekly;
+
+  /// No description provided for @evRepeatMonthly.
+  ///
+  /// In ko, this message translates to:
+  /// **'매달'**
+  String get evRepeatMonthly;
+
+  /// No description provided for @evDayOfMonth.
+  ///
+  /// In ko, this message translates to:
+  /// **'{day}일'**
+  String evDayOfMonth(String day);
+
+  /// No description provided for @evSrcSentence.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장의 ‘{phrase}’'**
+  String evSrcSentence(String phrase);
+
+  /// No description provided for @evSrcComputed.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{phrase}’ → {value}'**
+  String evSrcComputed(String phrase, String value);
+
+  /// No description provided for @evHowClock.
+  ///
+  /// In ko, this message translates to:
+  /// **'기기 시계로 계산'**
+  String get evHowClock;
+
+  /// No description provided for @evHowMatches.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장의 말과 같아요'**
+  String get evHowMatches;
+
+  /// No description provided for @evSrcAmpmGuess.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전/오후는 말하지 않아 규칙이 골랐어요. 결과 알림의 버튼으로 바꿀 수 있어요.'**
+  String get evSrcAmpmGuess;
+
+  /// No description provided for @evSrcAmpmCue.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전/오후는 ‘{cue}’ 낱말로 골랐어요'**
+  String evSrcAmpmCue(String cue);
+
+  /// No description provided for @evSrcLearned.
+  ///
+  /// In ko, this message translates to:
+  /// **'오전/오후는 지난번에 고친 것을 배워 골랐어요'**
+  String get evSrcLearned;
+
+  /// No description provided for @evSrcCategoryCue.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{cue}’ 낱말로 분류를 골랐어요'**
+  String evSrcCategoryCue(String cue);
+
+  /// No description provided for @evSrcUsualLength.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝은 말하지 않아 평소 길이({length})로 채웠어요'**
+  String evSrcUsualLength(String length);
+
+  /// No description provided for @evSrcInherited.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 말이 없어 앞 일정의 날짜를 따랐어요'**
+  String get evSrcInherited;
+
+  /// No description provided for @evSrcPastSpend.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 쓴 돈이라 미래 날짜 대신 오늘로 기록했어요'**
+  String get evSrcPastSpend;
+
+  /// No description provided for @evSrcToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜를 말하지 않아 오늘로 기록했어요'**
+  String get evSrcToday;
+
+  /// No description provided for @evSrcReceiptToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'영수증은 찍힌 날짜 대신 오늘로 기록해요'**
+  String get evSrcReceiptToday;
+
+  /// No description provided for @evSrcAllDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각을 말하지 않아 종일 일정이에요'**
+  String get evSrcAllDay;
+
+  /// No description provided for @evSrcRemoved.
+  ///
+  /// In ko, this message translates to:
+  /// **'모델이 넣은 시각은 문장에 없어서 비웠어요'**
+  String get evSrcRemoved;
+
+  /// No description provided for @evSrcDefaultName.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름을 말하지 않아 기본 이름을 썼어요'**
+  String get evSrcDefaultName;
+
+  /// No description provided for @evSrcRuleFilled.
+  ///
+  /// In ko, this message translates to:
+  /// **'모델이 빠뜨려 문장대로 채웠어요'**
+  String get evSrcRuleFilled;
+
+  /// No description provided for @evSrcModel.
+  ///
+  /// In ko, this message translates to:
+  /// **'모델이 정한 값이에요. 문장에 그대로 있지는 않아요.'**
+  String get evSrcModel;
+
+  /// No description provided for @evNoteInventedTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'모델이 넣은 시각({time})이 문장에 없어서 지우고 종일 일정으로 저장했어요'**
+  String evNoteInventedTime(String time);
+
+  /// No description provided for @evNoteAmountlessExpense.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장에 금액이 없어서 지출 대신 일정으로 저장했어요'**
+  String get evNoteAmountlessExpense;
+
+  /// No description provided for @evNoteAmountlessIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장에 금액이 없어서 수입 대신 일정으로 저장했어요'**
+  String get evNoteAmountlessIncome;
+
+  /// No description provided for @evNoteAmountlessDropped.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장에 금액이 없어서 모델이 만든 돈 기록을 저장하지 않았어요'**
+  String get evNoteAmountlessDropped;
+
+  /// No description provided for @evNoteDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜를 기기 시계로 다시 계산했어요: {change}'**
+  String evNoteDate(String change);
+
+  /// No description provided for @evNoteYear.
+  ///
+  /// In ko, this message translates to:
+  /// **'모델이 준 연도를 바로잡았어요: {change}'**
+  String evNoteYear(String change);
+
+  /// No description provided for @evNotePastSpend.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 쓴 돈이라 미래 날짜 대신 오늘로 기록했어요: {change}'**
+  String evNotePastSpend(String change);
+
+  /// No description provided for @evNoteTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각을 문장대로 다시 읽었어요: {change}'**
+  String evNoteTime(String change);
+
+  /// No description provided for @evNoteRelative.
+  ///
+  /// In ko, this message translates to:
+  /// **'상대 시각을 기기 시계로 계산했어요: {change}'**
+  String evNoteRelative(String change);
+
+  /// No description provided for @evNoteRecurDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'모델이 빠뜨린 반복일을 문장대로 채웠어요: 매달 {day}일'**
+  String evNoteRecurDay(String day);
+
+  /// No description provided for @evNoteAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액을 문장대로 다시 계산했어요: {change}'**
+  String evNoteAmount(String change);
+
+  /// No description provided for @evNoteGhostAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장에 없는 금액({amount})의 기록을 지웠어요'**
+  String evNoteGhostAmount(String amount);
+
+  /// No description provided for @evNoteAlarmToCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'알람을 말하지 않아서 알람 대신 일정으로 저장했어요'**
+  String get evNoteAlarmToCalendar;
+
+  /// No description provided for @evNoteExpenseToIncome.
+  ///
+  /// In ko, this message translates to:
+  /// **'들어온 돈을 말한 문장이라 지출 대신 수입으로 저장했어요'**
+  String get evNoteExpenseToIncome;
+
+  /// No description provided for @evNoteCalendarDropped.
+  ///
+  /// In ko, this message translates to:
+  /// **'요청이 아닌 문장이라 모델이 만든 일정을 저장하지 않았어요'**
+  String get evNoteCalendarDropped;
+
+  /// No description provided for @evNoteTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'문장에 없는 이름을 문장의 말로 바꿨어요: {change}'**
+  String evNoteTitle(String change);
+
+  /// No description provided for @evNoteZeroAmount.
+  ///
+  /// In ko, this message translates to:
+  /// **'금액이 0원이라 저장하지 않았어요'**
+  String get evNoteZeroAmount;
+
+  /// No description provided for @evNoValue.
+  ///
+  /// In ko, this message translates to:
+  /// **'없음'**
+  String get evNoValue;
+
   /// No description provided for @lengthHours.
   ///
   /// In ko, this message translates to:

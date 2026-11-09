@@ -69,6 +69,11 @@ class FunctionDispatcher {
   /// 이번 applyAll 에서 실제로 저장한 것 — 입력바의 결과 문구와 '되돌리기' 재료.
   final List<AppliedRecord> applied = [];
 
+  /// 마지막 applyAll 이 받은 호출과, [applied] 각 항목이 그중 몇 번째에서 나왔는지(같은
+  /// 길이) — 근거 보기가 저장한 값을 모델의 호출·보정 기록과 짝짓는다.
+  List<Map<String, dynamic>> batchCalls = const [];
+  final List<int> appliedFrom = [];
+
   /// 이번 applyAll 에서 맞추지 못한 알람 수(알림을 못 쓰는 기기·알림 꺼짐) — 입력바가
   /// '처리했어요' 대신 맞출 수 없다고 알린다.
   int unscheduledAlarms = 0;
@@ -123,12 +128,19 @@ class FunctionDispatcher {
   /// 호출마다 돌리면 시간표 15과목 저장에 15번 돌았다.
   Future<void> applyAll(Iterable<Map<String, dynamic>> calls) async {
     _batching = true;
+    final list = calls.toList();
+    batchCalls = list;
     try {
-      for (final c in calls) {
+      for (var i = 0; i < list.length; i++) {
+        final before = applied.length;
         await apply(
-          c['name'] as String,
-          Map<String, dynamic>.from(c['arguments'] as Map),
+          list[i]['name'] as String,
+          Map<String, dynamic>.from(list[i]['arguments'] as Map),
         );
+        // 근거 보기 — 저장한 것마다 어느 호출에서 나왔는지 짝지어 둔다.
+        for (var k = before; k < applied.length; k++) {
+          appliedFrom.add(i);
+        }
       }
     } finally {
       _batching = false;

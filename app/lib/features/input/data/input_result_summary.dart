@@ -39,6 +39,27 @@ String describeAlarmWhen(
   _Fmt(l, korean: korean, now: now ?? DateTime.now())._alarmWhen(alarm),
 );
 
+/// 결과 문장과 같은 날짜 표기('내일', '11월 13일(금)') — 근거 보기가 같은 말을 쓴다.
+/// [absolute] 면 오늘·내일 대신 늘 달력 날짜로('내일' → 11월 10일(화)).
+String formatResultDay(
+  String? ymd,
+  AppLocalizations l, {
+  required bool korean,
+  DateTime? now,
+  bool absolute = false,
+}) => _Fmt(
+  l,
+  korean: korean,
+  now: now ?? DateTime.now(),
+)._day(ymd, absolute: absolute);
+
+/// 결과 문장과 같은 시각 표기('오후 3:00' / '3:00 PM').
+String formatResultTime(
+  String? hhmm,
+  AppLocalizations l, {
+  required bool korean,
+}) => _Fmt(l, korean: korean, now: DateTime.now())._time(hhmm);
+
 /// 되돌린 뒤의 알림 — 저축 목표에 나눠 넣은 돈도 뺐으면 그 금액을 함께 알린다.
 String undoneMessage(AppLocalizations l, List<AppliedRecord> records) {
   final saving = records.fold<double>(0, (s, r) => s + (r.saving?.total ?? 0));
@@ -207,10 +228,10 @@ class _Fmt {
   int _daysFromToday(DateTime d) => daysUntil(d, from: today);
 
   /// 오늘·내일·모레·어제는 말로, 나머지는 '10월 14일(화)'.
-  String _day(String? ymd) {
+  String _day(String? ymd, {bool absolute = false}) {
     final d = DateTime.tryParse(ymd ?? '');
     if (d == null) return '';
-    switch (_daysFromToday(d)) {
+    switch (absolute ? null : _daysFromToday(d)) {
       case 0:
         return korean ? '오늘' : 'today';
       case 1:
