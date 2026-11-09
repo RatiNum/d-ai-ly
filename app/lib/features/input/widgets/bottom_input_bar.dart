@@ -34,6 +34,7 @@ import '../../suggestions/suggestion_providers.dart';
 import '../data/applied_record.dart';
 import '../data/clarification.dart';
 import '../data/function_dispatcher.dart';
+import '../data/record_change.dart' show forgetLastInput, rememberLastInput;
 import '../data/input_result_summary.dart';
 import '../data/input_suggestions.dart';
 import '../data/input_submission_controller.dart';
@@ -43,6 +44,7 @@ import '../voice/voice_input.dart';
 import '../voice/voice_mic_button.dart';
 import 'ampm_correction_snack.dart';
 import 'input_assist_row.dart';
+import 'target_choice_sheet.dart';
 import '../../quick/quick_entry.dart';
 
 /// 모든 탭 하단 고정 자연어 입력바.
@@ -614,7 +616,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         messenger.hideCurrentSnackBar();
         return;
       }
-      final (msg, tone) = _outcomeText(
+      var (msg, tone) = _outcomeText(
         l,
         outcome,
         dispatcher.applied,
@@ -622,6 +624,18 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         questionShown: pending != null,
         alarmFailed: alarmFailed,
       );
+      // 고치기·지우기가 아무것도 바꾸지 않았으면(못 찾음·고르지 않음) 그렇다고 알리고 문장을
+      // 남긴다(고쳐서 다시 보낼 수 있게). 바꾼 것이 있으면 둘째 줄로.
+      final editNotice = editNoticeText(l, dispatcher.editNotices);
+      if (editNotice != null && tone == SnackTone.info) {
+        final nothing = dispatcher.applied.isEmpty && !alarmFailed;
+        msg = nothing ? editNotice : '$msg\n$editNotice';
+        if (nothing && pending == null) consumed = false;
+      }
+      // 저장·고친 것을 '방금 거'로 기억한다('방금 거 취소'의 대상).
+      if (tone == SnackTone.info) {
+        rememberLastInput(container, dispatcher.applied);
+      }
       // 알람만 맞추지 못했으면 문장을 입력창에 남긴다 — 알림을 켠 뒤 다시 보내면 된다.
       // 되묻기가 떠 있으면 답이 원문과 합쳐 다시 가니 남기지 않는다.
       if (alarmFailed && dispatcher.applied.isEmpty && pending == null) {
@@ -629,7 +643,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       }
       if (pending == null &&
           tone == SnackTone.info &&
-          dispatcher.applied.length == 1) {
+          dispatcher.applied.length == 1 &&
+          dispatcher.applied.single.change == null &&
+          dispatcher.applied.single.kind != 'undo') {
         offerFor = text;
       }
       if (pending == null && tone == SnackTone.info) {
@@ -794,6 +810,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           ? () async {
               try {
                 await undoApplied(container, records);
+                forgetLastInput(container, records);
                 // 지운 것의 고치기 칩은 내린다.
                 if (mounted) _setFix(null);
                 showAppSnack(
@@ -829,6 +846,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       confirmTasks: () async {
         if (mounted) await TaskConfirmSheet.show(context);
       },
+      // 고치거나 지울 기록이 여럿이면 고르게 한다(화면이 떠났으면 고르지 않은 것으로).
+      chooseTarget: (question) async =>
+          mounted ? showTargetChoiceSheet(context, question) : null,
     );
   }
 

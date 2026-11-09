@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../goals/data/saving_service.dart';
+import 'record_change.dart';
 
 /// 디스패처가 실제로 저장한 것 한 건 — 결과 문구와 '되돌리기'의 재료.
 ///
@@ -24,9 +25,11 @@ class AppliedRecord {
     this.category,
     this.saving,
     this.undoable = true,
+    this.change,
   });
 
   /// 'calendar' | 'expense' | 'income' | 'alarm' | 'mood' | 'task' | 'goal'
+  /// | 'edit' | 'delete' | 'undo'(문장으로 고친·지운·되돌린 것 — [change] 에 앞뒤가 있다)
   final String kind;
 
   /// 저장한 행(또는 알람 알림)의 id. 목표는 확정 시트가 만든 목표의 id.
@@ -72,6 +75,10 @@ class AppliedRecord {
   /// 없다. 목표는 태스크와 함께 지운다.
   final bool undoable;
 
+  /// 문장으로 고치거나 지운 기록의 앞뒤('edit'·'delete'·'undo'). 되돌리기가 이것을 거꾸로
+  /// 적용한다. 새로 저장한 기록은 null.
+  final RecordChange? change;
+
   /// 저장 직후 고친 값(날짜·분류)으로 바꾼 사본. [clearCategory] 면 분류를,
   /// [clearEnd] 면 끝 시각(과 평소 길이 표시)을 비운다.
   AppliedRecord copyWith({
@@ -96,6 +103,7 @@ class AppliedRecord {
     category: clearCategory ? null : (category ?? this.category),
     saving: saving,
     undoable: undoable,
+    change: change,
   );
 }
 

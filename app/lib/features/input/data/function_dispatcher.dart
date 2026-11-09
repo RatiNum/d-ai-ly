@@ -17,10 +17,18 @@ import '../../insights/patterns/event_duration.dart' show hhmmPlus;
 import '../../recurrence/recurrence_service.dart';
 import 'ampm_correction.dart';
 import 'applied_record.dart';
+import 'record_edits.dart';
 
 // 알람 예약 함수 타입·날짜 시각 해석은 알람 간편 입력과 함께 쓰는 곳에 있다.
 export '../../alarms/data/alarm_scheduler.dart'
     show AlarmScheduler, OneShotAlarmScheduler, alarmMoment;
+export 'record_edits.dart'
+    show
+        EditNotice,
+        EditNoticeKind,
+        TargetChooser,
+        TargetQuestion,
+        editNoticeText;
 
 /// 목표 제목 → 오프라인 템플릿 매칭(기본값 TemplateService).
 typedef TemplateMatcher = Future<GoalTemplate?> Function(String title);
@@ -48,6 +56,8 @@ class FunctionDispatcher {
     OneShotAlarmScheduler? scheduleAlarmOnce,
     TemplateMatcher? matchTemplate,
     Future<void> Function()? expandRecurrence,
+    this.chooseTarget,
+    this.editClock,
   }) : _scheduleAlarm = scheduleAlarm ?? NotificationService.scheduleAlarm,
        _scheduleAlarmOnce =
            scheduleAlarmOnce ?? NotificationService.scheduleAlarmOnce,
@@ -107,6 +117,25 @@ class FunctionDispatcher {
   /// 일정 제목의 평소 길이(분) — 시작 시각만 있는 한 번짜리 일정의 끝 시각을 채운다.
   /// null 이거나 모르는 제목이면 채우지 않는다(입력바만 넘긴다).
   final int? Function(String title)? usualEventMinutes;
+
+  /// 고치기·지우기 대상이 여럿일 때 고르게 하는 시트. null 이면 고르지 않고 알린다.
+  final TargetChooser? chooseTarget;
+
+  /// 고치기·지우기의 '오늘·지금'(기본값 DateTime.now) — 테스트에서 교체 가능.
+  final DateTime Function()? editClock;
+
+  /// 이번 applyAll 에서 고치기·지우기가 아무것도 바꾸지 않은 까닭(못 찾음·고르지 않음 등).
+  final List<EditNotice> editNotices = [];
+
+  late final RecordEdits _edits = RecordEdits(
+    _ref,
+    applied: applied,
+    notices: editNotices,
+    alarmDefaultLabel: alarmDefaultLabel,
+    onAlarmFailed: () => unscheduledAlarms++,
+    chooseTarget: chooseTarget,
+    clock: editClock,
+  );
 
   final AlarmScheduler _scheduleAlarm;
   final OneShotAlarmScheduler _scheduleAlarmOnce;
@@ -404,6 +433,12 @@ class FunctionDispatcher {
             ),
           );
         }
+        break;
+
+      case 'edit_record':
+      case 'delete_record':
+        // 이미 저장한 기록 고치기·지우기 — 대상 찾기·새 값 계산은 앱이 한다(record_edits).
+        await _edits.apply(name, args);
         break;
 
       // check_progress·reschedule_goal·request_clarification 은

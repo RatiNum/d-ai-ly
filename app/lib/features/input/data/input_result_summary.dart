@@ -20,6 +20,8 @@ String? summarizeApplied(
   // 목표도 넣는다 — 확정 시트가 보여 줬어도, 결과 줄의 '되돌리기'가 무엇을 지우는지 알게.
   final shown = records;
   if (shown.isEmpty) return null;
+  // '방금 거 취소'로 되돌린 것뿐이면 한 문장으로 — 무엇을 되돌렸는지는 앞 결과 줄에 있었다.
+  if (shown.every((r) => r.kind == 'undo')) return l.resUndone;
   final f = _Fmt(l, korean: korean, now: now ?? DateTime.now());
   if (shown.length == 1) return _tidy(f.sentence(shown.first));
   final items = shown.take(3).map((r) => _tidy(f.short(r))).toList();
@@ -38,6 +40,22 @@ String describeAlarmWhen(
 }) => _tidy(
   _Fmt(l, korean: korean, now: now ?? DateTime.now())._alarmWhen(alarm),
 );
+
+/// 고치거나 지울 후보 한 줄('내일 오후 3:00 치과', '어제 김밥 9,000원', '오전 7:00 기상') —
+/// 대상이 여럿일 때 고르는 시트가 결과 줄과 같은 표기로 보여 준다.
+String describeRecordChoice(
+  AppliedRecord r,
+  AppLocalizations l, {
+  required bool korean,
+  DateTime? now,
+}) {
+  final f = _Fmt(l, korean: korean, now: now ?? DateTime.now());
+  if (r.kind == 'alarm') {
+    final when = f._alarmWhen(r);
+    return _tidy(r.title == null ? when : '$when ${r.title}');
+  }
+  return _tidy(f.short(r));
+}
 
 /// 되돌린 뒤의 알림 — 저축 목표에 나눠 넣은 돈도 뺐으면 그 금액을 함께 알린다.
 String undoneMessage(AppLocalizations l, List<AppliedRecord> records) {
@@ -109,6 +127,11 @@ class _Fmt {
         return l.resTask(r.title ?? '');
       case 'goal':
         return l.goalQuickCreated(r.title ?? '');
+      case 'edit':
+      case 'delete':
+        return _changeSentence(r);
+      case 'undo':
+        return l.resUndone;
       default:
         return l.doneMsg;
     }
@@ -137,10 +160,57 @@ class _Fmt {
         return l.resTaskShort(r.title ?? '');
       case 'goal':
         return l.resGoalShort(r.title ?? '');
+      case 'edit':
+        return l.resEditedShort(_changeLabel(r));
+      case 'delete':
+        return l.resDeletedShort(_changeLabel(r));
+      case 'undo':
+        return l.resUndoneShort(_changeLabel(r));
       default:
         return '';
     }
   }
+
+  /// 문장으로 고치거나 지운 기록 — 고친 것은 새 값을, 지운 것은 지운 값을 말한다.
+  String _changeSentence(AppliedRecord r) {
+    final edit = r.kind == 'edit';
+    final amount = l.amountWon(r.amount ?? 0);
+    final day = _isToday(r.date) ? '' : _day(r.date);
+    switch (r.change?.kind) {
+      case 'expense':
+        final label = r.title ?? l.expenseLabel;
+        return edit
+            ? l.resEditedExpense(label, day, amount)
+            : l.resDeletedExpense(day, label, amount);
+      case 'income':
+        final label = r.title ?? l.incomeLabel;
+        return edit
+            ? l.resEditedIncome(label, amount)
+            : l.resDeletedIncome(label, amount);
+      case 'alarm':
+        final when = _alarmWhen(r);
+        if (edit) {
+          return r.title == null
+              ? l.resEditedAlarm(when)
+              : l.resEditedAlarmLabeled(r.title!, when);
+        }
+        return r.title == null
+            ? l.resDeletedAlarm(when)
+            : l.resDeletedAlarmLabeled(when, r.title!);
+      default:
+        return edit
+            ? l.resEditedEvent(r.title ?? '', _eventWhen(r))
+            : l.resDeletedEvent(_eventWhen(r), r.title ?? '');
+    }
+  }
+
+  /// 목록 속 고친·지운 기록의 이름.
+  String _changeLabel(AppliedRecord r) => switch (r.change?.kind) {
+    'expense' => '${r.title ?? l.expenseLabel} ${l.amountWon(r.amount ?? 0)}',
+    'income' => '${r.title ?? l.incomeLabel} ${l.amountWon(r.amount ?? 0)}',
+    'alarm' => r.title ?? l.resAlarmShort(_alarmWhen(r)),
+    _ => r.title ?? '',
+  };
 
   /// 매달 들어오는 수입은 날을 함께 말한다(한 번 받은 돈과 구분되게).
   String _incomeLabel(AppliedRecord r, String fallback) {
