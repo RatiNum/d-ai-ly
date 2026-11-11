@@ -35,7 +35,7 @@ class MonthlyTrend extends ConsumerWidget {
     var monthsWithData = 0;
     final sums = <double>[];
     for (final m in months) {
-      final list = ref.watch(expensesProvider(ym(m))).asData?.value;
+      final list = ref.watch(expensesProvider(ym(m))).valueOrNull;
       // 로딩 중인 월은 0 막대로 두고 스켈레톤 없이 자연 갱신.
       if (list != null && list.isNotEmpty) monthsWithData++;
       sums.add(

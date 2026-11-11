@@ -554,8 +554,7 @@ class _QuickMoneySheetState extends ConsumerState<QuickMoneySheet> {
             .watch(
               quickFrequentAmountsProvider((kind: _kind, name: category.name)),
             )
-            .asData
-            ?.value ??
+            .valueOrNull ??
         const <int>[];
     // 이 분류에 자주 쓰는 금액에 맞춘 버튼(배운 게 없으면 목록의 기본 버튼).
     final steps = _learned[_kind]?.steps[category.id] ?? category.steps;

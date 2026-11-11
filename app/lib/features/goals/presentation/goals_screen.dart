@@ -105,7 +105,7 @@ class _GoalCard extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final goalId = goal['id'] as int;
-    final tasks = ref.watch(tasksProvider(goalId)).asData?.value ?? const [];
+    final tasks = ref.watch(tasksProvider(goalId)).valueOrNull ?? const [];
     final pending = tasks.where((t) => t['is_done'] != 1).toList()
       ..sort(
         (a, b) => ((a['scheduled_date'] as String?) ?? '9999').compareTo(
@@ -119,7 +119,7 @@ class _GoalCard extends ConsumerWidget {
     // 주 N회형은 일 연속이 무의미하므로 '이번 주 N회'로 표기.
     String? streakLabel;
     if (goal['type'] == 'habit') {
-      final info = ref.watch(goalStreakProvider(goalId)).asData?.value;
+      final info = ref.watch(goalStreakProvider(goalId)).valueOrNull;
       if (info != null) {
         if (info.isDailyCadence) {
           if (info.dailyStreak >= 2) {

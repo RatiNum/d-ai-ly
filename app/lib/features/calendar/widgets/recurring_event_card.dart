@@ -28,7 +28,7 @@ class _RecurringEventCardState extends ConsumerState<RecurringEventCard> {
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(recurringEventSuggestionProvider).asData?.value;
+    final s = ref.watch(recurringEventSuggestionProvider).valueOrNull;
     if (s == null) return const SizedBox.shrink();
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;

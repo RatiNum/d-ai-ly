@@ -364,7 +364,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
   /// 계산해 둔 최근 입력 순위(설정이 꺼져 있으면 비어 있다).
   List<InputSuggestion> _ranked() =>
-      ref.read(inputSuggestionsProvider).asData?.value ?? const [];
+      ref.read(inputSuggestionsProvider).valueOrNull ?? const [];
 
   /// 칩 줄을 띄울 때 — 입력바에 포커스가 있고 입력창이 비었을 때. 되묻기 중·제출 중·듣는
   /// 중엔 없다.
@@ -1603,14 +1603,14 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
   /// 진행 중인 목표 제목(최근 만든 것부터).
   List<String> _goalTitles() => [
-    for (final g in ref.watch(activeGoalsProvider).asData?.value ?? const [])
+    for (final g in ref.watch(activeGoalsProvider).valueOrNull ?? const [])
       if (g['title'] is String) g['title'] as String,
   ];
 
   /// 오늘의 열린 할 일, 그다음 밀린 할 일(최근 것부터).
   List<String> _taskTitles() {
-    final today = ref.watch(todayTasksProvider).asData?.value ?? const [];
-    final overdue = [...?ref.watch(overdueTasksProvider).asData?.value]
+    final today = ref.watch(todayTasksProvider).valueOrNull ?? const [];
+    final overdue = [...?ref.watch(overdueTasksProvider).valueOrNull]
       ..sort(
         (a, b) => '${b['scheduled_date']}'.compareTo('${a['scheduled_date']}'),
       );

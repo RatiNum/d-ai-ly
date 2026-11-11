@@ -21,6 +21,9 @@ import '../data/ampm_correction.dart';
 ///
 /// [message] 가 있으면 그 문장(입력바의 결과 문장 "내일 오후 8:00 약속 일정을 넣었어요")을
 /// 본문으로 쓴다 — 저장한 시각이 문장에 이미 있고, 버튼이 반대편을 말해 준다.
+/// 오전/오후 정정 스낵바가 떠 있는 시간.
+const ampmCorrectionShown = Duration(seconds: 15);
+
 void showAmpmCorrection({
   required ScaffoldMessengerState messenger,
   required ProviderContainer container,
@@ -33,10 +36,12 @@ void showAmpmCorrection({
 }) {
   if (ambiguous.isEmpty) return;
   final a = ambiguous.first;
-  // 6초 뒤 닫힘(10-06 리허설 결함 3)과 스크린리더 예외는 showAppSnack 이 맡는다.
+  // 스크린리더 예외는 showAppSnack 이 맡는다. 정정 버튼은 보통 스낵바(6초)보다 오래 둔다 —
+  // 말하면서 누르는 시연자도, 결과를 읽고 나서 누르는 사용자도 놓치지 않게(11-11 리허설 관찰 1).
   // 근거 보기는 본문 아래 링크다 — 버튼 자리는 정정이 쓴다.
   showAppSnack(
     messenger,
+    duration: ampmCorrectionShown,
     message ??
         (a.isPm ? l.ampmRegisteredPm(a.hour12) : l.ampmRegisteredAm(a.hour12)),
     replace: true,

@@ -26,7 +26,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(activeGoalsProvider);
-    final unread = ref.watch(unreadNudgeCountProvider).asData?.value ?? 0;
+    final unread = ref.watch(unreadNudgeCountProvider).valueOrNull ?? 0;
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
@@ -129,7 +129,7 @@ class _HomeGoalCard extends ConsumerWidget {
     final tt = Theme.of(context).textTheme;
     final goalId = goal['id'] as int;
     // goals_screen 과 동일 규칙: 미완료를 예정일 오름차순으로 정렬해 첫 건 사용.
-    final tasks = ref.watch(tasksProvider(goalId)).asData?.value ?? const [];
+    final tasks = ref.watch(tasksProvider(goalId)).valueOrNull ?? const [];
     final pending = tasks.where((t) => t['is_done'] != 1).toList()
       ..sort(
         (a, b) => ((a['scheduled_date'] as String?) ?? '9999').compareTo(

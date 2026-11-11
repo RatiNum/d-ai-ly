@@ -30,7 +30,7 @@ class OverdueBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final overdue = ref.watch(overdueTasksProvider);
-    final list = overdue.asData?.value ?? const [];
+    final list = overdue.valueOrNull ?? const [];
     if (list.isEmpty) return const SizedBox.shrink();
 
     final scheme = Theme.of(context).colorScheme;

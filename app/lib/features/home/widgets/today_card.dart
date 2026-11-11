@@ -19,8 +19,8 @@ class TodayCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final tasks = ref.watch(todayTasksProvider).asData?.value ?? const [];
-    final done = ref.watch(todayDoneCountProvider).asData?.value ?? 0;
+    final tasks = ref.watch(todayTasksProvider).valueOrNull ?? const [];
+    final done = ref.watch(todayDoneCountProvider).valueOrNull ?? 0;
 
     // 오늘 몫이 아예 없으면(예정도 완료도 0) 카드 자체를 감춘다.
     if (tasks.isEmpty && done == 0) return const SizedBox.shrink();

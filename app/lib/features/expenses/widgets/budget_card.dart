@@ -33,7 +33,7 @@ class BudgetCard extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final budgets = ref.watch(budgetsProvider).asData?.value;
+    final budgets = ref.watch(budgetsProvider).valueOrNull;
     // 로딩·오류 중엔 자리 차지 없이 숨김(로컬 DB라 순간 로딩).
     if (budgets == null) return const SizedBox.shrink();
 

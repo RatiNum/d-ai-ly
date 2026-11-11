@@ -20,7 +20,7 @@ class RecurringSuggestionCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(recurringSuggestionProvider).asData?.value;
+    final s = ref.watch(recurringSuggestionProvider).valueOrNull;
     if (s == null) return const SizedBox.shrink();
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;

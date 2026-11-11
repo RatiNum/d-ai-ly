@@ -109,12 +109,12 @@ class HomeHeroCard extends ConsumerWidget {
     // 날짜 머리·오늘 기분은 지금 시각으로 그린다 — 자정을 넘기면 다시 그린다.
     ref.watch(currentDayProvider);
     final todayEvents =
-        ref.watch(todayEventsProvider).asData?.value ?? const [];
-    final overdue = ref.watch(overdueTasksProvider).asData?.value ?? const [];
-    final goals = ref.watch(activeGoalsProvider).asData?.value ?? const [];
+        ref.watch(todayEventsProvider).valueOrNull ?? const [];
+    final overdue = ref.watch(overdueTasksProvider).valueOrNull ?? const [];
+    final goals = ref.watch(activeGoalsProvider).valueOrNull ?? const [];
     // 전 habit 목표 최대 스트릭 — 2일 이상일 때만 칩으로 보여 준다.
-    final maxStreak = ref.watch(maxHabitStreakProvider).asData?.value ?? 0;
-    final mood = _todayMood(ref.watch(latestMoodProvider).asData?.value);
+    final maxStreak = ref.watch(maxHabitStreakProvider).valueOrNull ?? 0;
+    final mood = _todayMood(ref.watch(latestMoodProvider).valueOrNull);
     // 그라데이션 조리법은 팔레트마다 다르다(PaletteStyle) — 확장이 없으면 기본 조리법.
     final style = PaletteStyle.of(context);
 

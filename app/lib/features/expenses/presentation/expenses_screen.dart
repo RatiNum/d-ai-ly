@@ -202,7 +202,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
         data: (expList) {
-          final incList = incomes.asData?.value ?? const [];
+          final incList = incomes.valueOrNull ?? const [];
           double sumOf(List<Map<String, dynamic>> list) => list.fold<double>(
             0,
             (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0),
@@ -210,8 +210,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           final expSum = sumOf(expList);
           final incSum = sumOf(incList);
           // 전월 데이터가 없거나(로딩) 0건이면 델타 줄 자체를 숨긴다.
-          final prevExpList = prevExpenses.asData?.value;
-          final prevIncList = prevIncomes.asData?.value;
+          final prevExpList = prevExpenses.valueOrNull;
+          final prevIncList = prevIncomes.valueOrNull;
           final expDelta = (prevExpList == null || prevExpList.isEmpty)
               ? null
               : expSum - sumOf(prevExpList);

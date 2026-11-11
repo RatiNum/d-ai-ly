@@ -13,7 +13,7 @@ class InputSuggestionsTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
-    final enabled = ref.watch(inputSuggestionsEnabledProvider).asData?.value;
+    final enabled = ref.watch(inputSuggestionsEnabledProvider).valueOrNull;
     return SwitchListTile(
       secondary: const Icon(Icons.history_rounded),
       title: Text(l.setInputSuggestions),

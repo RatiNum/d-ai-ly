@@ -483,7 +483,7 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
       final l = AppLocalizations.of(context)!;
       final group =
           into == null &&
-          (ref.read(subGoalsProvider(_goalId)).asData?.value ?? const [])
+          (ref.read(subGoalsProvider(_goalId)).valueOrNull ?? const [])
               .isNotEmpty;
       setState(
         () => _notice = group ? l.savingDepositNotSplit : l.savingDepositFull,
@@ -562,7 +562,7 @@ class _SavingSectionState extends ConsumerState<_SavingSection> {
   @override
   Widget build(BuildContext context) {
     final children =
-        ref.watch(subGoalsProvider(_goalId)).asData?.value ?? const [];
+        ref.watch(subGoalsProvider(_goalId)).valueOrNull ?? const [];
     final cur = (widget.goal['current_value'] as num?)?.round() ?? 0;
     final tgt = (widget.goal['target_value'] as num?)?.round() ?? 0;
 

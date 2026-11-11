@@ -25,7 +25,7 @@ class FrequentTiles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all =
-        ref.watch(frequentMoneyProvider).asData?.value ??
+        ref.watch(frequentMoneyProvider).valueOrNull ??
         const <FrequentCombo>[];
     final combos = kind == null
         ? all
@@ -36,14 +36,14 @@ class FrequentTiles extends ConsumerWidget {
     // 묶음은 지출만 담는다 — 수입만 볼 때는 묶음도 제안도 띄우지 않는다.
     final withRoutines = kind != QuickMoneyKind.income;
     final routines = withRoutines
-        ? ref.watch(routinesProvider).asData?.value ?? const <Routine>[]
+        ? ref.watch(routinesProvider).valueOrNull ?? const <Routine>[]
         : const <Routine>[];
     final offer = withRoutines
-        ? ref.watch(routineOfferProvider).asData?.value
+        ? ref.watch(routineOfferProvider).valueOrNull
         : null;
     final bundleable =
         withRoutines &&
-            (ref.watch(routinesEnabledProvider).asData?.value ?? false)
+            (ref.watch(routinesEnabledProvider).valueOrNull ?? false)
         ? [
             for (final c in all)
               if (!c.isIncome) c,
