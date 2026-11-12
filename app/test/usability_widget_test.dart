@@ -101,6 +101,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('참가자를 골라도 [시작] 자리가 그대로이고, 접힌 버튼은 화면 머리를 덮지 않는다(11-12 리허설)', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await ctrl().setEnabled(true);
+    await tester.pumpAndSettle();
+    final pill = tester.getTopLeft(find.byKey(UsabilityPanel.pillKey));
+    final height =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(pill.dy, greaterThanOrEqualTo(height * 0.35));
+    await openPanel(tester);
+    final start = find.text('시작');
+    final before = tester.getCenter(start);
+    await tester.tap(find.text('다음 참가자'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(start), before);
+  });
+
   testWidgets('기본은 꺼져 있고, 설정 스위치로 켜면 저장되고 패널·결과 줄이 생긴다', (tester) async {
     await pumpApp(tester);
     expect(find.byType(UsabilityPanel), findsNothing);

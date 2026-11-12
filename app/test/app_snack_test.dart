@@ -41,6 +41,24 @@ void main() {
     expect(find.text(keepAll('저장했어요')), findsNothing);
   });
 
+  testWidgets('근거 보기 링크가 붙으면 12초 떠 있다(11-12 리허설)', (tester) async {
+    final m = await pump(tester);
+    showAppSnack(
+      m,
+      '저장했어요',
+      actionLabel: '되돌리기',
+      onAction: () {},
+      detailsLabel: '근거 보기',
+      onDetails: () {},
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('근거 보기'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('근거 보기'), findsNothing);
+  });
+
   testWidgets('스크린리더가 켜져 있으면 버튼 스낵바를 닫지 않고 닫기 아이콘을 단다', (tester) async {
     final m = await pump(tester, screenReader: true);
     showAppSnack(m, '저장했어요', actionLabel: '되돌리기', onAction: () {});

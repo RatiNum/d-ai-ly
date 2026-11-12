@@ -19,6 +19,9 @@ enum SnackTone { info, error }
 /// [detailsLabel]·[onDetails] 는 본문 아래의 작은 링크('근거 보기')다. 버튼 자리는
 /// 하나뿐이라(되돌리기·오전/오후 정정) 버튼을 밀어내지 않고 본문 쪽에 둔다 — 본문
 /// 어디를 눌러도 열린다. 링크가 있으면 버튼이 있을 때처럼 6초 뜬다.
+/// 근거 보기 링크가 붙은 스낵바가 떠 있는 시간.
+const detailsSnackShown = Duration(seconds: 12);
+
 void showAppSnack(
   ScaffoldMessengerState messenger,
   String message, {
@@ -57,9 +60,13 @@ void showAppSnack(
             )
           : body,
       backgroundColor: error ? scheme.error : null,
+      // 근거 보기 링크가 붙으면 결과를 읽고 누를 틈을 더 준다 — 6초면 확인하다 닫혀 그
+      // 자리 아래 카드가 눌렸다(11-12 리허설 관찰 1).
       duration:
           duration ??
-          (hasAction || hasDetails
+          (hasDetails
+              ? detailsSnackShown
+              : hasAction
               ? const Duration(seconds: 6)
               : const Duration(seconds: 4)),
       persist: keep,

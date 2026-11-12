@@ -89,6 +89,11 @@ class UsabilityPanel extends ConsumerStatefulWidget {
 class _UsabilityPanelState extends ConsumerState<UsabilityPanel> {
   static const _margin = 8.0;
   static const _topOffset = 64.0;
+
+  /// 처음 자리 — 오른쪽 위는 화면 머리의 버튼(가계부 예산 연필)을 덮었다(11-12 리허설
+  /// 관찰 2). 화면 높이의 40% 쯤, 머리 버튼과 아래 입력바 사이에 둔다. 끌어 옮길 수 있다.
+  static double _defaultTop(Size area, EdgeInsets padding) =>
+      math.max(padding.top + _topOffset, area.height * 0.4);
   static const _bottomClearance = 120.0;
   static const _maxCardWidth = 340.0;
 
@@ -130,7 +135,7 @@ class _UsabilityPanelState extends ConsumerState<UsabilityPanel> {
       _right = (_right - d.delta.dx)
           .clamp(0.0, math.max(0.0, area.width - 56))
           .toDouble();
-      _top = ((_top ?? padding.top + _topOffset) + d.delta.dy)
+      _top = ((_top ?? _defaultTop(area, padding)) + d.delta.dy)
           .clamp(minTop, math.max(minTop, area.height - 56 - _margin))
           .toDouble();
     });
@@ -149,7 +154,7 @@ class _UsabilityPanelState extends ConsumerState<UsabilityPanel> {
         final area = constraints.biggest;
         final minTop = padding.top;
         final double maxTop = math.max(minTop, area.height - 56 - _margin);
-        final double top = (_top ?? padding.top + _topOffset)
+        final double top = (_top ?? _defaultTop(area, padding))
             .clamp(minTop, maxTop)
             .toDouble();
         final double width = math.min(
@@ -164,15 +169,18 @@ class _UsabilityPanelState extends ConsumerState<UsabilityPanel> {
           pillRight,
           math.max(0.0, area.width - width),
         );
+        // 펼친 카드는 위에서 연다 — 접힌 버튼 자리(화면 40%)에서 열면 좁은 화면에 들어가지
+        // 않는다. 카드는 열려 있는 동안만 머리 버튼을 덮는다.
+        final double cardTop = math.min(top, padding.top + _topOffset);
         final double maxHeight = math.max(
           160.0,
-          area.height - top - _bottomClearance,
+          area.height - cardTop - _bottomClearance,
         );
         return Stack(
           children: [
             Positioned(
               right: _open ? cardRight : pillRight,
-              top: top,
+              top: _open ? cardTop : top,
               child: _open
                   ? SizedBox(
                       width: width,
@@ -464,14 +472,21 @@ class _UsabilityPanelState extends ConsumerState<UsabilityPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (s.participant == null)
-          Padding(
+        // 참가자를 고르면 안내가 사라지는데, 자리는 남겨 [시작]이 위로 올라가지 않게 한다
+        // (11-12 리허설 관찰 2 — 이전 자리를 누르면 빈 곳이 눌렸다).
+        Visibility(
+          visible: s.participant == null,
+          maintainSize: true,
+          maintainAnimation: true,
+          maintainState: true,
+          child: Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
               l.usabilityParticipantNeeded,
               style: theme.textTheme.bodySmall,
             ),
           ),
+        ),
         FilledButton.icon(
           onPressed: s.participant == null
               ? null
