@@ -7,11 +7,13 @@
   python3 build.py table      # VIDEO_PLAN.md 에 붙일 장면표를 출력한다
   python3 build.py video      # out/d-ai-ly_exhibit.mp4 와 out/d-ai-ly_exhibit.srt 를 만든다
 
+영상에는 내레이션이 없고, 설명은 모두 화면 아래 자막 띠에 굽는다.
 video 는 장면마다 다음 순서로 재료를 고른다.
   화면: rec/<id>.mov|mp4|m4v 가 있으면 그 녹화, 없으면 슬라이드·카드·시연 자리 화면
-  소리: narr/<id>.m4a|wav|mp3 가 있으면 그 내레이션, 없으면 녹화에 들어 있는 소리, 둘 다 없으면 무음
-  길이: 녹화가 있으면 녹화 길이, 없으면 계획 길이. 내레이션이 더 길면 마지막 화면을 늘려 맞춘다.
-녹화와 내레이션이 하나도 없으면 결과물이 그대로 애니매틱(가편집본)이다.
+  길이: 계획 길이. 녹화가 더 길면 녹화 길이, 더 짧으면 마지막 화면을 멈춰 계획 길이까지 늘린다
+  자막: 장면의 sub 문장을 장면 길이에 고르게 편다
+  소리: 녹화에 소리가 있으면 그 소리, 없으면 무음. music/bgm.mp3|m4a|wav 가 있으면 영상 전체에 깐다
+녹화가 하나도 없으면 결과물이 그대로 애니매틱(가편집본)이다.
 
 옵션
   --no-burn   자막을 화면에 굽지 않는다(YouTube 에 SRT 만 올릴 때)
@@ -47,96 +49,97 @@ MUTED = "#8A8BB8"
 # kind: card(cards/<id>.png) · slide(slides/slide<n>.png) · demo(rec/<id>.* 자리, 없으면 cards/<id>.png)
 SCENES: list[dict] = [
     dict(id="T0", kind="card", sec=8, title="제목 카드",
-         narr="안녕하세요. 인공지능 분야 10조 이윤수입니다."),
+         sub=""),
     dict(id="S1", kind="slide", n=1, sec=25, title="표지 · 한 줄 소개",
-         narr="D-AI-LY는 편하게 입력하고 한 번에 정리하는 의도 인식 기반 AI 일상 비서입니다. "
+         sub="D-AI-LY는 편하게 입력하고 한 번에 정리하는 의도 인식 기반 AI 일상 비서입니다. "
               "D-AI-LY가 집중한 것은 AI의 결과를 믿고 맡길 수 있게 만드는 일입니다. "
               "LLM은 함수를 고르기만 하고, 값은 앱이 다시 계산해 검증합니다."),
     dict(id="S2", kind="slide", n=2, sec=45, title="개발 동기",
-         narr="같은 50문장을 Google 캘린더의 Gemini, AI 캘린더 앱 Trace, 그리고 같은 모델에 넣고 실제로 저장된 값으로 채점했습니다. "
+         sub="같은 50문장을 Google 캘린더의 Gemini, AI 캘린더 앱 Trace, 그리고 같은 모델에 넣고 실제로 저장된 값으로 채점했습니다. "
               "\"이번주 금욜 저녁 회식 있음\"처럼 저녁만 말해도 18시나 19시를 채워 저장했고, 이것이 다른 앱 할루시네이션 7건 중 6건이었습니다. "
               "한 번 틀린 비서는 매번 확인해야 합니다. 그래서 해석은 LLM에게 맡기되, 저장되는 값은 앱이 책임지기로 했습니다."),
     dict(id="S3", kind="slide", n=3, sec=45, title="시스템 구성도",
-         narr="기기에서 들어온 문장은 서버가 개인정보를 가린 뒤 Gemini에게 보내고, 모델은 함수 12개 중 하나를 고르거나 되묻기만 합니다. "
+         sub="기기에서 들어온 문장은 서버가 개인정보를 가린 뒤 Gemini에게 보내고, 모델은 함수 12개 중 하나를 고르거나 되묻기만 합니다. "
               "핵심은 앱의 검증 단계입니다. 날짜와 상대 시각은 기기 시계로 다시 계산하고, 문장에 없는 시각은 지우며, 금액 없는 지출은 저장하지 않습니다. "
               "네트워크가 없으면 기기 안의 FunctionGemma 270M이 같은 규칙을 지납니다."),
     dict(id="S4", kind="slide", n=4, sec=22, title="주요 기능",
-         narr="사진, 일기, 목표, 회고처럼 LLM을 쓰는 기능마다 같은 원칙을 적용했습니다. "
+         sub="사진, 일기, 목표, 회고처럼 LLM을 쓰는 기능마다 같은 원칙을 적용했습니다. "
               "사진에서 찾은 일정은 고른 것만 저장하고, 회고는 숫자를 집계와 대조합니다."),
     dict(id="K1", kind="card", sec=22, title="핵심 기술 한눈에",
-         narr="오늘 보여 드릴 핵심 기술은 일곱 가지입니다. 함수 호출과 앱 검증, 모호한 시각의 3단계 처리, 흐트러진 문장 정규화, "
-              "문장으로 고치고 지우기, 근거 보기, 온디바이스 모델, 그리고 기기 안에서 하는 학습입니다."),
-    dict(id="C1", kind="card", sec=4, title="장 구분 · 시연", narr=""),
+         sub="핵심 기술은 일곱 가지입니다. 이어지는 시연에서 하나씩 보여 드립니다."),
+    dict(id="C1", kind="card", sec=4, title="장 구분 · 시연", sub=""),
     dict(id="D1", kind="demo", sec=40, title="한 문장 → 일정과 지출",
          todo=["홈 칸 입력바에 입력", "\"내일 오후 3시 치과 예약하고 점심값 9천원 썼어\"",
                "캘린더 내일 15:00 치과, 가계부 식비 9,000원", "스낵바 '2건을 저장했어요'까지 3초 머문다"],
-         narr="시연은 MacBook에서 홈, 목표, 캘린더, 가계부를 한 창에 펼친 시연 레이아웃으로 합니다. 제품은 Android와 iOS 앱입니다. "
+         sub="시연은 MacBook에서 홈, 목표, 캘린더, 가계부를 한 창에 펼친 시연 레이아웃으로 합니다. 제품은 Android와 iOS 앱입니다. "
               "\"내일 오후 3시 치과 예약하고 점심값 9천원 썼어\"를 넣으면 모델은 함수 두 개를 고르고, "
               "날짜와 금액은 앱이 계산해 캘린더와 가계부에 함께 저장합니다."),
     dict(id="D2", kind="demo", sec=40, title="지어낸 시각은 지우고, 근거로 보여 준다",
          todo=["홈 칸 입력바: \"이번주 금욜 저녁 회식 있음\"", "결과 스낵바의 [근거 보기]를 바로 누른다",
                "밑줄, 날짜 계산, '검증이 바꾼 것'을 천천히 보여 준다", "캘린더 금요일의 종일 일정 '회식' 확인"],
-         narr="다른 앱들이 틀렸던 문장입니다. \"이번주 금욜 저녁 회식 있음\"에는 시각이 없습니다. "
+         sub="다른 앱들이 틀렸던 문장입니다. \"이번주 금욜 저녁 회식 있음\"에는 시각이 없습니다. "
               "근거 보기를 열면 날짜가 문장의 어느 말에서 나왔고 기기 시계로 어떻게 계산됐는지, "
               "그리고 모델이 넣은 시각을 문장에 없어서 지웠다는 것까지 보여 줍니다. 그래서 금요일 종일 일정으로 저장됩니다."),
     dict(id="D3", kind="demo", sec=30, title="모호한 시각, 한 번에 정정",
          todo=["홈 칸 입력바: \"모레 9시 회의 잡아줘\"", "스낵바의 [오전으로] 또는 [오후로]를 누른다",
                "같은 문장을 한 번 더 보내 배운 결과를 보여 준다"],
-         narr="오전, 오후를 말하지 않은 시각은 규칙이 먼저 고르고 표식을 붙입니다. "
+         sub="오전, 오후를 말하지 않은 시각은 규칙이 먼저 고르고 표식을 붙입니다. "
               "\"모레 9시 회의 잡아줘\"를 넣으면 바꾸기 버튼이 뜨고, 한 번 누르면 뒤집힙니다. "
               "앱은 이 정정을 시간대별로 배워 다음부터는 처음부터 맞게 넣습니다."),
     dict(id="D4", kind="demo", sec=35, title="흐트러진 문장도 펴서 읽는다",
          todo=["홈 칸 입력바: \"낼세시치과ㄱㄱ\"", "\"담주 화욜 오후 두시반 미팅\"", "\"만오천원 택시\"",
                "첫 문장의 [근거 보기]에서 친 문장과 편 문장을 보여 준다"],
-         narr="개떡같이 말해도 찰떡같이 알아들어야 합니다. 띄어쓰기 없음, 줄임말, 한글 숫자, 자판 오타를 서버로 보내기 전에 규칙으로 폅니다. "
+         sub="개떡같이 말해도 찰떡같이 알아들어야 합니다. 띄어쓰기 없음, 줄임말, 한글 숫자, 자판 오타를 서버로 보내기 전에 규칙으로 폅니다. "
               "\"낼세시치과ㄱㄱ\"는 내일 3시 치과가 되고, 224문장 평가에서 규칙 경로 정확도가 59.4%에서 100%로 올랐습니다."),
     dict(id="D5", kind="demo", sec=40, title="문장으로 고치고 지우기",
          todo=["D1 다음에: \"치과 4시로 옮겨줘\"", "\"점심값 9천원 아니고 8천원이야\"", "\"방금 거 취소\"",
                "캘린더 16:00 이동, 가계부 8,000원, 취소로 9,000원 복귀를 보여 준다"],
-         narr="잘못 넣었어도 문장으로 고칩니다. \"치과 4시로 옮겨줘\"는 일정을 16시로, 길이는 그대로 옮기고, "
+         sub="잘못 넣었어도 문장으로 고칩니다. \"치과 4시로 옮겨줘\"는 일정을 16시로, 길이는 그대로 옮기고, "
               "\"점심값 9천원 아니고 8천원이야\"는 금액을 바꿉니다. 어느 기록인지는 모델이 아니라 앱이 실제 기록에서 찾고, "
               "여럿이면 묻고, 없으면 아무것도 바꾸지 않습니다. \"방금 거 취소\"로 되돌립니다."),
     dict(id="D6", kind="demo", sec=40, title="포스터 사진 → 일정 여러 개",
          todo=["캘린더 칸 사진 아이콘 → 바탕화면 poster_exhibit.png", "미리보기 4건 확인 → [4개 저장]",
                "캘린더 월 보기에서 12월로 넘겨 확인"],
-         narr="포스터 한 장을 고르면 사진에서 찾은 일정 네 개가 미리보기로 나옵니다. 장소, 전화번호, 가격처럼 일정이 아닌 글자는 빠졌고, "
+         sub="포스터 한 장을 고르면 사진에서 찾은 일정 네 개가 미리보기로 나옵니다. 장소, 전화번호, 가격처럼 일정이 아닌 글자는 빠졌고, "
               "시각이 없는 기말고사 기간은 종일입니다. 글자 인식은 기기에서 하고, 고른 것만 저장합니다."),
     dict(id="D7", kind="demo", sec=40, title="하루 한 줄 일기",
          todo=["홈 칸 일기 아이콘", "\"점심에 김밥 4천원, 저녁엔 헬스 다녀왔고 내일 오전 9시 회의 준비 좀 힘들다\"",
                "[정리하기] → [4개 기록]", "가계부·목표·캘린더·홈 기분이 바뀌는 것을 보여 준다"],
-         narr="하루 한 줄 일기에서는 지출, 끝낸 할 일, 내일 일정, 오늘의 기분 네 가지를 찾습니다. "
+         sub="하루 한 줄 일기에서는 지출, 끝낸 할 일, 내일 일정, 오늘의 기분 네 가지를 찾습니다. "
               "문장을 조각으로 나눠 조각마다 제 날짜만 보게 해서, 내일이라는 말이 오늘 점심 지출을 내일로 옮기지 않습니다. "
               "기록하면 네 화면이 한꺼번에 바뀝니다."),
     dict(id="D8", kind="demo", sec=30, title="목표 분해와 생활 맥락",
          todo=["홈 칸 입력바: \"12월까지 토익 800점 받기\"", "계획 초안 시트 위 요일 안내 문구를 보여 준다",
                "[확인]으로 목표 칸에 저장"],
-         narr="\"12월까지 토익 800점 받기\"를 넣으면 주차별 계획 초안이 나오고, 일정이 많은 요일은 피해 평소 잘 끝내는 토요일에 놓습니다. "
+         sub="\"12월까지 토익 800점 받기\"를 넣으면 주차별 계획 초안이 나오고, 일정이 많은 요일은 피해 평소 잘 끝내는 토요일에 놓습니다. "
               "서버에는 요일 번호와 비율만 가고, 확인 전에는 저장하지 않습니다."),
     dict(id="D9", kind="demo", sec=30, title="주간 회고와 숫자 대조",
          todo=["홈 칸 회고 아이콘 → 지난주 카드", "지출·완료 수·기분·다음 주 제안을 천천히 스크롤"],
-         narr="주간 회고는 기기가 숫자를 집계하고 서버는 해석한 문장만 씁니다. "
+         sub="주간 회고는 기기가 숫자를 집계하고 서버는 해석한 문장만 씁니다. "
               "앱은 문장 속 숫자를 집계와 하나하나 대조해, 하나라도 다르면 버리고 기기가 만든 문장을 보여 줍니다."),
     dict(id="D10", kind="demo", sec=40, title="반복 기록은 다시 해석하지 않음",
          todo=["가계부 칸 간편 입력 → 카페 → 4,500원 → [기록하기]",
                "자주 쓰는 기록 줄의 스타벅스 4,500원 타일을 한 번 누른다",
                "묶음 제안이 뜨면 화면이 멈춘 뒤 [두기] → 묶음 타일을 한 번 누른다"],
-         narr="반복되는 기록은 다시 해석하지 않습니다. 처음에는 간편 입력으로 네 번 만에 적고, 같은 기록을 두 번 적으면 타일이 생깁니다. "
+         sub="반복되는 기록은 다시 해석하지 않습니다. 처음에는 간편 입력으로 네 번 만에 적고, 같은 기록을 두 번 적으면 타일이 생깁니다. "
               "타일은 저장했던 값을 그대로 다시 쓰므로 LLM을 거치지 않고, 해석할 것이 없으니 틀릴 것도 없습니다."),
     dict(id="D11", kind="demo", sec=30, title="오프라인에서도 같은 검증",
          todo=["메뉴 막대에서 Wi-Fi 끄기", "\"내일 아침 8시 알람 맞춰줘\"",
                "'서버에 닿지 못해 기기에서 처리했어요' 확인 → Wi-Fi 켜기"],
-         narr="네트워크가 끊겨도 같은 원칙이 지켜집니다. 기기 안의 모델이 함수를 고르고 같은 규칙으로 보정해 1~2초 안에 알람을 맞춥니다. "
+         sub="네트워크가 끊겨도 같은 원칙이 지켜집니다. 기기 안의 모델이 함수를 고르고 같은 규칙으로 보정해 1~2초 안에 알람을 맞춥니다. "
               "오프라인 경로도 50문장 비교에서 50개를 모두 맞혔습니다."),
     dict(id="S5", kind="slide", n=5, sec=35, title="신뢰성",
-         narr="같은 50문장에서 D-AI-LY는 온라인과 오프라인 모두 50개를 맞혔고 할루시네이션은 0건이었습니다. 다른 앱은 합쳐 7건이었습니다. "
+         sub="같은 50문장에서 D-AI-LY는 온라인과 오프라인 모두 50개를 맞혔고 할루시네이션은 0건이었습니다. 다른 앱은 합쳐 7건이었습니다. "
               "같은 모델에서 앱 규칙만 뺀 대조군은 44개였으니, 차이 6문장이 앱의 검증이 더한 몫입니다."),
     dict(id="S6", kind="slide", n=6, sec=25, title="학습과 누르기",
-         narr="검증으로 정할 수 없는 모호함은 사용자의 정정을 배워 줄입니다. 학습 13종은 모두 기기 안에서 하고, 설정에서 보고 끌 수 있습니다."),
+         sub="검증으로 정할 수 없는 모호함은 사용자의 정정을 배워 줄입니다. 학습 13종은 모두 기기 안에서 하고, 설정에서 보고 끌 수 있습니다."),
     dict(id="E0", kind="card", sec=12, title="끝 카드",
-         narr="해석은 LLM이, 저장되는 값은 앱이 책임지는 AI 일상 비서, D-AI-LY였습니다. 감사합니다."),
+         sub=""),
 ]
 
-CHARS_PER_SEC = 6.0  # 한국어 내레이션, 공백 포함 대략값
+READ_CPS = 8.0  # 화면을 보면서 자막을 읽을 수 있는 빠르기(공백 포함 글자/초). 넘으면 장면표에 '빠듯'
+BAND = 150      # 자막이 있는 장면은 화면을 위쪽 H-BAND 안에 줄여 넣고, 아래 띠에 자막을 둔다
+MUSIC_VOL = 0.35
 
 
 # ---------------------------------------------------------------- 카드
@@ -291,10 +294,12 @@ _COUNT = ("한", "두", "세", "네", "다섯", "여러")
 
 
 def _cut_cost(s: str, i: int, mid: float) -> float:
-    """i 번째 글자(띄어쓰기) 자리에서 끊을 때의 비용. 쉼표 뒤는 싸고, '두 개'처럼 수와 단위 사이는 비싸다."""
+    """i 번째 글자(띄어쓰기) 자리에서 끊을 때의 비용. 문장 끝과 쉼표 뒤는 싸고, '두 개'처럼 수와 단위 사이는 비싸다."""
     cost = abs(i - mid)
     before = s[:i].rstrip()
-    if before.endswith(","):
+    if before.endswith((".", "?", "!")):
+        cost -= len(s) * 0.4
+    elif before.endswith(","):
         cost -= len(s) * 0.15
     if before.split(" ")[-1] in _COUNT or re.search(r"\d$", before):
         cost += 100
@@ -303,7 +308,7 @@ def _cut_cost(s: str, i: int, mid: float) -> float:
     return cost
 
 
-def two_lines(c: str, width: int = 26) -> str:
+def two_lines(c: str, width: int = 30) -> str:
     """긴 자막은 가운데 가까운 띄어쓰기(쉼표 뒤를 먼저)에서 두 줄로 나눈다."""
     if len(c) <= width:
         return c
@@ -314,11 +319,11 @@ def two_lines(c: str, width: int = 26) -> str:
     return c[:cut] + "\n" + c[cut + 1:]
 
 
-def cues_for(narr: str, maxlen: int = 46) -> list[str]:
-    """내레이션을 자막(최대 maxlen 자, 화면에서는 두 줄까지)으로 나눈다."""
-    if not narr:
+def cues_for(sub: str, maxlen: int = 58) -> list[str]:
+    """자막 문장을 조각(최대 maxlen 자, 화면에서는 두 줄까지)으로 나눈다."""
+    if not sub:
         return []
-    sentences = [s.strip() for s in re.split(r"(?<=[.?!])\s+", narr) if s.strip()]
+    sentences = [s.strip() for s in re.split(r"(?<=[.?!])\s+", sub) if s.strip()]
     out: list[str] = []
 
     def split(s: str):
@@ -356,15 +361,15 @@ def srt_time(t: float) -> str:
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
-def build_srt(timeline: list[tuple[dict, float, float, float]]) -> str:
-    """timeline: (장면, 시작, 길이, 말하는 길이)."""
+def build_srt(timeline: list[tuple[dict, float, float]]) -> str:
+    """timeline: (장면, 시작, 길이). 자막 조각은 장면 길이를 글자 수에 비례해 나눠 갖는다."""
     lines, k = [], 1
-    for sc, start, dur, speak in timeline:
-        cues = cues_for(sc["narr"])
+    for sc, start, dur in timeline:
+        cues = cues_for(sc["sub"])
         if not cues:
             continue
-        lead = 0.4
-        span = max(1.0, min(speak, dur - lead - 0.2))
+        lead = 0.5
+        span = max(1.0, dur - lead - 0.5)
         total = sum(len(c) for c in cues)
         t = start + lead
         for c in cues:
@@ -408,8 +413,13 @@ def cmd_video(burn: bool, preview: bool):
     out = HERE / "out"
     seg = out / "seg"
     seg.mkdir(parents=True, exist_ok=True)
-    vf_fit = (f"scale={ow}:{oh}:force_original_aspect_ratio=decrease,"
-              f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2:color={BG},fps={FPS},format=yuv420p,setsar=1")
+    band = round(BAND * oh / H) if burn else 0
+
+    def fit(has_sub: bool) -> str:
+        # 자막이 있는 장면은 위쪽 oh-band 안에 맞춰 넣어, 자막 띠가 앱 화면이나 슬라이드 글자를 가리지 않게 한다
+        ah = oh - band if has_sub else oh
+        return (f"scale={ow}:{ah}:force_original_aspect_ratio=decrease,"
+                f"pad={ow}:{oh}:(ow-iw)/2:({ah}-ih)/2:color={BG},fps={FPS},format=yuv420p,setsar=1")
     enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2"]
 
@@ -418,8 +428,7 @@ def cmd_video(burn: bool, preview: bool):
     for i, sc in enumerate(SCENES):
         sid = sc["id"]
         rec = find("rec", sid, (".mov", ".mp4", ".m4v", ".MOV", ".MP4"))
-        narr = find("narr", sid, (".m4a", ".wav", ".mp3", ".aac"))
-        narr_len = probe(narr)[0] if narr else 0.0
+        vf_fit = fit(bool(sc["sub"]))
         if sc["kind"] == "slide":
             still = HERE / "slides" / f"slide{sc['n']}.png"
         else:
@@ -427,20 +436,17 @@ def cmd_video(burn: bool, preview: bool):
 
         if rec:
             rec_len, rec_audio = probe(rec)
-            dur = max(rec_len, narr_len + 0.6)
+            # 녹화가 계획보다 짧으면 마지막 화면을 멈춰 늘려, 자막을 읽을 시간을 남긴다
+            dur = max(rec_len, sc["sec"])
             vin = ["-i", str(rec)]
-            vf = vf_fit + f",tpad=stop_mode=clone:stop_duration={max(0.0, dur - rec_len):.3f}"
+            vf = vf_fit + f",tpad=stop_mode=clone:stop_duration={dur - rec_len:.3f}"
         else:
             rec_audio = False
-            dur = max(sc["sec"], narr_len + 0.8)
+            dur = sc["sec"]
             vin = ["-loop", "1", "-framerate", str(FPS), "-i", str(still)]
             vf = vf_fit
 
-        if narr:
-            ain = ["-i", str(narr)]
-            amap = "1:a"
-            af = f"adelay=300|300,apad,atrim=0:{dur:.3f}"
-        elif rec_audio:
+        if rec_audio:
             ain = []
             amap = "0:a"
             af = f"apad,atrim=0:{dur:.3f}"
@@ -454,16 +460,12 @@ def cmd_video(burn: bool, preview: bool):
              "-filter_complex", f"[0:v]{vf}[v];[{amap}]{af},aformat=sample_rates=48000:channel_layouts=stereo[a]",
              "-map", "[v]", "-map", "[a]", "-t", f"{dur:.3f}", *enc, str(f)])
         real = probe(f)[0]
-        if narr:
-            speak = narr_len
-        elif rec and rec_audio:
-            speak = real - 1.0  # 녹화하면서 말한 경우: 녹화 전체에 자막을 편다
-        else:
-            speak = len(sc["narr"]) / CHARS_PER_SEC
-        timeline.append((sc, t, real, speak))
+        timeline.append((sc, t, real))
         files.append(f)
         src = "녹화" if rec else ("슬라이드" if sc["kind"] == "slide" else "카드")
-        print(f"{sid:3} {src:4} {real:6.1f}s  내레이션 {'있음' if narr else '없음'}")
+        cps = len(sc["sub"]) / max(1.0, real - 1.0)
+        warn = "  자막이 빠듯함" if cps > READ_CPS else ""
+        print(f"{sid:3} {src:4} {real:6.1f}s  자막 {cps:4.1f}자/초{warn}")
         t += real
 
     (out / "list.txt").write_text("".join(f"file 'seg/{p.name}'\n" for p in files))
@@ -474,17 +476,34 @@ def cmd_video(burn: bool, preview: bool):
     srt.write_text(build_srt(timeline), encoding="utf-8")
 
     final = out / "d-ai-ly_exhibit.mp4"
-    style = ("FontName=Pretendard,FontSize=13,PrimaryColour=&H00F1F5F6,BackColour=&H80000000,"
-             "BorderStyle=3,Outline=6,Shadow=0,MarginV=22")
+    # 자막 띠는 화면 바탕색이라 상자 없이 글자만 둔다. SRT 의 좌표계는 높이 288 기준이다
+    style = ("FontName=Pretendard,FontSize=12,PrimaryColour=&H00F1F5F6,OutlineColour=&H003B1E1D,"
+             "BorderStyle=1,Outline=0.6,Shadow=0,MarginV=7")
     if burn:
         # subtitles 필터는 경로 이스케이프가 까다로워 out/ 안에서 상대 경로로 돌린다
         vargs = ["-vf", f"subtitles={srt.name}:fontsdir={FONTS}:force_style='{style}'",
                  "-c:v", "libx264", "-preset", "medium", "-crf", "20"]
     else:
         vargs = ["-c:v", "copy"]
+    music = find("music", "bgm", (".mp3", ".m4a", ".wav", ".aac"))
+    if music:
+        # 배경음악을 영상 길이만큼 되풀이해 깔고, 처음 2초와 끝 3초는 서서히 키우고 줄인다
+        ains = ["-stream_loop", "-1", "-i", str(music)]
+        aargs = ["-filter_complex",
+                 f"[1:a]volume={MUSIC_VOL},afade=t=in:d=2,afade=t=out:st={max(0.0, t - 3):.2f}:d=3[m];"
+                 f"[0:a][m]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-18:TP=-1.5:LRA=11[a]",
+                 "-map", "0:v", "-map", "[a]"]
+        if burn:  # -vf 와 -filter_complex 는 같이 못 쓰므로 자막도 filter_complex 로 옮긴다
+            vf = vargs[1]
+            aargs[1] = f"[0:v]{vf}[v];" + aargs[1]
+            aargs[aargs.index("0:v")] = "[v]"
+            vargs = vargs[2:]
+    else:
+        ains = []
+        aargs = ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11"]
     r = subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-i", "joined.mp4", *vargs,
-         "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+        ["ffmpeg", "-y", "-v", "error", "-i", "joined.mp4", *ains, *vargs, *aargs,
+         "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-t", f"{t:.3f}",
          "-movflags", "+faststart", final.name], cwd=out, capture_output=True, text=True)
     if r.returncode:
         sys.stderr.write(r.stderr[-3000:])
@@ -498,14 +517,13 @@ def cmd_video(burn: bool, preview: bool):
 
 def cmd_table():
     t = 0
-    print("| # | 시각 | 길이 | 화면 | 내레이션 |")
-    print("|---|------|------|------|----------|")
+    print("| # | 시각 | 길이 | 화면 | 자막 |")
+    print("|---|------|------|------|------|")
     for sc in SCENES:
         m, s = divmod(t, 60)
         what = {"slide": f"슬라이드 {sc.get('n')}", "card": "카드", "demo": f"녹화 rec/{sc['id']}"}[sc["kind"]]
-        est = len(sc["narr"]) / CHARS_PER_SEC
-        flag = " (빠듯)" if est > sc["sec"] - 1 else ""
-        print(f"| {sc['id']} | {m}:{s:02} | {sc['sec']}초{flag} | {what} · {sc['title']} | {sc['narr'] or '(내레이션 없음)'} |")
+        flag = " (빠듯)" if len(sc["sub"]) / max(1, sc["sec"] - 1) > READ_CPS else ""
+        print(f"| {sc['id']} | {m}:{s:02} | {sc['sec']}초{flag} | {what} · {sc['title']} | {sc['sub'] or '(자막 없음, 카드만)'} |")
         t += sc["sec"]
     m, s = divmod(t, 60)
     print(f"\n합계 {m}분 {s:02}초")
