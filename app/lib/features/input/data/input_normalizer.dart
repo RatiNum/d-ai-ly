@@ -130,7 +130,9 @@ String _joinSplitWords(String t) => t
 
 /// 날짜·때 말 앞에서만 '낼'을 내일로 — '낼게요'(내겠다)·'보낼' 안의 '낼'은 그대로.
 final _nael = RegExp(
-  r'(?<![가-힣])낼(?=$|[^가-힣]|은|도|까지|부터|오전|오후|아침|점심|저녁|밤|낮|새벽)',
+  r'(?<![가-힣])낼(?=$|[^가-힣]|은|도|까지|부터|오전|오후|아침|점심|저녁|밤|낮|새벽'
+  // 붙여 쓴 한글 시각('낼세시치과') — '시간'은 시각이 아니다.
+  '|(?:$koreanNativeNumeralPattern)\\s*시(?!간))',
 );
 
 /// '모래'(sand)와 '모레'는 소리가 같아 받아쓰기가 자주 바꾼다. 시각이 있는 문장에서만 고친다.
@@ -184,6 +186,14 @@ final _nativeHour = RegExp(
   '(?<=^|[^가-힣]|오전|오후|아침|점심|저녁|밤|낮|새벽)'
   '($koreanNativeNumeralPattern)\\s*시(?!간)'
   r'(?=$|[^가-힣]|반|에|엔|쯤|부터|까지|경|께|정각|이|은|도)',
+);
+
+/// 날짜·요일·때 말에 붙여 쓴 고유어 시각 '내일세시치과'·'금요일두시영화'·'밤열한시약'.
+/// 앞에 날짜·때 말이 붙어 있으면 시각이 분명하므로 뒤에 낱말이 붙어도 읽는다. 다만
+/// '세시간'(시간)·'한시적'·'한시름'·'세시라는'·'두시절'처럼 시각이 아닌 말은 그대로 둔다.
+final _gluedNativeHour = RegExp(
+  '(?<=오늘|내일|모레|어제|글피|요일|오전|오후|아침|점심|저녁|밤|낮|새벽)'
+  '($koreanNativeNumeralPattern)\\s*시(?!간|적|름|절|대|라|각|계|청|장|민|인|집|조|작)',
 );
 
 /// 한자어 분 '삼십분'·'십오 분' — 숫자 시각 바로 뒤에서만.
@@ -262,7 +272,12 @@ const _moneyLeft = '값비서에로은는을를도';
 
 String _sinoMoneyToDigits(String t) => t.replaceAllMapped(_sinoMoney, (m) {
   final before = m.start == 0 ? '' : t[m.start - 1];
-  if (RegExp(r'[가-힣]').hasMatch(before) && !_moneyLeft.contains(before)) {
+  if (RegExp(r'[가-힣]').hasMatch(before) &&
+      !_moneyLeft.contains(before) &&
+      // 쓴 곳 낱말에 붙여 쓴 금액('커피사천오백원')은 읽는다. '김밥이천원'은 조사 '이'와
+      // 헷갈리므로 '이'로 시작하는 수는 그대로 둔다.
+      !(_spendNounEnd.hasMatch(t.substring(0, m.start)) &&
+          !m.group(1)!.startsWith('이'))) {
     return m.group(0)!;
   }
   // '이 오만원'처럼 앞 마디가 수가 아니면 떼고 뒤 마디부터 다시 본다.
@@ -280,6 +295,11 @@ String _sinoMoneyToDigits(String t) => t.replaceAllMapped(_sinoMoney, (m) {
   }
   return m.group(0)!;
 });
+
+/// 금액을 바로 붙여 쓰는 쓴 곳 낱말('커피사천오백원', '택시비만이천원'은 '비'가 이미 받는다).
+final _spendNounEnd = RegExp(
+  r'(?:커피|김밥|택시|버스|지하철|편의점|스벅|카페|배달|치킨|간식|점심|저녁|아침|라면|떡볶이|빵|밥)$',
+);
 
 /// 돈 문맥 — 단위 없는 '4천'·'280만'에 '원'을 붙이고, '원' 오타를 고칠 근거.
 final _moneyCue = RegExp(
@@ -300,6 +320,10 @@ String _numeralsToDigits(String t) {
   });
   t = t.replaceAllMapped(
     _nativeHour,
+    (m) => '${koreanNativeNumerals[m.group(1)]}시',
+  );
+  t = t.replaceAllMapped(
+    _gluedNativeHour,
     (m) => '${koreanNativeNumerals[m.group(1)]}시',
   );
   t = t.replaceAllMapped(
@@ -324,6 +348,8 @@ final _spacingRules = <RegExp>[
   RegExp(r'(?<=[가-힣])(?=\d)'), // 한글 뒤 숫자: 내일3시 → 내일 3시
   RegExp('(?<=\\d\\s?시)(?=[가-힣])(?!$_afterHour)'), // 3시치과 → 3시 치과
   RegExp('(?<=\\d\\s?시\\s?반)(?=[가-힣])(?!에|쯤|까지|부터|이|은|도)'),
+  // 시각 조사 '에' 뒤에 붙은 낱말: 3시에커피 → 3시에 커피('3시에는'·'3시에도'는 그대로)
+  RegExp('(?<=\\d\\s?시(?:\\s?반)?\\s?에)(?=[가-힣])(?!는|도|서|만|게)'),
   // 분은 시 뒤에서만 시각이다('4분기').
   RegExp('(?<=\\d\\s?시\\s?\\d{1,2}\\s?분)(?=[가-힣])(?!$_afterMinute)'),
   RegExp('(?<=\\d\\s?(?:만|천)?\\s?원)(?=[가-힣])(?!$_afterWon)'),
