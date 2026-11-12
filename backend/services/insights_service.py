@@ -98,8 +98,10 @@ def allowed_numbers(stats: Dict[str, Any]) -> Set[str]:
         if m is None:
             continue
         vals.add(round(m))
-        # 만원·천원 단위 반올림 표기(12만, 12.3만, 4천)
+        # 만원·천원 단위 반올림 표기(12만, 12.3만, 4천). 만원은 버림도 쓴다(305,100원 →
+        # '30만 원 정도', 11-12 리허설).
         vals.add(round(m / 10000))
+        vals.add(int(m // 10000))
         vals.add(round(m / 10000, 1))
         vals.add(round(m / 1000))
     planned = int(stats.get("tasks_planned") or 0)
@@ -135,10 +137,14 @@ def allowed_numbers(stats: Dict[str, Any]) -> Set[str]:
 
 
 _NUM = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# '30만 5천 원' — 만·천 단위를 나눠 쓴 금액. 토막('30', '5')으로 보면 30 이 집계에 없어
+# 맞는 문장을 버린다(11-12 리허설, 305,100원). 천 원 단위 한 값(305천)으로 합쳐 본다.
+_MAN_CHEON = re.compile(r"(\d+)\s*만\s*(\d)\s*천")
 
 
 def invented_numbers(text: str, stats: Dict[str, Any]) -> list[str]:
     allowed = allowed_numbers(stats)
+    text = _MAN_CHEON.sub(lambda m: f"{int(m.group(1)) * 10 + int(m.group(2))}천", text)
     bad = []
     for tok in _NUM.findall(text):
         n = tok.replace(",", "")

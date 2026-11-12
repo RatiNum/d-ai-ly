@@ -472,5 +472,31 @@ void main() {
       final out = harmonizeBackendCalls(calls, '커피 4500원 두 잔 샀어', now: sunday);
       expect(out.single['arguments']['amount'], 9000);
     });
+
+    test('서버가 빠뜨린 지출 분류는 문장 낱말로 채우고, 준 분류는 둔다', () {
+      // 11-12 리허설: 서버 모델이 '점심값' 지출에 분류를 넣지 않아 미분류로 저장됐다.
+      final out = harmonizeBackendCalls(
+        [
+          call('add_calendar', {
+            'title': '치과 예약',
+            'date': '2026-09-28',
+            'time': '15:00',
+          }),
+          call('add_expense', {'amount': 9000, 'merchant': '점심값'}),
+        ],
+        '내일 오후 3시 치과 예약하고 점심값 9천원 썼어',
+        now: sunday,
+      );
+      expect(out[1]['arguments']['category'], '식비', reason: '치과(의료) 조각이 아니다');
+
+      final given = harmonizeBackendCalls(
+        [
+          call('add_expense', {'amount': 4500, 'category': '간식'}),
+        ],
+        '커피 4500',
+        now: sunday,
+      );
+      expect(given.single['arguments']['category'], '간식');
+    });
   });
 }

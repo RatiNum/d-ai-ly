@@ -55,6 +55,16 @@ def test_guard_accepts_numbers_from_stats():
     assert insights_service.invented_numbers(ok, STATS) == []
 
 
+def test_guard_reads_man_cheon_amounts_as_one_number():
+    # 11-12 리허설: 305,100원을 '30만 5천 원'으로 쓴 맞는 문장이 '30' 때문에 버려졌다.
+    assert insights_service.invented_numbers("지출은 12만 3천 원이었어요.", STATS) == []
+    assert insights_service.invented_numbers("지출은 12만 9천 원이었어요.", STATS) == ["129"]
+    # 버림 만원: 186,300원 → '18만 원 넘게'(반올림이면 19만).
+    week = {"week_start": "2026-11-02", "week_end": "2026-11-08", "expense_total": 186300}
+    assert insights_service.invented_numbers("18만 원 넘게 썼어요.", week) == []
+    assert insights_service.invented_numbers("17만 원 넘게 썼어요.", week) == ["17"]
+
+
 def test_guard_rejects_invented_numbers():
     bad = "이번 주 커피에 45,000원을 썼고 완료율이 90%였어요."
     assert insights_service.invented_numbers(bad, STATS) == ["45,000", "90"]

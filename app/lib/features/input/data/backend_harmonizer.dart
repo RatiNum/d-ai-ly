@@ -1,3 +1,4 @@
+import '../../../core/services/expense_category.dart';
 import '../../../core/services/korean_datetime.dart';
 import '../../../core/services/past_spend.dart';
 import '../../../core/services/record_edit_rules.dart';
@@ -29,6 +30,8 @@ import '../../../core/services/verification_note.dart';
 ///     것이다. 날짜나 시각이 있으면 일정으로 바꾸고, 없으면 버린다. 단위 없는 숫자
 ///     ('택시비 15000 썼어', '커피 4500')도 금액이다.
 ///   · 정기 수입의 반복일 — '매월 25일'인데 서버가 recur_day 를 빠뜨리면 채운다.
+///   · 지출 분류 — 서버 모델도 분류를 빠뜨린다('점심값 9천원' → 미분류, 11-12 리허설).
+///     기기 경로와 같은 낱말 규칙으로 채운다(fillExpenseCategories). 모델 값은 둔다.
 /// 금액 값은 건드리지 않는다 — '커피 4500원 두 잔' 처럼 모델이 곱셈을 맡는 문장이 있다.
 List<Map<String, dynamic>> harmonizeBackendCalls(
   List<Map<String, dynamic>> calls,
@@ -224,7 +227,7 @@ harmonizeBackendCallsWithNotes(
   // '1시간'을 1시로 읽어 서버의 옳은 값을 13:00 으로 덮을 수 있다(10-03 범위 C).
   final relative = applyRelativeTime(out, text, now: base);
   notes.addAll(relativeTimeNotes(out, relative));
-  return (calls: relative, notes: notes);
+  return (calls: fillExpenseCategories(relative, text), notes: notes);
 }
 
 /// [applyRelativeTime] 앞뒤를 견주어 기기 시계로 맞춘 호출을 기록한다(같은 길이·순서 —
