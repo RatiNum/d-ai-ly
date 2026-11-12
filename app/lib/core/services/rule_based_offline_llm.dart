@@ -263,17 +263,24 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
   String? _shortSpendItem(String t, String? ownDate) {
     final tail = trailingKoreanAmount(t);
     if (tail == null) return null;
-    final item = tail.head
-        .replaceFirst(RegExp(r'^(오늘|어제|그저께|그제)\s*'), '')
-        .trim();
+    var item = tail.head.replaceFirst(RegExp(r'^(오늘|어제|그저께|그제)\s*'), '').trim();
+    final today = ymd(now ?? DateTime.now());
+    if (ownDate != null && ownDate.compareTo(today) > 0) return null;
+    // 쓴 시각이 앞에 붙은 메모('어제 3시에 커피 4500원', '오늘 오후 2시 점심 9000원') —
+    // 시각을 걷고 품목을 본다. 오늘·날짜 없는 문장에서 일정 어휘가 남으면('3시 회의
+    // 4500원') 일정이다. 지난날의 일정은 만들 수 없으니 지난날이면 어휘와 상관없이 쓴 돈이다.
+    final spentAt = _leadingSpendTime.firstMatch(item);
+    if (spentAt != null) {
+      item = item.substring(spentAt.end).trim();
+      final past = ownDate != null && ownDate.compareTo(today) < 0;
+      if (!past && _hasAny(item, _scheduleCues)) return null;
+    }
     if (!RegExp(r'^[가-힣A-Za-z]+(\s+[가-힣A-Za-z]+){0,2}$').hasMatch(item)) {
       return null;
     }
     if (_hasAny(item, _alarmCues) || countKoreanDateExprs(item) > 0) {
       return null;
     }
-    final today = ymd(now ?? DateTime.now());
-    if (ownDate != null && ownDate.compareTo(today) > 0) return null;
     final last = item.split(RegExp(r'\s+')).last;
     // '점심에 4천원' — 때 말은 품목이 아니다. 메모이긴 하니 빈 문자열(품목 없음).
     if (RegExp(r'^(아침|점심|저녁|밤|새벽|오전|오후)(에|엔|에는)$').hasMatch(last)) {
@@ -281,6 +288,12 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     }
     return last;
   }
+
+  /// 짧은 지출 메모 앞의 쓴 시각 '3시에'·'오후 2시'·'저녁 7시 반쯤'.
+  static final _leadingSpendTime = RegExp(
+    r'^(?:(?:오전|오후|아침|점심|저녁|밤|낮|새벽)\s*)?\d{1,2}\s*시'
+    r'(?:\s*(?:반|\d{1,2}\s*분))?\s*(?:에|쯤|경)?\s+',
+  );
 
   /// 'OO에서 ... 썼어' 의 사용처.
   String? _extractMerchant(String t) {

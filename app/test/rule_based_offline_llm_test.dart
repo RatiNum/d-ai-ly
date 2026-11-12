@@ -176,6 +176,35 @@ void main() {
       );
     });
 
+    test('쓴 시각이 앞에 붙은 짧은 메모도 지출(11-12)', () async {
+      final y = await wed.parse('어제 3시에 커피 4500원');
+      expect(y.single['name'], 'add_expense');
+      expect(y.single['arguments']['amount'], 4500);
+      expect(y.single['arguments']['merchant'], '커피');
+      expect(y.single['arguments']['date'], '2026-09-29');
+      final today = await wed.parse('오늘 오후 2시 점심 9000원');
+      expect(today.single['name'], 'add_expense');
+      expect(today.single['arguments']['amount'], 9000);
+      // 지난날이면 일정 어휘가 있어도 쓴 돈이다(지난 일정은 만들지 않는다).
+      final dinner = await wed.parse('어제 저녁 7시 밥 9000원');
+      expect(dinner.single['name'], 'add_expense');
+      expect(dinner.single['arguments']['merchant'], '밥');
+    });
+
+    test('오늘·미래의 시각 + 일정 어휘 + 금액은 지금처럼 일정', () async {
+      final meeting = await wed.parse('3시 회의 4500원');
+      expect(meeting.single['name'], 'add_calendar');
+      expect(meeting.single['arguments']['time'], '15:00');
+      final dentist = await wed.parse('내일 3시에 치과 30000원');
+      expect(dentist.single['name'], 'add_calendar');
+      expect(dentist.single['arguments']['date'], '2026-10-01');
+      // 미래 날짜의 메모는 아직 쓴 돈이 아니다.
+      expect(
+        (await wed.parse('내일 3시에 커피 4500원')).single['name'],
+        isNot('add_expense'),
+      );
+    });
+
     test("'내일 3시 회의'는 내일 15:00 회의", () async {
       final r = await wed.parse('내일 3시 회의');
       expect(r.single['name'], 'add_calendar');
