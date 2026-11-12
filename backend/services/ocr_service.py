@@ -7,6 +7,7 @@ Gemini Function Calling 으로 add_expense(또는 add_income)에 매핑한다.
 
 함수 선언은 functions.py(단일 진실)의 것을 재사용한다.
 """
+import re
 from datetime import date
 from typing import Any, Dict, Optional
 
@@ -54,6 +55,13 @@ Any natural-language reply MUST be in Korean.
 
 SCHEDULE_TOOL = types.Tool(function_declarations=[functions.ADD_CALENDAR])
 
+# '12월 2일', '12/14' 처럼 날짜가 적힌 줄. 줄 수가 일정 수의 하한이다.
+_DATE_IN_LINE = re.compile(r"\d{1,2}\s*월\s*\d{1,2}\s*일|(?<![\d-])\d{1,2}/\d{1,2}(?![\d/])")
+
+
+def dated_line_count(text: str) -> int:
+    return sum(1 for line in text.splitlines() if _DATE_IN_LINE.search(line))
+
 
 class OcrService:
     def __init__(self, api_key: Optional[str] = None):
@@ -89,18 +97,29 @@ class OcrService:
             day = date.fromisoformat(today) if today else date.today()
         except ValueError:
             day = date.today()
-        response = await call_llm(
-            feature="ocr_parse",
-            contents=f"OCR text:\n{text}",
-            config=function_calling_config(
-                system_instruction=SCHEDULE_SYSTEM.format(
-                    today=day.isoformat(), weekday=day.strftime("%A")
-                ),
-                tools=[SCHEDULE_TOOL],
-                temperature=0,
+        config = function_calling_config(
+            system_instruction=SCHEDULE_SYSTEM.format(
+                today=day.isoformat(), weekday=day.strftime("%A")
             ),
-            client=self.client,
+            tools=[SCHEDULE_TOOL],
+            temperature=0,
         )
-        calls = [c for c in extract_function_calls(response) if c["name"] == "add_calendar"]
+
+        async def ask() -> list:
+            response = await call_llm(
+                feature="ocr_parse",
+                contents=f"OCR text:\n{text}",
+                config=config,
+                client=self.client,
+            )
+            return [c for c in extract_function_calls(response) if c["name"] == "add_calendar"]
+
+        calls = await ask()
+        # 모델이 가끔 첫 일정 하나만 부른다(11-12 리허설, 포스터 다섯 번 중 한 번).
+        # 날짜 줄보다 적게 불렀으면 한 번 더 묻고 더 많이 찾은 쪽을 쓴다.
+        if len(calls) < dated_line_count(text):
+            retry = await ask()
+            if len(retry) > len(calls):
+                calls = retry
         message = f"일정 {len(calls)}개를 찾았어요." if calls else "사진에서 일정을 찾지 못했어요."
         return {"functions_called": calls, "message": message}

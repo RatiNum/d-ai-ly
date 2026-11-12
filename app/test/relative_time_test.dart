@@ -19,6 +19,26 @@ void main() {
     expect(off('3분 뒤랑 10분 뒤에 알람'), isNull, reason: '둘이면 모른다');
   });
 
+  test('relativeMomentIn — 초가 있으면 다음 분으로 올려 일찍 울리지 않는다', () {
+    // 11-12 리허설: 18:31:55 의 '1분 뒤'가 18:32 로 저장돼 5초 만에 울렸다.
+    expect(
+      relativeMomentIn(
+        '1분 뒤에 물 마시기 알람',
+        now: DateTime(2026, 11, 12, 18, 31, 55),
+      ),
+      DateTime(2026, 11, 12, 18, 33),
+    );
+    expect(
+      relativeMomentIn('1분 뒤에 알람', now: DateTime(2026, 11, 12, 18, 31)),
+      DateTime(2026, 11, 12, 18, 32),
+      reason: '딱 떨어지면 그대로',
+    );
+    expect(
+      relativeMomentIn('30분 뒤에 알람', now: DateTime(2026, 11, 12, 23, 59, 30)),
+      DateTime(2026, 11, 13, 0, 30),
+    );
+  });
+
   test('relativeTimeIn — 열한·열두 같은 수사와 N시간 M분', () {
     Duration? off(String t) => relativeTimeIn(t)?.offset;
     expect(off('열한 시간 뒤에 알람'), const Duration(hours: 11));

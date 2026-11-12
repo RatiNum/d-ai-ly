@@ -115,3 +115,42 @@ def test_schedule_service_keeps_only_add_calendar(monkeypatch):
     out = asyncio.run(svc.parse_schedule("학술제 10월 15일", "2026-10-02"))
     assert [c["name"] for c in out["functions_called"]] == ["add_calendar"]
     assert out["message"] == "일정 1개를 찾았어요."
+
+
+def test_dated_line_count_counts_lines_with_a_date():
+    text = (
+        "2026 캡스톤 성과 발표회\n개막식 • 초청 강연\n12월 2일(수) 오후 2시\n"
+        "12월 3일(목) 오전 10시 ~ 오후 5시\n기말고사 기간 12/14 ~ 12/18 (전시 없음)\n"
+        "문의 02-1234-5678\n2026-12-01 게시"
+    )
+    assert ocr_service.dated_line_count(text) == 3
+
+
+def test_schedule_service_retries_once_when_fewer_events_than_dated_lines(monkeypatch):
+    from types import SimpleNamespace
+
+    svc = ocr_service.OcrService(api_key="test-key")
+
+    def reply(*titles):
+        return SimpleNamespace(
+            candidates=[SimpleNamespace(content=SimpleNamespace(parts=[
+                SimpleNamespace(function_call=SimpleNamespace(name="add_calendar", args={"title": t, "date": "2026-12-02"}), text=None)
+                for t in titles
+            ]))],
+            text=None,
+        )
+
+    replies = [reply("개막식"), reply("개막식", "작품 전시"), reply("unused")]
+    calls = []
+
+    async def fake_call_llm(**kwargs):
+        calls.append(kwargs)
+        return replies[len(calls) - 1]
+
+    monkeypatch.setattr(ocr_service, "call_llm", fake_call_llm)
+    import asyncio
+
+    out = asyncio.run(svc.parse_schedule("개막식 12월 2일\n작품 전시 12월 3일", "2026-11-12"))
+    assert len(calls) == 2
+    assert [c["arguments"]["title"] for c in out["functions_called"]] == ["개막식", "작품 전시"]
+    assert out["message"] == "일정 2개를 찾았어요."

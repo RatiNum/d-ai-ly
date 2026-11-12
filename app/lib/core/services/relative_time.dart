@@ -49,13 +49,18 @@ int? _value(String n) => int.tryParse(n) ?? koreanNativeNumerals[n];
 ///
 /// 상대 표현이 없거나 둘 이상이면, 또는 절대 시각('3시')이 따로 있으면 어느 쪽인지
 /// 모르므로 null.
+///
+/// 알람·일정은 분 단위(HH:MM)로 저장되므로 초가 있으면 다음 분으로 올린다. 버리면
+/// 18:31:55 의 '1분 뒤'가 18:32 로 저장돼 5초 만에 울린다(11-12 리허설 H).
 DateTime? relativeMomentIn(String text, {DateTime? now}) {
   final rel = relativeTimeIn(text);
   if (rel == null) return null;
   if (countKoreanTimeExprs(text.replaceFirst(rel.phrase, ' ')) > 0) {
     return null;
   }
-  return (now ?? DateTime.now()).add(rel.offset);
+  final at = (now ?? DateTime.now()).add(rel.offset);
+  final whole = DateTime(at.year, at.month, at.day, at.hour, at.minute);
+  return whole == at ? at : whole.add(const Duration(minutes: 1));
 }
 
 /// 상대 시각이 있는 문장의 알람·일정 호출을 기기 시계 기준 시각·날짜로 맞춘다.
