@@ -1,4 +1,5 @@
 out/
 rec/
-music/
+music/*
+!music/bgm.m4a
 __pycache__
