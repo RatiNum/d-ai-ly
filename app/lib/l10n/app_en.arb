@@ -1918,5 +1918,14 @@
   "chatOfferShared": "Shared chat: '{text}'",
   "chatOfferAction": "Find in chat",
   "shareImageChat": "Read as a chat screenshot",
-  "expenseSourceChat": "Chat"
+  "expenseSourceChat": "Chat",
+  "chatCaptureRegion": "Capture from screen",
+  "chatPasteCapture": "Paste copied capture",
+  "chatOpenFile": "Open chat file",
+  "chatDropHint": "You can also drop screenshots or a KakaoTalk export file (txt or csv) onto this window.",
+  "chatDropHintMac": "You can also drop screenshots or a KakaoTalk export file (txt or csv) onto this window, or copy a capture with ⌘⇧⌃4 and press ⌘V.",
+  "chatNoClipboardImage": "No capture on the clipboard. Select the chat with ⌘⇧⌃4, then try again.",
+  "chatCapturePermission": "Couldn't capture the screen. Allow D-AI-LY in System Settings > Privacy & Security > Screen & System Audio Recording.",
+  "chatFileUnreadable": "This file can't be read. Use a txt or csv file from KakaoTalk's chat export, or a screenshot.",
+  "chatTrimmed": "The chat is long, so the first {count} messages were skipped and only the recent part was read."
 }

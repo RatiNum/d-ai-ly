@@ -3851,4 +3851,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseSourceChat => 'Chat';
+
+  @override
+  String get chatCaptureRegion => 'Capture from screen';
+
+  @override
+  String get chatPasteCapture => 'Paste copied capture';
+
+  @override
+  String get chatOpenFile => 'Open chat file';
+
+  @override
+  String get chatDropHint =>
+      'You can also drop screenshots or a KakaoTalk export file (txt or csv) onto this window.';
+
+  @override
+  String get chatDropHintMac =>
+      'You can also drop screenshots or a KakaoTalk export file (txt or csv) onto this window, or copy a capture with ⌘⇧⌃4 and press ⌘V.';
+
+  @override
+  String get chatNoClipboardImage =>
+      'No capture on the clipboard. Select the chat with ⌘⇧⌃4, then try again.';
+
+  @override
+  String get chatCapturePermission =>
+      'Couldn\'t capture the screen. Allow D-AI-LY in System Settings > Privacy & Security > Screen & System Audio Recording.';
+
+  @override
+  String get chatFileUnreadable =>
+      'This file can\'t be read. Use a txt or csv file from KakaoTalk\'s chat export, or a screenshot.';
+
+  @override
+  String chatTrimmed(int count) {
+    return 'The chat is long, so the first $count messages were skipped and only the recent part was read.';
+  }
 }

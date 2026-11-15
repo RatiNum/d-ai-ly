@@ -221,8 +221,7 @@ ChatPlan planFromChat(
         notes.add(ChatNote(ChatNoteKind.dateFromModel, phrase));
       }
     }
-    if (date == null &&
-        (phrase.isEmpty || !inChat(phrase))) {
+    if (date == null && (phrase.isEmpty || !inChat(phrase))) {
       // 날짜 말이 없다 — 그날 이야기한 약속('7시에 보자')이거나 그날 오간 돈.
       date = ref;
       notes.add(ChatNote(ChatNoteKind.dateIsMessageDay, null, ref));

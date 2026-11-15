@@ -3698,4 +3698,37 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get expenseSourceChat => '대화';
+
+  @override
+  String get chatCaptureRegion => '화면에서 잡기';
+
+  @override
+  String get chatPasteCapture => '복사한 캡처 붙여 넣기';
+
+  @override
+  String get chatOpenFile => '대화 파일 열기';
+
+  @override
+  String get chatDropHint => '스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 돼요.';
+
+  @override
+  String get chatDropHintMac =>
+      '스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 되고, ⌘⇧⌃4로 대화 부분을 잡아 복사했다면 ⌘V로 바로 읽어요.';
+
+  @override
+  String get chatNoClipboardImage =>
+      '클립보드에 캡처가 없어요. ⌘⇧⌃4로 대화 부분을 잡은 뒤 다시 눌러 주세요.';
+
+  @override
+  String get chatCapturePermission =>
+      '화면을 찍지 못했어요. 시스템 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 기록에서 D-AI-LY를 허용해 주세요.';
+
+  @override
+  String get chatFileUnreadable =>
+      '이 파일은 읽을 수 없어요. 카카오톡 \'대화 내보내기\'로 만든 txt·csv 파일이나 스크린샷을 넣어 주세요.';
+
+  @override
+  String chatTrimmed(int count) {
+    return '대화가 길어 앞의 $count개 메시지는 빼고 최근 대화만 읽었어요.';
+  }
 }

@@ -55,10 +55,13 @@ enum ChatOrigin { screenshot, text }
 
 @immutable
 class ChatTranscript {
-  const ChatTranscript(this.messages, {required this.origin});
+  const ChatTranscript(this.messages, {required this.origin, this.trimmed = 0});
 
   final List<ChatMessage> messages;
   final ChatOrigin origin;
+
+  /// [recent] 가 앞에서 버린 메시지 수.
+  final int trimmed;
 
   bool get isEmpty => messages.isEmpty;
 
@@ -86,15 +89,49 @@ class ChatTranscript {
     return null;
   }
 
+  /// 서버가 한 번에 읽는 양(메시지 300개·10,000자, backend/schemas/chat_schema.py)에 맞춰
+  /// 가장 최근 메시지만 남긴다. 대화방 전체를 내보낸 파일은 몇 달치라 이 상한을 넘는다.
+  /// 번호는 0부터 다시 매긴다. 잘렸으면 [ChatTranscript.trimmed] 가 앞에서 버린 수다.
+  ChatTranscript recent({int maxMessages = 300, int maxChars = 10000}) {
+    var chars = 0;
+    var start = messages.length;
+    while (start > 0 &&
+        messages.length - start < maxMessages &&
+        chars + messages[start - 1].text.length <= maxChars) {
+      start--;
+      chars += messages[start].text.length;
+    }
+    if (start == 0) return this;
+    return ChatTranscript(
+      [
+        for (var i = start; i < messages.length; i++)
+          ChatMessage(
+            index: i - start,
+            speaker: messages[i].speaker,
+            name: messages[i].name,
+            day: messages[i].day,
+            time: messages[i].time,
+            text: messages[i].text,
+          ),
+      ],
+      origin: origin,
+      trimmed: trimmed + start,
+    );
+  }
+
   /// [name] 이 나다. 나머지 이름은 상대가 된다.
-  ChatTranscript withMe(String? name) => ChatTranscript([
-    for (final m in messages)
-      m.name == null
-          ? m
-          : m.copyWith(
-              speaker: m.name == name ? ChatSpeaker.me : ChatSpeaker.other,
-            ),
-  ], origin: origin);
+  ChatTranscript withMe(String? name) => ChatTranscript(
+    [
+      for (final m in messages)
+        m.name == null
+            ? m
+            : m.copyWith(
+                speaker: m.name == name ? ChatSpeaker.me : ChatSpeaker.other,
+              ),
+    ],
+    origin: origin,
+    trimmed: trimmed,
+  );
 
   /// 이름 → 꼬리표(A, B, …). 나는 꼬리표가 없다.
   Map<String, String> get tags {

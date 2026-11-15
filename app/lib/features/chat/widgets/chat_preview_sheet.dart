@@ -132,6 +132,14 @@ class _ChatPreviewSheetState extends State<ChatPreviewSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(keepAll(l.chatPreviewHint), style: text.bodySmall),
             ),
+            if (widget.transcript.trimmed > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Text(
+                  keepAll(l.chatTrimmed(widget.transcript.trimmed)),
+                  style: text.bodySmall,
+                ),
+              ),
             if (!widget.transcript.hasDays)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),

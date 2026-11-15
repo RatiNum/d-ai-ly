@@ -5,6 +5,8 @@
 ///     `[민지] [오후 3:02] 토요일 저녁 어때?`
 ///   · 카카오톡 모바일 내보내기: `2026년 11월 14일 오후 3:02, 민지 : 토요일 저녁 어때?`,
 ///     iOS 는 `2026. 11. 14. 오후 3:02, 민지 : …`
+///   · 카카오톡 PC '대화 내보내기' CSV: `Date,User,Message` 머리 줄과
+///     `2026-11-14 15:02:11,"민지","토요일 저녁 어때?"` 행([parseKakaoCsv])
 ///   · 손으로 옮긴 꼴: `민지: 토요일 저녁 어때?`
 ///   · 이름 없는 줄(인스타그램 DM 에서 복사): 줄마다 말한 사람을 모르는 메시지
 /// 어느 꼴에도 맞지 않는 줄은 앞 메시지에 이어 붙는다(한 메시지가 여러 줄인 경우).
@@ -118,6 +120,8 @@ ChatTranscript parseChatText(
   DateTime? now,
   Set<String> myNames = const {},
 }) {
+  raw = raw.replaceFirst('\uFEFF', '');
+  if (isKakaoCsv(raw)) return parseKakaoCsv(raw, myNames: myNames);
   final out = <ChatMessage>[];
   String? day;
   final lines = raw.split(RegExp(r'\r?\n'));
@@ -184,3 +188,88 @@ bool _isHeader(String line) =>
     line.startsWith('저장한 날짜') ||
     line.startsWith('Talk_') ||
     RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$').hasMatch(line);
+
+/// 카카오톡 PC '대화 내보내기' CSV 인가(첫 줄이 Date,User,Message).
+bool isKakaoCsv(String raw) {
+  final first = raw
+      .replaceFirst('\uFEFF', '')
+      .trimLeft()
+      .split(RegExp(r'\r?\n'))
+      .first;
+  return RegExp(
+    r'^"?Date"?,"?User"?,"?Message"?\s*$',
+    caseSensitive: false,
+  ).hasMatch(first);
+}
+
+/// CSV 한 덩이 → 행 목록. 따옴표 안의 쉼표·줄바꿈·겹따옴표("")를 읽는다.
+List<List<String>> _csvRows(String raw) {
+  final rows = <List<String>>[];
+  var row = <String>[];
+  final cell = StringBuffer();
+  var quoted = false;
+  for (var i = 0; i < raw.length; i++) {
+    final c = raw[i];
+    if (quoted) {
+      if (c == '"') {
+        if (i + 1 < raw.length && raw[i + 1] == '"') {
+          cell.write('"');
+          i++;
+        } else {
+          quoted = false;
+        }
+      } else {
+        cell.write(c);
+      }
+    } else if (c == '"') {
+      quoted = true;
+    } else if (c == ',') {
+      row.add(cell.toString());
+      cell.clear();
+    } else if (c == '\n' || c == '\r') {
+      if (c == '\r' && i + 1 < raw.length && raw[i + 1] == '\n') i++;
+      row.add(cell.toString());
+      cell.clear();
+      if (row.any((v) => v.isNotEmpty)) rows.add(row);
+      row = <String>[];
+    } else {
+      cell.write(c);
+    }
+  }
+  row.add(cell.toString());
+  if (row.any((v) => v.isNotEmpty)) rows.add(row);
+  return rows;
+}
+
+/// 카카오톡 PC CSV → 대화. 날짜·시각은 Date 칸(YYYY-MM-DD HH:MM:SS)에서 온다.
+ChatTranscript parseKakaoCsv(String raw, {Set<String> myNames = const {}}) {
+  final rows = _csvRows(raw.replaceFirst('\uFEFF', ''));
+  final out = <ChatMessage>[];
+  for (final r in rows.skip(1)) {
+    if (r.length < 3) continue;
+    final m = RegExp(
+      r'^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})',
+    ).firstMatch(r[0].trim());
+    final name = r[1].trim();
+    final text = r.sublist(2).join(',').trim();
+    if (text.isEmpty) continue;
+    final me = _isMeName(name) || myNames.contains(name);
+    out.add(
+      ChatMessage(
+        index: out.length,
+        speaker: name.isEmpty
+            ? ChatSpeaker.unknown
+            : me
+            ? ChatSpeaker.me
+            : ChatSpeaker.other,
+        name: name.isEmpty || _isMeName(name) ? null : name,
+        day: m == null
+            ? null
+            : '${m.group(1)}-${m.group(2)!.padLeft(2, '0')}-${m.group(3)!.padLeft(2, '0')}',
+        time: m == null ? null : '${m.group(4)!.padLeft(2, '0')}:${m.group(5)}',
+        text: text,
+      ),
+    );
+  }
+  return ChatTranscript(out, origin: ChatOrigin.text);
+}

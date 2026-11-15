@@ -13,6 +13,8 @@ import Vision
 ///                          ML Kit 이 macOS 를 지원하지 않아 여기서 대체한다.
 ///   · `daily/window`     — 창 크기 조정. 시연 레이아웃(DEMO_STAGE)이 칸 4개 폭으로
 ///                          창을 맞출 때 쓴다.
+///   · `daily/chat_capture` — 대화 읽기용 이미지 두 가지: 클립보드의 캡처(⌘⇧⌃4)를 PNG 로
+///                          꺼내기(clipboardImage), 화면 영역을 잡아 찍기(captureRegion).
 ///
 /// 알림 대리자(UNUserNotificationCenter.delegate)는 여기서 정하지 않는다. macOS 의
 /// flutter_local_notifications 는 등록될 때 스스로 대리자가 되고(앱이 앞에 있을 때
@@ -37,6 +39,66 @@ enum DailyChannels {
     registerSecureChannel(window: window, messenger: messenger)
     registerVisionChannel(messenger: messenger)
     registerWindowChannel(window: window, messenger: messenger)
+    registerChatCaptureChannel(messenger: messenger)
+  }
+
+  // MARK: - 대화 캡처
+  //
+  // 둘 다 앱 임시 폴더에 PNG 를 만들고 그 경로를 돌려준다(없으면 nil). Dart 가 글자를
+  // 읽은 뒤 지운다. 이미지는 기기 밖으로 나가지 않는다.
+  //   · clipboardImage — 클립보드에 이미지가 있으면(⌘⇧⌃4 캡처, 이미지 복사) PNG 로 쓴다.
+  //   · captureRegion  — 시스템 screencapture 의 영역 선택(-i)으로 찍는다. Esc 로 취소하면
+  //     파일이 없어 nil. 처음 한 번 '화면 기록' 권한을 묻고, 허락이 없으면 바탕화면만
+  //     찍히거나 실패한다 — 그때는 NO_PERMISSION 을 돌려 Dart 가 설정 방법을 알린다.
+  private static func tempPng(_ prefix: String) -> URL {
+    let name = "\(prefix)_\(Int(Date().timeIntervalSince1970 * 1000)).png"
+    return FileManager.default.temporaryDirectory.appendingPathComponent(name)
+  }
+
+  private static func registerChatCaptureChannel(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "daily/chat_capture", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "clipboardImage":
+        let board = NSPasteboard.general
+        guard let image = NSImage(pasteboard: board),
+              let tiff = image.tiffRepresentation,
+              let rep = NSBitmapImageRep(data: tiff),
+              let png = rep.representation(using: .png, properties: [:])
+        else {
+          result(nil)
+          return
+        }
+        let url = tempPng("chat_clip")
+        do {
+          try png.write(to: url)
+          result(url.path)
+        } catch {
+          result(FlutterError(code: "WRITE_FAILED", message: error.localizedDescription, details: nil))
+        }
+      case "captureRegion":
+        let url = tempPng("chat_capture")
+        DispatchQueue.global(qos: .userInitiated).async {
+          let task = Process()
+          task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+          // -i 영역·창 선택(스페이스로 창 선택), -x 소리 없음, -o 창 그림자 없음
+          task.arguments = ["-i", "-x", "-o", url.path]
+          do {
+            try task.run()
+            task.waitUntilExit()
+          } catch {
+            DispatchQueue.main.async {
+              result(FlutterError(code: "NO_PERMISSION", message: error.localizedDescription, details: nil))
+            }
+            return
+          }
+          let exists = FileManager.default.fileExists(atPath: url.path)
+          DispatchQueue.main.async { result(exists ? url.path : nil) }
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   // MARK: - 창 크기

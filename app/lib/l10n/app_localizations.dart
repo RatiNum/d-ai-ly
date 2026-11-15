@@ -6409,6 +6409,60 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'대화'**
   String get expenseSourceChat;
+
+  /// No description provided for @chatCaptureRegion.
+  ///
+  /// In ko, this message translates to:
+  /// **'화면에서 잡기'**
+  String get chatCaptureRegion;
+
+  /// No description provided for @chatPasteCapture.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 캡처 붙여 넣기'**
+  String get chatPasteCapture;
+
+  /// No description provided for @chatOpenFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화 파일 열기'**
+  String get chatOpenFile;
+
+  /// No description provided for @chatDropHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 돼요.'**
+  String get chatDropHint;
+
+  /// No description provided for @chatDropHintMac.
+  ///
+  /// In ko, this message translates to:
+  /// **'스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 되고, ⌘⇧⌃4로 대화 부분을 잡아 복사했다면 ⌘V로 바로 읽어요.'**
+  String get chatDropHintMac;
+
+  /// No description provided for @chatNoClipboardImage.
+  ///
+  /// In ko, this message translates to:
+  /// **'클립보드에 캡처가 없어요. ⌘⇧⌃4로 대화 부분을 잡은 뒤 다시 눌러 주세요.'**
+  String get chatNoClipboardImage;
+
+  /// No description provided for @chatCapturePermission.
+  ///
+  /// In ko, this message translates to:
+  /// **'화면을 찍지 못했어요. 시스템 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 기록에서 D-AI-LY를 허용해 주세요.'**
+  String get chatCapturePermission;
+
+  /// No description provided for @chatFileUnreadable.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 파일은 읽을 수 없어요. 카카오톡 \'대화 내보내기\'로 만든 txt·csv 파일이나 스크린샷을 넣어 주세요.'**
+  String get chatFileUnreadable;
+
+  /// No description provided for @chatTrimmed.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화가 길어 앞의 {count}개 메시지는 빼고 최근 대화만 읽었어요.'**
+  String chatTrimmed(int count);
 }
 
 class _AppLocalizationsDelegate
