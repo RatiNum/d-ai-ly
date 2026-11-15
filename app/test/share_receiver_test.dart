@@ -55,6 +55,13 @@ class _Reader implements SharedImageReader {
     WidgetRef ref,
     String path,
   ) async => calls.add(('schedule', path, File(path).existsSync()));
+
+  @override
+  Future<void> chat(
+    BuildContext context,
+    WidgetRef ref,
+    String path,
+  ) async => calls.add(('chat', path, File(path).existsSync()));
 }
 
 class _Api extends ApiService {
@@ -335,6 +342,7 @@ void main() {
 
       expect(find.text('영수증으로 읽기'), findsOneWidget);
       expect(find.text('일정 사진으로 읽기'), findsOneWidget);
+      expect(find.text('대화 스크린샷으로 읽기'), findsOneWidget);
       expect(find.text('취소'), findsOneWidget);
       await tester.tap(find.text('영수증으로 읽기'));
       await tester.pumpAndSettle();
@@ -354,6 +362,19 @@ void main() {
 
       expect(reader.calls, [('schedule', file.path, true)]);
       expect(selectedTab(tester), 2);
+      expect(file.existsSync(), isFalse);
+    });
+
+    testWidgets('대화 스크린샷으로 읽기를 고르면 탭은 그대로 두고 대화 길로 읽는다', (tester) async {
+      await pump(tester);
+      final file = sharedCopy();
+      AppActionBus.instance.dispatch(ReadSharedImage(file.path));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('대화 스크린샷으로 읽기'));
+      await tester.pumpAndSettle();
+
+      expect(reader.calls, [('chat', file.path, true)]);
+      expect(selectedTab(tester), 0);
       expect(file.existsSync(), isFalse);
     });
 

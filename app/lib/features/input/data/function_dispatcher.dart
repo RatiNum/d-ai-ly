@@ -297,18 +297,24 @@ class FunctionDispatcher {
         final incomeAmount = asDouble(args['amount']);
         // 지출과 동일 — LLM 이 amount 를 빠뜨린 0원 수입 행을 만들지 않는다.
         if (incomeAmount <= 0) break;
+        // 날짜가 오면(대화에서 받은 돈) 그 날로, 없으면 리포지토리가 오늘로 기록한다.
+        final incomeDate = dateFromToday ? null : args['date'] as String?;
         final incomeId = await _ref
             .read(expensesRepositoryProvider)
             .insertIncome(
               amount: incomeAmount,
               category: args['category'] as String?,
+              date: incomeDate,
               isRecurring: asInt(args['is_recurring']),
               recurDay: args['recur_day'] == null
                   ? null
                   : asInt(args['recur_day']),
             );
-        // 수입은 date 를 넘기지 않아 리포지토리가 오늘로 기록한다 → 이번 달 무효화.
-        invalidateMoneyRelated(_ref, expense: false);
+        invalidateMoneyRelated(
+          _ref,
+          month: monthOf(incomeDate),
+          expense: false,
+        );
         // 저축 목표 자동 반영(단일/우선순위 설정 시). 목표 완료로 XP 도 변할 수 있음.
         final receipt = await _ref
             .read(savingServiceProvider)

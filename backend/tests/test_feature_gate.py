@@ -327,6 +327,7 @@ def test_every_llm_route_is_gated_with_its_metering_feature():
         # 일정 사진(포스터)도 사진 OCR 한 장 = 같은 상한·같은 계량 키를 쓴다.
         "/ocr/parse_schedule": "ocr_parse",
         "/insights/report": "insights_report",
+        "/chat/parse": "chat_parse",
     }
     assert gated == expected
     routed = set(model_routing._config()["features"].keys())

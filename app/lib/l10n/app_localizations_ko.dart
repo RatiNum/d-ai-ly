@@ -3582,4 +3582,120 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setWipeDone => '기기 기록을 모두 지웠어요';
+
+  @override
+  String get chatImportTooltip => '대화에서 기록 찾기';
+
+  @override
+  String get chatImportTitle => '대화에서 기록 찾기';
+
+  @override
+  String get chatImportHint =>
+      '카톡·DM 대화를 붙여 넣거나 스크린샷을 고르세요. 합의된 약속과 내가 내거나 받은 돈만 찾아요. 스크린샷은 기기에서 읽고, 이름은 서버로 보내지 않아요.';
+
+  @override
+  String get chatPasteLabel => '대화 붙여 넣기';
+
+  @override
+  String get chatPickScreenshots => '스크린샷 고르기';
+
+  @override
+  String get chatFind => '찾기';
+
+  @override
+  String get chatWhoTitle => '어느 쪽이 나인가요?';
+
+  @override
+  String get chatWhoHint => '고른 이름은 이 기기에만 기억해요.';
+
+  @override
+  String get chatWhoNone => '나는 대화에 없어요';
+
+  @override
+  String get chatPreviewTitle => '대화에서 찾은 기록';
+
+  @override
+  String get chatPreviewHint => '합의된 약속과 내가 내거나 받은 돈만 골랐어요. 저장할 것을 고르세요.';
+
+  @override
+  String chatBaseDay(String day) {
+    return '대화에 날짜가 없어 $day을 기준으로 계산했어요.';
+  }
+
+  @override
+  String get chatBaseDayChange => '날짜 바꾸기';
+
+  @override
+  String chatSave(int count) {
+    return '$count개 저장';
+  }
+
+  @override
+  String chatSaved(int count) {
+    return '대화에서 $count개를 기록했어요.';
+  }
+
+  @override
+  String get chatNothing => '대화에서 기록할 약속이나 돈을 찾지 못했어요.';
+
+  @override
+  String get chatReadFailed => '대화를 읽지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get chatEmpty => '대화를 찾지 못했어요. 메시지가 보이는 스크린샷이나 대화 글을 넣어 주세요.';
+
+  @override
+  String get chatSpeakerMe => '나';
+
+  @override
+  String get chatSpeakerOther => '상대';
+
+  @override
+  String chatNoteDateFromPhrase(String phrase, String day) {
+    return '\'$phrase\'를 $day 대화 기준으로 계산했어요';
+  }
+
+  @override
+  String chatNoteDateIsMessageDay(String day) {
+    return '날짜 말이 없어 대화한 날($day)로 두었어요';
+  }
+
+  @override
+  String chatNoteDateFromModel(String phrase) {
+    return '\'$phrase\'는 규칙으로 계산하지 못해 모델의 날짜를 썼어요';
+  }
+
+  @override
+  String chatNoteTimeRemoved(String time) {
+    return '대화에 없는 시각 $time을 지우고 종일로 두었어요';
+  }
+
+  @override
+  String chatNoteShare(String total, String count) {
+    return '총 $total원을 $count명으로 나눈 몫이에요';
+  }
+
+  @override
+  String chatDropped(int count) {
+    return '대화에 적힌 금액이나 날짜와 맞지 않는 $count개는 뺐어요.';
+  }
+
+  @override
+  String chatOfferClipboard(String text) {
+    return '복사한 대화: \'$text\'';
+  }
+
+  @override
+  String chatOfferShared(String text) {
+    return '공유한 대화: \'$text\'';
+  }
+
+  @override
+  String get chatOfferAction => '대화에서 찾기';
+
+  @override
+  String get shareImageChat => '대화 스크린샷으로 읽기';
+
+  @override
+  String get expenseSourceChat => '대화';
 }

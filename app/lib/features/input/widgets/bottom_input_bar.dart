@@ -25,6 +25,7 @@ import '../../../shared/gate_message.dart';
 import '../../../shared/korean_josa.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../../insights/patterns/event_duration.dart';
+import '../../chat/widgets/chat_import.dart';
 import '../../suggestions/clipboard_offer.dart';
 import '../../suggestions/data/favorites.dart';
 import '../../suggestions/data/time_patterns.dart';
@@ -1433,6 +1434,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     final chars = clip.text.characters;
     final shown = chars.length > 24 ? '${chars.take(24)}…' : clip.text;
     final shared = clip.source == ClipSource.share;
+    if (clip.chat != null) return _chatClipRow(scheme, clip, shown, shared);
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -1474,6 +1476,47 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           ),
         ],
       ),
+    );
+  }
+
+  /// "복사한 대화: '…'" [대화에서 찾기] [×] — 대화는 입력바로 넣지 않고 대화 읽기로 보낸다.
+  Widget _chatClipRow(
+    ColorScheme scheme,
+    ClipOffer clip,
+    String shown,
+    bool shared,
+  ) {
+    final l = AppLocalizations.of(context)!;
+    return AssistChipRow(
+      leading: Icon(
+        Icons.forum_outlined,
+        size: 16,
+        color: scheme.onSurfaceVariant,
+      ),
+      children: [
+        Text(
+          shared ? l.chatOfferShared(shown) : l.chatOfferClipboard(shown),
+          style: AppType.size(
+            Theme.of(context).textTheme.labelMedium,
+          ).copyWith(color: scheme.onSurface),
+        ),
+        AssistChip(
+          focusNode: _firstChipFocus,
+          icon: Icons.search_rounded,
+          label: l.chatOfferAction,
+          onPressed: () {
+            final raw = ref.read(clipboardOfferProvider.notifier).takeChat();
+            if (raw != null) importChatText(context, ref, raw);
+          },
+        ),
+        IconButton(
+          tooltip: l.clipboardDismiss,
+          visualDensity: VisualDensity.compact,
+          iconSize: 18,
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => ref.read(clipboardOfferProvider.notifier).dismiss(),
+        ),
+      ],
     );
   }
 

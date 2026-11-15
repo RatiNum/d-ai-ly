@@ -3731,4 +3731,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setWipeDone => 'All data on this device was erased';
+
+  @override
+  String get chatImportTooltip => 'Find records in a chat';
+
+  @override
+  String get chatImportTitle => 'Find records in a chat';
+
+  @override
+  String get chatImportHint =>
+      'Paste a KakaoTalk or DM conversation, or pick screenshots. Only agreed plans and money you paid or received are found. Screenshots are read on the device and names are never sent to the server.';
+
+  @override
+  String get chatPasteLabel => 'Paste a conversation';
+
+  @override
+  String get chatPickScreenshots => 'Pick screenshots';
+
+  @override
+  String get chatFind => 'Find';
+
+  @override
+  String get chatWhoTitle => 'Which one is you?';
+
+  @override
+  String get chatWhoHint =>
+      'The name you pick is remembered on this device only.';
+
+  @override
+  String get chatWhoNone => 'I\'m not in this chat';
+
+  @override
+  String get chatPreviewTitle => 'Found in the chat';
+
+  @override
+  String get chatPreviewHint =>
+      'Only agreed plans and money you paid or received. Pick what to save.';
+
+  @override
+  String chatBaseDay(String day) {
+    return 'The chat has no dates, so $day was used as the reference.';
+  }
+
+  @override
+  String get chatBaseDayChange => 'Change date';
+
+  @override
+  String chatSave(int count) {
+    return 'Save $count';
+  }
+
+  @override
+  String chatSaved(int count) {
+    return 'Saved $count from the chat.';
+  }
+
+  @override
+  String get chatNothing =>
+      'No plans or payments to record were found in the chat.';
+
+  @override
+  String get chatReadFailed => 'Couldn\'t read the chat. Please try again.';
+
+  @override
+  String get chatEmpty =>
+      'No conversation found. Use a screenshot that shows messages, or paste the chat text.';
+
+  @override
+  String get chatSpeakerMe => 'Me';
+
+  @override
+  String get chatSpeakerOther => 'Them';
+
+  @override
+  String chatNoteDateFromPhrase(String phrase, String day) {
+    return '\'$phrase\' counted from the chat on $day';
+  }
+
+  @override
+  String chatNoteDateIsMessageDay(String day) {
+    return 'No day was named, so the chat day ($day) was used';
+  }
+
+  @override
+  String chatNoteDateFromModel(String phrase) {
+    return '\'$phrase\' couldn\'t be computed by rules, so the model\'s date was used';
+  }
+
+  @override
+  String chatNoteTimeRemoved(String time) {
+    return 'Removed $time, which isn\'t in the chat; saved as all-day';
+  }
+
+  @override
+  String chatNoteShare(String total, String count) {
+    return 'Your share: $total won split $count ways';
+  }
+
+  @override
+  String chatDropped(int count) {
+    return 'Left out $count that didn\'t match an amount or date in the chat.';
+  }
+
+  @override
+  String chatOfferClipboard(String text) {
+    return 'Copied chat: \'$text\'';
+  }
+
+  @override
+  String chatOfferShared(String text) {
+    return 'Shared chat: \'$text\'';
+  }
+
+  @override
+  String get chatOfferAction => 'Find in chat';
+
+  @override
+  String get shareImageChat => 'Read as a chat screenshot';
+
+  @override
+  String get expenseSourceChat => 'Chat';
 }

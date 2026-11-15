@@ -18,6 +18,7 @@ import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
 import '../widgets/today_card.dart';
 import '../widgets/xp_card.dart';
+import '../../chat/widgets/chat_import.dart';
 import '../../../shared/layout.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -36,6 +37,11 @@ class HomeScreen extends ConsumerWidget {
             icon: const Icon(Icons.edit_note),
             tooltip: l.diaryTooltip,
             onPressed: () => DiarySheet.show(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: l.chatImportTooltip,
+            onPressed: () => openChatImport(context, ref),
           ),
           IconButton(
             icon: const Icon(Icons.insights_outlined),

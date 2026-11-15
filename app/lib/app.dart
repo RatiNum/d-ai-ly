@@ -531,11 +531,14 @@ class _AppShellState extends ConsumerState<AppShell>
           context,
           ref,
           path,
-          onChoice: (choice) => _selectTab(
-            choice == SharedImageChoice.receipt
-                ? OpenTab.expenses.index
-                : OpenTab.calendar.index,
-          ),
+          onChoice: (choice) {
+            if (choice == SharedImageChoice.receipt) {
+              _selectTab(OpenTab.expenses.index);
+            } else if (choice == SharedImageChoice.schedule) {
+              _selectTab(OpenTab.calendar.index);
+            }
+            // 대화에서는 일정과 지출이 함께 나온다 — 탭은 그대로 둔다.
+          },
         );
       case OpenGoal(:final id):
         _openGoal(id);

@@ -2,7 +2,7 @@
 
 MVP(C:\\dev\\daily_backend)를 참고해 새로 작성한 정식 버전.
 현재 범위: /health, /parse (Function Calling 12개 함수, mode=coach·basic·diary), /coach (목표 분해·재조정),
-/nudge (이탈 감지·넛지 문구), /ocr (영수증 텍스트 → 지출), /push (FCM),
+/nudge (이탈 감지·넛지 문구), /ocr (영수증 텍스트 → 지출), /chat (대화 → 일정·지출 후보), /push (FCM),
 /account (소셜 로그인 계정), /ops (운영 확인 — ADMIN_TOKEN 전용).
 """
 from fastapi import Depends, FastAPI
@@ -12,7 +12,7 @@ from core.auth import optional_user
 from core.rate_limit import rate_limit
 from core.request_context import byok_dependency, caller_dependency
 from core.security import verify_api_key
-from routers import account, coach, insights, nudge, ocr, ops, parse, push
+from routers import account, chat, coach, insights, nudge, ocr, ops, parse, push
 
 app = FastAPI(title="D-AI-LY Backend")
 
@@ -50,6 +50,7 @@ app.include_router(parse.router, dependencies=_secured_with_auth)
 app.include_router(coach.router, dependencies=_secured_with_auth)
 app.include_router(nudge.router, dependencies=_secured_with_auth)
 app.include_router(ocr.router, dependencies=_secured_with_auth)
+app.include_router(chat.router, dependencies=_secured_with_auth)
 app.include_router(insights.router, dependencies=_secured_with_auth)
 app.include_router(push.router, dependencies=_secured)
 app.include_router(account.router, dependencies=_secured)

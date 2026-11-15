@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart'
     show AppLifecycleListener, StringCharacters, debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../chat/data/chat_text_parser.dart' show looksLikeChat;
 import 'data/clipboard_suggest.dart';
 
 /// 설정 > 복사한 문장 제안(기본 on). 토글하면 무효화한다.
@@ -20,10 +21,14 @@ enum ClipSource { clipboard, share }
 /// ("복사한 문장: '…'" / "공유한 문장: '…'").
 @immutable
 class ClipOffer {
-  const ClipOffer(this.text, {this.source = ClipSource.clipboard});
+  const ClipOffer(this.text, {this.source = ClipSource.clipboard, this.chat});
 
   final String text;
   final ClipSource source;
+
+  /// 대화(여러 사람이 말한 줄)면 줄바꿈을 살린 원문 — 입력바로 넣지 않고 대화 읽기로
+  /// 보낸다("복사한 대화: '…'" [대화에서 찾기]). 메모리에만 둔다.
+  final String? chat;
 }
 
 /// 지금 입력창 위에 묻고 있는 문장 — "복사한 문장: '내일 7시 강남역 저녁'".
@@ -75,12 +80,15 @@ class ClipboardOfferController extends Notifier<ClipOffer?> {
       // 글이 없으면 읽지 않는다(iOS 는 읽을 때마다 붙여넣기 허락을 묻는다).
       if (!await Clipboard.hasStrings()) return;
       final data = await Clipboard.getData(Clipboard.kTextPlain);
-      final text = normalizeClipText(data?.text ?? '');
+      final raw = data?.text ?? '';
+      final text = normalizeClipText(raw);
       if (text.isEmpty) return;
       final hash = clipHash(text);
       if (hash == _lastSeen) return;
       _lastSeen = hash;
-      if (hash == _lastSubmitted || !looksLikeRecord(text)) return;
+      // 대화는 길어도(기록 한 줄 길이를 넘어도) 대화 읽기로 묻는다.
+      final chat = looksLikeChat(raw);
+      if (hash == _lastSubmitted || (!chat && !looksLikeRecord(text))) return;
       if (await prefs.lastOffered() == hash) return;
       // 읽는 사이 공유받은 문장을 묻기 시작했으면 덮지 않고, 다음에 다시 따진다.
       if (_sharing) {
@@ -88,7 +96,7 @@ class ClipboardOfferController extends Notifier<ClipOffer?> {
         return;
       }
       await prefs.setLastOffered(hash);
-      state = ClipOffer(text);
+      state = ClipOffer(text, chat: chat ? raw : null);
     } catch (e) {
       debugPrint('clipboard check skipped: $e');
     } finally {
@@ -102,6 +110,12 @@ class ClipboardOfferController extends Notifier<ClipOffer?> {
   void offerShared(String raw) {
     final text = normalizeClipText(raw);
     if (text.isEmpty) return;
+    if (looksLikeChat(raw)) {
+      // 공유한 대화는 자르지 않는다 — 대화 읽기가 줄 단위로 읽는다.
+      _lastSeen = clipHash(text);
+      state = ClipOffer(text, source: ClipSource.share, chat: raw);
+      return;
+    }
     final chars = text.characters;
     final cut = chars.length > ClipboardRules.maxLength
         ? chars.take(ClipboardRules.maxLength).toString()
@@ -116,6 +130,13 @@ class ClipboardOfferController extends Notifier<ClipOffer?> {
   void noteSubmitted(String text) {
     _lastSubmitted = clipHash(normalizeClipText(text));
     state = null;
+  }
+
+  /// [대화에서 찾기] — 묻던 대화의 원문을 꺼내고 내린다.
+  String? takeChat() {
+    final t = state?.chat;
+    state = null;
+    return t;
   }
 
   /// [넣기]·고쳐서 입력 — 묻던 문장을 꺼내고 내린다.

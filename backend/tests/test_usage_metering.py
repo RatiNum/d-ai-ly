@@ -104,7 +104,7 @@ def test_every_chain_model_has_pricing():
     """체인에 있는데 단가가 없으면 그 호출은 영원히 비용 미상으로 쌓인다."""
     cfg_models = set()
     for feature in [None, "parse", "coach_decompose", "coach_reschedule",
-                    "nudge_generate", "ocr_parse"]:
+                    "nudge_generate", "ocr_parse", "chat_parse"]:
         cfg_models.update(model_routing.chain_for(feature))
     missing = [m for m in cfg_models if model_routing.pricing_for(m) is None]
     assert missing == [], f"단가 미등록 모델: {missing}"

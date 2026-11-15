@@ -6223,6 +6223,192 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'기기 기록을 모두 지웠어요'**
   String get setWipeDone;
+
+  /// No description provided for @chatImportTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에서 기록 찾기'**
+  String get chatImportTooltip;
+
+  /// No description provided for @chatImportTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에서 기록 찾기'**
+  String get chatImportTitle;
+
+  /// No description provided for @chatImportHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'카톡·DM 대화를 붙여 넣거나 스크린샷을 고르세요. 합의된 약속과 내가 내거나 받은 돈만 찾아요. 스크린샷은 기기에서 읽고, 이름은 서버로 보내지 않아요.'**
+  String get chatImportHint;
+
+  /// No description provided for @chatPasteLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화 붙여 넣기'**
+  String get chatPasteLabel;
+
+  /// No description provided for @chatPickScreenshots.
+  ///
+  /// In ko, this message translates to:
+  /// **'스크린샷 고르기'**
+  String get chatPickScreenshots;
+
+  /// No description provided for @chatFind.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기'**
+  String get chatFind;
+
+  /// No description provided for @chatWhoTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어느 쪽이 나인가요?'**
+  String get chatWhoTitle;
+
+  /// No description provided for @chatWhoHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 이름은 이 기기에만 기억해요.'**
+  String get chatWhoHint;
+
+  /// No description provided for @chatWhoNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'나는 대화에 없어요'**
+  String get chatWhoNone;
+
+  /// No description provided for @chatPreviewTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에서 찾은 기록'**
+  String get chatPreviewTitle;
+
+  /// No description provided for @chatPreviewHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'합의된 약속과 내가 내거나 받은 돈만 골랐어요. 저장할 것을 고르세요.'**
+  String get chatPreviewHint;
+
+  /// No description provided for @chatBaseDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에 날짜가 없어 {day}을 기준으로 계산했어요.'**
+  String chatBaseDay(String day);
+
+  /// No description provided for @chatBaseDayChange.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 바꾸기'**
+  String get chatBaseDayChange;
+
+  /// No description provided for @chatSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 저장'**
+  String chatSave(int count);
+
+  /// No description provided for @chatSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에서 {count}개를 기록했어요.'**
+  String chatSaved(int count);
+
+  /// No description provided for @chatNothing.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에서 기록할 약속이나 돈을 찾지 못했어요.'**
+  String get chatNothing;
+
+  /// No description provided for @chatReadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 읽지 못했어요. 다시 시도해 주세요.'**
+  String get chatReadFailed;
+
+  /// No description provided for @chatEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화를 찾지 못했어요. 메시지가 보이는 스크린샷이나 대화 글을 넣어 주세요.'**
+  String get chatEmpty;
+
+  /// No description provided for @chatSpeakerMe.
+  ///
+  /// In ko, this message translates to:
+  /// **'나'**
+  String get chatSpeakerMe;
+
+  /// No description provided for @chatSpeakerOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'상대'**
+  String get chatSpeakerOther;
+
+  /// No description provided for @chatNoteDateFromPhrase.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{phrase}\'를 {day} 대화 기준으로 계산했어요'**
+  String chatNoteDateFromPhrase(String phrase, String day);
+
+  /// No description provided for @chatNoteDateIsMessageDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 말이 없어 대화한 날({day})로 두었어요'**
+  String chatNoteDateIsMessageDay(String day);
+
+  /// No description provided for @chatNoteDateFromModel.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{phrase}\'는 규칙으로 계산하지 못해 모델의 날짜를 썼어요'**
+  String chatNoteDateFromModel(String phrase);
+
+  /// No description provided for @chatNoteTimeRemoved.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에 없는 시각 {time}을 지우고 종일로 두었어요'**
+  String chatNoteTimeRemoved(String time);
+
+  /// No description provided for @chatNoteShare.
+  ///
+  /// In ko, this message translates to:
+  /// **'총 {total}원을 {count}명으로 나눈 몫이에요'**
+  String chatNoteShare(String total, String count);
+
+  /// No description provided for @chatDropped.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에 적힌 금액이나 날짜와 맞지 않는 {count}개는 뺐어요.'**
+  String chatDropped(int count);
+
+  /// No description provided for @chatOfferClipboard.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 대화: \'{text}\''**
+  String chatOfferClipboard(String text);
+
+  /// No description provided for @chatOfferShared.
+  ///
+  /// In ko, this message translates to:
+  /// **'공유한 대화: \'{text}\''**
+  String chatOfferShared(String text);
+
+  /// No description provided for @chatOfferAction.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화에서 찾기'**
+  String get chatOfferAction;
+
+  /// No description provided for @shareImageChat.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화 스크린샷으로 읽기'**
+  String get shareImageChat;
+
+  /// No description provided for @expenseSourceChat.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화'**
+  String get expenseSourceChat;
 }
 
 class _AppLocalizationsDelegate
