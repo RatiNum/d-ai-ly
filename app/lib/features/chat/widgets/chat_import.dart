@@ -1,7 +1,6 @@
 import 'dart:convert' show utf8;
 import 'dart:io' show File;
 
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:dio/dio.dart' show DioException;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -116,12 +115,6 @@ class ChatInputText extends ChatInput {
   final String text;
 }
 
-/// 끌어다 놓은 스크린샷들(원본이라 지우지 않는다).
-class ChatInputImages extends ChatInput {
-  const ChatInputImages(this.paths);
-  final List<String> paths;
-}
-
 /// 시트를 닫은 뒤 할 일 — 사진 고르기, 화면에서 잡기, 클립보드의 캡처.
 enum ChatInputAction { pick, captureRegion, clipboardImage }
 
@@ -131,35 +124,14 @@ class ChatInputDo extends ChatInput {
 }
 
 const _textExts = {'txt', 'csv'};
-const _imageExts = {'png', 'jpg', 'jpeg', 'heic', 'tif', 'tiff', 'webp', 'gif'};
-
-String _ext(String path) {
-  final name = path.split(RegExp(r'[/\\]')).last;
-  final dot = name.lastIndexOf('.');
-  return dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
-}
-
-/// 끌어다 놓은 파일들 중 읽을 것 — 대화 파일이 있으면 그 첫 파일, 없으면 이미지들.
-({String? chatFile, List<String> images}) sortDropped(List<String> paths) {
-  final text = paths.where((p) => _textExts.contains(_ext(p)));
-  return (
-    chatFile: text.isEmpty ? null : text.first,
-    images: [
-      if (text.isEmpty)
-        for (final p in paths)
-          if (_imageExts.contains(_ext(p))) p,
-    ],
-  );
-}
 
 /// 대화 파일(카카오톡 '대화 내보내기' txt·csv)의 글. BOM 이 있어도, 깨진 바이트가 있어도
 /// 읽는다(깨진 글자는 대화 복원에서 걸러진다).
 String decodeChatFile(List<int> bytes) =>
     utf8.decode(bytes, allowMalformed: true).replaceFirst('﻿', '');
 
-/// 홈의 '대화에서 기록 찾기' — 대화를 붙여 넣거나, 스크린샷을 고르거나(데스크톱은 창에
-/// 끌어다 놓기도), 화면에서 잡거나, 카카오톡 대화 내보내기 파일을 연다. 클립보드에 대화가
-/// 있으면 미리 채운다. macOS 에서 캡처를 복사해 두었으면 ⌘V 로 바로 읽는다.
+/// 홈의 '대화에서 기록 찾기' — 대화를 붙여 넣거나, 스크린샷을 고르거나, 화면에서 잡거나,
+/// 카카오톡 대화 내보내기 파일을 연다. 클립보드에 대화가 있으면 미리 채운다. macOS 에서 캡처를 복사해 두었으면 ⌘V 로 바로 읽는다.
 Future<void> openChatImport(BuildContext context, WidgetRef ref) async {
   String initial = '';
   try {
@@ -180,8 +152,6 @@ Future<void> openChatImport(BuildContext context, WidgetRef ref) async {
       await importChatText(context, ref, text);
     case ChatInputText():
       break;
-    case ChatInputImages(:final paths):
-      await importChatScreenshots(context, ref, paths: paths);
     case ChatInputDo(action: ChatInputAction.pick):
       await importChatScreenshots(context, ref);
     case ChatInputDo(:final action):
@@ -243,7 +213,6 @@ class ChatInputSheet extends StatefulWidget {
 
 class _ChatInputSheetState extends State<ChatInputSheet> {
   late final _ctrl = TextEditingController(text: widget.initial);
-  bool _dragging = false;
   String? _error;
 
   @override
@@ -289,18 +258,6 @@ class _ChatInputSheetState extends State<ChatInputSheet> {
     }
   }
 
-  Future<void> _dropped(List<String> paths) async {
-    final l = AppLocalizations.of(context)!;
-    final d = sortDropped(paths);
-    if (d.chatFile != null) {
-      await _readTextFile(() => File(d.chatFile!).readAsBytes());
-    } else if (d.images.isNotEmpty) {
-      _done(ChatInputImages(d.images));
-    } else {
-      setState(() => _error = l.chatFileUnreadable);
-    }
-  }
-
   @override
   void initState() {
     super.initState();
@@ -329,7 +286,7 @@ class _ChatInputSheetState extends State<ChatInputSheet> {
     final l = AppLocalizations.of(context)!;
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final sheet = SafeArea(
+    return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -344,39 +301,22 @@ class _ChatInputSheetState extends State<ChatInputSheet> {
             Text(l.chatImportTitle, style: text.titleMedium),
             const SizedBox(height: 4),
             Text(keepAll(l.chatImportHint), style: text.bodySmall),
-            if (PlatformCaps.fileDrop) ...[
+            if (PlatformCaps.chatScreenCapture) ...[
               const SizedBox(height: 4),
-              Text(
-                keepAll(
-                  PlatformCaps.chatScreenCapture
-                      ? l.chatDropHintMac
-                      : l.chatDropHint,
-                ),
-                style: text.bodySmall,
-              ),
+              Text(keepAll(l.chatCaptureHintMac), style: text.bodySmall),
             ],
             const SizedBox(height: 12),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: _dragging ? scheme.primary : Colors.transparent,
-                  width: 2,
-                ),
+            TextField(
+              controller: _ctrl,
+              minLines: 4,
+              maxLines: 10,
+              keyboardType: TextInputType.multiline,
+              decoration: InputDecoration(
+                labelText: l.chatPasteLabel,
+                border: const OutlineInputBorder(),
+                alignLabelWithHint: true,
               ),
-              child: TextField(
-                controller: _ctrl,
-                minLines: 4,
-                maxLines: 10,
-                keyboardType: TextInputType.multiline,
-                decoration: InputDecoration(
-                  labelText: l.chatPasteLabel,
-                  border: const OutlineInputBorder(),
-                  alignLabelWithHint: true,
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
+              onChanged: (_) => setState(() {}),
             ),
             if (_error != null)
               Padding(
@@ -430,16 +370,6 @@ class _ChatInputSheetState extends State<ChatInputSheet> {
           ],
         ),
       ),
-    );
-    if (!PlatformCaps.fileDrop) return sheet;
-    return DropTarget(
-      onDragEntered: (_) => setState(() => _dragging = true),
-      onDragExited: (_) => setState(() => _dragging = false),
-      onDragDone: (d) {
-        setState(() => _dragging = false);
-        _dropped([for (final f in d.files) f.path]);
-      },
-      child: sheet,
     );
   }
 }

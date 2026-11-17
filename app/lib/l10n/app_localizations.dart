@@ -6428,17 +6428,11 @@ abstract class AppLocalizations {
   /// **'대화 파일 열기'**
   String get chatOpenFile;
 
-  /// No description provided for @chatDropHint.
+  /// No description provided for @chatCaptureHintMac.
   ///
   /// In ko, this message translates to:
-  /// **'스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 돼요.'**
-  String get chatDropHint;
-
-  /// No description provided for @chatDropHintMac.
-  ///
-  /// In ko, this message translates to:
-  /// **'스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 되고, ⌘⇧⌃4로 대화 부분을 잡아 복사했다면 ⌘V로 바로 읽어요.'**
-  String get chatDropHintMac;
+  /// **'⌘⇧⌃4로 대화 부분을 잡아 복사했다면 ⌘V로 바로 읽어요.'**
+  String get chatCaptureHintMac;
 
   /// No description provided for @chatNoClipboardImage.
   ///

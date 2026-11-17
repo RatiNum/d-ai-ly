@@ -31,7 +31,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// | 아이콘 바로가기 | ✓       | ✓   | ✗     | ✗       | quick_actions                 |
 /// | 공유 받기       | ✓       | ✗   | ✗     | ✗       | iOS 는 공유 확장 필요(미구현) |
 /// | 화면 캡처·붙여넣기 | ✗    | ✗   | ✓     | ✗       | 대화 읽기(daily/chat_capture) |
-/// | 끌어다 놓기     | ✗       | ✗   | ✓     | ✓       | 대화 읽기(desktop_drop)       |
 ///
 /// Windows(8주차)는 macOS 와 같은 채널 이름으로 runner C++ 에 대체 구현을 둔다
 /// (windows/runner/daily_channels.cpp). 온디바이스 모델은 x64 실기 실측 뒤 판정한다.
@@ -59,7 +58,6 @@ class PlatformCaps {
   static bool get nativeOcrChannel => forOs(_os).nativeOcrChannel;
   static bool get windowChannel => forOs(_os).windowChannel;
   static bool get chatScreenCapture => forOs(_os).chatScreenCapture;
-  static bool get fileDrop => forOs(_os).fileDrop;
   static bool get isMacOS => _os == 'macos';
 
   /// 순수 함수 — OS 문자열(`Platform.operatingSystem` 값)로 판정한다.
@@ -90,7 +88,6 @@ class PlatformCaps {
       excludeFromBackup: ios,
       windowChannel: macos || windows,
       chatScreenCapture: macos,
-      fileDrop: macos || windows,
     );
   }
 }
@@ -116,14 +113,10 @@ class PlatformCapSet {
     required this.excludeFromBackup,
     required this.windowChannel,
     this.chatScreenCapture = false,
-    this.fileDrop = false,
   });
 
   /// 대화 읽기에서 화면 영역 캡처와 클립보드 이미지 붙여넣기를 쓸 수 있는가(macOS 채널).
   final bool chatScreenCapture;
-
-  /// 파일을 앱 창에 끌어다 놓을 수 있는가(데스크톱).
-  final bool fileDrop;
 
   /// FunctionGemma(.litertlm) 를 이 OS 에서 돌릴 수 있는가.
   final bool onDeviceModel;

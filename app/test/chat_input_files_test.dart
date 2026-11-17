@@ -1,5 +1,5 @@
 // 대화 읽기의 다른 입구 — 카카오톡 대화 내보내기 파일(CSV·TXT), 긴 대화 자르기,
-// 끌어다 놓은 파일 고르기, 입력 시트.
+// 입력 시트.
 import 'dart:convert';
 
 import 'package:daily_app/features/chat/data/chat_text_parser.dart';
@@ -64,14 +64,6 @@ void main() {
       ChatMessage(index: 0, speaker: ChatSpeaker.me, text: '좋아'),
     ], origin: ChatOrigin.text);
     expect(identical(short.recent(), short), isTrue);
-  });
-
-  test('끌어다 놓은 파일 — 대화 파일이 먼저, 아니면 이미지만', () {
-    expect(sortDropped(['/a/x.png', '/a/Talk.csv']).chatFile, '/a/Talk.csv');
-    final imgs = sortDropped(['/a/1.PNG', '/a/2.jpg', '/a/notes.pdf']);
-    expect(imgs.chatFile, isNull);
-    expect(imgs.images, ['/a/1.PNG', '/a/2.jpg']);
-    expect(sortDropped(['C:\\Users\\a\\doc.pdf']).images, isEmpty);
   });
 
   testWidgets('입력 시트 — 붙여 넣은 대화를 찾기로 돌려주고, 대화 파일 열기 버튼이 있다', (tester) async {

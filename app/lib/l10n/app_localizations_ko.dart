@@ -3709,11 +3709,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatOpenFile => '대화 파일 열기';
 
   @override
-  String get chatDropHint => '스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 돼요.';
-
-  @override
-  String get chatDropHintMac =>
-      '스크린샷이나 카카오톡 대화 내보내기 파일(txt·csv)을 이 창에 끌어 놓아도 되고, ⌘⇧⌃4로 대화 부분을 잡아 복사했다면 ⌘V로 바로 읽어요.';
+  String get chatCaptureHintMac => '⌘⇧⌃4로 대화 부분을 잡아 복사했다면 ⌘V로 바로 읽어요.';
 
   @override
   String get chatNoClipboardImage =>

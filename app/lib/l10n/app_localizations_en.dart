@@ -3862,12 +3862,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatOpenFile => 'Open chat file';
 
   @override
-  String get chatDropHint =>
-      'You can also drop screenshots or a KakaoTalk export file (txt or csv) onto this window.';
-
-  @override
-  String get chatDropHintMac =>
-      'You can also drop screenshots or a KakaoTalk export file (txt or csv) onto this window, or copy a capture with ⌘⇧⌃4 and press ⌘V.';
+  String get chatCaptureHintMac =>
+      'If you copied a capture with ⌘⇧⌃4, press ⌘V to read it.';
 
   @override
   String get chatNoClipboardImage =>
