@@ -274,7 +274,7 @@ void main() {
     expect(field.focusNode!.hasFocus, isTrue);
     expect(field.controller!.text, isEmpty);
     // 저장 직후에는 고치기 칩이 먼저, 그 시간이 지나면 최근 입력 칩이 돌아온다.
-    await tester.pump(const Duration(seconds: 9));
+    await tester.pump(quickFixShown + const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('커피 4500'), findsOneWidget);
   }, variant: macOS);

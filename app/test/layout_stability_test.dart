@@ -7,6 +7,7 @@ import 'package:daily_app/features/expenses/data/quick_money_catalog.dart';
 import 'package:daily_app/features/expenses/data/routines.dart';
 import 'package:daily_app/features/expenses/widgets/frequent_tiles.dart';
 import 'package:daily_app/features/input/widgets/ampm_correction_snack.dart';
+import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
 import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -76,5 +77,9 @@ void main() {
       ampmCorrectionShown,
       greaterThanOrEqualTo(const Duration(seconds: 12)),
     );
+  });
+
+  test('고치기 칩 줄은 정정 스낵바보다 먼저 내려가지 않는다(입력바 높이가 그대로)', () {
+    expect(quickFixShown, greaterThanOrEqualTo(ampmCorrectionShown));
   });
 }

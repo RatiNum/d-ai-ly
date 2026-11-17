@@ -3,6 +3,7 @@
 import 'package:daily_app/core/database/database_helper.dart';
 import 'package:daily_app/features/alarms/data/alarm_store.dart';
 import 'package:daily_app/features/backup/backup_service.dart';
+import 'package:daily_app/features/chat/data/chat_prefs.dart';
 import 'package:daily_app/features/input/data/input_suggestions.dart';
 import 'package:daily_app/features/insights/data/weekly_report.dart';
 import 'package:daily_app/features/settings/data/demo_seed_service.dart';
@@ -43,6 +44,7 @@ void main() {
       'payment_capture_log': ['{"k":"4500|1|스타벅스","t":60000,"m":"스타벅스"}'],
       AlarmStore.prefsKey: '[]',
       AlarmStore.recentPrefsKey: '[]',
+      ChatPrefs.myNamesKey: ['지훈'],
     });
   });
 
@@ -94,6 +96,7 @@ void main() {
     // 맞춘 알람 목록과 최근에 맞춘 알람(간편 입력 타일)도 기록이다.
     expect(prefs.containsKey(AlarmStore.prefsKey), isFalse);
     expect(prefs.containsKey(AlarmStore.recentPrefsKey), isFalse);
+    expect(prefs.containsKey(ChatPrefs.myNamesKey), isFalse);
   });
 
   test('DB 의 모든 테이블이 지울 목록이나 남길 목록에 있다', () async {

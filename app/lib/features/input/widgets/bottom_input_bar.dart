@@ -52,6 +52,11 @@ import 'target_choice_sheet.dart';
 import '../../quick/quick_entry.dart';
 import '../../usability/data/usability_probe.dart';
 
+/// 고치기 칩 줄이 떠 있는 시간. 오전/오후 정정 스낵바와 같다 — 칩 줄이 먼저 내려가면
+/// 입력바가 낮아지며 스낵바가 따라 내려가, 누르려던 [오전으로]·[오후로] 자리가 밀린다
+/// (11-17 리허설 D: 8초에 칩이 내려가 스낵바가 22pt 내려앉았다).
+const quickFixShown = ampmCorrectionShown;
+
 /// 모든 탭 하단 고정 자연어 입력바.
 ///
 /// 제출 흐름(온라인 ↔ 온디바이스 강등·초안 경합·상호작용 로깅)은
@@ -91,7 +96,6 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 방금 저장한 것의 고치기 칩(날짜·분류). 잠깐 떠 있다가 내려간다.
   QuickFix? _fix;
   Timer? _fixTimer;
-  static const _fixShown = Duration(seconds: 8);
 
   /// 서버가 되물어 답을 기다리는 원문. 답(칩·직접 친 말)이 오면 합쳐서 다시 보낸다.
   PendingClarification? _pending;
@@ -1135,7 +1139,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
 
   void _setFix(QuickFix? fix) {
     _fixTimer?.cancel();
-    _fixTimer = fix == null ? null : Timer(_fixShown, () => _setFix(null));
+    _fixTimer = fix == null ? null : Timer(quickFixShown, () => _setFix(null));
     if (mounted) setState(() => _fix = fix);
   }
 

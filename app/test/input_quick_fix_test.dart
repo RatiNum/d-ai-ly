@@ -267,7 +267,7 @@ void main() {
     await pump(tester);
     await submit(tester, '커피 4500');
     expect(find.text('어제로'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 9));
+    await tester.pump(quickFixShown + const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('어제로'), findsNothing);
 
