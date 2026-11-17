@@ -3885,4 +3885,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatTrimmed(int count) {
     return 'The chat is long, so the first $count messages were skipped and only the recent part was read.';
   }
+
+  @override
+  String get chatAlreadySaved => 'Already saved';
+
+  @override
+  String chatAlreadyHint(int count) {
+    return '$count already saved, so they\'re unchecked. Check them to save again.';
+  }
 }

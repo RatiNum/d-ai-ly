@@ -23,6 +23,8 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
+import '../../../providers/calendar_provider.dart';
+import '../../../providers/expenses_provider.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../data/chat_api_service.dart';
 import '../data/chat_capture.dart';
@@ -66,6 +68,38 @@ class _RealPorts implements ChatImportPorts {
   Future<Map<String, dynamic>> parse(ChatTranscript t) =>
       ChatApiService().parse(t);
 }
+
+/// 이미 저장된 기록과 겹치는 후보 — 후보의 날짜에 있는 일정과 그 달의 지출·수입을 읽어
+/// [existingItems] 로 맞춘다. 테스트가 바꿔 끼운다.
+final chatExistingLookupProvider =
+    Provider<Future<Set<int>> Function(ChatPlan plan)>((ref) {
+      return (plan) async {
+        final cal = ref.read(calendarRepositoryProvider);
+        final money = ref.read(expensesRepositoryProvider);
+        final events = <Map<String, dynamic>>[];
+        for (final d in {
+          for (final e in plan.items)
+            if (e.kind == ChatItemKind.event) e.date,
+        }) {
+          events.addAll(await cal.getEventsByDate(d));
+        }
+        final expenses = <Map<String, dynamic>>[];
+        final incomes = <Map<String, dynamic>>[];
+        for (final m in {
+          for (final e in plan.items)
+            if (e.kind != ChatItemKind.event) e.date.substring(0, 7),
+        }) {
+          expenses.addAll(await money.getExpensesByMonth(m));
+          incomes.addAll(await money.getIncomesByMonth(m));
+        }
+        return existingItems(
+          plan,
+          events: events,
+          expenses: expenses,
+          incomes: incomes,
+        );
+      };
+    });
 
 final chatImportPortsProvider = Provider<ChatImportPorts>(
   (ref) => const _RealPorts(),
@@ -486,6 +520,7 @@ Future<void> _run(
       transcript: t,
       baseDay: today,
       replan: (day) => planFromChat(response, t, baseDay: day),
+      findExisting: ref.read(chatExistingLookupProvider),
     );
     if (calls == null || calls.isEmpty || !context.mounted) return;
     final dispatcher = FunctionDispatcher(

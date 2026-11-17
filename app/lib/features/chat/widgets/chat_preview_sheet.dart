@@ -19,17 +19,23 @@ class ChatPreviewSheet extends StatefulWidget {
     required this.transcript,
     required this.replan,
     required this.baseDay,
+    this.findExisting,
   });
 
   final ChatTranscript transcript;
   final ChatPlan Function(String baseDay) replan;
   final String baseDay;
 
+  /// 이미 저장된 기록과 겹치는 후보 번호(같은 대화를 다시 넣었을 때). 그 후보는
+  /// '이미 있어요'로 두고 선택을 푼다. null 이면 보지 않는다.
+  final Future<Set<int>> Function(ChatPlan plan)? findExisting;
+
   static Future<List<Map<String, dynamic>>?> show(
     BuildContext context, {
     required ChatTranscript transcript,
     required ChatPlan Function(String baseDay) replan,
     required String baseDay,
+    Future<Set<int>> Function(ChatPlan plan)? findExisting,
   }) => showModalBottomSheet<List<Map<String, dynamic>>>(
     context: context,
     useRootNavigator: false,
@@ -39,6 +45,7 @@ class ChatPreviewSheet extends StatefulWidget {
       transcript: transcript,
       replan: replan,
       baseDay: baseDay,
+      findExisting: findExisting,
     ),
   );
 
@@ -50,6 +57,34 @@ class _ChatPreviewSheetState extends State<ChatPreviewSheet> {
   late String _baseDay = widget.baseDay;
   late ChatPlan _plan = widget.replan(_baseDay);
   late List<bool> _picked = List.filled(_plan.items.length, true);
+  Set<int> _existing = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _checkExisting();
+  }
+
+  Future<void> _checkExisting() async {
+    final find = widget.findExisting;
+    if (find == null) return;
+    final plan = _plan;
+    Set<int> found;
+    try {
+      found = await find(plan);
+    } catch (e) {
+      debugPrint('chat existing check skipped: $e');
+      return;
+    }
+    // 그사이 기준 날짜를 바꿨으면 버린다(새 계획으로 다시 본다).
+    if (!mounted || !identical(plan, _plan)) return;
+    setState(() {
+      _existing = found;
+      for (final i in found) {
+        if (i < _picked.length) _picked[i] = false;
+      }
+    });
+  }
 
   String _won(int v) => AppLocalizations.of(context)!.amountWon(v);
 
@@ -72,7 +107,9 @@ class _ChatPreviewSheetState extends State<ChatPreviewSheet> {
       _baseDay = day;
       _plan = widget.replan(day);
       _picked = List.filled(_plan.items.length, true);
+      _existing = const {};
     });
+    _checkExisting();
   }
 
   String _when(AppLocalizations l, ChatPlanItem e) {
@@ -132,6 +169,14 @@ class _ChatPreviewSheetState extends State<ChatPreviewSheet> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(keepAll(l.chatPreviewHint), style: text.bodySmall),
             ),
+            if (_existing.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Text(
+                  keepAll(l.chatAlreadyHint(_existing.length)),
+                  style: text.bodySmall,
+                ),
+              ),
             if (widget.transcript.trimmed > 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
@@ -177,6 +222,26 @@ class _ChatPreviewSheetState extends State<ChatPreviewSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(_when(l, e)),
+                        if (_existing.contains(i))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.check_circle_outline,
+                                  size: 14,
+                                  color: scheme.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  l.chatAlreadySaved,
+                                  style: text.bodySmall?.copyWith(
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         for (final idx in e.evidence)
                           if (widget.transcript.at(idx) case final m?)
                             Padding(

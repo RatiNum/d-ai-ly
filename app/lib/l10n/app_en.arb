@@ -1927,5 +1927,7 @@
   "chatNoClipboardImage": "No capture on the clipboard. Select the chat with ⌘⇧⌃4, then try again.",
   "chatCapturePermission": "Couldn't capture the screen. Allow D-AI-LY in System Settings > Privacy & Security > Screen & System Audio Recording.",
   "chatFileUnreadable": "This file can't be read. Use a txt or csv file from KakaoTalk's chat export, or a screenshot.",
-  "chatTrimmed": "The chat is long, so the first {count} messages were skipped and only the recent part was read."
+  "chatTrimmed": "The chat is long, so the first {count} messages were skipped and only the recent part was read.",
+  "chatAlreadySaved": "Already saved",
+  "chatAlreadyHint": "{count} already saved, so they're unchecked. Check them to save again."
 }

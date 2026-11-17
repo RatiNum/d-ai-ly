@@ -3731,4 +3731,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String chatTrimmed(int count) {
     return '대화가 길어 앞의 $count개 메시지는 빼고 최근 대화만 읽었어요.';
   }
+
+  @override
+  String get chatAlreadySaved => '이미 있어요';
+
+  @override
+  String chatAlreadyHint(int count) {
+    return '이미 저장된 $count개는 선택을 풀어 두었어요. 다시 넣으려면 골라 주세요.';
+  }
 }

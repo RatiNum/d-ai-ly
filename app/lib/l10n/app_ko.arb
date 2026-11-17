@@ -2451,5 +2451,8 @@
   "chatCapturePermission": "화면을 찍지 못했어요. 시스템 설정 > 개인정보 보호 및 보안 > 화면 및 시스템 오디오 기록에서 D-AI-LY를 허용해 주세요.",
   "chatFileUnreadable": "이 파일은 읽을 수 없어요. 카카오톡 '대화 내보내기'로 만든 txt·csv 파일이나 스크린샷을 넣어 주세요.",
   "chatTrimmed": "대화가 길어 앞의 {count}개 메시지는 빼고 최근 대화만 읽었어요.",
-  "@chatTrimmed": {"placeholders": {"count": {"type": "int"}}}
+  "@chatTrimmed": {"placeholders": {"count": {"type": "int"}}},
+  "chatAlreadySaved": "이미 있어요",
+  "chatAlreadyHint": "이미 저장된 {count}개는 선택을 풀어 두었어요. 다시 넣으려면 골라 주세요.",
+  "@chatAlreadyHint": {"placeholders": {"count": {"type": "int"}}}
 }

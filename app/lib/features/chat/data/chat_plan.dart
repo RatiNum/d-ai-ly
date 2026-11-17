@@ -356,3 +356,54 @@ String? _bareDay(String phrase, DateTime ref) {
   if (date.isBefore(ref)) date = DateTime(ref.year, ref.month + 1, d);
   return ymd(date);
 }
+
+/// 두 제목이 같은 기록을 가리키는가 — 붙여 넣기와 스크린샷이 같은 약속을 '강남역 약속'과
+/// '강남역 저녁'처럼 다르게 부를 수 있어, 두 글자 이상 같은 낱말이 있으면 같은 것으로 본다.
+bool _sameTitle(String a, String b) {
+  final sa = _squash(a), sb = _squash(b);
+  if (sa.isEmpty || sb.isEmpty) return true;
+  if (sa.contains(sb) || sb.contains(sa)) return true;
+  final words = {
+    for (final w in a.split(RegExp(r'\s+')))
+      if (w.length >= 2) w,
+  };
+  return b.split(RegExp(r'\s+')).any((w) => w.length >= 2 && words.contains(w));
+}
+
+/// 이미 저장된 기록과 겹치는 후보의 번호. 같은 대화를 다시 넣었을 때(전시에서 관람객마다)
+/// 같은 약속·지출이 쌓이지 않게 미리보기가 이것들을 '이미 있어요'로 두고 선택을 푼다.
+///   · 일정: 같은 날, 같은 시각(둘 다 종일이어도 같음), 제목이 같은 것을 가리킴
+///   · 지출·수입: 같은 날, 같은 금액
+/// [events] 는 calendar 행, [expenses]·[incomes] 는 expenses·incomes 행(필요한 날짜·달만).
+Set<int> existingItems(
+  ChatPlan plan, {
+  List<Map<String, dynamic>> events = const [],
+  List<Map<String, dynamic>> expenses = const [],
+  List<Map<String, dynamic>> incomes = const [],
+}) {
+  final out = <int>{};
+  for (var i = 0; i < plan.items.length; i++) {
+    final e = plan.items[i];
+    switch (e.kind) {
+      case ChatItemKind.event:
+        if (events.any(
+          (r) =>
+              r['date'] == e.date &&
+              (r['time'] as String?) == e.time &&
+              _sameTitle('${r['title'] ?? ''}', e.title),
+        )) {
+          out.add(i);
+        }
+      case ChatItemKind.expense || ChatItemKind.income:
+        final rows = e.kind == ChatItemKind.expense ? expenses : incomes;
+        if (rows.any(
+          (r) =>
+              (r['date'] as String?)?.startsWith(e.date) == true &&
+              (r['amount'] as num?)?.round() == e.amount,
+        )) {
+          out.add(i);
+        }
+    }
+  }
+  return out;
+}

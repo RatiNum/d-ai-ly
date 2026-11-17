@@ -6463,6 +6463,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'대화가 길어 앞의 {count}개 메시지는 빼고 최근 대화만 읽었어요.'**
   String chatTrimmed(int count);
+
+  /// No description provided for @chatAlreadySaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 있어요'**
+  String get chatAlreadySaved;
+
+  /// No description provided for @chatAlreadyHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 저장된 {count}개는 선택을 풀어 두었어요. 다시 넣으려면 골라 주세요.'**
+  String chatAlreadyHint(int count);
 }
 
 class _AppLocalizationsDelegate
