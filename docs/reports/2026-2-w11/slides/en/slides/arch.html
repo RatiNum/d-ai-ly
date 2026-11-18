@@ -1,0 +1,66 @@
+<section id="arch" data-transition="fade" style="background:#ECEBF4;color:#1D1E3B;font-family:'Noto Sans KR', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<p style="font-size:24px;font-weight:700;color:#4F4FA3;letter-spacing:2px;white-space:nowrap">03 · SYSTEM ARCHITECTURE</p>
+<h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">The LLM only picks; the app recomputes the values</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:8px;align-items:stretch">
+<div style="width:290px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">① Input · device</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Android · iOS</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>Text, voice</li>
+<li>Photo text (OCR)</li>
+<li>Shared text</li>
+<li>Alert replies</li>
+</ul>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:350px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">② Parse · server</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">FastAPI → Gemini</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>PII masking</li>
+<li>Picks 1 of 12 functions</li>
+<li>Asks back if unsure</li>
+<li>API key server-only</li>
+</ul>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:530px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:3px solid #E8836C;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">③ Verify · app</h3>
+<p style="font-size:24px;line-height:1.3;color:#C2553D;white-space:nowrap">Deterministic rules · device clock</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>Dates, relative times recomputed</li>
+<li>Time not in sentence → all-day</li>
+<li>No amount → no expense</li>
+<li>Completion without a target blocked</li>
+<li>Guessed AM/PM gets a fix button</li>
+</ul>
+</div>
+<x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
+<div style="width:338px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">④ Save · device</h3>
+<p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">SQLite, 13 tables</p>
+<ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
+<li>One-line result</li>
+<li>One-tap undo</li>
+<li>Data stays on device</li>
+</ul>
+</div>
+</div>
+<div style="display:flex;gap:24px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">Without a network</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">FunctionGemma 270M, fine-tuned for Korean, stands in<br>for ② on the device; the same rules apply. 50/50.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">Server text is checked too</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">Numbers in the weekly review are matched to device<br>totals; on any mismatch, the device's text is used.</p>
+</div>
+</div>
+<div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">Times and amounts you state are never changed by any rule</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">3 / 8</p>
+</div>
+<aside>Input comes in on the device: typed sentences, voice, text read from photos, text shared from other apps, and replies typed into notifications all take the same path. The server masks personal data such as names and phone numbers, then has Gemini pick one of 12 functions or ask back when it is unsure. The key is the third box. The app does not save the model's function call as it is. Dates and relative times are recomputed from the device clock. If the call carries a time that appears nowhere in the sentence, the time is dropped and the event becomes all-day; an expense with no amount in the sentence becomes an event or is dropped; and a completion with no target is blocked. Times whose AM or PM was guessed by a rule are marked, so they can be flipped with one tap right after saving. Without a network, FunctionGemma 270M, fine-tuned for Korean, picks the function on the device and the same rules correct it. Even the review text written by the server is checked: if any number disagrees with the device totals, it is discarded.</aside>
+</section>

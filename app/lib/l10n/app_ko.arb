@@ -2423,7 +2423,7 @@
   "chatEmpty": "대화를 찾지 못했어요. 메시지가 보이는 스크린샷이나 대화 글을 넣어 주세요.",
   "chatSpeakerMe": "나",
   "chatSpeakerOther": "상대",
-  "chatNoteDateFromPhrase": "'{phrase}'를 {day} 대화 기준으로 계산했어요",
+  "chatNoteDateFromPhrase": "{day} 대화 기준으로 '{phrase}'의 날짜를 계산했어요",
   "@chatNoteDateFromPhrase": {"placeholders": {"phrase": {"type": "String"}, "day": {"type": "String"}}},
   "chatNoteDateIsMessageDay": "날짜 말이 없어 대화한 날({day})로 두었어요",
   "@chatNoteDateIsMessageDay": {"placeholders": {"day": {"type": "String"}}},

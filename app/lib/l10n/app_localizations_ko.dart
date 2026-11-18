@@ -3652,7 +3652,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatNoteDateFromPhrase(String phrase, String day) {
-    return '\'$phrase\'를 $day 대화 기준으로 계산했어요';
+    return '$day 대화 기준으로 \'$phrase\'의 날짜를 계산했어요';
   }
 
   @override

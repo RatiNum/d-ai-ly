@@ -6347,7 +6347,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatNoteDateFromPhrase.
   ///
   /// In ko, this message translates to:
-  /// **'\'{phrase}\'를 {day} 대화 기준으로 계산했어요'**
+  /// **'{day} 대화 기준으로 \'{phrase}\'의 날짜를 계산했어요'**
   String chatNoteDateFromPhrase(String phrase, String day);
 
   /// No description provided for @chatNoteDateIsMessageDay.
