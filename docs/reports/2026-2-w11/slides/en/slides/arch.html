@@ -4,14 +4,14 @@
 <h2 style="font-size:56px;font-weight:900;line-height:1.15;color:#1D1E3B;white-space:nowrap">The LLM only picks; the app recomputes the values</h2>
 </div>
 <div style="display:flex;flex-direction:row;gap:8px;align-items:stretch">
-<div style="width:290px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
+<div style="width:310px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:1px solid #D6D5E3;border-radius:16px">
 <h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">① Input · device</h3>
 <p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Android · iOS</p>
 <ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
-<li>Text, voice</li>
-<li>Photo text (OCR)</li>
-<li>Shared text</li>
-<li>Alert replies</li>
+<li>Text, voice, alerts</li>
+<li>Photos, chat shots</li>
+<li>Shared text, chats</li>
+<li style="color:#C2553D">Messy text cleanup</li>
 </ul>
 </div>
 <x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
@@ -26,14 +26,14 @@
 </ul>
 </div>
 <x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
-<div style="width:530px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:3px solid #E8836C;border-radius:16px">
+<div style="width:510px;display:flex;flex-direction:column;gap:10px;background:#FFFFFF;padding:24px;border:3px solid #E8836C;border-radius:16px">
 <h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">③ Verify · app</h3>
 <p style="font-size:24px;line-height:1.3;color:#C2553D;white-space:nowrap">Deterministic rules · device clock</p>
 <ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
 <li>Dates, relative times recomputed</li>
 <li>Time not in sentence → all-day</li>
 <li>No amount → no expense</li>
-<li>Completion without a target blocked</li>
+<li>Targets found in real records</li>
 <li>Guessed AM/PM gets a fix button</li>
 </ul>
 </div>
@@ -54,13 +54,13 @@
 <p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">FunctionGemma 270M, fine-tuned for Korean, stands in<br>for ② on the device; the same rules apply. 50/50.</p>
 </div>
 <div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
-<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">Server text is checked too</p>
-<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">Numbers in the weekly review are matched to device<br>totals; on any mismatch, the device's text is used.</p>
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">Why view</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">Shows where each saved value came from and what<br>the checks changed: "7:00 PM wasn't said, so removed"</p>
 </div>
 </div>
 <div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
 <p style="font-size:24px;color:#5E5F75;white-space:nowrap">Times and amounts you state are never changed by any rule</p>
-<p style="font-size:24px;color:#5E5F75;white-space:nowrap">3 / 8</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">3 / 6</p>
 </div>
-<aside>Input comes in on the device: typed sentences, voice, text read from photos, text shared from other apps, and replies typed into notifications all take the same path. The server masks personal data such as names and phone numbers, then has Gemini pick one of 12 functions or ask back when it is unsure. The key is the third box. The app does not save the model's function call as it is. Dates and relative times are recomputed from the device clock. If the call carries a time that appears nowhere in the sentence, the time is dropped and the event becomes all-day; an expense with no amount in the sentence becomes an event or is dropped; and a completion with no target is blocked. Times whose AM or PM was guessed by a rule are marked, so they can be flipped with one tap right after saving. Without a network, FunctionGemma 270M, fine-tuned for Korean, picks the function on the device and the same rules correct it. Even the review text written by the server is checked: if any number disagrees with the device totals, it is discarded.</aside>
+<aside>Input comes in on the device: typed sentences, voice, replies typed into notifications, text read from photos and messenger screenshots, shared text, and chat export files all take the same path. Sentences with missing spaces, slang, or key typos are straightened by rules before they are sent. The server masks personal data such as names and phone numbers, then has Gemini pick one of 12 functions or ask back when it is unsure. The key is the third box. The app does not save the model's function call as it is. Dates and relative times are recomputed from the device clock. If the call carries a time that appears nowhere in the sentence, the time is dropped and the event becomes all-day; an expense with no amount in the sentence becomes an event or is dropped; and for completing, editing, or deleting, the app rather than the model finds the target among real records, changing nothing if none matches. Times whose AM or PM was guessed by a rule are marked, so they can be flipped with one tap right after saving. Without a network, FunctionGemma 270M, fine-tuned for Korean, picks the function on the device and the same rules correct it. And the why view shows the user where each saved value came from and what the checks changed or removed.</aside>
 </section>

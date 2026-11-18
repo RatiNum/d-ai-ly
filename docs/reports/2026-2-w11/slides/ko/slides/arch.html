@@ -8,10 +8,10 @@
 <h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">① 입력 · 기기</h3>
 <p style="font-size:24px;line-height:1.3;color:#4F4FA3;white-space:nowrap">Android · iOS</p>
 <ul style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">
-<li>문장 · 음성</li>
-<li>사진 글자 인식</li>
-<li>공유 받은 글</li>
-<li>알림에서 답장</li>
+<li>문장 · 음성 · 알림</li>
+<li>사진 · 대화 스크린샷</li>
+<li>공유 글 · 대화 파일</li>
+<li style="color:#C2553D">흐트러진 문장 펴기</li>
 </ul>
 </div>
 <x-shape kind="arrow-right" style="width:36px;height:20px;align-self:center;background:#4F4FA3"></x-shape>
@@ -33,7 +33,7 @@
 <li>날짜·상대 시각은 다시 계산</li>
 <li>문장에 없는 시각은 지우고 종일로</li>
 <li>금액 없는 지출은 일정으로 바꾸거나 버림</li>
-<li>대상 없는 완료 처리는 막음</li>
+<li>완료·고치기·지우기 대상은 실제 기록에서</li>
 <li>추정한 오전·오후에는 정정 버튼</li>
 </ul>
 </div>
@@ -54,13 +54,13 @@
 <p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">한국어로 파인튜닝한 FunctionGemma 270M이 기기에서 ②를<br>대신하고, 같은 규칙으로 보정합니다. 50문장 50/50.</p>
 </div>
 <div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#1D1E3B;padding:24px 28px;border-radius:16px">
-<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">서버가 쓴 문장도 대조</p>
-<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">주간 회고 문장의 숫자를 기기 집계와 맞춰 보고,<br>하나라도 다르면 버리고 기기가 만든 문장을 씁니다.</p>
+<p style="font-size:24px;font-weight:700;color:#E8836C;white-space:nowrap">근거 보기</p>
+<p style="font-size:24px;line-height:1.45;color:#F6F5F1;white-space:nowrap">저장한 값마다 출처와 검증이 바꾼 것을 보여 줍니다.<br>"모델이 넣은 오후 7:00이 문장에 없어서 지웠어요"</p>
 </div>
 </div>
 <div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
 <p style="font-size:24px;color:#5E5F75;white-space:nowrap">사용자가 직접 말한 시각과 금액은 어느 규칙도 바꾸지 않습니다</p>
-<p style="font-size:24px;color:#5E5F75;white-space:nowrap">3 / 8</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">3 / 6</p>
 </div>
-<aside>입력은 기기에서 들어옵니다. 문장, 음성, 사진에서 읽은 글자, 다른 앱에서 공유한 글, 알림에서 바로 답한 문장이 모두 같은 길을 탑니다. 서버는 이름과 전화번호 같은 개인정보를 가린 뒤 Gemini에게 함수 12개 중 하나를 고르게 하고, 모르면 되묻게 합니다. 핵심은 세 번째 칸입니다. 모델이 돌려준 함수 호출을 앱이 그대로 저장하지 않고, 날짜와 상대 시각은 기기 시계로 다시 계산합니다. 문장 어디에도 없는 시각이 들어 있으면 지우고 종일 일정으로 두고, 금액이 없는데 지출이 오면 일정으로 바꾸거나 버리며, 대상 없이 완료 처리를 부르면 막습니다. 오전·오후를 규칙이 추정한 시각에는 표식을 붙여 저장 직후 한 번에 바꿀 수 있게 합니다. 네트워크가 없으면 한국어로 파인튜닝한 FunctionGemma 270M이 기기에서 함수를 고르고 같은 규칙으로 보정합니다. 서버가 쓴 회고 문장도 숫자를 기기 집계와 대조해, 하나라도 다르면 버립니다.</aside>
+<aside>입력은 기기에서 들어옵니다. 문장, 음성, 알림에서 바로 답한 문장, 사진과 메신저 대화 스크린샷에서 읽은 글자, 공유한 글과 대화 내보내기 파일이 모두 같은 길을 탑니다. 띄어쓰기를 빼거나 줄임말과 자판 오타가 섞인 문장은 서버로 보내기 전에 규칙으로 폅니다. 서버는 이름과 전화번호 같은 개인정보를 가린 뒤 Gemini에게 함수 12개 중 하나를 고르게 하고, 모르면 되묻게 합니다. 핵심은 세 번째 칸입니다. 모델이 돌려준 함수 호출을 앱이 그대로 저장하지 않고, 날짜와 상대 시각은 기기 시계로 다시 계산합니다. 문장 어디에도 없는 시각이 들어 있으면 지우고 종일 일정으로 두고, 금액이 없는데 지출이 오면 일정으로 바꾸거나 버리며, 완료나 고치기, 지우기의 대상은 모델이 아니라 앱이 실제 기록에서 찾고, 없으면 아무것도 바꾸지 않습니다. 오전·오후를 규칙이 추정한 시각에는 표식을 붙여 저장 직후 한 번에 바꿀 수 있게 합니다. 네트워크가 없으면 한국어로 파인튜닝한 FunctionGemma 270M이 기기에서 함수를 고르고 같은 규칙으로 보정합니다. 그리고 근거 보기에서 저장한 값마다 어디서 왔는지와 검증이 바꾸거나 지운 것을 사용자에게 그대로 보여 줍니다.</aside>
 </section>
