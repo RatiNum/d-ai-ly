@@ -11,14 +11,14 @@
 <p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">온라인·오프라인 모두 · 다른 앱 합쳐 7건</p>
 </div>
 <div style="display:flex;flex-direction:column;gap:4px">
-<p style="font-size:64px;font-weight:900;line-height:1.05;color:#4F4FA3;white-space:nowrap">59.4 → 100%</p>
-<p style="font-size:28px;font-weight:700;line-height:1.4;color:#1D1E3B;white-space:nowrap">흐트러진 문장 224문장</p>
-<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">정규화 전 → 후 · 기기 규칙 경로</p>
+<p style="font-size:64px;font-weight:900;line-height:1.05;color:#4F4FA3;white-space:nowrap">+6</p>
+<p style="font-size:28px;font-weight:700;line-height:1.4;color:#1D1E3B;white-space:nowrap">앱 검증이 더한 문장</p>
+<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">같은 모델 단독 44 → 50</p>
 </div>
 <div style="display:flex;flex-direction:column;gap:4px">
-<p style="font-size:64px;font-weight:900;line-height:1.05;color:#4F4FA3;white-space:nowrap">51 → 0</p>
-<p style="font-size:28px;font-weight:700;line-height:1.4;color:#1D1E3B;white-space:nowrap">대화 30건의 틀린 값</p>
-<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">모델 오류를 넣은 응답 · 검증 전 → 후</p>
+<p style="font-size:64px;font-weight:900;line-height:1.05;color:#4F4FA3;white-space:nowrap">224/224</p>
+<p style="font-size:28px;font-weight:700;line-height:1.4;color:#1D1E3B;white-space:nowrap">흐트러진 문장</p>
+<p style="font-size:24px;line-height:1.4;color:#5E5F75;white-space:nowrap">띄어쓰기·줄임말·오타 7유형 · 기기 경로</p>
 </div>
 </div>
 <div style="flex:1;display:flex;flex-direction:column;gap:14px">
@@ -69,8 +69,8 @@
 </div>
 </div>
 <div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
-<p style="font-size:24px;color:#5E5F75;white-space:nowrap">같은 모델 단독 44 → 앱 검증 50 · 함수 선택 130/130 · 평균 832ms</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">함수 선택 130/130 · 평균 832ms · 대화 30건에 모델 오류를 넣어도 틀린 값 저장 0건</p>
 <p style="font-size:24px;color:#5E5F75;white-space:nowrap">5 / 6</p>
 </div>
-<aside>신뢰성은 실제로 저장된 값으로 쟀습니다. 같은 50문장을 각 앱에 넣고, 응답 문구가 아니라 저장된 제목과 날짜와 시각으로 채점했습니다. D-AI-LY는 온라인과 오프라인 모두 50문장을 맞혔고, 문장에 없는 값을 지어낸 할루시네이션은 0건입니다. 비교한 다른 앱은 합쳐 7건이었고, 그중 6건은 저녁만 말한 문장에 18시나 19시를 채운 경우였습니다. 같은 모델에 앱 규칙을 모두 뺀 대조군은 44문장이라, 차이 6문장이 모델이 아니라 앱의 검증이 더한 몫입니다. 오전·오후가 모호한 문장에서 3개, 구어체에서 2개, 복합 의도에서 1개입니다. 모델이 함수를 고르는 정확도는 130케이스에서 130개 모두 맞혔습니다. Siri 명령형은 범위 밖 6문장을 빼 44문장 기준입니다. 개선판에서는 같은 방식으로 두 가지를 더 쟀습니다. 띄어쓰기를 빼고 줄임말과 자판 오타가 섞인 일곱 유형 224문장에서 기기 규칙 경로의 정답률이 정규화 전 59.4%에서 정규화 후 100%가 됐습니다. 다만 규칙을 만든 유형 안의 수치입니다. 대화 30건에는 모델이 흔히 내는 오류, 곧 오늘 기준으로 계산한 날짜, 대화에 없는 시각과 금액을 일부러 넣었는데, 검증 없이는 틀린 값 51건이 저장됐을 것을 검증 뒤에는 0건으로 막았습니다.</aside>
+<aside>신뢰성은 실제로 저장된 값으로 쟀습니다. 같은 50문장을 각 앱에 넣고, 응답 문구가 아니라 저장된 제목과 날짜와 시각으로 채점했습니다. D-AI-LY는 온라인과 오프라인 모두 50문장을 맞혔고, 문장에 없는 값을 지어낸 할루시네이션은 0건입니다. 비교한 다른 앱은 합쳐 7건이었고, 그중 6건은 저녁만 말한 문장에 18시나 19시를 채운 경우였습니다. 같은 모델에 앱 규칙을 모두 뺀 대조군은 44문장이라, 차이 6문장이 모델이 아니라 앱의 검증이 더한 몫입니다. 오전·오후가 모호한 문장에서 3개, 구어체에서 2개, 복합 의도에서 1개입니다. 모델이 함수를 고르는 정확도는 130케이스에서 130개 모두 맞혔습니다. Siri 명령형은 범위 밖 6문장을 빼 44문장 기준입니다. 같은 원칙이 깔끔하지 않은 입력에서도 버티는지 두 가지를 더 쟀습니다. 띄어쓰기를 빼고 줄임말과 자판 오타가 섞인 일곱 유형 224문장에서 기기 규칙 경로의 정답률이 정규화 전 59.4%에서 정규화 후 100%가 됐습니다. 다만 규칙을 만든 유형 안의 수치입니다. 대화 30건에는 모델이 흔히 내는 오류, 곧 오늘 기준으로 계산한 날짜, 대화에 없는 시각과 금액을 일부러 넣었는데, 검증 없이는 틀린 값 51건이 저장됐을 것을 검증 뒤에는 0건으로 막았습니다.</aside>
 </section>

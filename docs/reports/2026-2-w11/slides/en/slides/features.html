@@ -20,23 +20,13 @@
 <div style="display:flex;flex-direction:row;gap:40px">
 <div style="width:1204px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;flex-direction:row;gap:20px">
-<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;padding:18px 26px;border:2px solid #E8836C;border-radius:16px">
-<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">Chat → events, ledger</h3>
-<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">Only agreed plans and your money, with<br>evidence; dates count from the chat day.</p>
-</div>
-<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;padding:18px 26px;border:2px solid #E8836C;border-radius:16px">
-<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">Messy-text cleanup</h3>
-<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">"낼3시치과ㄱㄱ" → "내일 3시 치과".<br>Values typed correctly are never changed.</p>
-</div>
-</div>
-<div style="display:flex;flex-direction:row;gap:20px">
-<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;padding:18px 26px;border:2px solid #E8836C;border-radius:16px">
-<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">Edit and delete by sentence</h3>
-<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">"Move the dentist to 4". The app finds the<br>record; if none matches, nothing changes.</p>
-</div>
 <div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;padding:18px 26px;border:1px solid #DEDDE8;border-radius:16px">
 <h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">Photo → events</h3>
 <p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">Only events you pick are saved; places,<br>phone numbers, and prices are left out.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;padding:18px 26px;border:1px solid #DEDDE8;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">Chat → events, ledger</h3>
+<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">Only agreed plans and your money, with<br>evidence; dates count from the chat day.</p>
 </div>
 </div>
 <div style="display:flex;flex-direction:row;gap:20px">
@@ -49,15 +39,25 @@
 <p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">Goals save nothing before you confirm; review<br>numbers off from device totals are dropped.</p>
 </div>
 </div>
+<div style="display:flex;flex-direction:row;gap:20px">
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;padding:18px 26px;border:1px solid #DEDDE8;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">Messy-text cleanup</h3>
+<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">"낼3시치과ㄱㄱ" → "내일 3시 치과".<br>Values typed correctly are never changed.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;background:#FFFFFF;padding:18px 26px;border:1px solid #DEDDE8;border-radius:16px">
+<h3 style="font-size:28px;font-weight:700;line-height:1.25;color:#1D1E3B;white-space:nowrap">Edit and delete by sentence</h3>
+<p style="font-size:24px;line-height:1.45;color:#4A4B63;white-space:nowrap">"Move the dentist to 4". The app finds the<br>record; if none matches, nothing changes.</p>
+</div>
+</div>
 </div>
 <div style="flex:1;display:flex;flex-direction:column;gap:10px;align-items:center">
 <img src="/_blob/3ccee1c4f6b4e4c2b4b86e584a6e71b9" alt="Found in the chat preview: a Gangnam dinner on 11/22 at 19:00 and a 20,000 won dinner split, each with its evidence messages and check notes (Sunday counted from the chat on 11/16; your share of 60,000 won split 3 ways)" style="width:400px;height:468px;object-fit:cover;object-position:50% 0%;border-radius:20px;border:4px solid #1D1E3B">
-<p style="font-size:24px;font-weight:700;color:#1D1E3B;white-space:nowrap">Found in a chat</p>
+<p style="font-size:24px;font-weight:700;color:#1D1E3B;white-space:nowrap">A preview with evidence</p>
 </div>
 </div>
 <div style="position:absolute;left:128px;bottom:64px;width:1664px;display:flex;flex-direction:row;justify-content:space-between">
-<p style="font-size:24px;color:#5E5F75;white-space:nowrap">Orange borders: added in this revision · unclear parts are asked about or skipped, never invented</p>
+<p style="font-size:24px;color:#5E5F75;white-space:nowrap">Unclear parts are asked about or skipped, never invented · small talk saves nothing</p>
 <p style="font-size:24px;color:#5E5F75;white-space:nowrap">4 / 6</p>
 </div>
-<aside>One input box calls 12 functions, such as events, expenses and income, adding and completing tasks, alarms, goals, mood, and editing or deleting saved records. For "Dentist at 3 pm tomorrow, 9,000 won on lunch", the LLM picks two functions, and the app recomputes the date and the amount before saving to the calendar and the ledger together. The three features with orange borders were added in this revision. First, from messenger screenshots, pasted chats, or KakaoTalk export files, the app finds only the finally agreed plans and the money you paid or received. A refused Saturday or a message's send time is never saved, and dates are recomputed from the day each message was sent. As on the right, each candidate shows its evidence messages and what the checks did, and only what you pick is saved. Second, sentences with missing spaces, slang, and key typos are straightened by rules before they are read. Third, a wrong record can be moved, changed, or deleted with a sentence such as "Move the dentist to 4"; the app finds the record among real records and changes nothing if none matches. The four earlier LLM features follow the same principle: photo events are saved only when picked, each piece of a diary line keeps its own date, goal plans save nothing before you confirm, and review text with numbers that disagree with device totals is dropped.</aside>
+<aside>One input box calls 12 functions, such as events, expenses and income, adding and completing tasks, alarms, goals, mood, and editing or deleting saved records. For "Dentist at 3 pm tomorrow, 9,000 won on lunch", the LLM picks two functions, and the app recomputes the date and the amount before saving to the calendar and the ledger together. The other LLM features follow the same principle. Events found in a photo are saved only when you pick them in the preview, and text that is not an event, such as places, phone numbers, and prices, is left out. From messenger screenshots or chat files, only the finally agreed plans and the money you paid or received are found, with dates recomputed from the day each message was sent; as on the right, each candidate shows its evidence and what the checks did, and only what you pick is saved. The one-line diary keeps each piece of the sentence on its own date, goal breakdown saves nothing before you confirm, and the weekly review drops server text whose numbers disagree with device totals. On the input side, sentences with missing spaces, slang, and key typos are straightened by rules before they are read, and a wrong record can be moved, changed, or deleted with a sentence such as "Move the dentist to 4". The app finds the record among real records and changes nothing if none matches.</aside>
 </section>
