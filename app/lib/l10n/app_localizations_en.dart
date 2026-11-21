@@ -3920,4 +3920,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exhibitLogBadge => 'Inputs are being logged to improve the app';
+
+  @override
+  String fixSetTime(String time) {
+    return 'Set to $time';
+  }
+
+  @override
+  String fixTimeSet(String time) {
+    return 'Set to $time';
+  }
 }

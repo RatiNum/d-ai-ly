@@ -6523,6 +6523,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'입력한 문장을 개선용으로 기록하고 있어요'**
   String get exhibitLogBadge;
+
+  /// No description provided for @fixSetTime.
+  ///
+  /// In ko, this message translates to:
+  /// **'{time}로 정하기'**
+  String fixSetTime(String time);
+
+  /// No description provided for @fixTimeSet.
+  ///
+  /// In ko, this message translates to:
+  /// **'{time}로 정했어요'**
+  String fixTimeSet(String time);
 }
 
 class _AppLocalizationsDelegate

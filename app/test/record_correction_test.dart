@@ -71,7 +71,7 @@ class _Calendar extends CalendarRepository {
     int? alarmYn,
     String? repeat,
     String? memo,
-  }) async => updates.add({'id': id, 'date': date});
+  }) async => updates.add({'id': id, 'date': date, 'time': time});
 }
 
 void main() {
@@ -161,7 +161,7 @@ void main() {
         calendar: calendar,
         expenses: _Expenses(),
       ).moveTo(_event(_t), _tomorrow);
-      expect(calendar.updates.single, {'id': 3, 'date': _tomorrow});
+      expect(calendar.updates.single, {'id': 3, 'date': _tomorrow, 'time': null});
       expect(next.date, _tomorrow);
       expect(next.time, '15:00');
     });
@@ -188,5 +188,55 @@ void main() {
     expect(josaRo('술'), '로', reason: 'ㄹ 받침');
     expect(josaRo('GS25'), '로');
     expect(josaRo('편의점3'), '으로');
+  });
+
+  group('시각 정하기 칩', () {
+    AppliedRecord allDay() => const AppliedRecord(
+      kind: 'calendar',
+      id: 5,
+      title: '회식',
+      date: '2026-10-16',
+    );
+
+    test('검증이 지운 시각이 있는 종일 일정에만 제안한다', () {
+      final fix = QuickFix.from(
+        [allDay()],
+        '금욜 저녁 회식',
+        today: _today,
+        removedTime: '19:00',
+      )!;
+      expect(fix.suggestTime, '19:00');
+      // 시각이 있는 일정·지운 시각이 없는 경우는 제안하지 않는다.
+      expect(
+        QuickFix.from(
+          [_event(_t)],
+          '3시 회의',
+          today: _today,
+          removedTime: '19:00',
+        )?.suggestTime,
+        isNull,
+      );
+      expect(QuickFix.from([allDay()], '금욜 회식', today: _today), isNull);
+    });
+
+    test('누르면 그 시각으로 저장하고 칩이 사라진다', () async {
+      final cal = _Calendar();
+      final service = RecordCorrectionService(
+        calendar: cal,
+        expenses: _Expenses(),
+      );
+      final fix = QuickFix.from(
+        [allDay()],
+        '금욜 저녁 회식',
+        today: _today,
+        removedTime: '19:00',
+      )!;
+      final next = await service.setTime(fix.record, '19:00');
+      expect(next.time, '19:00');
+      expect(cal.updates.single['time'], '19:00');
+      expect(fix.withRecord(next).isEmpty, isTrue);
+      expect(clockLabel('19:00', korean: true), '오후 7:00');
+      expect(clockLabel('09:30', korean: false), '9:30 AM');
+    });
   });
 }

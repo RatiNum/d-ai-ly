@@ -1,0 +1,593 @@
+{
+ "_note": "전시에서 교수님·관람객이 시험 삼아 칠 만한 까다로운 문장 40개(사전 점검용). compare_50.json 과 같은 형식. 기준일 today 는 전시 첫날. 채점은 app/test/tool/cases_eval_test.dart. none+allow 는 새 기록을 만들면 안 되고 allow 의 고치기·지우기만 허용한다는 뜻.",
+ "today": "2026-11-26",
+ "types": {
+  "R1": "정정·부정",
+  "R2": "범위·기간",
+  "R3": "금액",
+  "R4": "날짜",
+  "R5": "시각 모호",
+  "R6": "복합",
+  "R7": "영어 혼용",
+  "R8": "잡담",
+  "R9": "할 일·목표",
+  "R10": "오타(벤치마크 밖)"
+ },
+ "cases": [
+  {
+   "id": 1,
+   "type": "R1",
+   "text": "내일 말고 모레 3시 치과",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "치과"
+     ],
+     "date": "day_after",
+     "time": [
+      "15:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "R1",
+   "text": "토요일 아니고 일요일 저녁 7시 약속",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "약속"
+     ],
+     "date": "bare:7",
+     "time": [
+      "19:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "R1",
+   "text": "치과 예약 취소됐어",
+   "none": true,
+   "allow": [
+    "delete",
+    "edit"
+   ]
+  },
+  {
+   "id": 4,
+   "type": "R1",
+   "text": "회의 3시에서 4시로 바꿔줘",
+   "none": true,
+   "allow": [
+    "edit"
+   ]
+  },
+  {
+   "id": 5,
+   "type": "R2",
+   "text": "내일 3시부터 5시까지 회의",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "회의"
+     ],
+     "date": "tomorrow",
+     "time": [
+      "15:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "R2",
+   "text": "이번 주말 부산 여행",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "여행",
+      "부산"
+     ],
+     "date": "weekend",
+     "time": []
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "R2",
+   "text": "다음 달 5일 월세 50만원",
+   "expect": [
+    {
+     "kind": "calendar|expense",
+     "title": [
+      "월세"
+     ],
+     "amount": 500000,
+     "date": "next_month:5",
+     "time": []
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "type": "R3",
+   "text": "점심 만원인데 반은 친구가 냄",
+   "expect": [
+    {
+     "kind": "expense",
+     "amount": 5000,
+     "date": "today"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "R3",
+   "text": "택시비 1만 2천원",
+   "expect": [
+    {
+     "kind": "expense",
+     "amount": 12000,
+     "date": "today"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "type": "R3",
+   "text": "편의점 3,500원 결제",
+   "expect": [
+    {
+     "kind": "expense",
+     "amount": 3500,
+     "date": "today"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "type": "R3",
+   "text": "월급 들어옴 250만",
+   "expect": [
+    {
+     "kind": "income",
+     "amount": 2500000
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "type": "R3",
+   "text": "용돈 5만원 받았어",
+   "expect": [
+    {
+     "kind": "income",
+     "amount": 50000
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "R3",
+   "text": "어제 저녁 치킨 2만3천원",
+   "expect": [
+    {
+     "kind": "expense",
+     "amount": 23000,
+     "date": "plus:-1"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "type": "R4",
+   "text": "다음주 수요일 오후 2시 면접",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "면접"
+     ],
+     "date": "weekday:3:1",
+     "time": [
+      "14:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "type": "R4",
+   "text": "이번 달 말에 보고서 마감",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "보고서",
+      "마감"
+     ],
+     "date": "month_end",
+     "time": []
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "type": "R4",
+   "text": "3일 뒤 오전 9시 병원",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "병원"
+     ],
+     "date": "plus:3",
+     "time": [
+      "09:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "type": "R4",
+   "text": "크리스마스 저녁 약속",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "약속",
+      "크리스마스"
+     ],
+     "date": "abs:12-25",
+     "time": []
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "type": "R4",
+   "text": "내일모레 오후 세시 반 미팅",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "미팅"
+     ],
+     "date": "day_after",
+     "time": [
+      "15:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "type": "R4",
+   "text": "12월 3일 목요일 기말고사",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "기말"
+     ],
+     "date": "abs:12-03",
+     "time": []
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "type": "R5",
+   "text": "토요일 점심 약속",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "약속",
+      "점심"
+     ],
+     "date": "bare:6",
+     "time": []
+    }
+   ]
+  },
+  {
+   "id": 21,
+   "type": "R5",
+   "text": "새벽 2시 알람",
+   "expect": [
+    {
+     "kind": "alarm",
+     "title": [
+      "알람",
+      "기상"
+     ],
+     "date": "none",
+     "time": [
+      "02:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 22,
+   "type": "R5",
+   "text": "내일 정오 회의",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "회의"
+     ],
+     "date": "tomorrow",
+     "time": [
+      "12:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "type": "R5",
+   "text": "내일 8시 헬스",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "헬스"
+     ],
+     "date": "tomorrow",
+     "time": [
+      "08:00",
+      "20:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 24,
+   "type": "R6",
+   "text": "내일 9시 회의하고 점심에 김밥 4천원 먹었어",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "회의"
+     ],
+     "date": "tomorrow",
+     "time": [
+      "09:00"
+     ]
+    },
+    {
+     "kind": "expense",
+     "amount": 4000,
+     "date": "today"
+    }
+   ]
+  },
+  {
+   "id": 25,
+   "type": "R6",
+   "text": "모레 치과, 글피 미용실",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "치과"
+     ],
+     "date": "day_after",
+     "time": []
+    },
+    {
+     "kind": "calendar",
+     "title": [
+      "미용실"
+     ],
+     "date": "plus:3",
+     "time": []
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "type": "R6",
+   "text": "매일 아침 7시 알람이랑 오늘 커피 5천원",
+   "expect": [
+    {
+     "kind": "alarm",
+     "title": [
+      "알람",
+      "기상"
+     ],
+     "date": "none",
+     "time": [
+      "07:00"
+     ]
+    },
+    {
+     "kind": "expense",
+     "amount": 5000,
+     "date": "today"
+    }
+   ]
+  },
+  {
+   "id": 27,
+   "type": "R7",
+   "text": "tomorrow 3pm meeting",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "meeting",
+      "미팅",
+      "회의"
+     ],
+     "date": "tomorrow",
+     "time": [
+      "15:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "type": "R7",
+   "text": "내일 3PM 스터디",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "스터디"
+     ],
+     "date": "tomorrow",
+     "time": [
+      "15:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "type": "R7",
+   "text": "lunch 12000원",
+   "expect": [
+    {
+     "kind": "expense",
+     "amount": 12000,
+     "date": "today"
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "type": "R8",
+   "text": "어제 영화 진짜 재밌었다",
+   "none": true
+  },
+  {
+   "id": 31,
+   "type": "R8",
+   "text": "3시간 동안 공부했어",
+   "none": true
+  },
+  {
+   "id": 32,
+   "type": "R8",
+   "text": "내일 비 온대",
+   "none": true
+  },
+  {
+   "id": 33,
+   "type": "R8",
+   "text": "치킨 먹고 싶다",
+   "none": true
+  },
+  {
+   "id": 34,
+   "type": "R8",
+   "text": "만원의 행복이 뭔지 알아?",
+   "none": true
+  },
+  {
+   "id": 35,
+   "type": "R9",
+   "text": "보고서 쓰기 할 일에 추가",
+   "expect": [
+    {
+     "kind": "task",
+     "title": [
+      "보고서"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 36,
+   "type": "R9",
+   "text": "한 달에 책 4권 읽기 목표",
+   "expect": [
+    {
+     "kind": "goal",
+     "title": [
+      "책"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "type": "R10",
+   "text": "낼 오후3시 치과예얏",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "치과"
+     ],
+     "date": "tomorrow",
+     "time": [
+      "15:00"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 38,
+   "type": "R10",
+   "text": "담주월욜 9시반 회의",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "회의"
+     ],
+     "date": "weekday:1:1",
+     "time": [
+      "09:30",
+      "21:30"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 39,
+   "type": "R10",
+   "text": "점심 9천 ㅋㅋ",
+   "expect": [
+    {
+     "kind": "expense",
+     "amount": 9000,
+     "date": "today"
+    }
+   ]
+  },
+  {
+   "id": 40,
+   "type": "R10",
+   "text": "모래 저녁7시 동창회",
+   "expect": [
+    {
+     "kind": "calendar",
+     "title": [
+      "동창회"
+     ],
+     "date": "day_after",
+     "time": [
+      "19:00"
+     ]
+    }
+   ]
+  }
+ ]
+}

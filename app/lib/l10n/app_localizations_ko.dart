@@ -3765,4 +3765,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get exhibitLogBadge => '입력한 문장을 개선용으로 기록하고 있어요';
+
+  @override
+  String fixSetTime(String time) {
+    return '$time로 정하기';
+  }
+
+  @override
+  String fixTimeSet(String time) {
+    return '$time로 정했어요';
+  }
 }

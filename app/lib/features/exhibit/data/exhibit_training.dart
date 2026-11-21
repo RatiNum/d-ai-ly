@@ -107,6 +107,14 @@ List<Map<String, dynamic>> applyExhibitFixes(
           a['date'] = f['to'];
           break;
         }
+      case 'set_time':
+        for (final c in out) {
+          final a = args(c);
+          if (c['name'] == 'add_calendar' && a['time'] == null) {
+            a['time'] = f['to'];
+            break;
+          }
+        }
       case 'clear_end':
         for (final c in out) {
           if (c['name'] == 'add_calendar' &&

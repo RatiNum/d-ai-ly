@@ -267,4 +267,35 @@ void main() {
       }
     });
   });
+
+  group('바로 고친 날짜', () {
+    test('새 기록 문장의 "X 말고/아니고 Y" 는 버린 날짜를 지운다', () {
+      expect(n('내일 말고 모레 3시 치과'), '모레 3시 치과');
+      expect(n('토요일 아니고 일요일 저녁 7시 약속'), '일요일 저녁 7시 약속');
+      expect(n('내일모레 오후 세시 반 미팅'), '모레 오후 3시 반 미팅');
+      expect(n('모레 치과, 글피 미용실'), '모레 치과, 3일 뒤 미용실');
+      expect(n('12월 3일 목요일 기말고사'), '12월 3일 기말고사');
+      expect(n('12월 3일(목) 기말고사'), '12월 3일 기말고사');
+      expect(n('12월 3일 목요일까지'), '12월 3일 목요일까지');
+      expect(
+        normalizeKoreanInputDetailed('내일은 아니고, 모레 회의').rules,
+        contains(NormalizeRule.dateSwap),
+      );
+    });
+
+    test('저장한 기록 고치기와 금액·시각 정정은 그대로 둔다', () {
+      for (final s in [
+        '회식 토요일 아니고 일요일로 옮겨줘',
+        '점심값 9천원 아니고 8천원이야',
+        '3시 말고 4시로 바꿔줘',
+        '치과 내일 말고 모레로 미뤄줘',
+      ]) {
+        expect(
+          normalizeKoreanInputDetailed(s).rules,
+          isNot(contains(NormalizeRule.dateSwap)),
+          reason: s,
+        );
+      }
+    });
+  });
 }

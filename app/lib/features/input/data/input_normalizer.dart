@@ -22,6 +22,9 @@ import 'short_forms.dart';
 ///   5. [NormalizeRule.spacing]     붙여 쓴 날짜·시각·금액 앞뒤 띄어쓰기, 붙여 쓴 '~하고' 연결
 ///   6. [NormalizeRule.typo]        도메인 낱말의 자모 한 개 오타(내알 → 내일, 3사 → 3시)
 ///   7. [NormalizeRule.wordOrder]   금액이 앞에 온 짧은 지출 메모('4500 커피 스벅' → '커피 스벅 4500')
+///   8. [NormalizeRule.dateSwap]    새 기록 문장 안에서 바로 고친 날짜('내일 말고 모레', '토요일 아니고
+///                                  일요일') — 버린 쪽 날짜를 지운다. 저장한 기록을 고치는 문장
+///                                  ('옮겨줘', '바꿔줘')과 금액·시각 정정('9천원 아니고 8천원')은 건드리지 않는다.
 enum NormalizeRule {
   noise,
   join,
@@ -30,6 +33,7 @@ enum NormalizeRule {
   spacing,
   typo,
   wordOrder,
+  dateSwap,
 }
 
 /// 정규화 결과 — 편 문장과 실제로 문장을 바꾼 규칙(적용 순서대로).
@@ -54,6 +58,7 @@ NormalizedInput normalizeKoreanInputDetailed(String text) {
   step(NormalizeRule.spacing, _restoreSpacing);
   step(NormalizeRule.typo, _fixTypos);
   step(NormalizeRule.wordOrder, _reorderSpendMemo);
+  step(NormalizeRule.dateSwap, _dropReplacedDate);
   final out = t.replaceAll(RegExp(r'\s+'), ' ').trim();
   // 정규화가 문장을 비우면(감정 자모뿐인 'ㅋㅋㅋ') 원문을 그대로 둔다 — 빈 제출이 되지 않게.
   return out.isEmpty
@@ -139,7 +144,15 @@ final _nael = RegExp(
 final _morae = RegExp(r'(?<![가-힣])모래(?=$|\s|에|까지|부터|는|도)');
 
 final _abbreviations = <(RegExp, String Function(Match))>[
-  (RegExp(r'(?<![가-힣])낼\s*모레'), (_) => '모레'),
+  (RegExp(r'(?<![가-힣])(?:낼|내일)\s*모레'), (_) => '모레'),
+  // 글피(모레의 다음 날) — 해석기는 모르는 말이라 같은 값의 '3일 뒤'로 옮긴다.
+  (RegExp(r'(?<![가-힣])글피'), (_) => '3일 뒤'),
+  // 'N월 N일 목요일' — 날짜를 말했으면 요일은 덧붙인 말이다. 해석기는 요일을 먼저 읽어
+  // 이번 주 그 요일로 저장하므로 요일을 뗀다(날짜와 요일이 어긋나도 말한 날짜를 따른다).
+  (
+    RegExp(r'(\d{1,2}\s*월\s*\d{1,2}\s*일)\s*\(?[월화수목금토일](?:요일)?\)?(?![가-힣])'),
+    (m) => m.group(1)!,
+  ),
   (RegExp(r'(?<![가-힣])다담\s*주'), (_) => '다다음 주'),
   (RegExp(r'(?<![가-힣])담\s*주'), (_) => '다음 주'),
   (RegExp(r'(?<![가-힣])담\s*달'), (_) => '다음 달'),
@@ -649,3 +662,20 @@ String _reorderSpendMemo(String t) {
   }
   return [...days, ...items, words[amounts.single]].join(' ');
 }
+
+// ── 8. 바로 고친 날짜 ──────────────────────────────────────────────────────────
+
+/// 날짜 말 하나 — 상대어, (이번·다음 주) 요일, N월 N일.
+const _dateWord =
+    r'(?:오늘|내일|모레|글피|(?:(?:이번|다음|다다음)\s*주\s*)?[월화수목금토일]요일|\d{1,2}\s*월\s*\d{1,2}\s*일)';
+
+/// '<날짜>(은/는) 말고/아니고/아니라(,) <날짜>' — 앞 날짜와 부정어를 지운다.
+final _dateSwap = RegExp(
+  '$_dateWord\\s*(?:은|는)?\\s*(?:말고|아니고|아니라)\\s*,?\\s*(?=$_dateWord)',
+);
+
+/// 저장한 기록을 고치는 말 — 이런 문장의 '아니고'는 고치기 함수가 읽는다.
+final _editVerb = RegExp(r'옮겨|바꿔|바꾸|미뤄|미루|변경|수정|당겨|고쳐');
+
+String _dropReplacedDate(String t) =>
+    _editVerb.hasMatch(t) ? t : t.replaceAll(_dateSwap, '');

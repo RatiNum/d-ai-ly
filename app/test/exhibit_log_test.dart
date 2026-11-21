@@ -97,6 +97,20 @@ void main() {
       expect(a, {'amount': 9000, 'category': '식비', 'date': '2026-11-25'});
     });
 
+    test('시각 정하기 칩은 종일 일정에 그 시각을 넣어 반영한다', () {
+      final rows = exhibitTrainingRows([
+        _input('a', '금욜 저녁 회식', [
+          {
+            'name': 'add_calendar',
+            'arguments': {'title': '회식', 'date': '2026-11-27'},
+          },
+        ]),
+        _fix('a', 'set_time', {'target': 'calendar', 'to': '19:00'}),
+      ]);
+      final a = ((rows.single['expected']! as List).single as Map)['arguments'];
+      expect(a, {'title': '회식', 'date': '2026-11-27', 'time': '19:00'});
+    });
+
     test('되돌린 입력·실패한 입력은 정답을 비워 둔다', () {
       final rows = exhibitTrainingRows([
         _input('a', '커피 4500', [

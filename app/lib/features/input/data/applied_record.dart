@@ -83,6 +83,7 @@ class AppliedRecord {
   /// [clearEnd] 면 끝 시각(과 평소 길이 표시)을 비운다.
   AppliedRecord copyWith({
     String? date,
+    String? time,
     String? month,
     String? category,
     bool clearCategory = false,
@@ -92,7 +93,7 @@ class AppliedRecord {
     id: id,
     title: title,
     date: date ?? this.date,
-    time: time,
+    time: time ?? this.time,
     endTime: clearEnd ? null : endTime,
     usualMinutes: clearEnd ? null : usualMinutes,
     amount: amount,

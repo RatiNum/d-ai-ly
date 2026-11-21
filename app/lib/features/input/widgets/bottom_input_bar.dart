@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/verification_note.dart';
 import '../../../core/launch/app_actions.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
@@ -675,6 +676,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             dispatcher.applied,
             text,
             today: ref.read(currentDayProvider),
+            // 문장에 없어 검증이 지운 시각 — '시각 정하기' 칩으로 제안만 한다.
+            removedTime: logic.notes
+                .where((n) => n.kind == NoteKind.inventedTimeRemoved)
+                .map((n) => n.before)
+                .firstOrNull,
           ),
         );
       }
@@ -1187,6 +1193,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               label: l.fixClearEnd,
               onPressed: () => _clearEnd(fix),
             ),
+          if (fix.suggestTime case final time?)
+            AssistChip(
+              icon: Icons.schedule_outlined,
+              label: l.fixSetTime(clockLabel(time, korean: _korean)),
+              onPressed: () => _setTime(fix, time),
+            ),
         ],
       ),
     );
@@ -1216,6 +1228,29 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       );
     } catch (e) {
       debugPrint('quick fix (day) error: $e');
+      showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
+    }
+  }
+
+  bool get _korean => Localizations.localeOf(context).languageCode == 'ko';
+
+  /// 시각 정하기 칩 — 문장에 없어 종일로 저장한 일정에, 모델이 넣었던 시각을 사용자가 골라서 넣는다.
+  Future<void> _setTime(QuickFix fix, String time) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final label = clockLabel(time, korean: _korean);
+    final r = fix.record;
+    try {
+      final next = await container
+          .read(recordCorrectionServiceProvider)
+          .setTime(r, time);
+      _refreshAfterFix(container, r, next);
+      final rest = fix.withRecord(next);
+      if (mounted) _setFix(rest.isEmpty ? null : rest);
+      showAppSnack(messenger, l.fixTimeSet(label), replace: true);
+    } catch (e) {
+      debugPrint('quick fix (time) error: $e');
       showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
     }
   }

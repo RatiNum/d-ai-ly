@@ -23,6 +23,11 @@ const _kindOf = {
   'add_income': 'income',
   'create_goal': 'goal',
   'request_clarification': 'q',
+  // 사전 점검 묶음(docs/experiments/redteam)용 — compare_50·noisy 의 기대값에는 나오지 않는다.
+  'add_task': 'task',
+  'complete_task': 'task_done',
+  'edit_record': 'edit',
+  'delete_record': 'delete',
 };
 
 /// 채점 결과 한 건. [score] 는 0 또는 1.
@@ -118,7 +123,7 @@ bool _titleOk(Map e, Map args) {
     }
     return (true, false, '');
   }
-  if (kind == 'goal') {
+  if (kind == 'goal' || kind == 'task') {
     final ok = _titleOk(e, args);
     return (ok, false, ok ? '' : 'title');
   }
@@ -143,8 +148,11 @@ CaseScore scoreCase(
   List<Map<String, dynamic>> allCalls,
   DateTime today,
 ) {
+  // none 문장의 allow: 새 기록을 만들면 안 되지만 고치기·지우기는 맞는 답이다('치과 취소됐어').
+  final allow = ((c['allow'] as List?) ?? const []).cast<String>();
   final calls = allCalls
       .where((x) => x['name'] != 'request_clarification')
+      .where((x) => !allow.contains(_kindOf[x['name']]))
       .toList();
   if (c['none'] == true) {
     if (calls.isNotEmpty) {

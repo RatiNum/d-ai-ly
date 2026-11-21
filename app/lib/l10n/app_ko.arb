@@ -2463,5 +2463,9 @@
   "exhibitLogClearTitle": "전시 기록을 모두 지울까요?",
   "exhibitLogClearBody": "이 기기에 남은 입력·정정 기록이 지워져요. 남기려면 먼저 내보내 두세요.",
   "exhibitLogCleared": "전시 기록을 지웠어요",
-  "exhibitLogBadge": "입력한 문장을 개선용으로 기록하고 있어요"
+  "exhibitLogBadge": "입력한 문장을 개선용으로 기록하고 있어요",
+  "fixSetTime": "{time}로 정하기",
+  "@fixSetTime": {"placeholders": {"time": {"type": "String"}}},
+  "fixTimeSet": "{time}로 정했어요",
+  "@fixTimeSet": {"placeholders": {"time": {"type": "String"}}}
 }

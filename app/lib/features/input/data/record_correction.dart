@@ -18,6 +18,8 @@ import 'short_forms.dart';
 ///   · 지출 날짜 오늘 ↔ 어제, 지출 분류(분류 메뉴)
 ///   · 날짜 말 없는 일정 오늘 ↔ 내일
 ///   · 평소 길이로 채운 일정의 끝 시각 빼기
+///   · 문장에 없어서 검증이 지운 시각 다시 정하기('저녁 회식' → 종일로 저장, 칩 '오후 7:00로 정하기').
+///     값은 지어내 저장하지 않되, 사용자가 원하면 한 번에 정하게 한다.
 /// 문장에 날짜 말이나 분류 이름이 있었으면 그 값은 사용자가 말한 것이라 칩이 없다.
 /// 한 번에 하나만 저장한 경우에만 띄운다(여럿이면 어느 것을 고치는지 칩이 말하지 못한다).
 @immutable
@@ -27,6 +29,7 @@ class QuickFix {
     required this.moveDay,
     required this.recategorize,
     this.clearEnd = false,
+    this.suggestTime,
   });
 
   final AppliedRecord record;
@@ -40,13 +43,19 @@ class QuickFix {
   /// '끝 시각 빼기' 칩(평소 길이로 끝을 채운 일정만)을 띄우는가.
   final bool clearEnd;
 
+  /// '시각 정하기' 칩이 제안할 시각('HH:MM') — 모델이 넣었다가 문장에 없어 검증이 지운 값.
+  /// 종일로 저장된 일정에만 띄운다.
+  final String? suggestTime;
+
   /// 띄울 칩이 하나도 없는가.
-  bool get isEmpty => !moveDay && !recategorize && !clearEnd;
+  bool get isEmpty =>
+      !moveDay && !recategorize && !clearEnd && suggestTime == null;
 
   static QuickFix? from(
     List<AppliedRecord> applied,
     String text, {
     required DateTime today,
+    String? removedTime,
   }) {
     if (applied.length != 1) return null;
     final r = applied.single;
@@ -56,6 +65,7 @@ class QuickFix {
     final bool moveDay;
     final bool recategorize;
     var clearEnd = false;
+    String? suggestTime;
     switch (r.kind) {
       case 'expense':
         final day = r.date ?? t;
@@ -66,6 +76,11 @@ class QuickFix {
         moveDay = !saidDay && (r.date == t || r.date == ymd(_shift(today, 1)));
         recategorize = false;
         clearEnd = r.usualMinutes != null && r.endTime != null;
+        if (r.time == null &&
+            removedTime != null &&
+            RegExp(r'^\d{2}:\d{2}$').hasMatch(removedTime)) {
+          suggestTime = removedTime;
+        }
       default:
         return null;
     }
@@ -74,6 +89,7 @@ class QuickFix {
       moveDay: moveDay,
       recategorize: recategorize,
       clearEnd: clearEnd,
+      suggestTime: suggestTime,
     );
     return fix.isEmpty ? null : fix;
   }
@@ -91,6 +107,7 @@ class QuickFix {
     moveDay: moveDay,
     recategorize: recategorize,
     clearEnd: clearEnd && r.endTime != null,
+    suggestTime: r.time == null ? suggestTime : null,
   );
 
   static DateTime _shift(DateTime d, int days) =>
@@ -125,6 +142,14 @@ class RecordCorrectionService {
     return r.copyWith(date: day);
   }
 
+  /// 종일로 저장한 일정에 시각을 정한다('시각 정하기' 칩). 알림은 리포지토리가 새 시각으로 맞춘다.
+  Future<AppliedRecord> setTime(AppliedRecord r, String time) async {
+    UsabilityProbe.corrected();
+    ExhibitProbe.corrected('set_time', {'target': r.kind, 'to': time});
+    await calendar.updateEvent(r.id!, time: time);
+    return r.copyWith(time: time);
+  }
+
   /// 평소 길이로 채운 끝 시각을 뺀다(시작 시각만 남는다).
   Future<AppliedRecord> clearEnd(AppliedRecord r) async {
     UsabilityProbe.corrected();
@@ -144,4 +169,14 @@ class RecordCorrectionService {
     );
     return r.copyWith(category: category, clearCategory: category == null);
   }
+}
+
+/// 'HH:MM' → '오후 7:00' / '7:00 PM' — 칩·알림 문구용.
+String clockLabel(String hhmm, {required bool korean}) {
+  final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(hhmm);
+  if (m == null) return hhmm;
+  final h = int.parse(m.group(1)!);
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  if (korean) return '${h < 12 ? '오전' : '오후'} $h12:${m.group(2)}';
+  return '$h12:${m.group(2)} ${h < 12 ? 'AM' : 'PM'}';
 }

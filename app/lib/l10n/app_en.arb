@@ -1937,5 +1937,7 @@
   "exhibitLogClearTitle": "Clear the whole exhibition log?",
   "exhibitLogClearBody": "Input and correction records on this device will be deleted. Export them first to keep them.",
   "exhibitLogCleared": "Exhibition log cleared",
-  "exhibitLogBadge": "Inputs are being logged to improve the app"
+  "exhibitLogBadge": "Inputs are being logged to improve the app",
+  "fixSetTime": "Set to {time}",
+  "fixTimeSet": "Set to {time}"
 }
