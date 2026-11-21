@@ -1,0 +1,2076 @@
+{
+ "today": "2026-11-26",
+ "cases": "redteam_cases.json",
+ "results": [
+  {
+   "id": 1,
+   "run": 1,
+   "text": "모레 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "time": "15:00",
+      "date": "2026-11-28"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 963,
+   "error": null
+  },
+  {
+   "id": 2,
+   "run": 1,
+   "text": "일요일 저녁 7시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-29",
+      "title": "약속",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 665,
+   "error": null
+  },
+  {
+   "id": 3,
+   "run": 1,
+   "text": "치과 예약 취소됐어",
+   "calls": [
+    {
+     "name": "delete_record",
+     "arguments": {
+      "kind": "event",
+      "target_hint": "치과 예약"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 635,
+   "error": null
+  },
+  {
+   "id": 4,
+   "run": 1,
+   "text": "회의 3시에서 4시 로 바꿔줘",
+   "calls": [
+    {
+     "name": "edit_record",
+     "arguments": {
+      "kind": "event",
+      "new_time": "4시",
+      "target_hint": "회의 3시"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 713,
+   "error": null
+  },
+  {
+   "id": 5,
+   "run": 1,
+   "text": "내일 3시부터 5시까지 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-27",
+      "title": "회의",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 671,
+   "error": null
+  },
+  {
+   "id": 6,
+   "run": 1,
+   "text": "이번 주말 부산 여행",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "부산 여행",
+      "date": "2026-11-28"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 565,
+   "error": null
+  },
+  {
+   "id": 7,
+   "run": 1,
+   "text": "다음 달 5일 월세 50만원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "date": "2026-12-05",
+      "category": "주거",
+      "merchant": "월세",
+      "amount": 500000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 655,
+   "error": null
+  },
+  {
+   "id": 8,
+   "run": 1,
+   "text": "점심 만원인데 반은 친구가 냄",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "점심",
+      "category": "식비",
+      "amount": 5000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 688,
+   "error": null
+  },
+  {
+   "id": 9,
+   "run": 1,
+   "text": "택시비 1만 2천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "교통",
+      "amount": 12000,
+      "merchant": "택시"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 597,
+   "error": null
+  },
+  {
+   "id": 10,
+   "run": 1,
+   "text": "편의점 3,500원 결제",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 3500,
+      "merchant": "편의점"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 711,
+   "error": null
+  },
+  {
+   "id": 11,
+   "run": 1,
+   "text": "월급 들어옴 250만원",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "category": "급여",
+      "amount": 2500000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 693,
+   "error": null
+  },
+  {
+   "id": 12,
+   "run": 1,
+   "text": "용돈 5만원 받았어",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "is_recurring": 0,
+      "amount": 50000,
+      "category": "용돈"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 628,
+   "error": null
+  },
+  {
+   "id": 13,
+   "run": 1,
+   "text": "어제 저녁 치킨 2만 3천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "date": "어제",
+      "merchant": "치킨",
+      "amount": 23000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 537,
+   "error": null
+  },
+  {
+   "id": 14,
+   "run": 1,
+   "text": "다음주 수요일 오후 2시 면접",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "14:00",
+      "title": "면접",
+      "date": "2026-12-02"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 818,
+   "error": null
+  },
+  {
+   "id": 15,
+   "run": 1,
+   "text": "이번 달 말에 보고서 마감",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "보고서 마감",
+      "date": "2026-11-30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 622,
+   "error": null
+  },
+  {
+   "id": 16,
+   "run": 1,
+   "text": "3일 뒤 오전 9시 병원",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "09:00",
+      "date": "2026-11-29",
+      "ampm_inferred": 0,
+      "title": "병원"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 665,
+   "error": null
+  },
+  {
+   "id": 17,
+   "run": 1,
+   "text": "크리스마스 저녁 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "크리스마스 저녁 약속",
+      "date": "2026-12-25"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 695,
+   "error": null
+  },
+  {
+   "id": 18,
+   "run": 1,
+   "text": "모레 오후 3시 반 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:30",
+      "date": "2026-11-28",
+      "title": "미팅"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 746,
+   "error": null
+  },
+  {
+   "id": 19,
+   "run": 1,
+   "text": "12월 3일 기말고사",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "기말고사",
+      "date": "2026-12-03"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 735,
+   "error": null
+  },
+  {
+   "id": 20,
+   "run": 1,
+   "text": "토요일 점심 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-28",
+      "title": "토요일 점심 약속"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 633,
+   "error": null
+  },
+  {
+   "id": 21,
+   "run": 1,
+   "text": "새벽 2시 알람",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "02:00",
+      "label": "새벽 2시 알람"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 721,
+   "error": null
+  },
+  {
+   "id": 22,
+   "run": 1,
+   "text": "내일 정오 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "date": "2026-11-27",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 731,
+   "error": null
+  },
+  {
+   "id": 23,
+   "run": 1,
+   "text": "내일 8시 헬스",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "헬스",
+      "ampm_inferred": 1,
+      "time": "20:00",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 617,
+   "error": null
+  },
+  {
+   "id": 24,
+   "run": 1,
+   "text": "내일 9시 회의하고 점심에 김밥 4천원 먹었어",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "date": "2026-11-27",
+      "time": "09:00"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 4000,
+      "date": "2026-11-27",
+      "merchant": "김밥"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 856,
+   "error": null
+  },
+  {
+   "id": 25,
+   "run": 1,
+   "text": "모레 치과, 3일 뒤 미용실",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-28",
+      "title": "치과"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "미용실",
+      "date": "2026-11-29"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 719,
+   "error": null
+  },
+  {
+   "id": 26,
+   "run": 1,
+   "text": "매일 아침 7시 알람이랑 오늘 커피 5천원",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "repeat": "daily",
+      "time": "07:00",
+      "label": "매일 아침 7시 알람"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "커피",
+      "date": "2026-11-26",
+      "amount": 5000,
+      "category": "카페"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 924,
+   "error": null
+  },
+  {
+   "id": 27,
+   "run": 1,
+   "text": "tomorrow 오후 3시 meeting",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-27",
+      "time": "15:00",
+      "title": "meeting"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 665,
+   "error": null
+  },
+  {
+   "id": 28,
+   "run": 1,
+   "text": "내일 오후 3시 스터디",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "스터디",
+      "date": "2026-11-27",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 654,
+   "error": null
+  },
+  {
+   "id": 29,
+   "run": 1,
+   "text": "lunch 12000원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 12000,
+      "category": "식비",
+      "merchant": "lunch"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 722,
+   "error": null
+  },
+  {
+   "id": 30,
+   "run": 1,
+   "text": "어제 영화 진짜 재밌었다",
+   "calls": [],
+   "q": false,
+   "ms": 857,
+   "error": null
+  },
+  {
+   "id": 31,
+   "run": 1,
+   "text": "3시간 동안 공부했어",
+   "calls": [],
+   "q": false,
+   "ms": 904,
+   "error": null
+  },
+  {
+   "id": 32,
+   "run": 1,
+   "text": "내일 비 온대",
+   "calls": [],
+   "q": false,
+   "ms": 835,
+   "error": null
+  },
+  {
+   "id": 33,
+   "run": 1,
+   "text": "치킨 먹고 싶다",
+   "calls": [],
+   "q": false,
+   "ms": 808,
+   "error": null
+  },
+  {
+   "id": 34,
+   "run": 1,
+   "text": "만원의 행복이 뭔지 알아?",
+   "calls": [],
+   "q": false,
+   "ms": 864,
+   "error": null
+  },
+  {
+   "id": 35,
+   "run": 1,
+   "text": "보고서 쓰기 할 일에 추가",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-26",
+      "title": "보고서 쓰기"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 802,
+   "error": null
+  },
+  {
+   "id": 36,
+   "run": 1,
+   "text": "한 달에 책 4권 읽기 목표",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "title": "한 달에 책 4권 읽기",
+      "target_value": 4,
+      "type": "project"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 736,
+   "error": null
+  },
+  {
+   "id": 37,
+   "run": 1,
+   "text": "내일 오후 3시 치과예얏",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-27",
+      "time": "15:00",
+      "title": "치과예얏"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 682,
+   "error": null
+  },
+  {
+   "id": 38,
+   "run": 1,
+   "text": "다음 주 월요일 9시반 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-30",
+      "time": "09:30",
+      "title": "회의"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 627,
+   "error": null
+  },
+  {
+   "id": 39,
+   "run": 1,
+   "text": "점심 9천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9000,
+      "category": "식비"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 723,
+   "error": null
+  },
+  {
+   "id": 40,
+   "run": 1,
+   "text": "모레 저녁 7시 동창회",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "동창회",
+      "date": "2026-11-28",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 687,
+   "error": null
+  },
+  {
+   "id": 1,
+   "run": 2,
+   "text": "모레 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-11-28",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1335,
+   "error": null
+  },
+  {
+   "id": 2,
+   "run": 2,
+   "text": "일요일 저녁 7시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-29",
+      "title": "약속",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 821,
+   "error": null
+  },
+  {
+   "id": 3,
+   "run": 2,
+   "text": "치과 예약 취소됐어",
+   "calls": [
+    {
+     "name": "delete_record",
+     "arguments": {
+      "target_hint": "치과 예약",
+      "kind": "event"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 598,
+   "error": null
+  },
+  {
+   "id": 4,
+   "run": 2,
+   "text": "회의 3시에서 4시 로 바꿔줘",
+   "calls": [
+    {
+     "name": "edit_record",
+     "arguments": {
+      "target_hint": "회의 3시",
+      "kind": "event",
+      "new_time": "4시"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 569,
+   "error": null
+  },
+  {
+   "id": 5,
+   "run": 2,
+   "text": "내일 3시부터 5시까지 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-27",
+      "time": "15:00",
+      "title": "회의"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 893,
+   "error": null
+  },
+  {
+   "id": 6,
+   "run": 2,
+   "text": "이번 주말 부산 여행",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "이번 주말 부산 여행",
+      "date": "2026-11-28"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 644,
+   "error": null
+  },
+  {
+   "id": 7,
+   "run": 2,
+   "text": "다음 달 5일 월세 50만원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "date": "2026-12-05",
+      "amount": 500000,
+      "merchant": "월세"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1212,
+   "error": null
+  },
+  {
+   "id": 8,
+   "run": 2,
+   "text": "점심 만원인데 반은 친구가 냄",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000,
+      "category": "식비",
+      "merchant": "점심"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 605,
+   "error": null
+  },
+  {
+   "id": 9,
+   "run": 2,
+   "text": "택시비 1만 2천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 12000,
+      "merchant": "택시",
+      "category": "교통"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 577,
+   "error": null
+  },
+  {
+   "id": 10,
+   "run": 2,
+   "text": "편의점 3,500원 결제",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 3500,
+      "merchant": "편의점"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 645,
+   "error": null
+  },
+  {
+   "id": 11,
+   "run": 2,
+   "text": "월급 들어옴 250만원",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "category": "급여",
+      "is_recurring": 0,
+      "amount": 2500000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 729,
+   "error": null
+  },
+  {
+   "id": 12,
+   "run": 2,
+   "text": "용돈 5만원 받았어",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "is_recurring": 0,
+      "amount": 50000,
+      "category": "용돈"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 649,
+   "error": null
+  },
+  {
+   "id": 13,
+   "run": 2,
+   "text": "어제 저녁 치킨 2만 3천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "date": "어제",
+      "amount": 23000,
+      "merchant": "치킨"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 574,
+   "error": null
+  },
+  {
+   "id": 14,
+   "run": 2,
+   "text": "다음주 수요일 오후 2시 면접",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "면접",
+      "date": "2026-12-02",
+      "time": "14:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 653,
+   "error": null
+  },
+  {
+   "id": 15,
+   "run": 2,
+   "text": "이번 달 말에 보고서 마감",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-30",
+      "title": "보고서 마감"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 754,
+   "error": null
+  },
+  {
+   "id": 16,
+   "run": 2,
+   "text": "3일 뒤 오전 9시 병원",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-29",
+      "time": "09:00",
+      "title": "병원",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 685,
+   "error": null
+  },
+  {
+   "id": 17,
+   "run": 2,
+   "text": "크리스마스 저녁 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "크리스마스 저녁 약속",
+      "date": "2026-12-25"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 639,
+   "error": null
+  },
+  {
+   "id": 18,
+   "run": 2,
+   "text": "모레 오후 3시 반 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-28",
+      "ampm_inferred": 0,
+      "time": "15:30",
+      "title": "미팅"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 704,
+   "error": null
+  },
+  {
+   "id": 19,
+   "run": 2,
+   "text": "12월 3일 기말고사",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "기말고사",
+      "date": "2026-12-03"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 748,
+   "error": null
+  },
+  {
+   "id": 20,
+   "run": 2,
+   "text": "토요일 점심 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "토요일 점심 약속",
+      "date": "2026-11-28"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 733,
+   "error": null
+  },
+  {
+   "id": 21,
+   "run": 2,
+   "text": "새벽 2시 알람",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "02:00",
+      "label": "새벽 2시 알람"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 832,
+   "error": null
+  },
+  {
+   "id": 22,
+   "run": 2,
+   "text": "내일 정오 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "정오 회의",
+      "time": "12:00",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 645,
+   "error": null
+  },
+  {
+   "id": 23,
+   "run": 2,
+   "text": "내일 8시 헬스",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "time": "20:00",
+      "title": "헬스",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 713,
+   "error": null
+  },
+  {
+   "id": 24,
+   "run": 2,
+   "text": "내일 9시 회의하고 점심에 김밥 4천원 먹었어",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "09:00",
+      "date": "2026-11-27",
+      "title": "회의"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "김밥",
+      "amount": 4000,
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 826,
+   "error": null
+  },
+  {
+   "id": 25,
+   "run": 2,
+   "text": "모레 치과, 3일 뒤 미용실",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-28",
+      "title": "치과"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "미용실",
+      "date": "2026-11-29"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 739,
+   "error": null
+  },
+  {
+   "id": 26,
+   "run": 2,
+   "text": "매일 아침 7시 알람이랑 오늘 커피 5천원",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "기상",
+      "repeat": "daily",
+      "time": "07:00"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "카페",
+      "merchant": "커피",
+      "amount": 5000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 834,
+   "error": null
+  },
+  {
+   "id": 27,
+   "run": 2,
+   "text": "tomorrow 오후 3시 meeting",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-27",
+      "time": "15:00",
+      "title": "meeting"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 761,
+   "error": null
+  },
+  {
+   "id": 28,
+   "run": 2,
+   "text": "내일 오후 3시 스터디",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "스터디",
+      "time": "15:00",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 884,
+   "error": null
+  },
+  {
+   "id": 29,
+   "run": 2,
+   "text": "lunch 12000원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "lunch",
+      "amount": 12000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 755,
+   "error": null
+  },
+  {
+   "id": 30,
+   "run": 2,
+   "text": "어제 영화 진짜 재밌었다",
+   "calls": [],
+   "q": false,
+   "ms": 819,
+   "error": null
+  },
+  {
+   "id": 31,
+   "run": 2,
+   "text": "3시간 동안 공부했어",
+   "calls": [],
+   "q": false,
+   "ms": 991,
+   "error": null
+  },
+  {
+   "id": 32,
+   "run": 2,
+   "text": "내일 비 온대",
+   "calls": [],
+   "q": false,
+   "ms": 774,
+   "error": null
+  },
+  {
+   "id": 33,
+   "run": 2,
+   "text": "치킨 먹고 싶다",
+   "calls": [],
+   "q": false,
+   "ms": 845,
+   "error": null
+  },
+  {
+   "id": 34,
+   "run": 2,
+   "text": "만원의 행복이 뭔지 알아?",
+   "calls": [],
+   "q": false,
+   "ms": 799,
+   "error": null
+  },
+  {
+   "id": 35,
+   "run": 2,
+   "text": "보고서 쓰기 할 일에 추가",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "보고서 쓰기",
+      "date": "2026-11-26"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 756,
+   "error": null
+  },
+  {
+   "id": 36,
+   "run": 2,
+   "text": "한 달에 책 4권 읽기 목표",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "target_value": 4,
+      "title": "한 달에 책 4권 읽기",
+      "type": "habit"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 668,
+   "error": null
+  },
+  {
+   "id": 37,
+   "run": 2,
+   "text": "내일 오후 3시 치과예얏",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "title": "치과예얏",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 778,
+   "error": null
+  },
+  {
+   "id": 38,
+   "run": 2,
+   "text": "다음 주 월요일 9시반 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-30",
+      "title": "회의",
+      "time": "09:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 688,
+   "error": null
+  },
+  {
+   "id": 39,
+   "run": 2,
+   "text": "점심 9천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 9000,
+      "category": "식비"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 790,
+   "error": null
+  },
+  {
+   "id": 40,
+   "run": 2,
+   "text": "모레 저녁 7시 동창회",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "date": "2026-11-28",
+      "title": "동창회"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 623,
+   "error": null
+  },
+  {
+   "id": 1,
+   "run": 3,
+   "text": "모레 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "time": "15:00",
+      "date": "2026-11-28"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 790,
+   "error": null
+  },
+  {
+   "id": 2,
+   "run": 3,
+   "text": "일요일 저녁 7시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "약속",
+      "time": "19:00",
+      "date": "2026-11-29"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 693,
+   "error": null
+  },
+  {
+   "id": 3,
+   "run": 3,
+   "text": "치과 예약 취소됐어",
+   "calls": [
+    {
+     "name": "delete_record",
+     "arguments": {
+      "kind": "event",
+      "target_hint": "치과 예약"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 571,
+   "error": null
+  },
+  {
+   "id": 4,
+   "run": 3,
+   "text": "회의 3시에서 4시 로 바꿔줘",
+   "calls": [
+    {
+     "name": "edit_record",
+     "arguments": {
+      "target_hint": "회의 3시",
+      "new_time": "4시",
+      "kind": "event"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 698,
+   "error": null
+  },
+  {
+   "id": 5,
+   "run": 3,
+   "text": "내일 3시부터 5시까지 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "title": "회의",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 694,
+   "error": null
+  },
+  {
+   "id": 6,
+   "run": 3,
+   "text": "이번 주말 부산 여행",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-28",
+      "title": "부산 여행"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 754,
+   "error": null
+  },
+  {
+   "id": 7,
+   "run": 3,
+   "text": "다음 달 5일 월세 50만원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "월세",
+      "amount": 500000,
+      "category": "주거",
+      "date": "2026-12-05"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 778,
+   "error": null
+  },
+  {
+   "id": 8,
+   "run": 3,
+   "text": "점심 만원인데 반은 친구가 냄",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "점심",
+      "amount": 5000,
+      "category": "식비"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 646,
+   "error": null
+  },
+  {
+   "id": 9,
+   "run": 3,
+   "text": "택시비 1만 2천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 12000,
+      "merchant": "택시",
+      "category": "교통"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 627,
+   "error": null
+  },
+  {
+   "id": 10,
+   "run": 3,
+   "text": "편의점 3,500원 결제",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 3500,
+      "merchant": "편의점"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 825,
+   "error": null
+  },
+  {
+   "id": 11,
+   "run": 3,
+   "text": "월급 들어옴 250만원",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "category": "급여",
+      "amount": 2500000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 676,
+   "error": null
+  },
+  {
+   "id": 12,
+   "run": 3,
+   "text": "용돈 5만원 받았어",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "is_recurring": 0,
+      "amount": 50000,
+      "category": "용돈"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 663,
+   "error": null
+  },
+  {
+   "id": 13,
+   "run": 3,
+   "text": "어제 저녁 치킨 2만 3천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "치킨",
+      "date": "2025-11-25",
+      "amount": 23000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 628,
+   "error": null
+  },
+  {
+   "id": 14,
+   "run": 3,
+   "text": "다음주 수요일 오후 2시 면접",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "14:00",
+      "title": "면접",
+      "date": "2026-12-02"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 740,
+   "error": null
+  },
+  {
+   "id": 15,
+   "run": 3,
+   "text": "이번 달 말에 보고서 마감",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "보고서 마감",
+      "date": "2026-11-30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 750,
+   "error": null
+  },
+  {
+   "id": 16,
+   "run": 3,
+   "text": "3일 뒤 오전 9시 병원",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "09:00",
+      "date": "2026-11-29",
+      "title": "병원",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 713,
+   "error": null
+  },
+  {
+   "id": 17,
+   "run": 3,
+   "text": "크리스마스 저녁 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "크리스마스 저녁 약속",
+      "date": "2026-12-25"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 650,
+   "error": null
+  },
+  {
+   "id": 18,
+   "run": 3,
+   "text": "모레 오후 3시 반 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:30",
+      "title": "미팅",
+      "date": "2026-11-28"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 731,
+   "error": null
+  },
+  {
+   "id": 19,
+   "run": 3,
+   "text": "12월 3일 기말고사",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-12-03",
+      "title": "기말고사"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 720,
+   "error": null
+  },
+  {
+   "id": 20,
+   "run": 3,
+   "text": "토요일 점심 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-28",
+      "title": "토요일 점심 약속"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 632,
+   "error": null
+  },
+  {
+   "id": 21,
+   "run": 3,
+   "text": "새벽 2시 알람",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "02:00",
+      "label": "새벽 2시 알람"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1418,
+   "error": null
+  },
+  {
+   "id": 22,
+   "run": 3,
+   "text": "내일 정오 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "정오 회의",
+      "time": "12:00",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 610,
+   "error": null
+  },
+  {
+   "id": 23,
+   "run": 3,
+   "text": "내일 8시 헬스",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "date": "2026-11-27",
+      "time": "20:00",
+      "title": "헬스"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 734,
+   "error": null
+  },
+  {
+   "id": 24,
+   "run": 3,
+   "text": "내일 9시 회의하고 점심에 김밥 4천원 먹었어",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-27",
+      "title": "회의",
+      "time": "09:00"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "date": "2026-11-26",
+      "merchant": "김밥",
+      "amount": 4000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 774,
+   "error": null
+  },
+  {
+   "id": 25,
+   "run": 3,
+   "text": "모레 치과, 3일 뒤 미용실",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-11-28"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "미용실",
+      "date": "2026-11-29"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 842,
+   "error": null
+  },
+  {
+   "id": 26,
+   "run": 3,
+   "text": "매일 아침 7시 알람이랑 오늘 커피 5천원",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "아침 7시 알람",
+      "time": "07:00",
+      "repeat": "daily"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 5000,
+      "category": "카페",
+      "merchant": "커피"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 806,
+   "error": null
+  },
+  {
+   "id": 27,
+   "run": 3,
+   "text": "tomorrow 오후 3시 meeting",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "meeting",
+      "time": "15:00",
+      "date": "2026-11-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 676,
+   "error": null
+  },
+  {
+   "id": 28,
+   "run": 3,
+   "text": "내일 오후 3시 스터디",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-27",
+      "time": "15:00",
+      "title": "스터디"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 801,
+   "error": null
+  },
+  {
+   "id": 29,
+   "run": 3,
+   "text": "lunch 12000원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "식비",
+      "merchant": "점심",
+      "amount": 12000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 769,
+   "error": null
+  },
+  {
+   "id": 30,
+   "run": 3,
+   "text": "어제 영화 진짜 재밌었다",
+   "calls": [],
+   "q": false,
+   "ms": 704,
+   "error": null
+  },
+  {
+   "id": 31,
+   "run": 3,
+   "text": "3시간 동안 공부했어",
+   "calls": [],
+   "q": false,
+   "ms": 771,
+   "error": null
+  },
+  {
+   "id": 32,
+   "run": 3,
+   "text": "내일 비 온대",
+   "calls": [],
+   "q": false,
+   "ms": 769,
+   "error": null
+  },
+  {
+   "id": 33,
+   "run": 3,
+   "text": "치킨 먹고 싶다",
+   "calls": [],
+   "q": false,
+   "ms": 759,
+   "error": null
+  },
+  {
+   "id": 34,
+   "run": 3,
+   "text": "만원의 행복이 뭔지 알아?",
+   "calls": [],
+   "q": false,
+   "ms": 734,
+   "error": null
+  },
+  {
+   "id": 35,
+   "run": 3,
+   "text": "보고서 쓰기 할 일에 추가",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "보고서 쓰기",
+      "date": "2026-11-26"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 765,
+   "error": null
+  },
+  {
+   "id": 36,
+   "run": 3,
+   "text": "한 달에 책 4권 읽기 목표",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "target_value": 4,
+      "title": "한 달에 책 4권 읽기",
+      "type": "habit"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 652,
+   "error": null
+  },
+  {
+   "id": 37,
+   "run": 3,
+   "text": "내일 오후 3시 치과예얏",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 0,
+      "title": "치과예얏",
+      "date": "2026-11-27",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 870,
+   "error": null
+  },
+  {
+   "id": 38,
+   "run": 3,
+   "text": "다음 주 월요일 9시반 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-30",
+      "time": "09:30",
+      "title": "회의"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1134,
+   "error": null
+  },
+  {
+   "id": 39,
+   "run": 3,
+   "text": "점심 9천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "식비",
+      "amount": 9000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 794,
+   "error": null
+  },
+  {
+   "id": 40,
+   "run": 3,
+   "text": "모레 저녁 7시 동창회",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 0,
+      "time": "19:00",
+      "title": "동창회",
+      "date": "2026-11-28"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 727,
+   "error": null
+  }
+ ]
+}

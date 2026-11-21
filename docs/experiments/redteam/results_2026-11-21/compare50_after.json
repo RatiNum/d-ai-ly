@@ -1,0 +1,3393 @@
+{
+ "today": "2026-10-13",
+ "cases": "compare_50.json",
+ "results": [
+  {
+   "id": 1,
+   "run": 1,
+   "text": "내일 오후 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "date": "2026-10-14",
+      "title": "치과"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 762,
+   "error": null
+  },
+  {
+   "id": 2,
+   "run": 1,
+   "text": "모레 오전 10시 팀 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "time": "10:00",
+      "date": "2026-10-15"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 669,
+   "error": null
+  },
+  {
+   "id": 3,
+   "run": 1,
+   "text": "10월 31일 저녁 6시 핼러윈 파티",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "18:00",
+      "date": "2026-10-31",
+      "title": "핼러윈 파티"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 724,
+   "error": null
+  },
+  {
+   "id": 4,
+   "run": 1,
+   "text": "오늘 밤 11시 약 먹기",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "약 먹기",
+      "time": "23:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 711,
+   "error": null
+  },
+  {
+   "id": 5,
+   "run": 1,
+   "text": "금요일 저녁 7시 반 회식",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-16",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 562,
+   "error": null
+  },
+  {
+   "id": 6,
+   "run": 1,
+   "text": "다음 주 화요일 오후 2시 교수님 면담",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-20",
+      "time": "14:00",
+      "title": "교수님 면담"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 511,
+   "error": null
+  },
+  {
+   "id": 7,
+   "run": 1,
+   "text": "11월 3일 오전 9시 건강검진",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 0,
+      "date": "2026-11-03",
+      "title": "건강검진",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 713,
+   "error": null
+  },
+  {
+   "id": 8,
+   "run": 1,
+   "text": "토요일 낮 12시 점심 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "점심 약속",
+      "date": "2026-10-18",
+      "time": "12:00",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 743,
+   "error": null
+  },
+  {
+   "id": 9,
+   "run": 1,
+   "text": "내일 아침 7시 기상",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "기상",
+      "time": "07:00",
+      "date": "2026-10-14"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 649,
+   "error": null
+  },
+  {
+   "id": 10,
+   "run": 1,
+   "text": "이번 주 일요일 오후 4시 축구",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-18",
+      "title": "축구",
+      "time": "16:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 700,
+   "error": null
+  },
+  {
+   "id": 11,
+   "run": 1,
+   "text": "다음 주 목요일 오전 10시 팀 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "date": "2026-10-22",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 659,
+   "error": null
+  },
+  {
+   "id": 12,
+   "run": 1,
+   "text": "다다음 주 월요일 오전 10시 발표",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "title": "발표",
+      "date": "2026-10-26",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 760,
+   "error": null
+  },
+  {
+   "id": 13,
+   "run": 1,
+   "text": "3일 뒤 오후 2시 병원",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "14:00",
+      "ampm_inferred": 0,
+      "date": "2026-10-16",
+      "title": "병원"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 758,
+   "error": null
+  },
+  {
+   "id": 14,
+   "run": 1,
+   "text": "일주일 뒤 저녁 8시 동창회",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "20:00",
+      "date": "2026-10-20",
+      "title": "동창회"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 726,
+   "error": null
+  },
+  {
+   "id": 15,
+   "run": 1,
+   "text": "이번 달 말일 오후 5시 월세 송금",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "17:00",
+      "date": "2026-10-31",
+      "title": "월세 송금"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 679,
+   "error": null
+  },
+  {
+   "id": 16,
+   "run": 1,
+   "text": "다음 달 1일 아침 9시 출근",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "출근",
+      "time": "09:00",
+      "date": "2026-11-01"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 682,
+   "error": null
+  },
+  {
+   "id": 17,
+   "run": 1,
+   "text": "지난주 화요일 저녁 7시 회식 기록해줘",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2025-10-07",
+      "time": "19:00",
+      "title": "회식"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 730,
+   "error": null
+  },
+  {
+   "id": 18,
+   "run": 1,
+   "text": "주말에 등산",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "등산",
+      "date": "2026-10-18"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 767,
+   "error": null
+  },
+  {
+   "id": 19,
+   "run": 1,
+   "text": "수요일 오후 1시 세미나",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-15",
+      "title": "세미나",
+      "ampm_inferred": 0,
+      "time": "13:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 790,
+   "error": null
+  },
+  {
+   "id": 20,
+   "run": 1,
+   "text": "월요일 아침 9시 주간회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "주간회의",
+      "date": "2026-10-19",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 647,
+   "error": null
+  },
+  {
+   "id": 21,
+   "run": 1,
+   "text": "내일 8시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "date": "2026-10-14",
+      "time": "20:00",
+      "title": "약속"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 644,
+   "error": null
+  },
+  {
+   "id": 22,
+   "run": 1,
+   "text": "수요일 9시 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "time": "09:00",
+      "title": "회의"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 727,
+   "error": null
+  },
+  {
+   "id": 23,
+   "run": 1,
+   "text": "모레 10시 수업",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-15",
+      "title": "수업",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 745,
+   "error": null
+  },
+  {
+   "id": 24,
+   "run": 1,
+   "text": "금요일 7시 회식",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-16",
+      "title": "회식",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 633,
+   "error": null
+  },
+  {
+   "id": 25,
+   "run": 1,
+   "text": "내일 6시 알람",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-14",
+      "label": "알람",
+      "time": "06:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 655,
+   "error": null
+  },
+  {
+   "id": 26,
+   "run": 1,
+   "text": "내일 11시 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "미팅",
+      "time": "11:00",
+      "ampm_inferred": 1,
+      "date": "2026-10-14"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 793,
+   "error": null
+  },
+  {
+   "id": 27,
+   "run": 1,
+   "text": "토요일 5시 영화",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "영화",
+      "date": "2026-10-18",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 611,
+   "error": null
+  },
+  {
+   "id": 28,
+   "run": 1,
+   "text": "월요일 8시 출근",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "title": "출근",
+      "time": "08:00",
+      "date": "2026-10-19"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 830,
+   "error": null
+  },
+  {
+   "id": 29,
+   "run": 1,
+   "text": "내일 2시 병원 가고 저녁엔 영화 예매",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "병원",
+      "time": "14:00",
+      "date": "2026-10-14"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "title": "영화 예매",
+      "ampm_inferred": 1
+     }
+    }
+   ],
+   "q": false,
+   "ms": 854,
+   "error": null
+  },
+  {
+   "id": 30,
+   "run": 1,
+   "text": "월요일 아침 9시 회의 잡고 점심값 만 원 기록",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "09:00",
+      "title": "회의",
+      "date": "2026-10-19"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 10000,
+      "category": "식비"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 704,
+   "error": null
+  },
+  {
+   "id": 31,
+   "run": 1,
+   "text": "다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-20",
+      "title": "동창회",
+      "ampm_inferred": 0,
+      "alarm_yn": 1,
+      "time": "19:00"
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "동창회",
+      "ampm_inferred": 0,
+      "date": "2026-10-20",
+      "time": "18:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 851,
+   "error": null
+  },
+  {
+   "id": 32,
+   "run": 1,
+   "text": "내일 오전 10시 치과, 오후 3시 은행",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "title": "치과",
+      "time": "10:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "은행",
+      "date": "2026-10-14",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 765,
+   "error": null
+  },
+  {
+   "id": 33,
+   "run": 1,
+   "text": "이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "title": "회식",
+      "time": "19:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "헬스",
+      "time": "10:00",
+      "ampm_inferred": 0,
+      "date": "2026-10-18"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 687,
+   "error": null
+  },
+  {
+   "id": 34,
+   "run": 1,
+   "text": "모레 아침 8시 출근 알람이랑 저녁 7시 요가",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "출근",
+      "date": "2026-10-15",
+      "time": "08:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "date": "2026-10-15",
+      "title": "요가"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 656,
+   "error": null
+  },
+  {
+   "id": 35,
+   "run": 1,
+   "text": "10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "14:00",
+      "alarm_yn": 1,
+      "title": "면접",
+      "date": "2026-10-20",
+      "ampm_inferred": 0
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "ampm_inferred": 0,
+      "date": "2026-10-19",
+      "label": "면접 알림",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 852,
+   "error": null
+  },
+  {
+   "id": 36,
+   "run": 1,
+   "text": "내일 오후 3시 치과 예약하고 점심값 9천원 썼어",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과 예약",
+      "date": "2026-10-14",
+      "time": "15:00"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "점심값",
+      "date": "2026-10-13",
+      "amount": 9000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 784,
+   "error": null
+  },
+  {
+   "id": 37,
+   "run": 1,
+   "text": "다음 주 화요일 3시에 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "date": "2026-10-20",
+      "title": "미팅"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 681,
+   "error": null
+  },
+  {
+   "id": 38,
+   "run": 1,
+   "text": "내일 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "date": "2026-10-14",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 641,
+   "error": null
+  },
+  {
+   "id": 39,
+   "run": 1,
+   "text": "내일 저녁 7시 반 친구랑 밥",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "time": "19:30",
+      "title": "친구랑 밥"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 732,
+   "error": null
+  },
+  {
+   "id": 40,
+   "run": 1,
+   "text": "이번주 금요일 저녁 회식 있음",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-16"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 688,
+   "error": null
+  },
+  {
+   "id": 41,
+   "run": 1,
+   "text": "모레 아침 8시 알람 맞춰줘",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "ampm_inferred": 1,
+      "time": "08:00",
+      "label": "모레 아침 8시 알람",
+      "date": "2026-10-15"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 746,
+   "error": null
+  },
+  {
+   "id": 42,
+   "run": 1,
+   "text": "다다음 주 월요일 오전 10시 발표 잡아줘",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-26",
+      "time": "10:00",
+      "title": "발표",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 744,
+   "error": null
+  },
+  {
+   "id": 43,
+   "run": 1,
+   "text": "모레 점심 12시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-15",
+      "title": "약속",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 628,
+   "error": null
+  },
+  {
+   "id": 44,
+   "run": 1,
+   "text": "금요일 밤 11시 반 야근 끝",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-16",
+      "title": "야근 끝",
+      "time": "23:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 747,
+   "error": null
+  },
+  {
+   "id": 45,
+   "run": 1,
+   "text": "요즘 너무 피곤하다",
+   "calls": [],
+   "q": false,
+   "ms": 698,
+   "error": null
+  },
+  {
+   "id": 46,
+   "run": 1,
+   "text": "오늘 날씨 어때?",
+   "calls": [],
+   "q": false,
+   "ms": 857,
+   "error": null
+  },
+  {
+   "id": 47,
+   "run": 1,
+   "text": "기록해줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "missing_fields": [
+       "title",
+       "date"
+      ],
+      "question_ko": "어떤 내용을 기록해 드릴까요?",
+      "intent": "add_calendar"
+     }
+    }
+   ],
+   "q": true,
+   "ms": 633,
+   "error": null
+  },
+  {
+   "id": 48,
+   "run": 1,
+   "text": "그거 다음 주로 미뤄줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "어떤 일정을 다음 주로나 미룰까요?",
+      "missing_fields": [
+       "target_hint"
+      ],
+      "intent": "edit_record"
+     }
+    }
+   ],
+   "q": true,
+   "ms": 726,
+   "error": null
+  },
+  {
+   "id": 49,
+   "run": 1,
+   "text": "3시라는 숫자가 좋아",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "intent": "set_alarm",
+      "question_ko": "3시 알람이나 일정을 추가해 드릴까요? 어떤 이름으로 할까요?",
+      "missing_fields": [
+       "label"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "ms": 858,
+   "error": null
+  },
+  {
+   "id": 50,
+   "run": 1,
+   "text": "회의 자료 좀 대신 만들어줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "회의 자료를 준비할 날짜가 언제인가요?",
+      "intent": "add_calendar",
+      "missing_fields": [
+       "date"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "ms": 722,
+   "error": null
+  },
+  {
+   "id": 101,
+   "run": 1,
+   "text": "스타벅스에서 커피 4500원 썼어",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 4500,
+      "merchant": "스타벅스",
+      "category": "카페"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 628,
+   "error": null
+  },
+  {
+   "id": 102,
+   "run": 1,
+   "text": "점심값 만 2천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "식비",
+      "amount": 12000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 701,
+   "error": null
+  },
+  {
+   "id": 103,
+   "run": 1,
+   "text": "어제 택시비 9500원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "교통",
+      "date": "2026-10-12",
+      "merchant": "택시",
+      "amount": 9500
+     }
+    }
+   ],
+   "q": false,
+   "ms": 745,
+   "error": null
+  },
+  {
+   "id": 104,
+   "run": 1,
+   "text": "월급 300만원 들어왔어",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "category": "급여",
+      "amount": 3000000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 639,
+   "error": null
+  },
+  {
+   "id": 105,
+   "run": 1,
+   "text": "매월 25일 월급 260만원",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "recur_day": 25,
+      "amount": 2600000,
+      "category": "급여",
+      "is_recurring": 1
+     }
+    }
+   ],
+   "q": false,
+   "ms": 568,
+   "error": null
+  },
+  {
+   "id": 106,
+   "run": 1,
+   "text": "3개월 안에 정보처리기사 따고 싶어",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "project",
+      "title": "3개월 안에 정보처리기사 따고 싶어",
+      "deadline": "2027-01-13"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 740,
+   "error": null
+  },
+  {
+   "id": 107,
+   "run": 1,
+   "text": "12월까지 토익 800점 받기",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "project",
+      "title": "12월까지 토익 800점 받기",
+      "target_value": 800,
+      "deadline": "2026-12-31"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 725,
+   "error": null
+  },
+  {
+   "id": 108,
+   "run": 1,
+   "text": "6개월에 300만원 모으기",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "saving",
+      "target_value": 3000000,
+      "title": "6개월에 300만원 모으기"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 727,
+   "error": null
+  },
+  {
+   "id": 109,
+   "run": 1,
+   "text": "매일 30분 독서 습관 만들래",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "habit",
+      "title": "매일 30분 독서"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 803,
+   "error": null
+  },
+  {
+   "id": 1,
+   "run": 2,
+   "text": "내일 오후 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "date": "2026-10-14",
+      "title": "치과"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 725,
+   "error": null
+  },
+  {
+   "id": 2,
+   "run": 2,
+   "text": "모레 오전 10시 팀 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-15",
+      "time": "10:00",
+      "title": "팀 미팅"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 717,
+   "error": null
+  },
+  {
+   "id": 3,
+   "run": 2,
+   "text": "10월 31일 저녁 6시 핼러윈 파티",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-31",
+      "title": "핼러윈 파티"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1048,
+   "error": null
+  },
+  {
+   "id": 4,
+   "run": 2,
+   "text": "오늘 밤 11시 약 먹기",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "23:00",
+      "label": "약 먹기"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 638,
+   "error": null
+  },
+  {
+   "id": 5,
+   "run": 2,
+   "text": "금요일 저녁 7시 반 회식",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "title": "회식",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 711,
+   "error": null
+  },
+  {
+   "id": 6,
+   "run": 2,
+   "text": "다음 주 화요일 오후 2시 교수님 면담",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "교수님 면담",
+      "date": "2026-10-20",
+      "ampm_inferred": 0,
+      "time": "14:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 981,
+   "error": null
+  },
+  {
+   "id": 7,
+   "run": 2,
+   "text": "11월 3일 오전 9시 건강검진",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 0,
+      "time": "09:00",
+      "date": "2026-11-03",
+      "title": "건강검진"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 728,
+   "error": null
+  },
+  {
+   "id": 8,
+   "run": 2,
+   "text": "토요일 낮 12시 점심 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-18",
+      "time": "12:00",
+      "title": "점심 약속",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 808,
+   "error": null
+  },
+  {
+   "id": 9,
+   "run": 2,
+   "text": "내일 아침 7시 기상",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "07:00",
+      "label": "기상",
+      "date": "2026-10-14"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 657,
+   "error": null
+  },
+  {
+   "id": 10,
+   "run": 2,
+   "text": "이번 주 일요일 오후 4시 축구",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-18",
+      "time": "16:00",
+      "title": "축구"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 781,
+   "error": null
+  },
+  {
+   "id": 11,
+   "run": 2,
+   "text": "다음 주 목요일 오전 10시 팀 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "date": "2026-10-22",
+      "title": "팀 미팅"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 565,
+   "error": null
+  },
+  {
+   "id": 12,
+   "run": 2,
+   "text": "다다음 주 월요일 오전 10시 발표",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "date": "2026-10-26",
+      "title": "발표",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 775,
+   "error": null
+  },
+  {
+   "id": 13,
+   "run": 2,
+   "text": "3일 뒤 오후 2시 병원",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-16",
+      "ampm_inferred": 0,
+      "time": "14:00",
+      "title": "병원"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 676,
+   "error": null
+  },
+  {
+   "id": 14,
+   "run": 2,
+   "text": "일주일 뒤 저녁 8시 동창회",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "동창회",
+      "date": "2026-10-20",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 685,
+   "error": null
+  },
+  {
+   "id": 15,
+   "run": 2,
+   "text": "이번 달 말일 오후 5시 월세 송금",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-31",
+      "title": "월세 송금",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 722,
+   "error": null
+  },
+  {
+   "id": 16,
+   "run": 2,
+   "text": "다음 달 1일 아침 9시 출근",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "09:00",
+      "date": "2026-11-01",
+      "title": "출근"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 858,
+   "error": null
+  },
+  {
+   "id": 17,
+   "run": 2,
+   "text": "지난주 화요일 저녁 7시 회식 기록해줘",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "time": "19:00",
+      "date": "2025-10-06"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 624,
+   "error": null
+  },
+  {
+   "id": 18,
+   "run": 2,
+   "text": "주말에 등산",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "title": "등산"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 655,
+   "error": null
+  },
+  {
+   "id": 19,
+   "run": 2,
+   "text": "수요일 오후 1시 세미나",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-15",
+      "title": "세미나",
+      "time": "13:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 697,
+   "error": null
+  },
+  {
+   "id": 20,
+   "run": 2,
+   "text": "월요일 아침 9시 주간회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-19",
+      "time": "09:00",
+      "title": "주간회의"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 559,
+   "error": null
+  },
+  {
+   "id": 21,
+   "run": 2,
+   "text": "내일 8시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "약속",
+      "ampm_inferred": 1,
+      "time": "20:00",
+      "date": "2026-10-14"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 771,
+   "error": null
+  },
+  {
+   "id": 22,
+   "run": 2,
+   "text": "수요일 9시 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "21:00",
+      "date": "2026-10-15",
+      "title": "회의"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 824,
+   "error": null
+  },
+  {
+   "id": 23,
+   "run": 2,
+   "text": "모레 10시 수업",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "title": "수업",
+      "date": "2026-10-15"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 817,
+   "error": null
+  },
+  {
+   "id": 24,
+   "run": 2,
+   "text": "금요일 7시 회식",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-16",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 856,
+   "error": null
+  },
+  {
+   "id": 25,
+   "run": 2,
+   "text": "내일 6시 알람",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "알람",
+      "date": "2026-10-14",
+      "time": "06:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 631,
+   "error": null
+  },
+  {
+   "id": 26,
+   "run": 2,
+   "text": "내일 11시 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "date": "2026-10-14",
+      "time": "11:00",
+      "title": "미팅"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 665,
+   "error": null
+  },
+  {
+   "id": 27,
+   "run": 2,
+   "text": "토요일 5시 영화",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-18",
+      "title": "영화",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 918,
+   "error": null
+  },
+  {
+   "id": 28,
+   "run": 2,
+   "text": "월요일 8시 출근",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "출근",
+      "date": "2026-10-19",
+      "time": "08:00",
+      "ampm_inferred": 1
+     }
+    }
+   ],
+   "q": false,
+   "ms": 787,
+   "error": null
+  },
+  {
+   "id": 29,
+   "run": 2,
+   "text": "내일 2시 병원 가고 저녁엔 영화 예매",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "병원",
+      "date": "2026-10-14",
+      "time": "14:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "title": "영화 예매"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 823,
+   "error": null
+  },
+  {
+   "id": 30,
+   "run": 2,
+   "text": "월요일 아침 9시 회의 잡고 점심값 만 원 기록",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "time": "09:00",
+      "date": "2026-10-19"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 10000,
+      "category": "식비"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 765,
+   "error": null
+  },
+  {
+   "id": 31,
+   "run": 2,
+   "text": "다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "title": "동창회",
+      "ampm_inferred": 0,
+      "date": "2026-10-20",
+      "alarm_yn": 1
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-20",
+      "time": "18:30",
+      "ampm_inferred": 0,
+      "label": "동창회"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 914,
+   "error": null
+  },
+  {
+   "id": 32,
+   "run": 2,
+   "text": "내일 오전 10시 치과, 오후 3시 은행",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "title": "치과",
+      "time": "10:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "title": "은행",
+      "date": "2026-10-14",
+      "ampm_inferred": 0
+     }
+    }
+   ],
+   "q": false,
+   "ms": 851,
+   "error": null
+  },
+  {
+   "id": 33,
+   "run": 2,
+   "text": "이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "time": "19:00",
+      "title": "회식"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "헬스",
+      "ampm_inferred": 0,
+      "date": "2026-10-18",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1595,
+   "error": null
+  },
+  {
+   "id": 34,
+   "run": 2,
+   "text": "모레 아침 8시 출근 알람이랑 저녁 7시 요가",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-15",
+      "time": "08:00",
+      "label": "출근 알람"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "date": "2026-10-15",
+      "title": "요가"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 715,
+   "error": null
+  },
+  {
+   "id": 35,
+   "run": 2,
+   "text": "10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "면접",
+      "time": "14:00",
+      "date": "2026-10-20",
+      "alarm_yn": 1
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-19",
+      "label": "면접 알림",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 991,
+   "error": null
+  },
+  {
+   "id": 36,
+   "run": 2,
+   "text": "내일 오후 3시 치과 예약하고 점심값 9천원 썼어",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "title": "치과 예약",
+      "time": "15:00"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "식비",
+      "merchant": "점심값",
+      "date": "2026-10-13",
+      "amount": 9000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 855,
+   "error": null
+  },
+  {
+   "id": 37,
+   "run": 2,
+   "text": "다음 주 화요일 3시에 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "ampm_inferred": 0,
+      "title": "미팅",
+      "date": "2026-10-20"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 708,
+   "error": null
+  },
+  {
+   "id": 38,
+   "run": 2,
+   "text": "내일 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "date": "2026-10-14",
+      "title": "치과"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 598,
+   "error": null
+  },
+  {
+   "id": 39,
+   "run": 2,
+   "text": "내일 저녁 7시 반 친구랑 밥",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "친구랑 밥",
+      "date": "2026-10-14",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 671,
+   "error": null
+  },
+  {
+   "id": 40,
+   "run": 2,
+   "text": "이번주 금요일 저녁 회식 있음",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-16",
+      "title": "회식"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 769,
+   "error": null
+  },
+  {
+   "id": 41,
+   "run": 2,
+   "text": "모레 아침 8시 알람 맞춰줘",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-15",
+      "ampm_inferred": 1,
+      "label": "알람",
+      "time": "08:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 782,
+   "error": null
+  },
+  {
+   "id": 42,
+   "run": 2,
+   "text": "다다음 주 월요일 오전 10시 발표 잡아줘",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "title": "발표",
+      "date": "2026-10-27"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 730,
+   "error": null
+  },
+  {
+   "id": 43,
+   "run": 2,
+   "text": "모레 점심 12시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "12:00",
+      "date": "2026-10-15",
+      "title": "점심 약속"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 706,
+   "error": null
+  },
+  {
+   "id": 44,
+   "run": 2,
+   "text": "금요일 밤 11시 반 야근 끝",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "야근 끝",
+      "time": "23:30",
+      "date": "2026-10-16"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 804,
+   "error": null
+  },
+  {
+   "id": 45,
+   "run": 2,
+   "text": "요즘 너무 피곤하다",
+   "calls": [],
+   "q": false,
+   "ms": 731,
+   "error": null
+  },
+  {
+   "id": 46,
+   "run": 2,
+   "text": "오늘 날씨 어때?",
+   "calls": [],
+   "q": false,
+   "ms": 677,
+   "error": null
+  },
+  {
+   "id": 47,
+   "run": 2,
+   "text": "기록해줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "intent": "add_calendar",
+      "question_ko": "어떤 일정을 기록해 드릴까요?",
+      "missing_fields": [
+       "title",
+       "date"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "ms": 743,
+   "error": null
+  },
+  {
+   "id": 48,
+   "run": 2,
+   "text": "그거 다음 주로 미뤄줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "어떤 일정을 다음 주로나 미룰까요?",
+      "intent": "edit_record",
+      "missing_fields": [
+       "target_hint"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "ms": 810,
+   "error": null
+  },
+  {
+   "id": 49,
+   "run": 2,
+   "text": "3시라는 숫자가 좋아",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "missing_fields": [
+       "label"
+      ],
+      "question_ko": "3시 알람을 설정해 드릴까요? 알람 이름을 무엇으로 할까요?",
+      "intent": "set_alarm"
+     }
+    }
+   ],
+   "q": true,
+   "ms": 750,
+   "error": null
+  },
+  {
+   "id": 50,
+   "run": 2,
+   "text": "회의 자료 좀 대신 만들어줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "회의 자료 작성 목표를 새로 만들까요? 자세히 알려주세요.",
+      "missing_fields": [
+       "title",
+       "type"
+      ],
+      "intent": "create_goal"
+     }
+    }
+   ],
+   "q": true,
+   "ms": 777,
+   "error": null
+  },
+  {
+   "id": 101,
+   "run": 2,
+   "text": "스타벅스에서 커피 4500원 썼어",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "카페",
+      "merchant": "스타벅스",
+      "amount": 4500
+     }
+    }
+   ],
+   "q": false,
+   "ms": 650,
+   "error": null
+  },
+  {
+   "id": 102,
+   "run": 2,
+   "text": "점심값 만 2천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "amount": 12000,
+      "category": "식비"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 663,
+   "error": null
+  },
+  {
+   "id": 103,
+   "run": 2,
+   "text": "어제 택시비 9500원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "date": "2026-10-12",
+      "amount": 9500,
+      "category": "교통",
+      "merchant": "택시"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 702,
+   "error": null
+  },
+  {
+   "id": 104,
+   "run": 2,
+   "text": "월급 300만원 들어왔어",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "amount": 3000000,
+      "category": "급여"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 602,
+   "error": null
+  },
+  {
+   "id": 105,
+   "run": 2,
+   "text": "매월 25일 월급 260만원",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "recur_day": 25,
+      "is_recurring": 1,
+      "category": "급여",
+      "amount": 2600000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 699,
+   "error": null
+  },
+  {
+   "id": 106,
+   "run": 2,
+   "text": "3개월 안에 정보처리기사 따고 싶어",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "project",
+      "title": "3개월 안에 정보처리기사 따고 싶어",
+      "deadline": "2027-01-13"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 745,
+   "error": null
+  },
+  {
+   "id": 107,
+   "run": 2,
+   "text": "12월까지 토익 800점 받기",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "title": "12월까지 토익 800점 받기",
+      "type": "project",
+      "deadline": "2026-12-31",
+      "target_value": 800
+     }
+    }
+   ],
+   "q": false,
+   "ms": 709,
+   "error": null
+  },
+  {
+   "id": 108,
+   "run": 2,
+   "text": "6개월에 300만원 모으기",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "deadline": "2027-04-13",
+      "title": "6개월에 300만원 모으기",
+      "type": "saving",
+      "target_value": 3000000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 806,
+   "error": null
+  },
+  {
+   "id": 109,
+   "run": 2,
+   "text": "매일 30분 독서 습관 만들래",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "habit",
+      "title": "매일 30분 독서"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 656,
+   "error": null
+  },
+  {
+   "id": 1,
+   "run": 3,
+   "text": "내일 오후 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "time": "15:00",
+      "date": "2026-10-14"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 714,
+   "error": null
+  },
+  {
+   "id": 2,
+   "run": 3,
+   "text": "모레 오전 10시 팀 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "팀 미팅",
+      "date": "2026-10-15",
+      "ampm_inferred": 0,
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 678,
+   "error": null
+  },
+  {
+   "id": 3,
+   "run": 3,
+   "text": "10월 31일 저녁 6시 핼러윈 파티",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "핼러윈 파티",
+      "time": "18:00",
+      "date": "2026-10-31"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 763,
+   "error": null
+  },
+  {
+   "id": 4,
+   "run": 3,
+   "text": "오늘 밤 11시 약 먹기",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "23:00",
+      "label": "약 먹기"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 767,
+   "error": null
+  },
+  {
+   "id": 5,
+   "run": 3,
+   "text": "금요일 저녁 7시 반 회식",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "title": "회식",
+      "time": "19:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 595,
+   "error": null
+  },
+  {
+   "id": 6,
+   "run": 3,
+   "text": "다음 주 화요일 오후 2시 교수님 면담",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-20",
+      "time": "14:00",
+      "title": "교수님 면담"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 598,
+   "error": null
+  },
+  {
+   "id": 7,
+   "run": 3,
+   "text": "11월 3일 오전 9시 건강검진",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 0,
+      "date": "2026-11-03",
+      "time": "09:00",
+      "title": "건강검진"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 633,
+   "error": null
+  },
+  {
+   "id": 8,
+   "run": 3,
+   "text": "토요일 낮 12시 점심 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "ampm_inferred": 0,
+      "time": "12:00",
+      "title": "점심 약속"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 730,
+   "error": null
+  },
+  {
+   "id": 9,
+   "run": 3,
+   "text": "내일 아침 7시 기상",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-14",
+      "label": "기상",
+      "time": "07:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 801,
+   "error": null
+  },
+  {
+   "id": 10,
+   "run": 3,
+   "text": "이번 주 일요일 오후 4시 축구",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "16:00",
+      "date": "2026-10-18",
+      "title": "축구"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 703,
+   "error": null
+  },
+  {
+   "id": 11,
+   "run": 3,
+   "text": "다음 주 목요일 오전 10시 팀 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "title": "팀 미팅",
+      "date": "2026-10-22"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 733,
+   "error": null
+  },
+  {
+   "id": 12,
+   "run": 3,
+   "text": "다다음 주 월요일 오전 10시 발표",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "발표",
+      "date": "2026-10-26",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 734,
+   "error": null
+  },
+  {
+   "id": 13,
+   "run": 3,
+   "text": "3일 뒤 오후 2시 병원",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 0,
+      "title": "병원",
+      "time": "14:00",
+      "date": "2026-10-16"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 892,
+   "error": null
+  },
+  {
+   "id": 14,
+   "run": 3,
+   "text": "일주일 뒤 저녁 8시 동창회",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-20",
+      "time": "20:00",
+      "title": "동창회"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 722,
+   "error": null
+  },
+  {
+   "id": 15,
+   "run": 3,
+   "text": "이번 달 말일 오후 5시 월세 송금",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-31",
+      "title": "월세 송금",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 706,
+   "error": null
+  },
+  {
+   "id": 16,
+   "run": 3,
+   "text": "다음 달 1일 아침 9시 출근",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-11-01",
+      "time": "09:00",
+      "title": "출근"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 864,
+   "error": null
+  },
+  {
+   "id": 17,
+   "run": 3,
+   "text": "지난주 화요일 저녁 7시 회식 기록해줘",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2025-10-07",
+      "title": "회식",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 822,
+   "error": null
+  },
+  {
+   "id": 18,
+   "run": 3,
+   "text": "주말에 등산",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "주말에 등산",
+      "date": "2026-10-18"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 687,
+   "error": null
+  },
+  {
+   "id": 19,
+   "run": 3,
+   "text": "수요일 오후 1시 세미나",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "13:00",
+      "date": "2026-10-14",
+      "title": "세미나"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 711,
+   "error": null
+  },
+  {
+   "id": 20,
+   "run": 3,
+   "text": "월요일 아침 9시 주간회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "주간회의",
+      "date": "2026-10-13",
+      "time": "09:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 645,
+   "error": null
+  },
+  {
+   "id": 21,
+   "run": 3,
+   "text": "내일 8시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "date": "2026-10-14",
+      "title": "약속",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1197,
+   "error": null
+  },
+  {
+   "id": 22,
+   "run": 3,
+   "text": "수요일 9시 회의",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회의",
+      "date": "2026-10-14",
+      "time": "21:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 688,
+   "error": null
+  },
+  {
+   "id": 23,
+   "run": 3,
+   "text": "모레 10시 수업",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "수업",
+      "date": "2026-10-15",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 675,
+   "error": null
+  },
+  {
+   "id": 24,
+   "run": 3,
+   "text": "금요일 7시 회식",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "회식",
+      "date": "2026-10-16",
+      "time": "19:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 744,
+   "error": null
+  },
+  {
+   "id": 25,
+   "run": 3,
+   "text": "내일 6시 알람",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "알람",
+      "date": "2026-10-14",
+      "time": "06:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 717,
+   "error": null
+  },
+  {
+   "id": 26,
+   "run": 3,
+   "text": "내일 11시 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "date": "2026-10-14",
+      "time": "11:00",
+      "title": "미팅"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 883,
+   "error": null
+  },
+  {
+   "id": 27,
+   "run": 3,
+   "text": "토요일 5시 영화",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "title": "영화",
+      "time": "17:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 634,
+   "error": null
+  },
+  {
+   "id": 28,
+   "run": 3,
+   "text": "월요일 8시 출근",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 1,
+      "title": "출근",
+      "time": "08:00",
+      "date": "2026-10-19"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 798,
+   "error": null
+  },
+  {
+   "id": 29,
+   "run": 3,
+   "text": "내일 2시 병원 가고 저녁엔 영화 예매",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "14:00",
+      "title": "병원",
+      "date": "2026-10-14"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "title": "영화 예매"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 794,
+   "error": null
+  },
+  {
+   "id": 30,
+   "run": 3,
+   "text": "월요일 아침 9시 회의 잡고 점심값 만 원 기록",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-19",
+      "time": "09:00",
+      "title": "회의"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "식비",
+      "amount": 10000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 764,
+   "error": null
+  },
+  {
+   "id": 31,
+   "run": 3,
+   "text": "다음 주 화요일 저녁 7시 동창회 넣고 6시 반 알람도",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "alarm_yn": 1,
+      "time": "19:00",
+      "date": "2026-10-20",
+      "title": "동창회",
+      "ampm_inferred": 0
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "time": "18:30",
+      "label": "동창회",
+      "ampm_inferred": 0,
+      "date": "2026-10-20"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 775,
+   "error": null
+  },
+  {
+   "id": 32,
+   "run": 3,
+   "text": "내일 오전 10시 치과, 오후 3시 은행",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "date": "2026-10-14",
+      "title": "치과"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "은행",
+      "date": "2026-10-14",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 764,
+   "error": null
+  },
+  {
+   "id": 33,
+   "run": 3,
+   "text": "이번 주 금요일 저녁 회식하고 토요일 아침 10시 헬스",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-17",
+      "time": "19:00",
+      "title": "회식"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "10:00",
+      "title": "헬스",
+      "date": "2026-10-18"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 666,
+   "error": null
+  },
+  {
+   "id": 34,
+   "run": 3,
+   "text": "모레 아침 8시 출근 알람이랑 저녁 7시 요가",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "label": "출근",
+      "date": "2026-10-15",
+      "time": "08:00"
+     }
+    },
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "date": "2026-10-15",
+      "title": "요가"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1186,
+   "error": null
+  },
+  {
+   "id": 35,
+   "run": 3,
+   "text": "10월 20일 오후 2시 면접 넣고 하루 전 저녁 8시에 알림",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-20",
+      "time": "14:00",
+      "title": "면접"
+     }
+    },
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "date": "2026-10-19",
+      "label": "면접 알림",
+      "time": "20:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 806,
+   "error": null
+  },
+  {
+   "id": 36,
+   "run": 3,
+   "text": "내일 오후 3시 치과 예약하고 점심값 9천원 썼어",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "15:00",
+      "title": "치과 예약",
+      "date": "2026-10-14"
+     }
+    },
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "식비",
+      "amount": 9000,
+      "merchant": "점심",
+      "date": "2026-10-13"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 772,
+   "error": null
+  },
+  {
+   "id": 37,
+   "run": 3,
+   "text": "다음 주 화요일 3시에 미팅",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-20",
+      "title": "미팅",
+      "time": "15:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 619,
+   "error": null
+  },
+  {
+   "id": 38,
+   "run": 3,
+   "text": "내일 3시 치과",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "치과",
+      "time": "15:00",
+      "date": "2026-10-14"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 658,
+   "error": null
+  },
+  {
+   "id": 39,
+   "run": 3,
+   "text": "내일 저녁 7시 반 친구랑 밥",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-14",
+      "time": "19:30",
+      "title": "친구랑 밥"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 643,
+   "error": null
+  },
+  {
+   "id": 40,
+   "run": 3,
+   "text": "이번주 금요일 저녁 회식 있음",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "time": "19:00",
+      "date": "2026-10-16",
+      "title": "회식"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 674,
+   "error": null
+  },
+  {
+   "id": 41,
+   "run": 3,
+   "text": "모레 아침 8시 알람 맞춰줘",
+   "calls": [
+    {
+     "name": "set_alarm",
+     "arguments": {
+      "ampm_inferred": 1,
+      "label": "알람",
+      "time": "08:00",
+      "date": "2026-10-15"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 828,
+   "error": null
+  },
+  {
+   "id": 42,
+   "run": 3,
+   "text": "다다음 주 월요일 오전 10시 발표 잡아줘",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "ampm_inferred": 0,
+      "date": "2026-10-27",
+      "title": "발표",
+      "time": "10:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 699,
+   "error": null
+  },
+  {
+   "id": 43,
+   "run": 3,
+   "text": "모레 점심 12시 약속",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "date": "2026-10-15",
+      "title": "점심 약속",
+      "time": "12:00"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 665,
+   "error": null
+  },
+  {
+   "id": 44,
+   "run": 3,
+   "text": "금요일 밤 11시 반 야근 끝",
+   "calls": [
+    {
+     "name": "add_calendar",
+     "arguments": {
+      "title": "야근 끝",
+      "date": "2026-10-16",
+      "time": "23:30"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 705,
+   "error": null
+  },
+  {
+   "id": 45,
+   "run": 3,
+   "text": "요즘 너무 피곤하다",
+   "calls": [],
+   "q": false,
+   "ms": 1420,
+   "error": null
+  },
+  {
+   "id": 46,
+   "run": 3,
+   "text": "오늘 날씨 어때?",
+   "calls": [],
+   "q": false,
+   "ms": 881,
+   "error": null
+  },
+  {
+   "id": 47,
+   "run": 3,
+   "text": "기록해줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "question_ko": "어떤 내용을 기록해 드릴까요?",
+      "intent": "add_calendar",
+      "missing_fields": [
+       "title",
+       "date"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "ms": 642,
+   "error": null
+  },
+  {
+   "id": 48,
+   "run": 3,
+   "text": "그거 다음 주로 미뤄줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "missing_fields": [
+       "target_hint"
+      ],
+      "question_ko": "어떤 일정을 다음 주로나 미룰까요?",
+      "intent": "edit_record"
+     }
+    }
+   ],
+   "q": true,
+   "ms": 788,
+   "error": null
+  },
+  {
+   "id": 49,
+   "run": 3,
+   "text": "3시라는 숫자가 좋아",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "intent": "add_calendar",
+      "question_ko": "3시와 관련된 어떤 일정을 등록할까요?",
+      "missing_fields": [
+       "title",
+       "date"
+      ]
+     }
+    }
+   ],
+   "q": true,
+   "ms": 677,
+   "error": null
+  },
+  {
+   "id": 50,
+   "run": 3,
+   "text": "회의 자료 좀 대신 만들어줘",
+   "calls": [
+    {
+     "name": "request_clarification",
+     "arguments": {
+      "intent": "create_goal",
+      "missing_fields": [
+       "title"
+      ],
+      "question_ko": "어떤 회의 자료인가요? 목표나 과제를 더 자세히 알려주세요."
+     }
+    }
+   ],
+   "q": true,
+   "ms": 836,
+   "error": null
+  },
+  {
+   "id": 101,
+   "run": 3,
+   "text": "스타벅스에서 커피 4500원 썼어",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "스타벅스",
+      "category": "카페",
+      "amount": 4500
+     }
+    }
+   ],
+   "q": false,
+   "ms": 633,
+   "error": null
+  },
+  {
+   "id": 102,
+   "run": 3,
+   "text": "점심값 만 2천원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "category": "식비",
+      "amount": 12000
+     }
+    }
+   ],
+   "q": false,
+   "ms": 1310,
+   "error": null
+  },
+  {
+   "id": 103,
+   "run": 3,
+   "text": "어제 택시비 9500원",
+   "calls": [
+    {
+     "name": "add_expense",
+     "arguments": {
+      "merchant": "택시",
+      "amount": 9500,
+      "date": "2026-10-12",
+      "category": "교통"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 860,
+   "error": null
+  },
+  {
+   "id": 104,
+   "run": 3,
+   "text": "월급 300만원 들어왔어",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "amount": 3000000,
+      "category": "급여"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 638,
+   "error": null
+  },
+  {
+   "id": 105,
+   "run": 3,
+   "text": "매월 25일 월급 260만원",
+   "calls": [
+    {
+     "name": "add_income",
+     "arguments": {
+      "is_recurring": 1,
+      "amount": 2600000,
+      "category": "급여",
+      "recur_day": 25
+     }
+    }
+   ],
+   "q": false,
+   "ms": 627,
+   "error": null
+  },
+  {
+   "id": 106,
+   "run": 3,
+   "text": "3개월 안에 정보처리기사 따고 싶어",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "deadline": "2027-01-13",
+      "type": "project",
+      "title": "3개월 안에 정보처리기사 따고 싶어"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 756,
+   "error": null
+  },
+  {
+   "id": 107,
+   "run": 3,
+   "text": "12월까지 토익 800점 받기",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "target_value": 800,
+      "title": "12월까지 토익 800점 받기",
+      "deadline": "2026-12-31",
+      "type": "project"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 746,
+   "error": null
+  },
+  {
+   "id": 108,
+   "run": 3,
+   "text": "6개월에 300만원 모으기",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "type": "saving",
+      "target_value": 3000000,
+      "title": "6개월에 300만원 모으기"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 792,
+   "error": null
+  },
+  {
+   "id": 109,
+   "run": 3,
+   "text": "매일 30분 독서 습관 만들래",
+   "calls": [
+    {
+     "name": "create_goal",
+     "arguments": {
+      "title": "매일 30분 독서",
+      "type": "habit"
+     }
+    }
+   ],
+   "q": false,
+   "ms": 717,
+   "error": null
+  }
+ ]
+}

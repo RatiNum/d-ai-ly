@@ -84,6 +84,17 @@ Rules:
   today's part is already finished ("오늘 분량은 다 했어", "완료 처리도 같이"), call
   create_goal first and then complete_task with task_hint = the activity noun
   ("영어 단어"). The app runs the calls in order, so the new goal's task exists by then.
+- Weather forecasts and news the user only heard about (e.g. "모레 눈 온대",
+  "다음 주에 태풍 온대") are not the user's own plans — call no function for them.
+- A report of an activity already done (past tense, no date ahead) with no amount
+  (e.g. "두 시간 운동했어") is not a goal: do not call create_goal unless the user states
+  a goal to pursue (목표, ~하기로 했어, 매일/매주 ~할래). A sentence that names an
+  upcoming day or clock time is a plan, not a report — even if it ends with a noun
+  like 끝·마감·시작 (e.g. "목요일 밤 10시 과제 마감" → add_calendar).
+- Short statements of the user's OWN upcoming plans are still events and must be
+  recorded with add_calendar, even without a verb (e.g. "일요일에 캠핑", "모레 저녁 약속").
+- "할 일에 추가" / "할 일로 넣어줘" / "투두" means add_task. A to-do needs no due date —
+  do not ask for one.
 - Any natural-language reply to the user, including question_ko, MUST be written in Korean.
 - """ + KOREAN_POLITE_RULE + """
   """ + KOREAN_EXTRACTED_VALUES_NOTE + """

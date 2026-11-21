@@ -13,6 +13,7 @@
 //   CASES_ONLINE   finetune/cases_online_eval.py 의 결과. 서버 출력에 앱의 보정
 //                  (harmonizeBackendCalls)을 덧입혀 채점하고, 여러 번 돌렸으면(run) 회차별 점수와
 //                  회차 사이에 결과가 갈린 문장, 되묻기 비율을 함께 낸다.
+//   CASES_RAW      1 이면 온라인 결과를 앱 보정 없이 채점한다(대조군).
 //   CASES_OUT      오프라인·온라인 채점 요약을 JSON 으로 쓴다.
 //
 // 오프라인 갈래는 앱의 오프라인 체인 중 규칙 몫(고치기·지우기 규칙 → 규칙 파서 → 후처리)이다.
@@ -29,6 +30,9 @@ import '../support/compare_scorer.dart';
 
 final _env = Platform.environment;
 final _path = _env['CASES_EVAL'] ?? '';
+
+/// 1 이면 서버 출력을 앱 보정 없이 그대로 채점한다(앱 보정이 더한 몫을 보는 대조군).
+final _rawOnly = (_env['CASES_RAW'] ?? '').isNotEmpty;
 
 void main() {
   test('문장 묶음 측정 — 규칙만(오프라인)과 서버+앱 보정(온라인)', () async {
@@ -128,16 +132,15 @@ void main() {
         total++;
         if (r['q'] == true) asked++;
         if (r['error'] != null) errors++;
+        final raw = [
+          for (final x in (r['calls'] as List? ?? const []))
+            Map<String, dynamic>.from(x as Map),
+        ];
         final calls = r['error'] != null
             ? <Map<String, dynamic>>[]
-            : harmonizeBackendCalls(
-                [
-                  for (final x in (r['calls'] as List? ?? const []))
-                    Map<String, dynamic>.from(x as Map),
-                ],
-                r['text'] as String,
-                now: now,
-              );
+            : _rawOnly
+            ? raw
+            : harmonizeBackendCalls(raw, r['text'] as String, now: now);
         final s = scoreCase(c, calls, today);
         final cell = runs
             .putIfAbsent(run, () => {})
@@ -151,7 +154,11 @@ void main() {
               : s.why;
         }
       }
-      buf.writeln('\n[서버 + 앱 보정 — 앱이 실제로 저장하는 값]');
+      buf.writeln(
+        _rawOnly
+            ? '\n[서버 출력 그대로 — 앱 보정 없음(대조군)]'
+            : '\n[서버 + 앱 보정 — 앱이 실제로 저장하는 값]',
+      );
       _table(buf, types, runs);
       final split = [
         for (final e in perCase.entries)
