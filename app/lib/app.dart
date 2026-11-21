@@ -29,6 +29,7 @@ import 'features/search/presentation/search_screen.dart';
 import 'features/share/share_receiver.dart';
 import 'features/share/shared_image.dart';
 import 'features/suggestions/clipboard_offer.dart';
+import 'features/exhibit/widgets/exhibit_log_widgets.dart';
 import 'features/usability/widgets/usability_layer.dart';
 import 'providers/clock_provider.dart';
 import 'providers/goals_provider.dart';
@@ -68,8 +69,11 @@ class DailyApp extends ConsumerWidget {
       // 잠금 게이트는 루트 내비게이터 **위**에 둔다. home 자리에 두면 잠가도 그 위로
       // 쌓인 화면·시트(설정·백업 내보내기 등)가 그대로 보이고 눌린다.
       // 사용성 측정 층(탭 세기·측정 패널)은 잠금 덮개 아래, 내비게이터 위에 둔다.
+      // 전시 기록 표시도 같은 자리 — 켜져 있으면 화면 위에 '기록 중'을 띄운다.
       builder: (context, child) => AppLockGate(
-        child: UsabilityLayer(child: child ?? const SizedBox.shrink()),
+        child: ExhibitLayer(
+          child: UsabilityLayer(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       home: onboarded.when(
         loading: () =>

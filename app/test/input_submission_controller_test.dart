@@ -12,6 +12,7 @@ import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
 import 'package:daily_app/core/services/on_device_llm.dart';
 import 'package:daily_app/core/services/rule_based_offline_llm.dart';
+import 'package:daily_app/features/exhibit/data/exhibit_probe.dart';
 import 'package:daily_app/features/input/data/input_submission_controller.dart';
 import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:dio/dio.dart';
@@ -269,6 +270,73 @@ void main() {
 
   _offlineChainIsolation();
   _gateHandling();
+  group('전시 기록', () {
+    test('백엔드 경로 — 검증 전 호출과 반영한 호출, 읽은 쪽, 결과를 한 건으로 남긴다', () async {
+      ExhibitProbe.resetForTest();
+      final got = <Map<String, Object?>>[];
+      final sub = ExhibitProbe.events.listen(got.add);
+      addTearDown(sub.cancel);
+      await make(
+        api: _Api(
+          result: const {
+            'success': true,
+            'functions_called': [
+              {
+                'name': 'add_calendar',
+                'arguments': {'title': '회식', 'time': '19:00'},
+              },
+            ],
+          },
+        ),
+      ).submit(
+        text: '금욜 저녁 회식',
+        contextTab: 'home',
+        draftEnabled: false,
+        apply: (_) async {},
+        onInputConsumed: () {},
+      );
+      expect(got, hasLength(1));
+      final e = got.single;
+      expect(e['type'], 'input');
+      expect(e['typed'], '금욜 저녁 회식');
+      expect(e['text'], isNot('금욜 저녁 회식')); // 정규화한 문장
+      expect(e['path'], 'server');
+      expect(e['outcome'], 'backendDone');
+      final raw = (e['raw']! as List).single as Map;
+      expect((raw['arguments'] as Map)['time'], '19:00');
+      // 문장에 없는 시각은 검증이 지웠다 — 원본(raw)은 그대로 남는다.
+      final call = (e['calls']! as List).single as Map;
+      expect((call['arguments'] as Map).containsKey('time'), isFalse);
+      expect(e['notes'], isNotEmpty);
+    });
+
+    test('체인이 빈손이면 실패로 남는다(호출 없음)', () async {
+      final got = <Map<String, Object?>>[];
+      final sub = ExhibitProbe.events.listen(got.add);
+      addTearDown(sub.cancel);
+      await make(connected: false).submit(
+        text: '음',
+        contextTab: 'home',
+        draftEnabled: false,
+        apply: (_) async {},
+        onInputConsumed: () {},
+      );
+      expect(got.single['outcome'], 'offlineUnavailable');
+      expect(got.single['path'], 'none');
+      expect(got.single['calls'], isEmpty);
+    });
+
+    test('듣는 쪽이 없으면 아무것도 하지 않는다', () async {
+      expect(ExhibitProbe.listening, isFalse);
+      await make().submit(
+        text: '커피 4500원',
+        contextTab: 'home',
+        draftEnabled: false,
+        apply: (_) async {},
+        onInputConsumed: () {},
+      );
+    });
+  });
 }
 
 class _ThrowingOnDevice implements OnDeviceLlm {

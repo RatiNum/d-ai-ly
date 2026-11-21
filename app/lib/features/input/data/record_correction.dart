@@ -5,6 +5,7 @@ import '../../../core/services/korean_datetime.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../calendar/data/calendar_repository.dart';
 import '../../expenses/data/expenses_repository.dart';
+import '../../exhibit/data/exhibit_probe.dart';
 import '../../usability/data/usability_probe.dart';
 import 'applied_record.dart';
 import 'short_forms.dart';
@@ -110,6 +111,11 @@ class RecordCorrectionService {
   /// 날짜를 옮긴다. 일정은 리포지토리가 알림도 새 날짜로 다시 맞춘다.
   Future<AppliedRecord> moveTo(AppliedRecord r, String day) async {
     UsabilityProbe.corrected(); // 사용성 측정: 저장 직후 고치기(아래 둘도 같다)
+    ExhibitProbe.corrected('move', {
+      'target': r.kind,
+      'from': r.date,
+      'to': day,
+    });
     final id = r.id!;
     if (r.kind == 'expense') {
       await expenses.updateExpense(id, date: day);
@@ -122,6 +128,7 @@ class RecordCorrectionService {
   /// 평소 길이로 채운 끝 시각을 뺀다(시작 시각만 남는다).
   Future<AppliedRecord> clearEnd(AppliedRecord r) async {
     UsabilityProbe.corrected();
+    ExhibitProbe.corrected('clear_end', const {});
     await calendar.setEndTime(r.id!, null);
     return r.copyWith(clearEnd: true);
   }
@@ -129,6 +136,7 @@ class RecordCorrectionService {
   /// 지출 분류를 바꾼다. null 이면 미분류(기타).
   Future<AppliedRecord> recategorize(AppliedRecord r, String? category) async {
     UsabilityProbe.corrected();
+    ExhibitProbe.corrected('category', {'from': r.category, 'to': category});
     await expenses.updateExpense(
       r.id!,
       category: category,

@@ -31,6 +31,7 @@ import '../../recurrence/recurrence_service.dart';
 import '../../suggestions/widgets/clipboard_suggest_tile.dart';
 import '../../insights/data/insights_uploader.dart';
 import '../../nudge/data/morning_brief.dart';
+import '../../exhibit/widgets/exhibit_log_widgets.dart';
 import '../../usability/widgets/usability_settings_tile.dart';
 import '../data/demo_seed_service.dart';
 import '../data/device_data_wiper.dart';
@@ -197,6 +198,8 @@ class SettingsScreen extends ConsumerWidget {
           const _DemoSeedTile(),
           // 전시 부스 사용성 측정(기본 꺼짐) — 같은 '운영·점검' 묶음.
           const UsabilitySettingsTile(),
+          // 전시 동안 입력·정정 기록(기본 꺼짐) — 전시 뒤 평가·재학습 재료.
+          const ExhibitLogSettingsTile(),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l.setVersion),

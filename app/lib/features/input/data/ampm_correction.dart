@@ -8,6 +8,7 @@ import '../../calendar/data/calendar_repository.dart';
 import '../../insights/data/interaction_repository.dart';
 import '../../insights/patterns/event_duration.dart'
     show hhmmPlus, minutesBetween;
+import '../../exhibit/data/exhibit_probe.dart';
 import '../../usability/data/usability_probe.dart';
 import 'function_dispatcher.dart';
 
@@ -109,6 +110,12 @@ class AmpmCorrectionService {
     required String inputText,
   }) async {
     UsabilityProbe.corrected(); // 사용성 측정: 오전/오후 정정
+    // 전시 기록: 어느 시각을 어디로 뒤집었나(재학습 정답에 반영).
+    ExhibitProbe.corrected('ampm', {
+      'target': target.kind,
+      'from': target.time,
+      'to': target.flipped,
+    });
     var next = target.withTime(target.flipped);
     if (target.kind == 'calendar') {
       await calendar.updateEvent(target.id, time: next.time);

@@ -8,6 +8,7 @@ import '../../../providers/goals_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../providers/mood_provider.dart';
 import '../../alarms/data/alarm_store.dart';
+import '../../exhibit/data/exhibit_probe.dart';
 import '../../usability/data/usability_probe.dart';
 import 'applied_record.dart';
 import 'record_change.dart';
@@ -27,6 +28,10 @@ Future<void> undoApplied(
 }) async {
   final cancel = cancelNotification ?? NotificationService.cancel;
   UsabilityProbe.corrected(); // 사용성 측정: 되돌리기는 정정으로 센다
+  // 전시 기록: 되돌린 입력은 무엇이 틀렸는지 모른다 — 정답은 전시 뒤 사람이 붙인다.
+  ExhibitProbe.corrected('undo', {
+    'kinds': [for (final r in records) r.kind],
+  });
   for (final r in records.reversed) {
     final id = r.id;
     if (id == null || !r.undoable) continue;

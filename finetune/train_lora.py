@@ -58,6 +58,9 @@ def main():
     noisy = os.path.join(HERE, "data", "train_noisy.jsonl")
     if os.path.exists(noisy):  # 지저분한 입력 7유형 증강(noise_aug.py, 라벨 상속)
         train_files.append(noisy)
+    exhibit = os.path.join(HERE, "data", "train_exhibit.jsonl")
+    if os.path.exists(exhibit):  # 전시 관람객 입력(import_exhibit.py, 사람이 검토한 정답)
+        train_files.append(exhibit)
     ds = load_dataset(
         "json",
         data_files={

@@ -3735,4 +3735,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String chatAlreadyHint(int count) {
     return '이미 저장된 $count개는 선택을 풀어 두었어요. 다시 넣으려면 골라 주세요.';
   }
+
+  @override
+  String get exhibitLog => '전시 기록';
+
+  @override
+  String get exhibitLogSub =>
+      '켜 두면 입력한 문장과 저장·정정 결과를 이 기기에만 남겨요. 전시가 끝나면 내보내서 평가와 기기 모델 재학습에 써요';
+
+  @override
+  String exhibitLogCount(int inputs, int fixes) {
+    return '입력 $inputs건 · 정정 $fixes건';
+  }
+
+  @override
+  String get exhibitLogExport => '기록 내보내기';
+
+  @override
+  String get exhibitLogClear => '기록 지우기';
+
+  @override
+  String get exhibitLogClearTitle => '전시 기록을 모두 지울까요?';
+
+  @override
+  String get exhibitLogClearBody => '이 기기에 남은 입력·정정 기록이 지워져요. 남기려면 먼저 내보내 두세요.';
+
+  @override
+  String get exhibitLogCleared => '전시 기록을 지웠어요';
+
+  @override
+  String get exhibitLogBadge => '입력한 문장을 개선용으로 기록하고 있어요';
 }

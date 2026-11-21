@@ -1928,5 +1928,14 @@
   "chatFileUnreadable": "This file can't be read. Use a txt or csv file from KakaoTalk's chat export, or a screenshot.",
   "chatTrimmed": "The chat is long, so the first {count} messages were skipped and only the recent part was read.",
   "chatAlreadySaved": "Already saved",
-  "chatAlreadyHint": "{count} already saved, so they're unchecked. Check them to save again."
+  "chatAlreadyHint": "{count} already saved, so they're unchecked. Check them to save again.",
+  "exhibitLog": "Exhibition log",
+  "exhibitLogSub": "While on, typed sentences and what was saved or corrected stay on this device only. Export them after the exhibition for evaluation and on-device model retraining",
+  "exhibitLogCount": "{inputs} inputs · {fixes} corrections",
+  "exhibitLogExport": "Export log",
+  "exhibitLogClear": "Clear log",
+  "exhibitLogClearTitle": "Clear the whole exhibition log?",
+  "exhibitLogClearBody": "Input and correction records on this device will be deleted. Export them first to keep them.",
+  "exhibitLogCleared": "Exhibition log cleared",
+  "exhibitLogBadge": "Inputs are being logged to improve the app"
 }

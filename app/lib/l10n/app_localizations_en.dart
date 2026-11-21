@@ -3889,4 +3889,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatAlreadyHint(int count) {
     return '$count already saved, so they\'re unchecked. Check them to save again.';
   }
+
+  @override
+  String get exhibitLog => 'Exhibition log';
+
+  @override
+  String get exhibitLogSub =>
+      'While on, typed sentences and what was saved or corrected stay on this device only. Export them after the exhibition for evaluation and on-device model retraining';
+
+  @override
+  String exhibitLogCount(int inputs, int fixes) {
+    return '$inputs inputs · $fixes corrections';
+  }
+
+  @override
+  String get exhibitLogExport => 'Export log';
+
+  @override
+  String get exhibitLogClear => 'Clear log';
+
+  @override
+  String get exhibitLogClearTitle => 'Clear the whole exhibition log?';
+
+  @override
+  String get exhibitLogClearBody =>
+      'Input and correction records on this device will be deleted. Export them first to keep them.';
+
+  @override
+  String get exhibitLogCleared => 'Exhibition log cleared';
+
+  @override
+  String get exhibitLogBadge => 'Inputs are being logged to improve the app';
 }

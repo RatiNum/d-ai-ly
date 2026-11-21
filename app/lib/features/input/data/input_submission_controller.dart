@@ -13,6 +13,7 @@ import '../../../core/services/record_edit_rules.dart';
 import '../../../core/services/rule_based_offline_llm.dart';
 import '../../../core/services/relative_time.dart';
 import '../../../core/services/verification_note.dart';
+import '../../exhibit/data/exhibit_probe.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
 import 'clarification.dart';
@@ -114,7 +115,60 @@ class InputSubmissionController {
   Future<void>? get logged => _logged;
   Future<void>? _logged;
 
+  /// 전시 기록용 — 모델이 처음 낸 호출(검증 전), 반영한 호출, 읽은 쪽.
+  List<Map<String, dynamic>> _raw = const [];
+  List<Map<String, dynamic>> _final = const [];
+  String _path = 'none';
+
   Future<SubmitOutcome> submit({
+    required String text,
+    required String contextTab,
+    required bool draftEnabled,
+    required Future<void> Function(List<Map<String, dynamic>> calls) apply,
+    required void Function() onInputConsumed,
+    void Function(List<Map<String, dynamic>> calls)? onDraft,
+  }) async {
+    // 전시 기록이 꺼져 있으면 ExhibitProbe 가 듣는 쪽이 없어 아무것도 하지 않는다.
+    final watch = Stopwatch()..start();
+    _raw = const [];
+    _final = const [];
+    _path = 'none';
+    var outcome = 'error';
+    try {
+      final r = await _submit(
+        text: text,
+        contextTab: contextTab,
+        draftEnabled: draftEnabled,
+        apply: apply,
+        onInputConsumed: onInputConsumed,
+        onDraft: onDraft,
+      );
+      outcome = r.kind.name;
+      return r;
+    } finally {
+      ExhibitProbe.input(
+        typed: text,
+        text: parseInputOf(text),
+        tab: contextTab,
+        path: _path,
+        raw: _raw,
+        calls: _final,
+        notes: [
+          for (final n in _notes)
+            {
+              'kind': n.kind.name,
+              'fn': n.fn,
+              'before': n.before,
+              'after': n.after,
+            },
+        ],
+        outcome: outcome,
+        ms: watch.elapsedMilliseconds,
+      );
+    }
+  }
+
+  Future<SubmitOutcome> _submit({
     required String text,
     required String contextTab,
     required bool draftEnabled,
@@ -197,13 +251,16 @@ class InputSubmissionController {
         );
       }
       final funcs = (result['functions_called'] as List?) ?? const [];
+      final raw = funcs
+          .map((f) => Map<String, dynamic>.from(f as Map))
+          .toList();
+      _path = 'server';
+      _raw = _copyCalls(raw);
       // 날짜·시각은 온디바이스 경로와 같은 결정적 규칙을 지난다(경로별 결과 차이 방지).
       // 규칙마다 한 일은 근거 보기용으로 함께 받는다(호출 목록은 같다).
-      final harmonized = harmonizeBackendCallsWithNotes(
-        funcs.map((f) => Map<String, dynamic>.from(f as Map)).toList(),
-        text,
-      );
+      final harmonized = harmonizeBackendCallsWithNotes(raw, text);
       final calls = harmonized.calls;
+      _final = calls;
       _noteEvidence(text, EvidenceOrigin.server, harmonized.notes);
       await apply(calls);
       // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
@@ -285,6 +342,11 @@ class InputSubmissionController {
       funcs = await ruleBased.parse(text, basicOnly: true);
     }
     if (funcs.isEmpty) return SubmitOutcome(whenEmpty);
+    _path = switch (origin) {
+      EvidenceOrigin.deviceModel => 'device_model',
+      _ => 'device_rules',
+    };
+    _raw = _copyCalls(funcs);
     // 상대 시각은 기기 시계로 — 기기 모델이 '3분 뒤'를 03:00 으로 읽었다(10-03 범위 C).
     final beforeRelative = funcs;
     funcs = applyRelativeTime(funcs, text);
@@ -292,6 +354,7 @@ class InputSubmissionController {
     _noteEvidence(text, origin, notes);
     // 기기 경로는 지출 분류를 비워 두는 일이 많다 — 문장 낱말로 채운다(10-06 확인 리허설).
     funcs = fillExpenseCategories(funcs, text);
+    _final = funcs;
     onInputConsumed();
     await apply(funcs);
     unawaited(_logged = _log(text, funcs, contextTab, source: 'on_device'));
@@ -319,6 +382,18 @@ class InputSubmissionController {
     _evidenceOrigin = origin;
     _notes = notes;
   }
+
+  /// 검증 전 호출을 깊이 복사해 둔다 — 보정이 같은 맵을 고쳐 써도 처음 값이 남는다.
+  static List<Map<String, dynamic>> _copyCalls(List<Map<String, dynamic>> c) =>
+      [
+        for (final f in c)
+          {
+            'name': f['name'],
+            'arguments': Map<String, dynamic>.from(
+              (f['arguments'] as Map?) ?? const {},
+            ),
+          },
+      ];
 
   /// '<할 일> 완료' — 그 이름의 열린 할 일이 있을 때만 complete_task 하나.
   Future<List<Map<String, dynamic>>> _completion(String text) async {

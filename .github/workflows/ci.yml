@@ -53,6 +53,9 @@ jobs:
       # 지저분한 입력 증강의 값 보존·벤치마크 제외 자기 검증.
       - run: python noise_aug.py --self-test
         working-directory: finetune
+      # 전시 기록 → 학습·평가 데이터 변환 자기 검증(스키마 밖 인자·다른 함수·중복 거르기).
+      - run: python import_exhibit.py --self-test
+        working-directory: finetune
       # 합성 시드 생성기 자기 검증(재현성·이탈·요일 편차·문장↔인자 일치).
       - run: python3 tool/gen_synthetic_log.py --self-test
         working-directory: app
