@@ -5,16 +5,25 @@ MVP(C:\\dev\\daily_backend)를 참고해 새로 작성한 정식 버전.
 /nudge (이탈 감지·넛지 문구), /ocr (영수증 텍스트 → 지출), /chat (대화 → 일정·지출 후보), /push (FCM),
 /account (소셜 로그인 계정), /ops (운영 확인 — ADMIN_TOKEN 전용).
 """
+import os
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from core.auth import optional_user
 from core.rate_limit import rate_limit
 from core.request_context import byok_dependency, caller_dependency
 from core.security import verify_api_key
-from routers import account, chat, coach, insights, nudge, ocr, ops, parse, push
+from routers import account, chat, coach, insights, nudge, ocr, ops, parse, push, usertest
 
 app = FastAPI(title="D-AI-LY Backend")
+
+# 웹 사용자 테스트 빌드(main.dart.js 수 MB)를 압축해 내려준다. API 응답은 대부분
+# 1KB 미만이라 그대로 나간다.
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 app.add_middleware(
     CORSMiddleware,
@@ -57,6 +66,21 @@ app.include_router(account.router, dependencies=_secured)
 # /ops 는 자체 ADMIN_TOKEN 으로 보호(미설정이면 404) — 앱 API 키와 분리.
 # rate_limit 만 공유해 무차별 대입이 한도에 걸리게 한다.
 app.include_router(ops.router, dependencies=[Depends(rate_limit)])
+# 웹 사용자 테스트 — 기록 받기는 앱 API 와 같은 보호, 내보내기는 ADMIN_TOKEN.
+app.include_router(usertest.router, dependencies=_secured)
+app.include_router(usertest.admin_router, dependencies=[Depends(rate_limit)])
+
+# 웹 사용자 테스트 페이지(/try/) — app 을 USERTEST 로 빌드한 결과(scripts/build_usertest_web.sh).
+# 폴더가 없으면(빌드 전) 경로 자체를 만들지 않는다.
+_USERTEST_WEB = os.path.join(os.path.dirname(__file__), "usertest_web")
+if os.path.isdir(_USERTEST_WEB):
+
+    @app.get("/try", include_in_schema=False)
+    def _try_redirect():
+        # 끝 '/' 가 있어야 sqlite3.wasm·main.dart.js 같은 상대 경로가 /try/ 아래로 풀린다.
+        return RedirectResponse("/try/")
+
+    app.mount("/try", StaticFiles(directory=_USERTEST_WEB, html=True), name="usertest_web")
 
 
 @app.get("/health")

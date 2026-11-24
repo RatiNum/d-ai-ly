@@ -8,6 +8,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
 import 'app_restart.dart';
+import 'core/database/web_database_stub.dart'
+    if (dart.library.js_interop) 'core/database/web_database.dart';
 import 'core/licenses.dart';
 import 'core/platform/platform_caps.dart';
 import 'core/services/background_worker.dart';
@@ -43,6 +45,8 @@ Future<void> _bootstrap() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
+  // 웹(사용자 테스트 빌드)은 브라우저 안 SQLite(wasm)를 쓴다. 다른 플랫폼에서는 빈 함수.
+  if (PlatformCaps.isWeb) useWebDatabase();
   // 매일 넛지 점검 백그라운드 작업 등록(미지원 플랫폼은 내부에서 무시).
   registerDailyNudgeWorker();
   // FCM 토큰 등록·포그라운드 수신(비차단 — 실패해도 앱 동작 무관).

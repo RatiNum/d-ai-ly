@@ -31,6 +31,8 @@ import 'features/share/shared_image.dart';
 import 'features/suggestions/clipboard_offer.dart';
 import 'features/exhibit/widgets/exhibit_log_widgets.dart';
 import 'features/usability/widgets/usability_layer.dart';
+import 'features/usertest/usertest_controller.dart' show kUserTestBuild;
+import 'features/usertest/widgets/usertest_layer.dart';
 import 'providers/clock_provider.dart';
 import 'providers/goals_provider.dart';
 import 'providers/home_refresh.dart';
@@ -70,11 +72,15 @@ class DailyApp extends ConsumerWidget {
       // 쌓인 화면·시트(설정·백업 내보내기 등)가 그대로 보이고 눌린다.
       // 사용성 측정 층(탭 세기·측정 패널)은 잠금 덮개 아래, 내비게이터 위에 둔다.
       // 전시 기록 표시도 같은 자리 — 켜져 있으면 화면 위에 '기록 중'을 띄운다.
-      builder: (context, child) => AppLockGate(
-        child: ExhibitLayer(
-          child: UsabilityLayer(child: child ?? const SizedBox.shrink()),
-        ),
-      ),
+      builder: (context, child) {
+        final app = AppLockGate(
+          child: ExhibitLayer(
+            child: UsabilityLayer(child: child ?? const SizedBox.shrink()),
+          ),
+        );
+        // 웹 사용자 테스트 빌드는 앱 전체를 안내·과제·설문 층으로 감싼다.
+        return kUserTestBuild ? UserTestLayer(child: app) : app;
+      },
       home: onboarded.when(
         loading: () =>
             const Scaffold(body: Center(child: CircularProgressIndicator())),

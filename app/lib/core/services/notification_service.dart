@@ -5,6 +5,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../constants/usertest_flag.dart';
+import '../platform/platform_caps.dart';
 import 'notification_actions.dart';
 
 /// 로컬 알림 래퍼: set_alarm(예약) + 넛지(즉시 표시) + 일정 알림 + 하루 브리핑.
@@ -47,6 +49,8 @@ class NotificationService {
   static Future<bool> _initialize() async {
     // flutter test 에서는 플러그인을 건드리지 않는다(호스트 OS 구현이 없거나 대기한다).
     // 알림을 거는 코드는 테스트에서 예약 함수를 주입해 검증한다.
+    // 웹(사용자 테스트 빌드)에는 로컬 알림 구현이 없다 — Platform 도 읽지 않는다.
+    if (PlatformCaps.isWeb) return false;
     if (!debugUsePlugin && Platform.environment.containsKey('FLUTTER_TEST')) {
       return false;
     }
@@ -158,6 +162,9 @@ class NotificationService {
   /// 현재 플랫폼에서 알림이 동작하는지(초기화 후 유효).
   static bool get isSupported => _supported;
 
+  /// 웹 사용자 테스트 빌드는 알람을 울리지 않고 목록에만 둔다.
+  static bool get _webTestAlarms => PlatformCaps.isWeb && kUserTestBuild;
+
   /// 알림 표시 설정. Android 채널은 종류마다 하나, Apple 플랫폼은 앱이 앞에 떠 있을
   /// 때도 배너·알림 센터(·소리)로 보인다. [actions] 는 Android 버튼, [kind] 는 그
   /// 버튼의 Darwin 카테고리.
@@ -240,6 +247,9 @@ class NotificationService {
     required String time,
     String? repeat,
   }) async {
+    // 웹 사용자 테스트 빌드: 울리지는 않지만 맞춘 것으로 둔다(맞추는 흐름을 재려는 것이고,
+    // 안내 화면이 '알람은 울리지 않아요'라고 미리 말한다).
+    if (_webTestAlarms) return true;
     await init();
     if (!_supported) return false;
     if (!await _notificationsAllowed()) return false;
@@ -368,6 +378,7 @@ class NotificationService {
     required String label,
     required DateTime when,
   }) async {
+    if (_webTestAlarms) return when.isAfter(DateTime.now());
     await init();
     if (!_supported || !when.isAfter(DateTime.now())) return false;
     if (!await _notificationsAllowed()) return false;

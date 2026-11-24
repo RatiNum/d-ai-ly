@@ -1,12 +1,12 @@
-import 'dart:io' show HttpClient;
-
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../constants/api_constants.dart';
+import '../constants/usertest_flag.dart';
 import '../services/auth_service.dart';
 import '../settings/install_id.dart';
+import 'http_adapter_io.dart'
+    if (dart.library.js_interop) 'http_adapter_web.dart';
 
 /// 앱 전체가 함께 쓰는 Dio 하나 — 연결 풀(TLS 포함)을 서비스끼리 나눈다.
 ///
@@ -29,6 +29,8 @@ Dio _buildDio() {
   if (ApiConstants.apiKey != null) {
     headers['x-api-key'] = ApiConstants.apiKey;
   }
+  // 웹 사용자 테스트 빌드는 키 대신 공개 표시를 보낸다(usertest_flag.dart).
+  if (kUserTestBuild) headers['x-client'] = userTestClientHeader;
   final dio = Dio(
     BaseOptions(
       baseUrl: ApiConstants.baseUrl,
@@ -37,9 +39,7 @@ Dio _buildDio() {
       headers: headers,
     ),
   );
-  dio.httpClientAdapter = IOHttpClientAdapter(
-    createHttpClient: () => HttpClient()..idleTimeout = idleConnectionTimeout,
-  );
+  dio.httpClientAdapter = createHttpAdapter(idleConnectionTimeout);
   // 인터셉터에서 붙인다 — 최초 1회는 SharedPreferences 를 읽어야 해서 동기 생성자
   // 안에서는 만들 수 없다. 어느 쪽이든 실패해도 요청은 그대로 진행한다:
   //   install-id 없음 → 한도 기준이 키/IP 로 내려갈 뿐

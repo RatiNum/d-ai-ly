@@ -11,7 +11,14 @@ class ApiConstants {
       'https://d-ai-ly-production-826a.up.railway.app';
   static const String _override = String.fromEnvironment('API_BASE');
 
-  static String get baseUrl => _override.isNotEmpty ? _override : _prodBase;
+  /// 웹 사용자 테스트 빌드를 백엔드가 직접 내려줄 때(같은 주소) — 페이지 주소를 쓴다.
+  static const bool _sameOrigin = bool.fromEnvironment('API_SAME_ORIGIN');
+
+  static String get baseUrl => _override.isNotEmpty
+      ? _override
+      : _sameOrigin
+      ? Uri.base.origin
+      : _prodBase;
 
   /// 백엔드 BACKEND_API_KEY 와 동일한 값. 미설정(null)이면 x-api-key 미전송.
   /// 설정 시: --dart-define=API_KEY=... 권장(소스 커밋 방지).

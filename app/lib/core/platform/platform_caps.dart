@@ -60,6 +60,9 @@ class PlatformCaps {
   static bool get chatScreenCapture => forOs(_os).chatScreenCapture;
   static bool get isMacOS => _os == 'macos';
 
+  /// 브라우저 빌드(사용자 테스트) — 위 표의 기능이 모두 꺼진다(forOs('web')).
+  static bool get isWeb => _os == 'web';
+
   /// 순수 함수 — OS 문자열(`Platform.operatingSystem` 값)로 판정한다.
   /// 테스트가 macOS 판정을 Linux CI 에서 검증할 수 있게 하는 유일한 이유다.
   static PlatformCapSet forOs(String os) {
