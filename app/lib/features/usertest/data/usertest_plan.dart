@@ -78,6 +78,7 @@ class UtTask {
     required this.check,
     this.prepare,
     this.answerLabel,
+    this.sampleImage,
   });
 
   final String id;
@@ -92,6 +93,9 @@ class UtTask {
 
   /// 답을 적는 과제(찾기)면 입력칸 이름.
   final String? answerLabel;
+
+  /// 사진 과제의 예시 사진(페이지 기준 상대 주소) — 안내에 보여 주고 받을 수 있게 한다.
+  final String? sampleImage;
 
   bool get needsAnswer => answerLabel != null;
 }
@@ -201,6 +205,27 @@ final List<UtTask> utTasks = [
       final given = _parseAmount(answer);
       final ok = given != null && (given - sum).abs() < 1;
       return UtCheck(ok, {'expected': sum, 'given': given});
+    },
+  ),
+  UtTask(
+    id: 'U8',
+    title: '사진으로 일정 넣기',
+    body: (d) =>
+        '아래 행사 포스터 사진을 받은 뒤, 앱에서 사진으로 포스터의 일정을 넣어 보세요. 사진은 서버로 가지 않고 브라우저 안에서 읽어요.',
+    sampleImage: 'usertest/poster.png',
+    check: (w, d, _, _) async {
+      // 포스터(docs/experiments/fixtures/poster_exhibit.png)의 일정 셋.
+      const want = {
+        '2026-12-02': '14:00',
+        '2026-12-03': '10:00',
+        '2026-12-05': '13:30',
+      };
+      var hit = 0;
+      for (final MapEntry(key: date, value: time) in want.entries) {
+        final rows = await w.calendarOn(date);
+        if (rows.any((r) => r['time'] == time)) hit++;
+      }
+      return UtCheck(hit > 0, {'poster_events': hit});
     },
   ),
 ];

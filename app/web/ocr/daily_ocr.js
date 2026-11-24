@@ -1,0 +1,183 @@
+// D-AI-LY 웹 빌드의 사진 글자 인식 — Tesseract.js(WASM)로 브라우저 안에서 읽는다.
+// 사진은 서버로 보내지 않는다(모바일의 ML Kit·macOS 의 Vision 과 같은 원칙).
+//
+// 앱(lib/core/services/web_ocr_web.dart)이 window.dailyOcr.recognize(bytes, mode) 를 부르면
+// {text, words:[{text, conf, x, y, w, h, line}], width, height} 를 JSON 문자열로 돌려준다.
+// 좌표는 원본 사진 픽셀 기준이다.
+//
+// mode — 저장소의 실제 사진(docs/experiments/fixtures)으로 고른 설정
+//   text      영수증: 흑백(문턱 200) + 한 덩어리 글(psm 6)
+//   schedule  시간표·포스터: 위와 같고, 요일 머리글 줄을 잘라 3배로 키워 요일만 다시 읽어 보탠다
+//             (머리글의 가는 분홍 글자를 본 인식이 놓쳐 시간표로 알아보지 못하던 것)
+//   chat      대화 스크린샷: 흑백(문턱 140 — 노란 말풍선·파란 바탕을 지우고 글자만) + psm 4
+// 엔진(약 9MB: 코어 4MB, 한국어 1.6MB, 영어 3MB)은 처음 사진을 읽을 때 한 번 받는다.
+(function () {
+  const BASE = new URL('ocr/', document.baseURI).href;
+  let loading = null;
+  let worker = null;
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('load failed: ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function getWorker() {
+    if (worker) return worker;
+    if (!loading) {
+      loading = (async () => {
+        if (!window.Tesseract) await loadScript(BASE + 'tesseract.min.js');
+        const w = await window.Tesseract.createWorker(['kor', 'eng'], 1 /* LSTM */, {
+          workerPath: BASE + 'worker.min.js',
+          corePath: BASE + 'core/',
+          langPath: BASE + 'lang',
+          gzip: true,
+        });
+        // 엔진의 디버그 출력(줄 통계 등)이 콘솔을 메우지 않게 한다.
+        await w.setParameters({ debug_file: '/dev/null' });
+        worker = w;
+        return w;
+      })().catch((e) => {
+        loading = null;
+        throw e;
+      });
+    }
+    return loading;
+  }
+
+  function decode(bytes) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(new Blob([bytes]));
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('image decode failed'));
+      };
+      img.src = url;
+    });
+  }
+
+  // 회색조 → (어두운 화면이면 뒤집기) → 문턱 아래는 검정, 위는 흰색.
+  // 긴 변이 2400px 를 넘으면 줄여서 읽는다(휴대폰 원본 사진은 4000px 이상).
+  function binarize(img, threshold, sx, sy, sw, sh, scale) {
+    sx = sx || 0;
+    sy = sy || 0;
+    sw = sw || img.naturalWidth;
+    sh = sh || img.naturalHeight;
+    const s = scale || 1;
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(sw * s));
+    c.height = Math.max(1, Math.round(sh * s));
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    const p = d.data;
+    let sum = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      const v = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+      p[i] = v;
+      sum += v;
+    }
+    const dark = sum / (p.length / 4) < 110;
+    for (let i = 0; i < p.length; i += 4) {
+      let v = p[i];
+      if (dark) v = 255 - v;
+      const o = v < threshold ? 0 : 255;
+      p[i] = p[i + 1] = p[i + 2] = o;
+      p[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    return c;
+  }
+
+  function wordsOf(data, scale, dx, dy, lineBase) {
+    const out = [];
+    (data.lines || []).forEach((ln, li) => {
+      (ln.words || []).forEach((w) => {
+        out.push({
+          text: w.text,
+          conf: w.confidence,
+          x: w.bbox.x0 / scale + dx,
+          y: w.bbox.y0 / scale + dy,
+          w: (w.bbox.x1 - w.bbox.x0) / scale,
+          h: (w.bbox.y1 - w.bbox.y0) / scale,
+          line: lineBase + li,
+        });
+      });
+    });
+    return out;
+  }
+
+  const DAYS = '월화수목금토일';
+
+  async function recognize(bytes, mode) {
+    const w = await getWorker();
+    const img = await decode(bytes);
+    const W = img.naturalWidth;
+    const H = img.naturalHeight;
+    const fit = Math.min(1, 2400 / Math.max(W, H));
+    const threshold = mode === 'chat' ? 140 : 200;
+    const canvas = binarize(img, threshold, 0, 0, W, H, fit);
+    await w.setParameters({
+      tessedit_pageseg_mode: mode === 'chat' ? '4' : '6',
+      tessedit_char_whitelist: '',
+    });
+    const { data } = await w.recognize(canvas);
+    let words = wordsOf(data, fit, 0, 0, 0);
+    if (mode === 'schedule') {
+      const have = new Set(words.filter((x) => DAYS.includes(x.text.trim()) && x.text.trim().length === 1).map((x) => x.text.trim()));
+      if (have.size < 5) {
+        // 머리글 줄 후보: 맨 위 띠, 그리고 위쪽 35% 안의 줄들(앞 4개).
+        const bands = [[0, Math.round(H * 0.06)]];
+        const seen = new Set();
+        for (const x of words) {
+          if (x.y > H * 0.35 || seen.has(x.line) || bands.length >= 5) continue;
+          seen.add(x.line);
+          const pad = x.h * 0.6;
+          bands.push([Math.max(0, Math.round(x.y - pad)), Math.min(H, Math.round(x.y + x.h + pad))]);
+        }
+        await w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: DAYS });
+        for (const [y0, y1] of bands) {
+          if (y1 - y0 < 8) continue;
+          const strip = binarize(img, 215, 0, y0, W, y1 - y0, 3);
+          const r = await w.recognize(strip);
+          const found = wordsOf(r.data, 3, 0, y0, 10000 + y0).filter(
+            (x) => x.conf > 60 && x.text.trim().length === 1 && DAYS.includes(x.text.trim()),
+          );
+          const distinct = new Set(found.map((x) => x.text.trim()));
+          if (distinct.size >= 3) {
+            words = words.concat(found.filter((x) => !have.has(x.text.trim())));
+            break;
+          }
+        }
+        await w.setParameters({ tessedit_char_whitelist: '' });
+      }
+    }
+    return JSON.stringify({ text: data.text || '', words, width: W, height: H });
+  }
+
+  // 사용자 테스트의 예시 사진 받기(다운로드 링크).
+  function download(url, name) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  window.dailyOcr = {
+    recognize: (bytes, mode) => recognize(bytes, mode),
+    warmUp: () => getWorker().then(() => true),
+    download,
+  };
+})();

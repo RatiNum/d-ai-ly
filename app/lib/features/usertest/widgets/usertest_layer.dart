@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/web_ocr.dart' show webDownload;
 import '../data/usertest_plan.dart';
 import '../data/usertest_survey.dart';
 import '../usertest_controller.dart';
@@ -258,9 +259,9 @@ class _IntroPageState extends State<_IntroPage> {
           'D-AI-LY는 "내일 3시 치과", "점심 9천원"처럼 평소 말투로 적으면 일정·가계부·할 일·알람으로 '
           '정리해 주는 앱입니다. 졸업 프로젝트의 사용성 평가로, 실제 앱을 써 보며 불편한 점을 찾으려고 합니다.',
         ),
-        const _H('진행 (10~15분)'),
+        const _H('진행 (15분 안팎)'),
         const _P('1. 간단한 질문 3개'),
-        const _P('2. 과제 7개 — 상황을 읽고 앱으로 기록해 보세요. 정답 문장은 없어요. 평소처럼 하시면 됩니다.'),
+        const _P('2. 과제 8개 — 상황을 읽고 앱으로 기록해 보세요. 정답 문장은 없어요. 평소처럼 하시면 됩니다.'),
         const _P('3. 자유롭게 입력해 보기'),
         const _P('4. 설문'),
         const _H('수집하는 것'),
@@ -275,7 +276,7 @@ class _IntroPageState extends State<_IntroPage> {
         const _H('부탁드려요'),
         const _P('· 실제 이름·전화번호·주소 같은 개인정보는 넣지 마세요.'),
         const _P('· 앱에 넣은 기록은 이 브라우저에만 남습니다. 언제든 창을 닫고 그만두셔도 되고, 그때까지의 기록만 쓰입니다.'),
-        const _P('· 웹에서는 알림과 알람이 실제로 울리지 않고, 사진 글자 인식처럼 휴대폰에서만 되는 기능은 빠져 있어요.'),
+        const _P('· 웹에서는 알림과 알람이 실제로 울리지 않아요. 사진은 브라우저 안에서 읽고 서버로 보내지 않으며, 처음 사진을 읽을 때 인식 엔진(약 9MB)을 한 번 받아요.'),
         const _P('· 만 14세 이상만 참여할 수 있어요.'),
         const SizedBox(height: 12),
         CheckboxListTile(
@@ -465,6 +466,37 @@ class _TaskCardState extends State<_TaskCard> {
         ),
         const SizedBox(height: 6),
         Text(task.body(dates), style: t.bodyLarge),
+        if (task.sampleImage != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Image.network(task.sampleImage!, height: 96),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          webDownload(task.sampleImage!, 'D-AI-LY_poster.png'),
+                      icon: const Icon(Icons.download, size: 18),
+                      label: const Text('사진 받기'),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '받은 사진은 다운로드(파일) 폴더에 있어요.',
+                      style: t.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 10),
         // 쉬움 정도에 답하는 동안에는 버튼을 숨긴다(다음 과제로 넘어가는 중).
         if (st.stage != UtStage.task)

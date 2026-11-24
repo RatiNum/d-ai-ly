@@ -11,6 +11,7 @@ import '../../../shared/gate_message.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../data/schedule_photo.dart';
 import 'schedule_preview_sheet.dart';
+import '../../usability/data/usability_probe.dart';
 
 /// 일정 사진 → 저장 후보 → 미리보기에서 고른 것만 저장. 시간표 격자는 기기에서
 /// 해석하고(매주 반복), 포스터·공지는 텍스트만 서버로 보낸다. 이미지는 보내지 않는다.
@@ -50,6 +51,10 @@ Future<void> scanSchedulePhoto(
       skipExistingSeries: true,
     );
     await dispatcher.applyAll(plan.pick(picked));
+    UsabilityProbe.saved(
+      UsabilityMethod.photo,
+      dispatcher.applied.map((r) => r.kind),
+    );
     final saved = dispatcher.applied.length;
     final skipped = dispatcher.skippedExisting;
     showAppSnack(

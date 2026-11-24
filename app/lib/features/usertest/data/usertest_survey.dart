@@ -46,6 +46,7 @@ const notUsed = 0;
 const bestMethods = <(String, String)>[
   ('sentence', '문장 입력'),
   ('quick', '간편 입력(버튼)'),
+  ('photo', '사진'),
   ('voice', '음성'),
   ('form', '직접 입력 화면'),
   ('unsure', '잘 모르겠어요'),

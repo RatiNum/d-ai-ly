@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
 import '../../input/data/function_dispatcher.dart';
+import '../../usability/data/usability_probe.dart';
 import '../../input/data/input_evidence.dart';
 import '../../input/widgets/evidence_sheet.dart';
 
@@ -51,6 +52,10 @@ Future<void> scanReceipt(
       );
       await dispatcher.applyAll(
         funcs.map((f) => Map<String, dynamic>.from(f as Map)),
+      );
+      UsabilityProbe.saved(
+        UsabilityMethod.photo,
+        dispatcher.applied.map((r) => r.kind),
       );
       // 근거 보기 — 사진에서 읽은 글자가 원문이다.
       final evidence = buildInputEvidence(

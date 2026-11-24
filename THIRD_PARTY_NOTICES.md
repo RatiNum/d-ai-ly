@@ -29,6 +29,17 @@ SIL Open Font License 1.1 (OFL-1.1) 하에 배포됩니다.
 전문: <https://openfontlicense.org/open-font-license-official-text/>
 앱 내 '오픈소스 라이선스' 화면에도 전문이 포함되어 있습니다.
 
+## Tesseract.js · Tesseract OCR (웹 빌드의 사진 글자 인식)
+
+웹 사용자 테스트 빌드(`app/web/ocr`)는 브라우저 안에서 사진 글자를 읽으려고 다음을 번들합니다.
+사진은 서버로 보내지 않습니다.
+
+- tesseract.js 5.1.1, tesseract.js-core 5.1.1 — <https://github.com/naptha/tesseract.js>
+- Tesseract OCR(WASM 빌드) — <https://github.com/tesseract-ocr/tesseract>
+- 학습 데이터 kor·eng 4.0.0_best_int(@tesseract.js-data) — <https://github.com/tesseract-ocr/tessdata_best>
+
+모두 Apache License 2.0 하에 배포됩니다. 라이선스 전문은 `app/web/ocr/LICENSE-*` 에 있습니다.
+
 ## ML Kit Text Recognition (한국어 OCR)
 
 영수증 스캔은 Google ML Kit 온디바이스 텍스트 인식(한국어 모델 번들,

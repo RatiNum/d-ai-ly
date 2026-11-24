@@ -469,6 +469,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get usabilityMethodTile => '자주 쓰는 기록';
 
   @override
+  String get usabilityMethodPhoto => '사진';
+
+  @override
   String get usabilityMethodOther => '기타';
 
   @override

@@ -968,6 +968,12 @@ abstract class AppLocalizations {
   /// **'자주 쓰는 기록'**
   String get usabilityMethodTile;
 
+  /// No description provided for @usabilityMethodPhoto.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진'**
+  String get usabilityMethodPhoto;
+
   /// No description provided for @usabilityMethodOther.
   ///
   /// In ko, this message translates to:

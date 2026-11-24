@@ -491,6 +491,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usabilityMethodTile => 'Frequent tile';
 
   @override
+  String get usabilityMethodPhoto => 'Photo';
+
+  @override
   String get usabilityMethodOther => 'Other';
 
   @override

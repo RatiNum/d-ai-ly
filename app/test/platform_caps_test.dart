@@ -84,7 +84,10 @@ void main() {
     expect(d.deviceCalendar, isFalse);
     final web = PlatformCaps.forOs('web');
     expect(web.onDeviceModel, isFalse);
-    expect(web.receiptOcr, isFalse);
+    // 웹은 브라우저 안 Tesseract.js 로 사진을 읽는다(카메라·기기 채널 없음).
+    expect(web.receiptOcr, isTrue);
+    expect(web.ocrUsesCamera, isFalse);
+    expect(web.nativeOcrChannel, isFalse);
     expect(web.appLock, isFalse);
     expect(web.ffiSqlite, isFalse);
     expect(web.inAppScheduler, isFalse);

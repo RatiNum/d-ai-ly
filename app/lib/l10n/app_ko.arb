@@ -171,6 +171,7 @@
   "usabilityMethodVoice": "음성",
   "usabilityMethodQuick": "간편 입력",
   "usabilityMethodTile": "자주 쓰는 기록",
+  "usabilityMethodPhoto": "사진",
   "usabilityMethodOther": "기타",
   "usabilityMethodNone": "저장 없음",
   "usabilityEndSaved": "성공",

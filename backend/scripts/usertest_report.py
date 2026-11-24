@@ -33,6 +33,7 @@ TASK_TITLES = {
     "U5": "알람",
     "U6": "목표 만들기",
     "U7": "찾아보기",
+    "U8": "사진으로 일정 넣기",
 }
 CUSTOM = {
     "accurate": "뜻한 대로 저장됐다",
@@ -51,6 +52,7 @@ TOOL_KO = {
 BEST_KO = {
     "sentence": "문장 입력",
     "quick": "간편 입력",
+    "photo": "사진",
     "voice": "음성",
     "form": "직접 입력 화면",
     "unsure": "잘 모르겠음",
@@ -60,6 +62,7 @@ METHOD_KO = {
     "voice": "음성",
     "quick": "간편 입력",
     "tile": "타일",
+    "photo": "사진",
     "other": "직접 입력 화면",
     "voice_heard": "(마이크 사용)",
 }

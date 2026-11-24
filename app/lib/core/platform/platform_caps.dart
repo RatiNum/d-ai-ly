@@ -32,6 +32,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// | 공유 받기       | ✓       | ✗   | ✗     | ✗       | iOS 는 공유 확장 필요(미구현) |
 /// | 화면 캡처·붙여넣기 | ✗    | ✗   | ✓     | ✗       | 대화 읽기(daily/chat_capture) |
 ///
+/// 웹(사용자 테스트 빌드)은 사진 글자 인식만 브라우저 안 Tesseract.js 로 되고 나머지는 꺼진다.
+///
 /// Windows(8주차)는 macOS 와 같은 채널 이름으로 runner C++ 에 대체 구현을 둔다
 /// (windows/runner/daily_channels.cpp). 온디바이스 모델은 x64 실기 실측 뒤 판정한다.
 class PlatformCaps {
@@ -74,7 +76,8 @@ class PlatformCaps {
     final desktop = os == 'windows' || os == 'linux' || macos;
     return PlatformCapSet(
       onDeviceModel: mobile || macos,
-      receiptOcr: mobile || macos || windows,
+      // 웹(사용자 테스트)은 브라우저 안 Tesseract.js(web/ocr) — 사진은 서버로 가지 않는다.
+      receiptOcr: mobile || macos || windows || os == 'web',
       ocrUsesCamera: mobile,
       nativeOcrChannel: macos || windows,
       appLock: mobile || macos || windows,

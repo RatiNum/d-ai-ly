@@ -25,6 +25,7 @@ import '../../../shared/keep_all.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../input/data/function_dispatcher.dart';
+import '../../usability/data/usability_probe.dart';
 import '../data/chat_api_service.dart';
 import '../data/chat_capture.dart';
 import '../data/chat_plan.dart';
@@ -55,7 +56,10 @@ class _RealPorts implements ChatImportPorts {
 
   @override
   Future<ChatTranscript> readScreenshot(String path) async {
-    final shot = await OcrCaptureService().readScheduleFile(path);
+    final shot = await OcrCaptureService().readScheduleFile(
+      path,
+      layout: OcrLayout.chat,
+    );
     return parseChatScreenshot(
       shot.boxes,
       width: shot.pixels?.width.toDouble(),
@@ -401,7 +405,7 @@ Future<void> importChatScreenshots(
   final ports = ref.read(chatImportPortsProvider);
   final picked = paths ?? await ports.pickScreenshots();
   if (picked.isEmpty || !context.mounted) return;
-  await _run(context, ref, () async {
+  await _run(context, ref, method: UsabilityMethod.photo, () async {
     final shots = [for (final p in picked) await ports.readScreenshot(p)];
     return mergeScreenshots(shots);
   });
@@ -410,8 +414,10 @@ Future<void> importChatScreenshots(
 Future<void> _run(
   BuildContext context,
   WidgetRef ref,
-  Future<ChatTranscript> Function() read,
-) async {
+  Future<ChatTranscript> Function() read, {
+  // 사용성 측정·사용자 테스트에 남길 입력 방법(스크린샷이면 사진).
+  UsabilityMethod method = UsabilityMethod.other,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final l = AppLocalizations.of(context)!;
   try {
@@ -460,6 +466,7 @@ Future<void> _run(
       expenseSource: 'chat',
     );
     await dispatcher.applyAll(calls);
+    UsabilityProbe.saved(method, dispatcher.applied.map((r) => r.kind));
     showAppSnack(messenger, l.chatSaved(dispatcher.applied.length));
   } catch (e) {
     debugPrint('chat import failed: $e');

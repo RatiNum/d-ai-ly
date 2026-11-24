@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import '../platform/platform_caps.dart';
 import 'image_pixels.dart';
 import 'ocr_box.dart';
+import 'ocr_word_merge.dart';
+import 'web_ocr.dart';
 
 /// 일정 사진 캡처 결과. [pixels] 는 앱이 사진을 디코드하지 못하면 null 이다.
 typedef ScheduleCapture = ({
@@ -15,6 +17,15 @@ typedef ScheduleCapture = ({
   RgbaPixels? pixels,
   String text,
 });
+
+/// 사진의 생김새 — 웹 빌드의 글자 인식만 이 값으로 전처리를 고른다(기기 OCR 은 같다).
+enum OcrLayout {
+  /// 시간표·포스터.
+  schedule,
+
+  /// 메신저 대화 스크린샷.
+  chat,
+}
 
 /// 영수증 이미지 → 온디바이스 텍스트 추출. 이미지는 처리 직후 삭제(프라이버시).
 ///
@@ -73,16 +84,33 @@ class OcrCaptureService {
   Future<ScheduleCapture> readSchedulePhoto(
     String path, {
     required bool nativeChannel,
+    OcrLayout layout = OcrLayout.schedule,
   }) async {
     ({RgbaPixels pixels, double scale, int originalWidth, int originalHeight})?
     decoded;
+    // XFile 은 기기에서는 파일을, 웹에서는 사진 선택기가 준 blob 주소를 읽는다.
+    final bytes = await XFile(path).readAsBytes();
     try {
-      decoded = await decodeRgba(await File(path).readAsBytes());
+      decoded = await decodeRgba(bytes);
     } catch (e) {
       debugPrint('schedule photo: no pixels ($e)');
     }
     final px = decoded?.pixels;
     List<OcrBox> boxes;
+    if (PlatformCaps.isWeb) {
+      // 웹: 브라우저 안 Tesseract — 음절 단위 낱말을 상자로 묶어 원본 → 디코드 좌표로.
+      final r = await webOcr(
+        bytes,
+        layout == OcrLayout.chat ? WebOcrMode.chat : WebOcrMode.schedule,
+      );
+      boxes = scaleBoxes(mergeOcrWords(r.words), decoded?.scale ?? 1);
+      final text = r.text.trim();
+      return (
+        boxes: boxes,
+        pixels: px,
+        text: text.isEmpty ? linesText(boxes) : text,
+      );
+    }
     if (nativeChannel) {
       final raw = await _visionChannel.invokeListMethod<Map<dynamic, dynamic>>(
         'recognizeBoxes',
@@ -118,13 +146,23 @@ class OcrCaptureService {
 
   /// 이미 있는 사진 파일(다른 앱에서 공유받은 사진) → 일정 사진 캡처. 카메라·파일 선택
   /// 없이 [captureSchedulePhoto] 와 같은 결과를 낸다. 파일은 부른 쪽이 지운다.
-  Future<ScheduleCapture> readScheduleFile(String path) =>
-      readSchedulePhoto(path, nativeChannel: PlatformCaps.nativeOcrChannel);
+  Future<ScheduleCapture> readScheduleFile(
+    String path, {
+    OcrLayout layout = OcrLayout.schedule,
+  }) => readSchedulePhoto(
+    path,
+    nativeChannel: PlatformCaps.nativeOcrChannel,
+    layout: layout,
+  );
 
   /// 이미 있는 사진 파일(다른 앱에서 공유받은 사진) → 영수증 글자. 파일은 부른 쪽이 지운다.
   Future<String?> recognizeFile(String path) => _recognize(path);
 
   Future<String?> _recognize(String path) async {
+    if (PlatformCaps.isWeb) {
+      final r = await webOcr(await XFile(path).readAsBytes(), WebOcrMode.text);
+      return r.text;
+    }
     if (PlatformCaps.nativeOcrChannel) {
       return _visionChannel.invokeMethod<String>('recognize', path);
     }

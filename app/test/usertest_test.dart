@@ -264,12 +264,37 @@ void main() {
       expect(u7['success'], isTrue);
       expect(u7['end'], 'answered');
       await c.submitEase(5, '');
+      expect(c.state.task.id, 'U8');
+    });
+
+    test('사진 과제는 포스터의 일정이 하나라도 저장되면 성공이다', () async {
+      final c = await toFirstTask();
+      for (var i = 0; i < 7; i++) {
+        await c.giveUp();
+        await c.submitEase(4, '');
+        await settle();
+      }
+      expect(c.state.task.id, 'U8');
+      expect(c.state.task.sampleImage, 'usertest/poster.png');
+      c.startTask();
+      await c.claimDone();
+      expect(c.state.notFound, isTrue);
+      world.calendar
+        ..add({'title': '캡스톤 작품 전시', 'date': '2026-12-03', 'time': '10:00'})
+        ..add({'title': '해커톤 결선 발표', 'date': '2026-12-05', 'time': '13:30'});
+      await c.claimDone();
+      await settle();
+      final u8 = server.ofType('task').last['data'] as Map;
+      expect(u8['id'], 'U8');
+      expect(u8['success'], isTrue);
+      expect((u8['detail'] as Map)['poster_events'], 2);
+      await c.submitEase(5, '');
       expect(c.state.stage, UtStage.free);
     });
 
     test('자유 입력은 원하는 대로 저장됐는지 묻고, 설문을 내면 끝난다', () async {
       final c = await toFirstTask();
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < utTasks.length; i++) {
         await c.giveUp();
         await c.submitEase(4, '');
         await settle();

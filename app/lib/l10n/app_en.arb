@@ -161,6 +161,7 @@
   "usabilityMethodVoice": "Voice",
   "usabilityMethodQuick": "Quick entry",
   "usabilityMethodTile": "Frequent tile",
+  "usabilityMethodPhoto": "Photo",
   "usabilityMethodOther": "Other",
   "usabilityMethodNone": "Not saved",
   "usabilityEndSaved": "Saved",

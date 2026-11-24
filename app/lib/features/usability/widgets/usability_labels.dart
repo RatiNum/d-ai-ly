@@ -10,6 +10,7 @@ String usabilityMethodLabel(AppLocalizations l, UsabilityMethod m) =>
       UsabilityMethod.voice => l.usabilityMethodVoice,
       UsabilityMethod.quick => l.usabilityMethodQuick,
       UsabilityMethod.tile => l.usabilityMethodTile,
+      UsabilityMethod.photo => l.usabilityMethodPhoto,
       UsabilityMethod.other => l.usabilityMethodOther,
       UsabilityMethod.none => l.usabilityMethodNone,
     };
