@@ -1,46 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="ko">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- flutter build 의 --base-href 값으로 바뀐다(사용자 테스트 빌드는 /try/). -->
   <base href="/try/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="D-AI-LY — 편하게 입력하고 한 번에 정리하는 AI 일상 비서">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="daily_app">
+  <meta name="apple-mobile-web-app-title" content="D-AI-LY">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>daily_app</title>
+  <title>D-AI-LY</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: #555; background: #f6f4fb; font-size: 15px; text-align: center; line-height: 1.6;
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="loading">D-AI-LY를 불러오는 중이에요<br>처음에는 10초쯤 걸릴 수 있어요</div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('loading');
+      if (el) el.remove();
+    });
+  </script>
+  <!-- 사진 글자 인식(브라우저 안 Tesseract.js) — 엔진은 사진을 처음 읽을 때 받는다. -->
+  <script src="ocr/daily_ocr.js" defer></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
