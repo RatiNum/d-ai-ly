@@ -476,13 +476,12 @@ void main() {
       expect(dark.messages[3].day, '2026-11-20');
     });
 
-    test('인스타그램: 머리줄·답장 알림을 버리고, 두 줄짜리 내 링크는 한 메시지', () {
+    test('인스타그램: 머리줄·답장 알림·인용을 버리고, 두 줄짜리 내 링크는 한 메시지', () {
       final t = lines('insta_dm');
       expect(t.messages.map((m) => m.text).toList(), [
         'kakaomap',
         '[카카오맵] 아웃닭 이대점 https://kko.to/ Ab3Cd4Ef5G',
         '이게 제 최선입니다',
-        '[카카오맵] 아웃닭 이대점 https://kko.to/ Ab3Cd4Ef5G',
         '흠',
         '이게 좋아보이는구나',
         '시간은 18시?',
@@ -494,7 +493,6 @@ void main() {
         other,
         me,
         me,
-        other,
         other,
         other,
         other,
@@ -539,6 +537,85 @@ void main() {
       expect(fuzzyDaySeparator('11 월 2 금요일', now: now), isNull);
       expect(fuzzyDaySeparator('11월 20일 금요일에 보자', now: now), isNull);
       expect(chatDaySeparator('2026년 11월 20일 금요일 >', now: now), '2026-11-20');
+    });
+  });
+
+  group('합성 스크린샷', () {
+    // docs/experiments/fixtures/tools/make_chat_shots.js 가 그린 카카오톡(새·예전 디자인,
+    // 밝은·어두운 화면, 1:1·단톡방)과 인스타그램 DM(밝은·어두운 화면, 답장 인용) 7장.
+    const dir = '../docs/experiments/chat/screenshots/synthetic';
+    final doc =
+        jsonDecode(File('$dir/synthetic.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final web =
+        (jsonDecode(File('$dir/synthetic_tesseract.json').readAsStringSync())
+                as Map<String, dynamic>)['scenes']
+            as Map<String, dynamic>;
+    final now = DateTime.parse(doc['now'] as String);
+    final scenes = (doc['scenes'] as List).cast<Map<String, dynamic>>();
+    String sq(String s) => s.replaceAll(RegExp(r'\s+'), '');
+
+    for (final s in scenes) {
+      final id = s['id'] as String;
+      final gold = (s['messages'] as List).cast<Map<String, dynamic>>();
+
+      test('$id: 줄 상자로 말한 사람·이름·날짜·보낸 시각을 모두 맞힌다', () {
+        final t = parseChatScreenshot(
+          [
+            for (final b in (s['lines'] as List).cast<Map<String, dynamic>>())
+              OcrBox(
+                b['text'] as String,
+                (b['left'] as num).toDouble(),
+                (b['top'] as num).toDouble(),
+                (b['width'] as num).toDouble(),
+                (b['height'] as num).toDouble(),
+              ),
+          ],
+          width: (s['width'] as num).toDouble(),
+          height: (s['height'] as num).toDouble(),
+          now: now,
+        );
+        expect(
+          [
+            for (final m in t.messages)
+              '${m.speaker.name}|${m.name}|${m.day}|${m.time}|${sq(m.text)}',
+          ],
+          [
+            for (final g in gold)
+              '${g['who']}|${g['name']}|${g['day']}|${g['time']}|${sq(g['text'] as String)}',
+          ],
+        );
+      });
+
+      test('$id: 웹 글자 인식으로도 대화한 날을 안다', () {
+        final r = web[id] as Map<String, dynamic>;
+        final t = parseChatScreenshot(
+          mergeOcrWords([
+            for (final w in r['words'] as List) OcrWord.fromMap(w as Map),
+          ], joinGap: 1.0),
+          width: (r['width'] as num).toDouble(),
+          height: (r['height'] as num).toDouble(),
+          now: now,
+        );
+        final wantDays = {for (final g in gold) g['day']};
+        final gotDays = {for (final m in t.messages) m.day};
+        expect(
+          gotDays.containsAll(wantDays.whereType<String>()),
+          isTrue,
+          reason: 'want $wantDays got $gotDays',
+        );
+        // 날짜 띠 아래의 첫 메시지에 그 날짜가 붙는다.
+        expect(
+          t.messages.where((m) => m.day == null).length,
+          lessThanOrEqualTo(gold.where((g) => g['day'] == null).length + 3),
+        );
+      });
+    }
+
+    test('콜론을 놓친 인스타그램 시각 줄', () {
+      expect(fuzzyDaySeparator('오늘 오후 105', now: now), '2026-11-25');
+      expect(fuzzyDaySeparator('어제 오전 9:30', now: now), '2026-11-24');
+      expect(fuzzyDaySeparator('오늘 저녁 7시에 보자', now: now), isNull);
     });
   });
 }

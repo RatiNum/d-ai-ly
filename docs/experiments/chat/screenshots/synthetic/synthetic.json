@@ -1,0 +1,1215 @@
+{
+ "about": "합성 대화 스크린샷(make_chat_shots.js). 기기의 오늘은 2026-11-25. messages 는 말풍선 하나를 메시지 하나로 본 정답(카카오톡은 이름이 묶음 첫 말풍선에, 보낸 시각이 묶음 마지막 말풍선에 붙는다), records 는 저장돼야 할 기록, lines 는 화면 글자의 줄 상자(픽셀).",
+ "now": "2026-11-25T10:00:00",
+ "scenes": [
+  {
+   "id": "k1_kakao_light_1on1",
+   "desc": "카카오톡 새 디자인 밝은 화면, 1:1. 지난주 대화의 \"다음 주 금요일\"(대화한 날 기준이면 11/27, 오늘 기준이면 12/4)",
+   "app": "kakao",
+   "theme": "light",
+   "width": 1179,
+   "height": 2556,
+   "messages": [
+    {
+     "who": "other",
+     "name": "민지",
+     "day": "2026-11-18",
+     "time": "21:12",
+     "text": "다음 주 금요일에 시간 돼?"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-18",
+     "time": null,
+     "text": "응 저녁이면 괜찮아"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-18",
+     "time": "21:13",
+     "text": "어디서 볼까?"
+    },
+    {
+     "who": "other",
+     "name": "민지",
+     "day": "2026-11-18",
+     "time": "21:15",
+     "text": "성수역 근처 파스타집 어때? 저번에 가보고 싶다던 곳"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-18",
+     "time": "21:15",
+     "text": "좋아 7시에 거기서 보자"
+    },
+    {
+     "who": "other",
+     "name": "민지",
+     "day": "2026-11-18",
+     "time": "21:16",
+     "text": "ㅇㅋ 예약해둘게"
+    }
+   ],
+   "records": [
+    {
+     "kind": "event",
+     "date": "2026-11-27",
+     "time": "19:00",
+     "about": "성수역 파스타집"
+    }
+   ],
+   "lines": [
+    {
+     "text": "10:24",
+     "left": 120,
+     "top": 60,
+     "width": 133,
+     "height": 60
+    },
+    {
+     "text": "999+",
+     "left": 135,
+     "top": 213,
+     "width": 128,
+     "height": 60
+    },
+    {
+     "text": "민지",
+     "left": 545,
+     "top": 210,
+     "width": 88,
+     "height": 60
+    },
+    {
+     "text": "2026년 11월 18일 수요일 >",
+     "left": 362,
+     "top": 411,
+     "width": 456,
+     "height": 48
+    },
+    {
+     "text": "민지",
+     "left": 159,
+     "top": 519,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "다음 주 금요일에 시간 돼?",
+     "left": 186,
+     "top": 603,
+     "width": 473,
+     "height": 57
+    },
+    {
+     "text": "오후 9:12",
+     "left": 704,
+     "top": 642,
+     "width": 124,
+     "height": 39
+    },
+    {
+     "text": "응 저녁이면 괜찮아",
+     "left": 763,
+     "top": 753,
+     "width": 347,
+     "height": 57
+    },
+    {
+     "text": "오후 9:13",
+     "left": 704,
+     "top": 912,
+     "width": 125,
+     "height": 39
+    },
+    {
+     "text": "어디서 볼까?",
+     "left": 874,
+     "top": 873,
+     "width": 236,
+     "height": 57
+    },
+    {
+     "text": "민지",
+     "left": 159,
+     "top": 1002,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "성수역 근처 파스타집 어때? 저번에",
+     "left": 186,
+     "top": 1086,
+     "width": 635,
+     "height": 57
+    },
+    {
+     "text": "가보고 싶다던 곳",
+     "left": 186,
+     "top": 1149,
+     "width": 306,
+     "height": 57
+    },
+    {
+     "text": "오후 9:15",
+     "left": 927,
+     "top": 1188,
+     "width": 124,
+     "height": 39
+    },
+    {
+     "text": "오후 9:15",
+     "left": 517,
+     "top": 1338,
+     "width": 124,
+     "height": 39
+    },
+    {
+     "text": "좋아 7시에 거기서 보자",
+     "left": 686,
+     "top": 1299,
+     "width": 424,
+     "height": 57
+    },
+    {
+     "text": "민지",
+     "left": 159,
+     "top": 1428,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "ㅇㅋ 예약해둘게",
+     "left": 186,
+     "top": 1512,
+     "width": 295,
+     "height": 57
+    },
+    {
+     "text": "오후 9:16",
+     "left": 526,
+     "top": 1551,
+     "width": 124,
+     "height": 39
+    },
+    {
+     "text": "메시지 입력",
+     "left": 192,
+     "top": 2375,
+     "width": 219,
+     "height": 57
+    }
+   ]
+  },
+  {
+   "id": "k2_kakao_dark_group",
+   "desc": "카카오톡 새 디자인 어두운 화면, 단톡방 4명. 토요일 → 일요일로 바뀐 약속",
+   "app": "kakao",
+   "theme": "dark",
+   "width": 1179,
+   "height": 2556,
+   "messages": [
+    {
+     "who": "other",
+     "name": "지훈",
+     "day": "2026-11-23",
+     "time": "19:02",
+     "text": "이번 주 토요일 저녁 다들 돼?"
+    },
+    {
+     "who": "other",
+     "name": "수아",
+     "day": "2026-11-23",
+     "time": null,
+     "text": "나 토요일은 안 돼ㅠ"
+    },
+    {
+     "who": "other",
+     "name": "수아",
+     "day": "2026-11-23",
+     "time": "19:05",
+     "text": "일요일은?"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-23",
+     "time": "19:06",
+     "text": "나도 일요일이 더 좋아"
+    },
+    {
+     "who": "other",
+     "name": "지훈",
+     "day": "2026-11-23",
+     "time": "19:08",
+     "text": "그럼 일요일 6시 반 홍대입구역 3번 출구"
+    },
+    {
+     "who": "other",
+     "name": "수아",
+     "day": "2026-11-23",
+     "time": "19:08",
+     "text": "ㅇㅋ"
+    },
+    {
+     "who": "other",
+     "name": "도윤",
+     "day": "2026-11-23",
+     "time": "19:10",
+     "text": "난 조금 늦을 수도 있어 먼저 들어가 있어"
+    }
+   ],
+   "records": [
+    {
+     "kind": "event",
+     "date": "2026-11-29",
+     "time": "18:30",
+     "about": "홍대입구역 3번 출구"
+    }
+   ],
+   "lines": [
+    {
+     "text": "7:31",
+     "left": 120,
+     "top": 60,
+     "width": 97,
+     "height": 60
+    },
+    {
+     "text": "999+",
+     "left": 135,
+     "top": 213,
+     "width": 128,
+     "height": 60
+    },
+    {
+     "text": "동기 모임",
+     "left": 470,
+     "top": 210,
+     "width": 188,
+     "height": 60
+    },
+    {
+     "text": "4",
+     "left": 676,
+     "top": 210,
+     "width": 32,
+     "height": 60
+    },
+    {
+     "text": "2026년 11월 23일 월요일 >",
+     "left": 358,
+     "top": 411,
+     "width": 462,
+     "height": 48
+    },
+    {
+     "text": "지훈",
+     "left": 159,
+     "top": 519,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "이번 주 토요일 저녁 다들 돼?",
+     "left": 186,
+     "top": 603,
+     "width": 524,
+     "height": 57
+    },
+    {
+     "text": "오후 7:02",
+     "left": 755,
+     "top": 642,
+     "width": 126,
+     "height": 39
+    },
+    {
+     "text": "수아",
+     "left": 159,
+     "top": 732,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "나 토요일은 안 돼ㅠ",
+     "left": 186,
+     "top": 816,
+     "width": 358,
+     "height": 57
+    },
+    {
+     "text": "일요일은?",
+     "left": 186,
+     "top": 936,
+     "width": 185,
+     "height": 57
+    },
+    {
+     "text": "오후 7:05",
+     "left": 416,
+     "top": 975,
+     "width": 126,
+     "height": 39
+    },
+    {
+     "text": "오후 7:06",
+     "left": 540,
+     "top": 1125,
+     "width": 127,
+     "height": 39
+    },
+    {
+     "text": "나도 일요일이 더 좋아",
+     "left": 711,
+     "top": 1086,
+     "width": 399,
+     "height": 57
+    },
+    {
+     "text": "지훈",
+     "left": 159,
+     "top": 1215,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "그럼 일요일 6시 반 홍대입구역 3번",
+     "left": 186,
+     "top": 1299,
+     "width": 641,
+     "height": 57
+    },
+    {
+     "text": "출구",
+     "left": 186,
+     "top": 1362,
+     "width": 81,
+     "height": 57
+    },
+    {
+     "text": "오후 7:08",
+     "left": 927,
+     "top": 1401,
+     "width": 126,
+     "height": 39
+    },
+    {
+     "text": "수아",
+     "left": 159,
+     "top": 1491,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "ㅇㅋ",
+     "left": 186,
+     "top": 1575,
+     "width": 81,
+     "height": 57
+    },
+    {
+     "text": "오후 7:08",
+     "left": 312,
+     "top": 1614,
+     "width": 126,
+     "height": 39
+    },
+    {
+     "text": "도윤",
+     "left": 159,
+     "top": 1704,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "난 조금 늦을 수도 있어 먼저 들어가",
+     "left": 186,
+     "top": 1788,
+     "width": 635,
+     "height": 57
+    },
+    {
+     "text": "있어",
+     "left": 186,
+     "top": 1851,
+     "width": 81,
+     "height": 57
+    },
+    {
+     "text": "오후 7:10",
+     "left": 927,
+     "top": 1890,
+     "width": 121,
+     "height": 39
+    },
+    {
+     "text": "메시지 입력",
+     "left": 192,
+     "top": 2375,
+     "width": 219,
+     "height": 57
+    }
+   ]
+  },
+  {
+   "id": "k3_kakao_light_two_days",
+   "desc": "카카오톡 새 디자인 밝은 화면, 1:1. 구분선 두 개(어제 말한 \"내일\"), 나눠 낸 밥값, 두 줄짜리 내 말풍선",
+   "app": "kakao",
+   "theme": "light",
+   "width": 1179,
+   "height": 2556,
+   "messages": [
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-20",
+     "time": "16:31",
+     "text": "내일 점심 같이 먹을래?"
+    },
+    {
+     "who": "other",
+     "name": "서연",
+     "day": "2026-11-20",
+     "time": "16:40",
+     "text": "좋아 12시 반에 학교 앞 김밥천국 어때"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-20",
+     "time": "16:40",
+     "text": "ㅇㅋ"
+    },
+    {
+     "who": "other",
+     "name": "서연",
+     "day": "2026-11-21",
+     "time": null,
+     "text": "오늘 밥값 내가 계산했어 18,000원"
+    },
+    {
+     "who": "other",
+     "name": "서연",
+     "day": "2026-11-21",
+     "time": "13:47",
+     "text": "반띵해서 9,000원만 보내줘"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-21",
+     "time": "13:52",
+     "text": "방금 9,000원 보냈어 오늘 덕분에 잘 먹었다 다음엔 내가 살게"
+    }
+   ],
+   "records": [
+    {
+     "kind": "event",
+     "date": "2026-11-21",
+     "time": "12:30",
+     "about": "김밥천국 점심"
+    },
+    {
+     "kind": "expense",
+     "date": "2026-11-21",
+     "amount": 9000,
+     "about": "점심 나눠 낸 몫"
+    }
+   ],
+   "lines": [
+    {
+     "text": "2:05",
+     "left": 120,
+     "top": 60,
+     "width": 109,
+     "height": 60
+    },
+    {
+     "text": "999+",
+     "left": 135,
+     "top": 213,
+     "width": 128,
+     "height": 60
+    },
+    {
+     "text": "서연",
+     "left": 545,
+     "top": 210,
+     "width": 88,
+     "height": 60
+    },
+    {
+     "text": "2026년 11월 20일 금요일 >",
+     "left": 359,
+     "top": 411,
+     "width": 461,
+     "height": 48
+    },
+    {
+     "text": "오후 4:31",
+     "left": 519,
+     "top": 579,
+     "width": 125,
+     "height": 39
+    },
+    {
+     "text": "내일 점심 같이 먹을래?",
+     "left": 689,
+     "top": 540,
+     "width": 421,
+     "height": 57
+    },
+    {
+     "text": "서연",
+     "left": 159,
+     "top": 669,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "좋아 12시 반에 학교 앞 김밥천국 어때",
+     "left": 186,
+     "top": 753,
+     "width": 683,
+     "height": 57
+    },
+    {
+     "text": "오후 4:40",
+     "left": 914,
+     "top": 792,
+     "width": 130,
+     "height": 39
+    },
+    {
+     "text": "오후 4:40",
+     "left": 853,
+     "top": 942,
+     "width": 130,
+     "height": 39
+    },
+    {
+     "text": "ㅇㅋ",
+     "left": 1029,
+     "top": 903,
+     "width": 81,
+     "height": 57
+    },
+    {
+     "text": "2026년 11월 21일 토요일 >",
+     "left": 362,
+     "top": 1068,
+     "width": 455,
+     "height": 48
+    },
+    {
+     "text": "서연",
+     "left": 159,
+     "top": 1176,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "오늘 밥값 내가 계산했어 18,000원",
+     "left": 186,
+     "top": 1260,
+     "width": 632,
+     "height": 57
+    },
+    {
+     "text": "반띵해서 9,000원만 보내줘",
+     "left": 186,
+     "top": 1380,
+     "width": 508,
+     "height": 57
+    },
+    {
+     "text": "오후 1:47",
+     "left": 739,
+     "top": 1419,
+     "width": 123,
+     "height": 39
+    },
+    {
+     "text": "오후 1:52",
+     "left": 246,
+     "top": 1632,
+     "width": 123,
+     "height": 39
+    },
+    {
+     "text": "방금 9,000원 보냈어 오늘 덕분에 잘",
+     "left": 414,
+     "top": 1530,
+     "width": 663,
+     "height": 57
+    },
+    {
+     "text": "먹었다 다음엔 내가 살게",
+     "left": 414,
+     "top": 1593,
+     "width": 439,
+     "height": 57
+    },
+    {
+     "text": "메시지 입력",
+     "left": 192,
+     "top": 2375,
+     "width": 219,
+     "height": 57
+    }
+   ]
+  },
+  {
+   "id": "k4_kakao_dark_cancel",
+   "desc": "카카오톡 새 디자인 어두운 화면, 1:1. 잡았다가 취소한 약속(저장할 것 없음)",
+   "app": "kakao",
+   "theme": "dark",
+   "width": 1179,
+   "height": 2556,
+   "messages": [
+    {
+     "who": "other",
+     "name": "하은",
+     "day": "2026-11-24",
+     "time": "14:10",
+     "text": "토요일 3시에 영화 볼래?"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-24",
+     "time": "14:12",
+     "text": "좋아 뭐 볼지 정하자"
+    },
+    {
+     "who": "other",
+     "name": "하은",
+     "day": "2026-11-24",
+     "time": null,
+     "text": "아 미안 토요일에 일이 생겼어"
+    },
+    {
+     "who": "other",
+     "name": "하은",
+     "day": "2026-11-24",
+     "time": "18:45",
+     "text": "다음에 보자ㅠ"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-24",
+     "time": "18:47",
+     "text": "괜찮아 다음에 보자"
+    }
+   ],
+   "records": [],
+   "lines": [
+    {
+     "text": "6:52",
+     "left": 120,
+     "top": 60,
+     "width": 108,
+     "height": 60
+    },
+    {
+     "text": "999+",
+     "left": 135,
+     "top": 213,
+     "width": 128,
+     "height": 60
+    },
+    {
+     "text": "하은",
+     "left": 545,
+     "top": 210,
+     "width": 88,
+     "height": 60
+    },
+    {
+     "text": "2026년 11월 24일 화요일 >",
+     "left": 358,
+     "top": 411,
+     "width": 462,
+     "height": 48
+    },
+    {
+     "text": "하은",
+     "left": 159,
+     "top": 519,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "토요일 3시에 영화 볼래?",
+     "left": 186,
+     "top": 603,
+     "width": 450,
+     "height": 57
+    },
+    {
+     "text": "오후 2:10",
+     "left": 681,
+     "top": 642,
+     "width": 123,
+     "height": 39
+    },
+    {
+     "text": "오후 2:12",
+     "left": 584,
+     "top": 792,
+     "width": 123,
+     "height": 39
+    },
+    {
+     "text": "좋아 뭐 볼지 정하자",
+     "left": 752,
+     "top": 753,
+     "width": 358,
+     "height": 57
+    },
+    {
+     "text": "하은",
+     "left": 159,
+     "top": 882,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "아 미안 토요일에 일이 생겼어",
+     "left": 186,
+     "top": 966,
+     "width": 532,
+     "height": 57
+    },
+    {
+     "text": "다음에 보자ㅠ",
+     "left": 186,
+     "top": 1086,
+     "width": 255,
+     "height": 57
+    },
+    {
+     "text": "오후 6:45",
+     "left": 486,
+     "top": 1125,
+     "width": 130,
+     "height": 39
+    },
+    {
+     "text": "오후 6:47",
+     "left": 589,
+     "top": 1275,
+     "width": 129,
+     "height": 39
+    },
+    {
+     "text": "괜찮아 다음에 보자",
+     "left": 763,
+     "top": 1236,
+     "width": 347,
+     "height": 57
+    },
+    {
+     "text": "메시지 입력",
+     "left": 192,
+     "top": 2375,
+     "width": 219,
+     "height": 57
+    }
+   ]
+  },
+  {
+   "id": "k5_kakao_classic",
+   "desc": "카카오톡 예전 디자인(하늘색 배경, 불투명 머리줄, 어두운 띠에 흰 글씨 날짜, > 없음), 1:1",
+   "app": "kakao",
+   "theme": "classic",
+   "width": 1179,
+   "height": 2556,
+   "messages": [
+    {
+     "who": "other",
+     "name": "준호",
+     "day": "2026-11-24",
+     "time": "23:02",
+     "text": "모레 오후 3시에 스터디카페 ㄱ?"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-24",
+     "time": "23:03",
+     "text": "ㅇㅇ 정문 앞 거기 맞지?"
+    },
+    {
+     "who": "other",
+     "name": "준호",
+     "day": "2026-11-24",
+     "time": "23:03",
+     "text": "ㅇㅇ 2층"
+    }
+   ],
+   "records": [
+    {
+     "kind": "event",
+     "date": "2026-11-26",
+     "time": "15:00",
+     "about": "스터디카페"
+    }
+   ],
+   "lines": [
+    {
+     "text": "11:05",
+     "left": 120,
+     "top": 60,
+     "width": 125,
+     "height": 60
+    },
+    {
+     "text": "준호",
+     "left": 120,
+     "top": 168,
+     "width": 93,
+     "height": 63
+    },
+    {
+     "text": "2026년 11월 24일 화요일",
+     "left": 376,
+     "top": 381,
+     "width": 426,
+     "height": 48
+    },
+    {
+     "text": "준호",
+     "left": 159,
+     "top": 489,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "모레 오후 3시에 스터디카페 ㄱ?",
+     "left": 186,
+     "top": 573,
+     "width": 582,
+     "height": 57
+    },
+    {
+     "text": "오후 11:02",
+     "left": 813,
+     "top": 612,
+     "width": 137,
+     "height": 39
+    },
+    {
+     "text": "오후 11:03",
+     "left": 495,
+     "top": 762,
+     "width": 138,
+     "height": 39
+    },
+    {
+     "text": "ㅇㅇ 정문 앞 거기 맞지?",
+     "left": 678,
+     "top": 723,
+     "width": 432,
+     "height": 57
+    },
+    {
+     "text": "준호",
+     "left": 159,
+     "top": 852,
+     "width": 66,
+     "height": 45
+    },
+    {
+     "text": "ㅇㅇ 2층",
+     "left": 186,
+     "top": 936,
+     "width": 160,
+     "height": 57
+    },
+    {
+     "text": "오후 11:03",
+     "left": 391,
+     "top": 975,
+     "width": 138,
+     "height": 39
+    },
+    {
+     "text": "메시지 입력",
+     "left": 132,
+     "top": 2450,
+     "width": 219,
+     "height": 57
+    }
+   ]
+  },
+  {
+   "id": "i1_insta_light",
+   "desc": "인스타그램 DM 기본 밝은 화면, 1:1. 가운데 시각 줄(\"11월 23일 오후 8:14\")이 날짜 구분",
+   "app": "insta",
+   "theme": "light",
+   "width": 1179,
+   "height": 2556,
+   "messages": [
+    {
+     "who": "other",
+     "name": null,
+     "day": "2026-11-23",
+     "time": null,
+     "text": "이번 주 목요일에 전시 보러 갈래?"
+    },
+    {
+     "who": "other",
+     "name": null,
+     "day": "2026-11-23",
+     "time": null,
+     "text": "홍익대 S동 강당에서 졸업 전시 한대"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-23",
+     "time": null,
+     "text": "오 좋아 몇 시?"
+    },
+    {
+     "who": "other",
+     "name": null,
+     "day": "2026-11-23",
+     "time": null,
+     "text": "2시쯤?"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-23",
+     "time": null,
+     "text": "ㅇㅋ 그때 정문에서 보자"
+    }
+   ],
+   "records": [
+    {
+     "kind": "event",
+     "date": "2026-11-26",
+     "time": "14:00",
+     "about": "졸업 전시"
+    }
+   ],
+   "lines": [
+    {
+     "text": "9:03",
+     "left": 120,
+     "top": 60,
+     "width": 111,
+     "height": 60
+    },
+    {
+     "text": "도현",
+     "left": 249,
+     "top": 167,
+     "width": 83,
+     "height": 57
+    },
+    {
+     "text": "활동 중",
+     "left": 249,
+     "top": 227,
+     "width": 102,
+     "height": 42
+    },
+    {
+     "text": "11월 23일 오후 8:14",
+     "left": 441,
+     "top": 384,
+     "width": 298,
+     "height": 42
+    },
+    {
+     "text": "이번 주 목요일에 전시 보러 갈래?",
+     "left": 186,
+     "top": 492,
+     "width": 611,
+     "height": 57
+    },
+    {
+     "text": "홍익대 S동 강당에서 졸업 전시 한대",
+     "left": 186,
+     "top": 615,
+     "width": 658,
+     "height": 57
+    },
+    {
+     "text": "오 좋아 몇 시?",
+     "left": 840,
+     "top": 768,
+     "width": 261,
+     "height": 57
+    },
+    {
+     "text": "2시쯤?",
+     "left": 186,
+     "top": 921,
+     "width": 132,
+     "height": 57
+    },
+    {
+     "text": "ㅇㅋ 그때 정문에서 보자",
+     "left": 658,
+     "top": 1074,
+     "width": 443,
+     "height": 57
+    },
+    {
+     "text": "읽음",
+     "left": 1069,
+     "top": 1173,
+     "width": 62,
+     "height": 42
+    },
+    {
+     "text": "메시지 보내기...",
+     "left": 189,
+     "top": 2399,
+     "width": 298,
+     "height": 57
+    }
+   ]
+  },
+  {
+   "id": "i2_insta_dark_reply",
+   "desc": "인스타그램 DM 기본 어두운 화면, 1:1. 답장 인용(\"회원님에게 답장을 보냈습니다\"), 인당 금액",
+   "app": "insta",
+   "theme": "dark",
+   "width": 1179,
+   "height": 2556,
+   "messages": [
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-25",
+     "time": null,
+     "text": "금요일 저녁에 방탈출 어때"
+    },
+    {
+     "who": "other",
+     "name": null,
+     "day": "2026-11-25",
+     "time": null,
+     "text": "좋아요 7시 30분으로 예약할게요"
+    },
+    {
+     "who": "other",
+     "name": null,
+     "day": "2026-11-25",
+     "time": null,
+     "text": "예약 완료! 인당 22,000원이에요"
+    },
+    {
+     "who": "me",
+     "name": null,
+     "day": "2026-11-25",
+     "time": null,
+     "text": "바로 입금했어요"
+    }
+   ],
+   "records": [
+    {
+     "kind": "event",
+     "date": "2026-11-27",
+     "time": "19:30",
+     "about": "방탈출"
+    },
+    {
+     "kind": "expense",
+     "date": "2026-11-25",
+     "amount": 22000,
+     "about": "방탈출 내 몫"
+    }
+   ],
+   "lines": [
+    {
+     "text": "1:40",
+     "left": 120,
+     "top": 60,
+     "width": 103,
+     "height": 60
+    },
+    {
+     "text": "유나",
+     "left": 249,
+     "top": 167,
+     "width": 83,
+     "height": 57
+    },
+    {
+     "text": "최근 활동: 3시간 전",
+     "left": 249,
+     "top": 227,
+     "width": 276,
+     "height": 42
+    },
+    {
+     "text": "오늘 오후 1:05",
+     "left": 484,
+     "top": 384,
+     "width": 212,
+     "height": 42
+    },
+    {
+     "text": "금요일 저녁에 방탈출 어때",
+     "left": 617,
+     "top": 492,
+     "width": 484,
+     "height": 57
+    },
+    {
+     "text": "좋아요 7시 30분으로 예약할게요",
+     "left": 186,
+     "top": 645,
+     "width": 608,
+     "height": 57
+    },
+    {
+     "text": "회원님에게 답장을 보냈습니다",
+     "left": 156,
+     "top": 780,
+     "width": 423,
+     "height": 42
+    },
+    {
+     "text": "금요일 저녁에 방탈출 어때",
+     "left": 186,
+     "top": 864,
+     "width": 431,
+     "height": 48
+    },
+    {
+     "text": "예약 완료! 인당 22,000원이에요",
+     "left": 186,
+     "top": 957,
+     "width": 605,
+     "height": 57
+    },
+    {
+     "text": "바로 입금했어요",
+     "left": 803,
+     "top": 1110,
+     "width": 298,
+     "height": 57
+    },
+    {
+     "text": "메시지 보내기...",
+     "left": 189,
+     "top": 2399,
+     "width": 298,
+     "height": 57
+    }
+   ]
+  }
+ ]
+}

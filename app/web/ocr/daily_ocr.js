@@ -120,6 +120,108 @@
     return out;
   }
 
+
+  // 대화 화면에서 가운데에 놓인 줄(카카오톡 날짜 띠, 인스타그램 시각 줄)의 세로 범위를 화소로 찾는다.
+  // 줄마다 왼쪽 끝 색과 다른 화소의 좌우 끝을 보고, 양쪽 가장자리에서 떨어져 있고 가운데에 모인 줄만 고른다.
+  // 말풍선 줄은 프로필 사진(왼쪽)이나 내 말풍선(오른쪽)이 가장자리에 붙어 있어 빠진다.
+  function centeredBands(img) {
+    const s = Math.min(1, 600 / img.naturalWidth);
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * s);
+    c.height = Math.round(img.naturalHeight * s);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const { data } = g.getImageData(0, 0, c.width, c.height);
+    const w = c.width;
+    const h = c.height;
+    const rows = [];
+    for (let y = Math.round(h * 0.06); y < h * 0.93; y++) {
+      const o = y * w * 4;
+      const br = data[o + 8], bg = data[o + 9], bb = data[o + 10];
+      let l = -1, r = -1;
+      for (let x = 3; x < w - 3; x++) {
+        const i = o + x * 4;
+        if (Math.abs(data[i] - br) + Math.abs(data[i + 1] - bg) + Math.abs(data[i + 2] - bb) > 30) {
+          if (l < 0) l = x;
+          r = x;
+        }
+      }
+      const ok = l > w * 0.15 && r < w * 0.85 && Math.abs((l + r) / 2 - w / 2) < w * 0.06;
+      rows.push(ok ? [l, r] : null);
+    }
+    const bands = [];
+    let cur = null;
+    rows.forEach((v, k) => {
+      const y = k + Math.round(h * 0.06);
+      if (v) {
+        if (cur && y - cur.y1 <= 2) {
+          cur.y1 = y;
+          cur.l = Math.min(cur.l, v[0]);
+          cur.r = Math.max(cur.r, v[1]);
+        } else {
+          if (cur) bands.push(cur);
+          cur = { y0: y, y1: y, l: v[0], r: v[1] };
+        }
+      }
+    });
+    if (cur) bands.push(cur);
+    return bands
+      .filter((b) => b.y1 - b.y0 >= h * 0.006 && b.y1 - b.y0 <= h * 0.04)
+      .slice(0, 6)
+      .map((b) => ({ y0: b.y0 / s, y1: (b.y1 + 1) / s, x0: b.l / s, x1: (b.r + 1) / s }));
+  }
+
+  // 잘라 낸 띠를 3배로 키워 오츠 문턱으로 흑백을 나누고, 적은 쪽(글자)을 검정으로 둔다 —
+  // 밝은 띠의 검은 글씨든 어두운 띠의 흰 글씨든 같은 모양이 된다.
+  function bandCanvas(img, b) {
+    const pad = (b.y1 - b.y0) * 0.5;
+    const sx = Math.max(0, b.x0 - pad * 2), sy = Math.max(0, b.y0 - pad);
+    const sw = Math.min(img.naturalWidth, b.x1 + pad * 2) - sx;
+    const sh = Math.min(img.naturalHeight, b.y1 + pad) - sy;
+    const c = document.createElement('canvas');
+    c.width = Math.round(sw * 3);
+    c.height = Math.round(sh * 3);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    const p = d.data;
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < p.length; i += 4) {
+      const v = Math.round(0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]);
+      p[i] = v;
+      hist[v]++;
+    }
+    const n = p.length / 4;
+    let sum = 0;
+    for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0, wB = 0, best = 0, thr = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (!wB || wB === n) continue;
+      sumB += t * hist[t];
+      const mB = sumB / wB, mF = (sum - sumB) / (n - wB);
+      const between = wB * (n - wB) * (mB - mF) * (mB - mF);
+      if (between > best) {
+        best = between;
+        thr = t;
+      }
+    }
+    let dark = 0;
+    for (let i = 0; i < p.length; i += 4) if (p[i] <= thr) dark++;
+    const textIsDark = dark < n / 2;
+    for (let i = 0; i < p.length; i += 4) {
+      const isText = textIsDark ? p[i] <= thr : p[i] > thr;
+      const o = isText ? 0 : 255;
+      p[i] = p[i + 1] = p[i + 2] = o;
+      p[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    return { canvas: c, sx, sy };
+  }
+
+  const DATE_LINE = /\d{1,2}\s*월\s*\d{1,2}\s*일|오늘|어제/;
+
   const DAYS = '월화수목금토일';
 
   async function recognize(bytes, mode) {
@@ -143,6 +245,22 @@
       }
     }
     let words = wordsOf(data, fit, 0, 0, 0);
+    if (mode === 'chat') {
+      // 날짜 띠의 작은 글씨는 전체 읽기에서 '202649 11월 202'처럼 틀리거나(띠 색이 바탕과 비슷),
+      // 어두운 띠의 흰 글씨는 흑백에서 아예 사라진다. 띠만 잘라 크게 다시 읽어 날짜가 나오면 바꿔 넣는다.
+      const bands = centeredBands(img);
+      if (bands.length) {
+        await w.setParameters({ tessedit_pageseg_mode: '7' });
+        let k = 0;
+        for (const b of bands) {
+          const { canvas: bc, sx, sy } = bandCanvas(img, b);
+          const r = (await w.recognize(bc)).data;
+          if (!DATE_LINE.test((r.text || '').replace(/\s+/g, ' '))) continue;
+          words = words.filter((x) => x.y + x.h / 2 < b.y0 - 2 || x.y + x.h / 2 > b.y1 + 2);
+          words = words.concat(wordsOf(r, 3, sx, sy, 20000 + k++));
+        }
+      }
+    }
     if (mode === 'schedule') {
       const have = new Set(words.filter((x) => DAYS.includes(x.text.trim()) && x.text.trim().length === 1).map((x) => x.text.trim()));
       if (have.size < 5) {

@@ -33,6 +33,8 @@ final _system = RegExp(
   r'님이\s*(들어왔|나갔|초대)|님을\s*초대|삭제된\s*메시지|메시지를\s*삭제|'
   r'답장을\s*보냈습니다|님에게\s*답장|replied to you|You replied',
 );
+// 인스타그램 답장 알림. 그 바로 아래 말풍선은 답장한 원래 메시지의 인용이다.
+final _reply = RegExp(r'답장을\s*보냈습니다|님에게\s*답장|replied to you|You replied');
 // 'ㅇㅋ'·'ㅎㅎ' 처럼 자모만 있는 말은 이름이 아니라 메시지다.
 final _jamoOnly = RegExp(r'^[ㄱ-ㅎㅏ-ㅣ\s.,!?~]+$');
 final _letter = RegExp(r'[가-힣A-Za-z]');
@@ -45,6 +47,15 @@ final _monthWord = RegExp(r'(?<!\d)(\d{1,2})\s*월');
 /// '202'에 든 것은 20). 날짜 말고 다른 글자가 남으면 메시지다.
 String? fuzzyDaySeparator(String line, {DateTime? now}) {
   final today = now ?? DateTime.now();
+  // 인스타그램 시각 줄 '오늘 오후 1:05' 의 콜론을 놓친 것('오늘 오후 105').
+  final rel = RegExp(
+    r'^(오늘|어제)\s*(오전|오후)?\s*[\d:.\s]{3,6}$',
+  ).firstMatch(line.trim());
+  if (rel != null) {
+    return ymd(
+      rel.group(1) == '오늘' ? today : today.subtract(const Duration(days: 1)),
+    );
+  }
   final wd = _weekdayWord.firstMatch(line);
   final mo = _monthWord.firstMatch(line);
   if (wd == null || mo == null) return null;
@@ -153,12 +164,22 @@ ChatTranscript parseChatScreenshot(
   final lines =
       <({_Line? line, String? day, String? clock, String? name, bool sep})>[];
   _Line? lastMsg;
+  final replyAt = <double>[];
   for (final b in sorted) {
     final t = b.text.trim();
     if (t.isEmpty || header.contains(b)) continue;
     // 상태 표시줄(맨 위)과 입력창(맨 아래).
     if (b.cy < h * 0.05 || b.cy > h * 0.95) continue;
+    // 머리줄의 대화방 이름: 1:1 이면 말풍선 위 이름과 같고(예전 카카오톡은 왼쪽 정렬),
+    // 단톡방이면 '동기 모임 4' 처럼 사람 수가 붙는다.
+    if (b.cy < h * 0.12 &&
+        looksLikeName(t) &&
+        ((repeats[t] ?? 0) >= 2 ||
+            RegExp(r'^\S.{0,20}\s\d{1,3}$').hasMatch(t))) {
+      continue;
+    }
     if (_chrome.hasMatch(t) || _readCount.hasMatch(t) || _system.hasMatch(t)) {
+      if (_reply.hasMatch(t)) replyAt.add(b.bottom);
       continue;
     }
     final leftGap = b.left / w;
@@ -302,15 +323,35 @@ ChatTranscript parseChatScreenshot(
     prevSide = l.side;
   }
 
-  return ChatTranscript([
+  String textOf(int i) => msgs[i].boxes.map((b) => b.text.trim()).join(' ');
+  String squash(String s) =>
+      s.replaceAll(RegExp(r'\s+'), '').replaceAll(RegExp(r'(\.\.\.|…)$'), '');
+  // 답장 알림 바로 아래에서, 앞에 나온 메시지와 같은 글이면 인용이다 — 같은 말을 두 번 세지 않는다.
+  final quotes = <int>{};
+  for (final y in replyAt) {
+    final i = msgs.indexWhere((m) => m.boxes.first.top >= y - 2);
+    if (i <= 0) continue;
+    final q = squash(textOf(i));
+    if (q.length >= 2 &&
+        [
+          for (var j = 0; j < i; j++) squash(textOf(j)),
+        ].any((t) => t.contains(q))) {
+      quotes.add(i);
+    }
+  }
+  final kept = [
     for (var i = 0; i < msgs.length; i++)
+      if (!quotes.contains(i)) i,
+  ];
+  return ChatTranscript([
+    for (var k = 0; k < kept.length; k++)
       ChatMessage(
-        index: i,
-        speaker: msgs[i].side,
-        name: msgs[i].name,
-        day: msgs[i].day,
-        time: msgs[i].time,
-        text: msgs[i].boxes.map((b) => b.text.trim()).join(' '),
+        index: k,
+        speaker: msgs[kept[k]].side,
+        name: msgs[kept[k]].name,
+        day: msgs[kept[k]].day,
+        time: msgs[kept[k]].time,
+        text: textOf(kept[k]),
       ),
   ], origin: ChatOrigin.screenshot);
 }
