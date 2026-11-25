@@ -10,6 +10,9 @@
 //   schedule  시간표·포스터: 위와 같고, 요일 머리글 줄을 잘라 3배로 키워 요일만 다시 읽어 보탠다
 //             (머리글의 가는 분홍 글자를 본 인식이 놓쳐 시간표로 알아보지 못하던 것)
 //   chat      대화 스크린샷: 흑백(문턱 140 — 노란 말풍선·파란 바탕을 지우고 글자만) + psm 4
+//             (실제 카카오톡 밝은·어두운 화면, 인스타그램 DM 캡처 3장에서 170·200 보다 말풍선을 많이 복원)
+//   문턱 200 으로 거의 못 읽으면(믿을 만한 낱말 8개 미만) 170 으로 한 번 더 읽어 나은 쪽을 쓴다
+//   — 옅은 세로 줄무늬 바탕의 학과 전시 포스터가 200 에서는 줄무늬가 글자를 덮었다.
 // 엔진(약 9MB: 코어 4MB, 한국어 1.6MB, 영어 3MB)은 처음 사진을 읽을 때 한 번 받는다.
 (function () {
   const BASE = new URL('ocr/', document.baseURI).href;
@@ -126,12 +129,19 @@
     const H = img.naturalHeight;
     const fit = Math.min(1, 2400 / Math.max(W, H));
     const threshold = mode === 'chat' ? 140 : 200;
-    const canvas = binarize(img, threshold, 0, 0, W, H, fit);
     await w.setParameters({
       tessedit_pageseg_mode: mode === 'chat' ? '4' : '6',
       tessedit_char_whitelist: '',
     });
-    const { data } = await w.recognize(canvas);
+    let { data } = await w.recognize(binarize(img, threshold, 0, 0, W, H, fit));
+    if (mode !== 'chat') {
+      const good = (d) =>
+        (d.words || []).filter((x) => x.confidence >= 70 && /[가-힣0-9A-Za-z]{2,}/.test(x.text)).length;
+      if (good(data) < 8) {
+        const again = (await w.recognize(binarize(img, 170, 0, 0, W, H, fit))).data;
+        if (good(again) > good(data)) data = again;
+      }
+    }
     let words = wordsOf(data, fit, 0, 0, 0);
     if (mode === 'schedule') {
       const have = new Set(words.filter((x) => DAYS.includes(x.text.trim()) && x.text.trim().length === 1).map((x) => x.text.trim()));
