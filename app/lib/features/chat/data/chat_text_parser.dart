@@ -39,7 +39,8 @@ String? chatClock(String s) {
 /// 둔다 — 대화는 지나간 것을 캡처한다. '오늘'·'어제'(인스타그램)도 읽는다.
 String? chatDaySeparator(String line, {DateTime? now}) {
   final today = now ?? DateTime.now();
-  var s = line.trim().replaceAll(RegExp(r'^[-─—=\s]+|[-─—=\s]+$'), '');
+  // 카카오톡 모바일의 구분선은 끝에 '>'(날짜로 이동)가 붙는다: '2026년 11월 20일 금요일 >'.
+  var s = line.trim().replaceAll(RegExp(r'^[-─—=\s]+|[-─—=\s>›〉❯»]+$'), '');
   if (s.isEmpty) return null;
   String? day;
   RegExpMatch? m;

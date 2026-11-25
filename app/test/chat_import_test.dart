@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:daily_app/core/services/ocr_box.dart';
+import 'package:daily_app/core/services/ocr_word_merge.dart';
 import 'package:daily_app/features/chat/data/chat_plan.dart';
 import 'package:daily_app/features/chat/data/chat_screenshot_parser.dart';
 import 'package:daily_app/features/chat/data/chat_text_parser.dart';
@@ -366,6 +370,175 @@ void main() {
         baseDay: '2026-11-10',
       ).items.single;
       expect(picked.date, '2026-11-11');
+    });
+  });
+
+  group('실제 스크린샷 (2026-11-25)', () {
+    // 사용자가 준 카카오톡 밝은·어두운 화면과 인스타그램 DM 캡처의 글자 상자(이름은 바꿈).
+    final doc =
+        jsonDecode(
+              File(
+                '../docs/experiments/chat/screenshots/real_2026-11-25.json',
+              ).readAsStringSync(),
+            )
+            as Map<String, dynamic>;
+    final now = DateTime.parse(doc['now'] as String);
+    Map<String, dynamic> caseOf(String name) => (doc['cases'] as List)
+        .cast<Map<String, dynamic>>()
+        .firstWhere((c) => c['name'] == name);
+    ChatTranscript lines(String name) {
+      final c = caseOf(name);
+      return parseChatScreenshot(
+        [
+          for (final b in (c['lines'] as List).cast<Map<String, dynamic>>())
+            OcrBox(
+              b['text'] as String,
+              (b['left'] as num).toDouble(),
+              (b['top'] as num).toDouble(),
+              (b['width'] as num).toDouble(),
+              (b['height'] as num).toDouble(),
+            ),
+        ],
+        width: (c['width'] as num).toDouble(),
+        height: (c['height'] as num).toDouble(),
+        now: now,
+      );
+    }
+
+    // 웹 빌드가 실제로 읽은 Tesseract 낱말 → 앱과 같은 묶기(대화는 간격 1.0).
+    ChatTranscript tesseract(String name) {
+      final c = caseOf(name)['tesseract'] as Map<String, dynamic>;
+      return parseChatScreenshot(
+        mergeOcrWords([
+          for (final w in c['words'] as List) OcrWord.fromMap(w as Map),
+        ], joinGap: 1.0),
+        width: (c['width'] as num).toDouble(),
+        height: (c['height'] as num).toDouble(),
+        now: now,
+      );
+    }
+
+    const me = ChatSpeaker.me, other = ChatSpeaker.other;
+
+    test('카카오톡: 끝에 > 가 붙은 구분선, 묶음마다 붙는 이름, 머리줄', () {
+      final t = lines('kakao_light');
+      expect(t.messages.map((m) => m.text).toList(), [
+        'ㅎㅎ',
+        '좋지',
+        '방어 맛있겠네',
+        'ㅇㅋ',
+        '내일 뭐하노',
+        '저녁은 약속있고 점심은 없으',
+        '까비 아깝승',
+        '점심은 바빠?',
+        '아니 난 토요일 저녁이 편해서',
+        'ㅇㅇ 그럼 다음주 토 저녁 고?',
+        '흠',
+        '좋도다',
+        '바다회사랑 서교점',
+      ]);
+      expect(t.messages.map((m) => m.speaker).toList(), [
+        other,
+        me,
+        me,
+        other,
+        me,
+        other,
+        me,
+        other,
+        me,
+        other,
+        me,
+        me,
+        other,
+      ]);
+      // 'ㅇㅋ' 는 이름이 아니고, 이름은 그 아래 메시지에 붙는다.
+      expect(
+        [
+          for (final m in t.messages)
+            if (m.name != null) m.text,
+        ],
+        ['ㅇㅋ', '저녁은 약속있고 점심은 없으', '점심은 바빠?', 'ㅇㅇ 그럼 다음주 토 저녁 고?'],
+      );
+      expect(t.names, ['지훈씨']);
+      expect(t.messages.take(4).every((m) => m.day == null), isTrue);
+      expect(t.messages.skip(4).every((m) => m.day == '2026-11-20'), isTrue);
+      expect(t.messages[9].time, '18:11');
+      expect(t.messages[6].time, '18:02');
+    });
+
+    test('카카오톡 어두운 화면도 같은 대화로 읽는다', () {
+      final light = lines('kakao_light').messages.skip(1).map((m) => m.text);
+      final dark = lines('kakao_dark');
+      expect(dark.messages.map((m) => m.text).take(12), light);
+      expect(dark.messages.last.text, '4.0 (1)'); // 장소 카드의 별점
+      expect(dark.messages[9].speaker, me); // 흠
+      expect(dark.messages[3].day, '2026-11-20');
+    });
+
+    test('인스타그램: 머리줄·답장 알림을 버리고, 두 줄짜리 내 링크는 한 메시지', () {
+      final t = lines('insta_dm');
+      expect(t.messages.map((m) => m.text).toList(), [
+        'kakaomap',
+        '[카카오맵] 아웃닭 이대점 https://kko.to/ Ab3Cd4Ef5G',
+        '이게 제 최선입니다',
+        '[카카오맵] 아웃닭 이대점 https://kko.to/ Ab3Cd4Ef5G',
+        '흠',
+        '이게 좋아보이는구나',
+        '시간은 18시?',
+        '죠습니다 죠습니다',
+        '월요일 저녁 기대되네요',
+        '음하하',
+      ]);
+      expect(t.messages.map((m) => m.speaker).toList(), [
+        other,
+        me,
+        me,
+        other,
+        other,
+        other,
+        other,
+        me,
+        me,
+        other,
+      ]);
+      expect(t.names, isEmpty);
+      expect(t.hasDays, isFalse); // 구분선이 없어 기준 날짜로 계산한다
+    });
+
+    test('웹 글자 인식이 잘못 읽은 구분선도 월·요일로 날짜를 되살린다', () {
+      for (final name in ['kakao_light', 'kakao_dark']) {
+        final t = tesseract(name);
+        final ask = t.messages.firstWhere((m) => m.text.contains('뭐하노'));
+        expect(ask.day, '2026-11-20', reason: name);
+        expect(ask.speaker, me, reason: name);
+      }
+    });
+
+    test('웹 글자 인식: 띄어쓰기로 말풍선이 쪼개지지 않고, 답장 알림은 이름이 아니다', () {
+      final k = tesseract('kakao_light');
+      expect(
+        k.messages.where((m) => m.text.contains('까비')).single.text,
+        contains('아깝'),
+      );
+      final i = tesseract('insta_dm');
+      expect(i.messages.any((m) => m.text.contains('답장')), isFalse);
+      expect(i.names, isEmpty);
+      expect(i.messages.where((m) => m.text.contains('최선')).single.speaker, me);
+    });
+
+    test('잘못 읽은 구분선은 그 달의 그 요일 중 하나로만 정해질 때 날짜다', () {
+      expect(
+        fuzzyDaySeparator('202649 11 월 202 금요일 >', now: now),
+        '2026-11-20',
+      );
+      expect(fuzzyDaySeparator('11월 13 금요일', now: now), '2026-11-13');
+      // 연도가 없으면 지난 날짜로: 2026-12 에는 5 가 든 금요일이 없고, 2025-12-05 는 금요일.
+      expect(fuzzyDaySeparator('12월 5 금요일', now: now), '2025-12-05');
+      // 숫자에 맞는 금요일이 없거나, 날짜 말고 다른 말이 있으면 아니다.
+      expect(fuzzyDaySeparator('11 월 2 금요일', now: now), isNull);
+      expect(fuzzyDaySeparator('11월 20일 금요일에 보자', now: now), isNull);
+      expect(chatDaySeparator('2026년 11월 20일 금요일 >', now: now), '2026-11-20');
     });
   });
 }

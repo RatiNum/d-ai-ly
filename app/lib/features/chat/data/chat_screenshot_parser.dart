@@ -14,16 +14,76 @@ library;
 import 'dart:math' as math;
 
 import '../../../core/services/ocr_box.dart';
+import '../../../core/utils/date_keys.dart';
 import 'chat_text_parser.dart';
 import 'chat_transcript.dart';
 
 final _onlyClock = RegExp(r'^(오전|오후|AM|PM|am|pm)?\s*\d{1,2}:\d{2}$');
-final _readCount = RegExp(r'^\d{1,3}$');
+// 읽음 수('1')와 머리줄의 안 읽은 대화 수('999+').
+final _readCount = RegExp(r'^\d{1,3}$|^\d{1,4}\+$');
+// 웹 글자 인식은 한글 낱말 사이 띄어쓰기를 자주 빼먹어서 공백은 있어도 없어도 된다.
 final _chrome = RegExp(
-  r'^(메시지 입력|메시지 보내기|메시지\.\.\.|메시지…|Message\.\.\.|Message…|검색|전송|'
-  r'활동 중|Active now|Seen|읽음|입력 중|Typing|새 메시지|안 읽은 메시지)',
+  r'^(메시지\s*입력|메시지\s*보내기|메시지\.\.\.|메시지…|Message\.\.\.|Message…|검색|전송|'
+  r'활동\s*중|최근\s*활동|Active now|Active \d|Seen|읽음|입력\s*중|Typing|새\s*메시지|'
+  r'안\s*읽은\s*메시지)',
 );
-final _system = RegExp(r'님이 (들어왔|나갔|초대)|님을 초대|삭제된 메시지|메시지를 삭제');
+// 인스타그램 머리줄의 이름 바로 아래 줄 — 이 줄 위의 이름도 머리줄이다.
+final _presence = RegExp(r'^(활동\s*중|최근\s*활동|Active now|Active \d)');
+final _system = RegExp(
+  r'님이\s*(들어왔|나갔|초대)|님을\s*초대|삭제된\s*메시지|메시지를\s*삭제|'
+  r'답장을\s*보냈습니다|님에게\s*답장|replied to you|You replied',
+);
+// 'ㅇㅋ'·'ㅎㅎ' 처럼 자모만 있는 말은 이름이 아니라 메시지다.
+final _jamoOnly = RegExp(r'^[ㄱ-ㅎㅏ-ㅣ\s.,!?~]+$');
+final _letter = RegExp(r'[가-힣A-Za-z]');
+final _weekdayWord = RegExp(r'([월화수목금토일])\s*요일');
+final _monthWord = RegExp(r'(?<!\d)(\d{1,2})\s*월');
+
+/// 글자 인식이 '2026년 11월 20일 금요일'을 '202649 11월 202 금요일'처럼 잘못 읽은
+/// 가운데 줄에서 날짜를 되살린다. 월과 요일이 읽혔고, 그 달에서 그 요일인 날짜 중
+/// 월 뒤의 숫자에 들어 있는 것이 하나뿐일 때만 날짜로 본다(11월의 금요일 6·13·20·27 중
+/// '202'에 든 것은 20). 날짜 말고 다른 글자가 남으면 메시지다.
+String? fuzzyDaySeparator(String line, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final wd = _weekdayWord.firstMatch(line);
+  final mo = _monthWord.firstMatch(line);
+  if (wd == null || mo == null) return null;
+  final month = int.parse(mo.group(1)!);
+  if (month < 1 || month > 12) return null;
+  final rest = line
+      .replaceAll(RegExp(r'\d'), '')
+      .replaceAll(RegExp(r'[년월일]|요일|[화수목금토]|[\s.,:;()<>›〉❯»|_\-]'), '');
+  if (rest.length > 1) return null;
+  final digits = RegExp(
+    r'\d+',
+  ).allMatches(line.substring(mo.end)).map((m) => m.group(0)!).toList();
+  if (digits.isEmpty) return null;
+  final yearHit = RegExp(r'(20\d{2})').firstMatch(line.substring(0, mo.start));
+  final weekday = '월화수목금토일'.indexOf(wd.group(1)!) + 1;
+  String? pick(int year) {
+    final days = <int>[
+      for (var d = 1; d <= DateTime(year, month + 1, 0).day; d++)
+        if (DateTime(year, month, d).weekday == weekday &&
+            digits.any((s) => s.contains('$d')))
+          d,
+    ];
+    // '20' 이 맞으면 '2' 는 그 안에 든 것이다 — 가장 긴 것 하나만 남긴다.
+    final longest = days.where(
+      (d) => !days.any((o) => o != d && '$o'.contains('$d')),
+    );
+    return longest.length == 1
+        ? ymd(DateTime(year, month, longest.first))
+        : null;
+  }
+
+  if (yearHit != null) return pick(int.parse(yearHit.group(1)!));
+  // 연도가 없으면 오늘에 가장 가까운 지난 날짜(대화는 지나간 것을 캡처한다).
+  final thisYear = pick(today.year);
+  if (thisYear != null && !DateTime.parse(thisYear).isAfter(today)) {
+    return thisYear;
+  }
+  return pick(today.year - 1);
+}
 
 class _Line {
   _Line(this.box, this.side);
@@ -50,12 +110,52 @@ ChatTranscript parseChatScreenshot(
   ]..sort();
   final lineH = heights.isEmpty ? 20.0 : heights[heights.length ~/ 2];
 
+  // 인스타그램 머리줄은 이름 바로 아래에 '최근 활동'이 붙는다 — 그 위의 이름 줄도 버린다.
+  final header = <OcrBox>{};
+  for (final p in sorted) {
+    if (p.cy > h * 0.15 || !_presence.hasMatch(p.text.trim())) continue;
+    for (final q in sorted) {
+      if (!identical(q, p) &&
+          q.bottom <= p.top + lineH * 0.3 &&
+          p.top - q.bottom < lineH * 1.2 &&
+          (q.left - p.left).abs() < w * 0.1) {
+        header.add(q);
+      }
+    }
+  }
+  // 카카오톡은 1:1 대화에서도 상대 말풍선 묶음마다 이름을 다시 붙인다. 이름 글씨가 본문보다
+  // 아주 작지는 않아서 크기만으로는 놓치므로, 여러 번 나온 짧은 줄도 이름 후보로 센다.
+  final repeats = <String, int>{};
+  for (final b in sorted) {
+    final t = b.text.trim();
+    repeats[t] = (repeats[t] ?? 0) + 1;
+  }
+  bool looksLikeName(String t) =>
+      t.length <= 12 &&
+      _letter.hasMatch(t) &&
+      !_jamoOnly.hasMatch(t) &&
+      !RegExp(r'[.?!~]$').hasMatch(t);
+  // 이름 아래의 말풍선 글자는 이름보다 안쪽(오른쪽)에서 시작한다.
+  bool nameAbove(OcrBox b) {
+    for (final n in sorted) {
+      if (identical(n, b) || n.top < b.bottom - lineH * 0.3) continue;
+      // 이름과 말풍선 글자 사이에는 말풍선 안쪽 여백이 있다(카카오톡 실측 약 1.3줄).
+      if (n.top - b.bottom > lineH * 2) break;
+      if (_onlyClock.hasMatch(n.text.trim())) continue;
+      if (n.left / w < (w - n.right) / w) {
+        return n.left - b.left > lineH * 0.4;
+      }
+    }
+    return false;
+  }
+
   String? day = startDay;
   final lines =
       <({_Line? line, String? day, String? clock, String? name, bool sep})>[];
+  _Line? lastMsg;
   for (final b in sorted) {
     final t = b.text.trim();
-    if (t.isEmpty) continue;
+    if (t.isEmpty || header.contains(b)) continue;
     // 상태 표시줄(맨 위)과 입력창(맨 아래).
     if (b.cy < h * 0.05 || b.cy > h * 0.95) continue;
     if (_chrome.hasMatch(t) || _readCount.hasMatch(t) || _system.hasMatch(t)) {
@@ -66,7 +166,8 @@ ChatTranscript parseChatScreenshot(
     final centered =
         (b.cx / w - 0.5).abs() < 0.12 && leftGap > 0.15 && rightGap > 0.15;
     if (centered) {
-      final sep = chatDaySeparator(t, now: now);
+      final sep =
+          chatDaySeparator(t, now: now) ?? fuzzyDaySeparator(t, now: now);
       if (sep != null) {
         day = sep;
         lines.add((
@@ -78,6 +179,8 @@ ChatTranscript parseChatScreenshot(
         ));
         continue;
       }
+      // 머리줄 가운데의 대화방 이름.
+      if (b.cy < h * 0.13) continue;
     }
     if (_onlyClock.hasMatch(t)) {
       lines.add((
@@ -89,27 +192,31 @@ ChatTranscript parseChatScreenshot(
       ));
       continue;
     }
-    final side = rightGap < 0.09 && rightGap < leftGap
+    var side = rightGap < 0.09 && rightGap < leftGap
         ? ChatSpeaker.me
         : (leftGap < rightGap || rightGap >= 0.09)
         ? ChatSpeaker.other
         : ChatSpeaker.unknown;
-    // 상대 쪽의 작은 글씨 한 줄 = 단톡방에서 말풍선 위에 붙는 이름.
+    // 바로 위 줄과 왼쪽 끝이 맞고 줄 간격이 좁으면 같은 말풍선의 다음 줄이다. 내 말풍선도
+    // 글자는 왼쪽 정렬이라, 짧은 마지막 줄('dtXxDU1BiE')은 오른쪽 여백만 보면 상대 쪽이 된다.
+    final prev = lastMsg;
+    final continues =
+        prev != null &&
+        b.top - prev.box.bottom < lineH * 0.75 &&
+        b.top > prev.box.top + lineH * 0.5 &&
+        (b.left - prev.box.left).abs() < lineH * 0.6;
+    if (continues && prev.side == ChatSpeaker.me) side = ChatSpeaker.me;
+    // 상대 쪽의 작은 글씨 한 줄 = 말풍선 위에 붙는 이름(단톡방, 카카오톡은 1:1 도).
     final small = b.height < lineH * 0.82;
     if (side == ChatSpeaker.other &&
-        small &&
-        t.length <= 12 &&
-        !RegExp(r'[.?!~]$').hasMatch(t)) {
+        !continues &&
+        looksLikeName(t) &&
+        (small || ((repeats[t] ?? 0) >= 2 && nameAbove(b)))) {
       lines.add((line: null, day: day, clock: null, name: t, sep: false));
       continue;
     }
-    lines.add((
-      line: _Line(b, side),
-      day: day,
-      clock: null,
-      name: null,
-      sep: false,
-    ));
+    lastMsg = _Line(b, side);
+    lines.add((line: lastMsg, day: day, clock: null, name: null, sep: false));
   }
 
   // 말풍선 묶기와 시각 붙이기.
@@ -168,7 +275,9 @@ ChatTranscript parseChatScreenshot(
         gap < lineH * 0.75 &&
         (l.side == ChatSpeaker.me
             ? (b.right - prev.right).abs() < lineH * 1.5 ||
-                  b.right > prev.right - lineH
+                  b.right > prev.right - lineH ||
+                  // 내 말풍선 안의 글자도 왼쪽 정렬이라 짧은 다음 줄은 왼쪽 끝만 맞는다.
+                  (b.left - prev.left).abs() < lineH * 0.6
             : (b.left - prev.left).abs() < lineH * 1.5);
     if (sameBubble) {
       final m = msgs.removeLast();

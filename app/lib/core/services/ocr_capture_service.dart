@@ -103,7 +103,13 @@ class OcrCaptureService {
         bytes,
         layout == OcrLayout.chat ? WebOcrMode.chat : WebOcrMode.schedule,
       );
-      boxes = scaleBoxes(mergeOcrWords(r.words), decoded?.scale ?? 1);
+      // 대화 말풍선 안의 띄어쓰기는 글자 높이의 0.8배까지 벌어진다('까비 아깝승') — 0.6 이면
+      // 한 말풍선이 둘로 쪼개져 반쪽이 상대 말이 된다. 말풍선과 보낸 시각은 그보다 멀다.
+      final joinGap = layout == OcrLayout.chat ? 1.0 : 0.6;
+      boxes = scaleBoxes(
+        mergeOcrWords(r.words, joinGap: joinGap),
+        decoded?.scale ?? 1,
+      );
       final text = r.text.trim();
       return (
         boxes: boxes,
