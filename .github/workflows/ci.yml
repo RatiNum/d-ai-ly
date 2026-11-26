@@ -74,6 +74,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # 앱을 빌드·시험하는 버전에 고정한다. 3.50 부터 material.dart 를 쓰는 코드마다
+          # material_ui 로 옮기라는 경고가 붙어 analyze 가 깨진다(2026-11-26). 옮길 때 같이 올린다.
+          flutter-version: 3.47.5
           cache: true
       - run: flutter pub get
       - run: flutter analyze
@@ -98,6 +101,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # 앱을 빌드·시험하는 버전에 고정한다. 3.50 부터 material.dart 를 쓰는 코드마다
+          # material_ui 로 옮기라는 경고가 붙어 analyze 가 깨진다(2026-11-26). 옮길 때 같이 올린다.
+          flutter-version: 3.47.5
           cache: true
       - run: flutter pub get
       # --no-codesign: 서명 인증서 없이 기기용 arm64 바이너리까지 빌드한다.
@@ -125,6 +131,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # 앱을 빌드·시험하는 버전에 고정한다. 3.50 부터 material.dart 를 쓰는 코드마다
+          # material_ui 로 옮기라는 경고가 붙어 analyze 가 깨진다(2026-11-26). 옮길 때 같이 올린다.
+          flutter-version: 3.47.5
           cache: true
       - run: flutter pub get
       # 디버그 빌드 — 릴리스는 서명이 필요하고, 시연도 `flutter run -d macos`(디버그)다.
