@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_lines.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/money_colors.dart';
 import '../../../core/utils/date_keys.dart';
@@ -27,6 +28,7 @@ import '../widgets/receipt_scan.dart';
 import '../../../providers/view_mode_provider.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../shared/layout.dart';
+import '../../menu/widgets/app_menu.dart';
 import '../../quick/quick_entry.dart';
 import '../../../shared/quick/quick_kind_bar.dart';
 
@@ -156,6 +158,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        // 다른 탭과 같은 자리의 메뉴(기록하고 돌아보기). 가계부만의 메뉴 항목은 아직 없다.
+        leadingWidth: AppMenuButton.leadingWidth,
+        leading: const AppMenuButton(),
         // 월 이동 셀렉터(‹ 제목 ›) — 과거 월 조회 지원, 미래 월은 차단.
         title: Row(
           mainAxisSize: MainAxisSize.min,
@@ -402,6 +407,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 style: FilledButton.styleFrom(
                                   backgroundColor: incBg,
                                   foregroundColor: incFg,
+                                  side: BorderSide(
+                                    color: AppLines.tinted(incFg),
+                                  ),
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 13,
                                   ),
@@ -425,6 +433,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 style: FilledButton.styleFrom(
                                   backgroundColor: expBg,
                                   foregroundColor: expFg,
+                                  side: BorderSide(
+                                    color: AppLines.tinted(expFg),
+                                  ),
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 13,
                                   ),
@@ -1066,9 +1077,9 @@ class _StatTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.lg),
-              // 선택 시 테두리(투명 테두리로 레이아웃 흔들림 방지)
+              // 평소엔 옅은 테두리, 선택 시 진한 테두리(두께는 같아 레이아웃이 흔들리지 않는다).
               border: Border.all(
-                color: selected ? fg : Colors.transparent,
+                color: selected ? fg : AppLines.tinted(fg),
                 width: 2,
               ),
             ),

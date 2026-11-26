@@ -10,6 +10,7 @@ import 'core/services/desktop_window.dart';
 import 'core/services/notification_actions.dart';
 import 'core/services/notification_service.dart';
 import 'l10n/app_localizations.dart';
+import 'core/theme/app_lines.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/app_tokens.dart';
 import 'features/nudge/data/morning_brief.dart';
@@ -644,11 +645,23 @@ class _BottomDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [inputBar, if (keyboard == 0) navigationBar],
+        children: [
+          inputBar,
+          // 탭바 위 1pt 선 — 본문과 탭바의 경계(머리줄 아래 선과 같은 색, 11-26).
+          if (keyboard == 0)
+            DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: AppLines.strong(scheme))),
+              ),
+              child: navigationBar,
+            ),
+        ],
       ),
     );
   }

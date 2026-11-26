@@ -1995,5 +1995,13 @@
   "planPrefsClear": "Clear conditions",
   "planPrefsDaily": "{time} a day",
   "planMinutes": "{n} min",
-  "planHours": "{n} h"
+  "planHours": "{n} h",
+  "menuButton": "Menu",
+  "menuSectionCommon": "Record and look back",
+  "menuDiaryDesc": "Write one line about today and pick a mood",
+  "menuChatImportDesc": "Find plans and spending in a chat screenshot or pasted chat",
+  "menuReportDesc": "A summary of last week's plans, spending and goals",
+  "menuSavingAllocDesc": "Choose the order and share for each savings goal",
+  "menuArchiveDesc": "See the goals you finished or stopped",
+  "menuTodayDesc": "Move the calendar back to today"
 }

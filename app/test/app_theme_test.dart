@@ -6,6 +6,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:daily_app/core/theme/app_lines.dart';
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/core/theme/money_colors.dart';
 import 'package:daily_app/core/theme/palette_style.dart';
@@ -67,7 +68,7 @@ void main() {
 
         test('입력칸은 상태별 테두리를 테마에 두지 않는다', () {
           // 두면 입력바·검색칸이 직접 정한 border: InputBorder.none 까지 덮어 포커스 때
-          // 밑줄이 생긴다. 선 색은 activeIndicatorBorder 로만 정한다.
+          // 밑줄이 생긴다. 선 색은 activeIndicatorBorder 로만 정한다 — 평소엔 옅은 선.
           final d = theme.inputDecorationTheme;
           expect(d.enabledBorder, isNull);
           expect(d.focusedBorder, isNull);
@@ -75,7 +76,10 @@ void main() {
           expect(d.focusedErrorBorder, isNull);
           expect(d.border, isA<UnderlineInputBorder>());
           final side = d.activeIndicatorBorder as WidgetStateBorderSide;
-          expect(side.resolve({}), BorderSide.none);
+          expect(
+            side.resolve({}),
+            BorderSide(color: AppLines.soft(theme.colorScheme)),
+          );
           expect(
             side.resolve({WidgetState.focused})?.color,
             theme.colorScheme.primary,
@@ -84,6 +88,24 @@ void main() {
             side.resolve({WidgetState.error})?.color,
             theme.colorScheme.error,
           );
+        });
+
+        test('머리줄 아래·카드·칩에 또렷한 테두리가 있다', () {
+          final scheme = theme.colorScheme;
+          expect(
+            theme.appBarTheme.shape,
+            Border(bottom: BorderSide(color: AppLines.strong(scheme))),
+          );
+          expect(
+            (theme.cardTheme.shape! as RoundedRectangleBorder).side.color,
+            AppLines.soft(scheme),
+          );
+          expect(theme.chipTheme.side?.color, AppLines.soft(scheme));
+          expect(theme.dividerTheme.color, scheme.outlineVariant);
+          // 선은 바탕보다 짙거나(라이트) 밝아야(다크) 보인다.
+          final bg = theme.scaffoldBackgroundColor.computeLuminance();
+          final line = AppLines.strong(scheme).computeLuminance();
+          expect((bg - line).abs(), greaterThan(0.08));
         });
 
         test('돈 색·팔레트 조리법 확장이 둘 다 등록돼 있다', () {
@@ -126,10 +148,6 @@ void main() {
         // 코랄 전용 손질이 하나도 새지 않았다.
         expect(theme.cardTheme.elevation, 0);
         expect(theme.cardTheme.shadowColor, isNull);
-        expect(
-          (theme.cardTheme.shape! as RoundedRectangleBorder).side.color,
-          scheme.outlineVariant.withValues(alpha: isLight ? 0.5 : 0.9),
-        );
         expect(theme.navigationBarTheme.elevation, 1);
         expect(theme.navigationBarTheme.iconTheme, isNull);
         expect(theme.outlinedButtonTheme.style?.side, isNull);
@@ -139,14 +157,9 @@ void main() {
             alpha: isLight ? 0.45 : 0.8,
           ),
         );
-        expect(theme.chipTheme.side, isNull);
         expect(theme.dialogTheme.backgroundColor, isNull);
         expect(theme.dialogTheme.shape, isNull);
         expect(theme.bottomSheetTheme.backgroundColor, isNull);
-        expect(
-          theme.dividerTheme.color,
-          scheme.outlineVariant.withValues(alpha: 0.5),
-        );
         expect(
           theme.extension<MoneyColors>(),
           same(isLight ? MoneyColors.light : MoneyColors.dark),

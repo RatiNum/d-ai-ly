@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_tokens.dart';
-import '../../diary/widgets/diary_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/goals_provider.dart';
 import '../../../providers/nudge_provider.dart';
 import '../../goals/widgets/goal_detail_sheet.dart';
-import '../../insights/presentation/weekly_report_screen.dart';
+import '../../menu/widgets/app_menu.dart';
 import '../../nudge/presentation/nudge_inbox_screen.dart';
 import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -19,7 +18,6 @@ import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
 import '../widgets/today_card.dart';
 import '../widgets/xp_card.dart';
-import '../../chat/widgets/chat_import.dart';
 import '../../../shared/layout.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -31,38 +29,15 @@ class HomeScreen extends ConsumerWidget {
     final unread = ref.watch(unreadNudgeCountProvider).valueOrNull ?? 0;
     final l = AppLocalizations.of(context)!;
     return Scaffold(
-      // 가운데 D-AI-LY 마크, 왼쪽은 기록하기(일기·대화 가져오기·리포트), 오른쪽은
-      // 확인하기(알림·검색·설정). 마크가 정확히 가운데에 오도록 양쪽을 같은 폭으로 나눈다.
+      // 가운데 D-AI-LY 마크, 왼쪽은 이름 붙은 '메뉴'(일기·대화에서 기록 찾기·주간 회고를
+      // 설명과 함께 모은 시트), 오른쪽은 모양만으로 뜻이 보이는 알림·검색·설정.
+      // 마크가 정확히 가운데에 오도록 양쪽을 같은 폭으로 나눈다.
       appBar: AppBar(
         automaticallyImplyLeading: false,
         titleSpacing: 4,
         title: Row(
           children: [
-            Expanded(
-              child: Row(
-                children: [
-                  _HeaderButton(
-                    icon: const Icon(Icons.edit_note),
-                    tooltip: l.diaryTooltip,
-                    onPressed: () => DiarySheet.show(context),
-                  ),
-                  _HeaderButton(
-                    icon: const Icon(Icons.forum_outlined),
-                    tooltip: l.chatImportTooltip,
-                    onPressed: () => openChatImport(context, ref),
-                  ),
-                  _HeaderButton(
-                    icon: const Icon(Icons.insights_outlined),
-                    tooltip: l.reportTooltip,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const WeeklyReportScreen(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const Expanded(child: AppMenuButton()),
             const BrandMark(size: 24),
             Expanded(
               child: Row(
@@ -225,8 +200,8 @@ class _HomeGoalCard extends ConsumerWidget {
   }
 }
 
-/// 머리줄 아이콘 — 폭이 좁은 휴대폰(360pt)에서도 양쪽 세 개씩과 가운데 마크가 한 줄에
-/// 들어가도록 기본(48)보다 조금 촘촘하게(40) 둔다. 누르는 영역은 40pt 로 유지된다.
+/// 머리줄 아이콘 — 폭이 좁은 휴대폰(360pt)에서도 왼쪽 메뉴, 가운데 마크, 오른쪽 세 개가
+/// 한 줄에 들어가도록 기본(48)보다 조금 촘촘하게(40) 둔다. 누르는 영역은 40pt 로 유지된다.
 class _HeaderButton extends StatelessWidget {
   const _HeaderButton({
     required this.icon,

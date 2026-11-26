@@ -6871,6 +6871,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{n}시간'**
   String planHours(int n);
+
+  /// No description provided for @menuButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴'**
+  String get menuButton;
+
+  /// No description provided for @menuSectionCommon.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록하고 돌아보기'**
+  String get menuSectionCommon;
+
+  /// No description provided for @menuDiaryDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 하루를 한 줄로 남기고 기분을 골라요'**
+  String get menuDiaryDesc;
+
+  /// No description provided for @menuChatImportDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'카톡·DM 캡처나 복사한 대화에서 약속과 지출을 찾아요'**
+  String get menuChatImportDesc;
+
+  /// No description provided for @menuReportDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난 한 주의 일정·지출·목표를 정리해 보여 줘요'**
+  String get menuReportDesc;
+
+  /// No description provided for @menuSavingAllocDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'여러 저축 목표에 돈을 어떤 순서와 비율로 나눌지 정해요'**
+  String get menuSavingAllocDesc;
+
+  /// No description provided for @menuArchiveDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'다 이뤘거나 그만둔 목표를 다시 봐요'**
+  String get menuArchiveDesc;
+
+  /// No description provided for @menuTodayDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'달력을 오늘 날짜로 돌려요'**
+  String get menuTodayDesc;
 }
 
 class _AppLocalizationsDelegate

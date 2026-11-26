@@ -3969,4 +3969,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String planHours(int n) {
     return '$n시간';
   }
+
+  @override
+  String get menuButton => '메뉴';
+
+  @override
+  String get menuSectionCommon => '기록하고 돌아보기';
+
+  @override
+  String get menuDiaryDesc => '오늘 하루를 한 줄로 남기고 기분을 골라요';
+
+  @override
+  String get menuChatImportDesc => '카톡·DM 캡처나 복사한 대화에서 약속과 지출을 찾아요';
+
+  @override
+  String get menuReportDesc => '지난 한 주의 일정·지출·목표를 정리해 보여 줘요';
+
+  @override
+  String get menuSavingAllocDesc => '여러 저축 목표에 돈을 어떤 순서와 비율로 나눌지 정해요';
+
+  @override
+  String get menuArchiveDesc => '다 이뤘거나 그만둔 목표를 다시 봐요';
+
+  @override
+  String get menuTodayDesc => '달력을 오늘 날짜로 돌려요';
 }

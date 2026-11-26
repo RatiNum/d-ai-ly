@@ -11,6 +11,7 @@ import '../../../core/services/verification_note.dart';
 import '../../../core/launch/app_actions.dart';
 import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
+import '../../../core/theme/app_lines.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
@@ -1009,7 +1010,8 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                 colors: [scheme.primary, scheme.tertiary, scheme.primary],
               )
             : null,
-        color: focused ? null : scheme.outlineVariant,
+        // 평소 테두리도 카드·머리줄과 같은 또렷한 선(11-26).
+        color: focused ? null : AppLines.strong(scheme),
         boxShadow: [
           BoxShadow(
             color: scheme.shadow.withValues(alpha: 0.08),

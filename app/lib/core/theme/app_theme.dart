@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_lines.dart';
 import 'app_tokens.dart';
 import 'money_colors.dart';
 import 'palette_style.dart';
@@ -196,6 +197,8 @@ class AppTheme {
         scrolledUnderElevation: 0,
         backgroundColor: bg,
         foregroundColor: scheme.onSurface,
+        // 머리줄과 본문이 같은 바탕색이라 경계가 안 보였다 — 아래에 또렷한 1pt 선(11-26).
+        shape: Border(bottom: BorderSide(color: AppLines.strong(scheme))),
         titleTextStyle: TextStyle(
           fontFamily: font,
           fontSize: 20,
@@ -211,13 +214,10 @@ class AppTheme {
         margin: const EdgeInsets.symmetric(vertical: 6),
         // 다크는 배경(surface)과 동일 색이면 카드가 묻혀서 한 단계 밝은 컨테이너 사용.
         color: isLight ? scheme.surface : scheme.surfaceContainerLow,
+        // 테두리는 모든 팔레트에서 또렷하게(11-26, 흐리다는 지적) — AppLines.soft.
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: BorderSide(
-            color: scheme.outlineVariant.withValues(
-              alpha: isLight ? (coral ? 0.35 : 0.5) : 0.9,
-            ),
-          ),
+          side: BorderSide(color: AppLines.soft(scheme)),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -279,13 +279,15 @@ class AppTheme {
         border: UnderlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
+        // 평소에도 칸 아래에 옅은 선을 둬 입력칸 경계가 보이게 한다(11-26). 입력바·검색칸처럼
+        // border: InputBorder.none 을 쓴 칸에는 그려지지 않는다.
         activeIndicatorBorder: WidgetStateBorderSide.resolveWith((states) {
           final focused = states.contains(WidgetState.focused);
           if (states.contains(WidgetState.error)) {
             return BorderSide(color: scheme.error, width: focused ? 2 : 1);
           }
           if (focused) return BorderSide(color: scheme.primary, width: 2);
-          return BorderSide.none;
+          return BorderSide(color: AppLines.soft(scheme));
         }),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
@@ -304,7 +306,7 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        side: coral ? BorderSide(color: scheme.outlineVariant) : null,
+        side: BorderSide(color: AppLines.soft(scheme)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
         ),
@@ -328,10 +330,7 @@ class AppTheme {
                   : scheme.surfaceContainerLow,
             )
           : null,
-      dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant.withValues(alpha: coral ? 0.6 : 0.5),
-        space: 16,
-      ),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 16),
     );
     return base.copyWith(textTheme: _hangulSpacing(base.textTheme));
   }

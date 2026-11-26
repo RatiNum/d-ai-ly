@@ -4126,4 +4126,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String planHours(int n) {
     return '$n h';
   }
+
+  @override
+  String get menuButton => 'Menu';
+
+  @override
+  String get menuSectionCommon => 'Record and look back';
+
+  @override
+  String get menuDiaryDesc => 'Write one line about today and pick a mood';
+
+  @override
+  String get menuChatImportDesc =>
+      'Find plans and spending in a chat screenshot or pasted chat';
+
+  @override
+  String get menuReportDesc =>
+      'A summary of last week\'s plans, spending and goals';
+
+  @override
+  String get menuSavingAllocDesc =>
+      'Choose the order and share for each savings goal';
+
+  @override
+  String get menuArchiveDesc => 'See the goals you finished or stopped';
+
+  @override
+  String get menuTodayDesc => 'Move the calendar back to today';
 }

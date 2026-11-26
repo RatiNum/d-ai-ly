@@ -16,6 +16,7 @@ import '../../../shared/xp_feedback.dart';
 import '../widgets/goal_actions.dart';
 import '../widgets/goal_detail_sheet.dart';
 import '../widgets/task_actions.dart';
+import '../../menu/widgets/app_menu.dart';
 import 'archived_goals_screen.dart';
 import 'saving_allocation_screen.dart';
 import '../../../shared/layout.dart';
@@ -31,22 +32,35 @@ class GoalsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
+        // 저축 배분·완료한 목표는 이름과 설명이 붙은 메뉴로, 추가(+)만 머리줄에 둔다.
+        leadingWidth: AppMenuButton.leadingWidth,
+        leading: AppMenuButton(
+          title: l.goalsTitle,
+          items: [
+            AppMenuItem(
+              id: 'savingAlloc',
+              icon: Icons.savings_outlined,
+              label: l.savingAllocTitle,
+              description: l.menuSavingAllocDesc,
+              onSelected: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SavingAllocationScreen(),
+                ),
+              ),
+            ),
+            AppMenuItem(
+              id: 'archive',
+              icon: Icons.inventory_2_outlined,
+              label: l.archiveTitle,
+              description: l.menuArchiveDesc,
+              onSelected: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ArchivedGoalsScreen()),
+              ),
+            ),
+          ],
+        ),
         title: Text(l.goalsTitle),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.savings),
-            tooltip: l.tooltipSavingAlloc,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SavingAllocationScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.inventory_2_outlined),
-            tooltip: l.tooltipArchive,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ArchivedGoalsScreen()),
-            ),
-          ),
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: l.tooltipAddGoal,

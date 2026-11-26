@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_lines.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/palette_style.dart';
 import '../../../core/utils/date_keys.dart';
@@ -108,8 +109,7 @@ class HomeHeroCard extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     // 날짜 머리·오늘 기분은 지금 시각으로 그린다 — 자정을 넘기면 다시 그린다.
     ref.watch(currentDayProvider);
-    final todayEvents =
-        ref.watch(todayEventsProvider).valueOrNull ?? const [];
+    final todayEvents = ref.watch(todayEventsProvider).valueOrNull ?? const [];
     final overdue = ref.watch(overdueTasksProvider).valueOrNull ?? const [];
     final goals = ref.watch(activeGoalsProvider).valueOrNull ?? const [];
     // 전 habit 목표 최대 스트릭 — 2일 이상일 때만 칩으로 보여 준다.
@@ -129,137 +129,147 @@ class HomeHeroCard extends ConsumerWidget {
             colors: style.heroGradientColors,
           ),
         ),
-        child: Stack(
-          children: [
-            // 장식 원(우하단 크게, 좌상단 작게) — 밋밋함 완화용 배경 레이어
-            Positioned(
-              right: -30,
-              bottom: -40,
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: scheme.surface.withValues(alpha: 0.18),
-                ),
-              ),
+        // 테두리는 장식 원 위에 그린다(원이 가장자리를 가리지 않게).
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(
+              color: AppLines.tinted(scheme.onPrimaryContainer),
             ),
-            Positioned(
-              left: -20,
-              top: -30,
-              child: Container(
-                width: 90,
-                height: 90,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: scheme.surface.withValues(alpha: 0.10),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _greeting(l),
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: scheme.onPrimaryContainer,
-                              ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _dateLabel(context),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: scheme.onPrimaryContainer.withValues(
-                                  alpha: 0.75,
-                                ),
-                              ),
-                        ),
-                        const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            _StatChip(
-                              icon: Icons.event,
-                              label: l.chipTodayEvents(todayEvents.length),
-                            ),
-                            _StatChip(
-                              icon: Icons.flag,
-                              label: l.chipActiveGoals(goals.length),
-                            ),
-                            if (maxStreak >= 2)
-                              _StatChip(
-                                icon: Icons.local_fire_department,
-                                label: l.chipStreak(maxStreak),
-                              ),
-                            if (overdue.isNotEmpty)
-                              _StatChip(
-                                icon: Icons.warning_amber_rounded,
-                                label: l.chipOverdue(overdue.length),
-                                emphasized: true,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+          ),
+          child: Stack(
+            children: [
+              // 장식 원(우하단 크게, 좌상단 작게) — 밋밋함 완화용 배경 레이어
+              Positioned(
+                right: -30,
+                bottom: -40,
+                child: Container(
+                  width: 140,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.surface.withValues(alpha: 0.18),
                   ),
-                  const SizedBox(width: 12),
-                  // SOT: 무드 로깅 — 히어로 카드 우상단 점선 원형. 그림뿐이라 스크린리더에는
-                  // 이름 붙은 버튼(기록했으면 그 이모지가 값)으로 알린다.
-                  Semantics(
-                    container: true,
-                    button: true,
-                    label: l.moodLogButton,
-                    value: mood == null ? null : _emojis[mood - 1],
-                    excludeSemantics: true,
-                    onTap: () => _pickMood(context, ref),
-                    child: Tooltip(
-                      message: l.moodLogButton,
-                      excludeFromSemantics: true,
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => _pickMood(context, ref),
-                        child: CustomPaint(
-                          painter: _DashedCirclePainter(
-                            color: scheme.onPrimaryContainer.withValues(
-                              alpha: 0.6,
-                            ),
+                ),
+              ),
+              Positioned(
+                left: -20,
+                top: -30,
+                child: Container(
+                  width: 90,
+                  height: 90,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.surface.withValues(alpha: 0.10),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _greeting(l),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: scheme.onPrimaryContainer,
+                                ),
                           ),
-                          child: SizedBox(
-                            width: 56,
-                            height: 56,
-                            child: Center(
-                              child: mood == null
-                                  ? Icon(
-                                      Icons.add,
-                                      color: scheme.onPrimaryContainer
-                                          .withValues(alpha: 0.8),
-                                    )
-                                  : Text(
-                                      _emojis[mood - 1],
-                                      style: const TextStyle(
-                                        fontSize: _todayEmojiSize,
+                          const SizedBox(height: 2),
+                          Text(
+                            _dateLabel(context),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: scheme.onPrimaryContainer.withValues(
+                                    alpha: 0.75,
+                                  ),
+                                ),
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              _StatChip(
+                                icon: Icons.event,
+                                label: l.chipTodayEvents(todayEvents.length),
+                              ),
+                              _StatChip(
+                                icon: Icons.flag,
+                                label: l.chipActiveGoals(goals.length),
+                              ),
+                              if (maxStreak >= 2)
+                                _StatChip(
+                                  icon: Icons.local_fire_department,
+                                  label: l.chipStreak(maxStreak),
+                                ),
+                              if (overdue.isNotEmpty)
+                                _StatChip(
+                                  icon: Icons.warning_amber_rounded,
+                                  label: l.chipOverdue(overdue.length),
+                                  emphasized: true,
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // SOT: 무드 로깅 — 히어로 카드 우상단 점선 원형. 그림뿐이라 스크린리더에는
+                    // 이름 붙은 버튼(기록했으면 그 이모지가 값)으로 알린다.
+                    Semantics(
+                      container: true,
+                      button: true,
+                      label: l.moodLogButton,
+                      value: mood == null ? null : _emojis[mood - 1],
+                      excludeSemantics: true,
+                      onTap: () => _pickMood(context, ref),
+                      child: Tooltip(
+                        message: l.moodLogButton,
+                        excludeFromSemantics: true,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _pickMood(context, ref),
+                          child: CustomPaint(
+                            painter: _DashedCirclePainter(
+                              color: scheme.onPrimaryContainer.withValues(
+                                alpha: 0.6,
+                              ),
+                            ),
+                            child: SizedBox(
+                              width: 56,
+                              height: 56,
+                              child: Center(
+                                child: mood == null
+                                    ? Icon(
+                                        Icons.add,
+                                        color: scheme.onPrimaryContainer
+                                            .withValues(alpha: 0.8),
+                                      )
+                                    : Text(
+                                        _emojis[mood - 1],
+                                        style: const TextStyle(
+                                          fontSize: _todayEmojiSize,
+                                        ),
                                       ),
-                                    ),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -288,6 +298,7 @@ class _StatChip extends StatelessWidget {
             ? scheme.errorContainer
             : scheme.surface.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppLines.tinted(fg)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

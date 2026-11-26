@@ -25,6 +25,7 @@ import '../../../shared/view_toggle.dart';
 import '../../../providers/view_mode_provider.dart';
 import '../data/calendar_views.dart';
 import '../widgets/time_grid.dart';
+import '../../menu/widgets/app_menu.dart';
 import '../../quick/quick_entry.dart';
 import '../../../shared/quick/quick_kind_bar.dart';
 
@@ -138,13 +139,22 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
+        // 오늘로 이동은 이름과 설명이 붙은 메뉴로, 사진 스캔과 추가(+)만 머리줄에 둔다.
+        leadingWidth: AppMenuButton.leadingWidth,
+        leading: AppMenuButton(
+          title: l.calTitle,
+          items: [
+            AppMenuItem(
+              id: 'today',
+              icon: Icons.today,
+              label: l.calJumpToday,
+              description: l.menuTodayDesc,
+              onSelected: _jumpToToday,
+            ),
+          ],
+        ),
         title: Text(l.calTitle),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.today),
-            tooltip: l.calJumpToday,
-            onPressed: _jumpToToday,
-          ),
           if (PlatformCaps.receiptOcr)
             IconButton(
               icon: const Icon(Icons.document_scanner_outlined),
