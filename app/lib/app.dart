@@ -534,16 +534,34 @@ class _AppShellState extends ConsumerState<AppShell>
   /// 시트나 다른 화면이 위에 떠 있으면 이번에는 넘어간다 — 다음에 그 탭에 올 때 한다.
   Future<void> _maybeTour(String tab, {bool force = false}) async {
     if (!coachTourEnabled() || _touring) return;
-    final store = CoachTourStore();
-    if (!force && await store.seen(tab)) return;
-    // 탭 전환 페이드와 입력바 배치가 끝난 뒤에 잰다.
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    if (!mounted || _tabs[_currentIndex] != tab || _touring) return;
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    final steps = coachStepsFor(tab, _coach, AppLocalizations.of(context)!);
     _touring = true;
     try {
-      await showCoachTour(context, steps);
+      final store = CoachTourStore();
+      if (!force && await store.seen(tab)) return;
+      // 탭 전환 페이드와 입력바 배치가 끝난 뒤에 잰다.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      if (!mounted || _tabs[_currentIndex] != tab) return;
+      var steps = coachStepsFor(tab, _coach, AppLocalizations.of(context)!);
+      // 탭 화면이 아직 데이터를 불러오는 중이면 짚을 카드(요약·레벨·보기 버튼)가 늦게
+      // 그려진다(웹은 첫 DB 읽기가 느리다) — 그 카드들이 생길 때까지 잠깐(최대 3초) 기다린다.
+      for (
+        var i = 0;
+        i < 15 && steps.any((s) => _coach.isAnchor(s.target) && !s.visible);
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        if (!mounted || _tabs[_currentIndex] != tab) return;
+      }
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+      steps = coachStepsFor(tab, _coach, AppLocalizations.of(context)!);
+      // 입력바 위쪽 끝부터 화면 아래까지가 탭 화면을 가리는 독이다.
+      final bar = _coach.bar.currentContext?.findRenderObject();
+      final dock = bar is RenderBox && bar.hasSize
+          ? MediaQuery.sizeOf(context).height -
+                bar.localToGlobal(Offset.zero).dy +
+                8
+          : 0.0;
+      await showCoachTour(context, steps, dockHeight: dock);
       await store.markSeen(tab);
     } finally {
       _touring = false;
@@ -674,13 +692,16 @@ class _AppShellState extends ConsumerState<AppShell>
         ),
       ),
     );
-    // 메뉴의 '사용법 다시 보기'가 지금 탭의 짚어 주기를 다시 띄운다.
-    return coachTourEnabled()
-        ? CoachTourScope(
-            replay: () => _maybeTour(tab, force: true),
-            child: scaffold,
-          )
-        : scaffold;
+    // 메뉴의 '사용법 다시 보기'가 지금 탭의 짚어 주기를 다시 띄운다. 탭 화면 안의 짚을
+    // 자리(CoachAnchor)는 셸의 _coach 에 이름으로 걸린다.
+    if (!coachTourEnabled()) return scaffold;
+    return CoachTargetsScope(
+      targets: _coach,
+      child: CoachTourScope(
+        replay: () => _maybeTour(tab, force: true),
+        child: scaffold,
+      ),
+    );
   }
 }
 

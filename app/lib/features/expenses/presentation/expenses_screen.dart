@@ -30,6 +30,7 @@ import '../../../shared/layout.dart';
 import '../../menu/widgets/app_menu.dart';
 import '../../quick/quick_entry.dart';
 import '../../../shared/quick/quick_kind_bar.dart';
+import '../../onboarding/coach/coach_tour.dart';
 
 class ExpensesScreen extends ConsumerStatefulWidget {
   const ExpensesScreen({super.key});
@@ -350,38 +351,41 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                       ),
                       const SizedBox(height: 8),
                       // 수입/지출 타일 — 탭하면 해당 내역만 필터
-                      Row(
-                        children: [
-                          _StatTile(
-                            icon: Icons.south_west,
-                            label: l.incomeLabel,
-                            value: incSum,
-                            delta: incDelta,
-                            bg: incBg,
-                            fg: incFg,
-                            selected: _filter == 'income',
-                            onTap: () => setState(
-                              () => _filter = _filter == 'income'
-                                  ? 'all'
-                                  : 'income',
+                      CoachAnchor(
+                        id: 'expenses.filter',
+                        child: Row(
+                          children: [
+                            _StatTile(
+                              icon: Icons.south_west,
+                              label: l.incomeLabel,
+                              value: incSum,
+                              delta: incDelta,
+                              bg: incBg,
+                              fg: incFg,
+                              selected: _filter == 'income',
+                              onTap: () => setState(
+                                () => _filter = _filter == 'income'
+                                    ? 'all'
+                                    : 'income',
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          _StatTile(
-                            icon: Icons.north_east,
-                            label: l.expenseLabel,
-                            value: expSum,
-                            delta: expDelta,
-                            bg: expBg,
-                            fg: expFg,
-                            selected: _filter == 'expense',
-                            onTap: () => setState(
-                              () => _filter = _filter == 'expense'
-                                  ? 'all'
-                                  : 'expense',
+                            const SizedBox(width: 8),
+                            _StatTile(
+                              icon: Icons.north_east,
+                              label: l.expenseLabel,
+                              value: expSum,
+                              delta: expDelta,
+                              bg: expBg,
+                              fg: expFg,
+                              selected: _filter == 'expense',
+                              onTap: () => setState(
+                                () => _filter = _filter == 'expense'
+                                    ? 'all'
+                                    : 'expense',
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       // 월 예산 카드 — 예산은 '현재' 설정 1세트라 과거 월 조회와는 안 맞아
                       // 이번 달 조회 중에만 노출한다.
@@ -407,31 +411,34 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   extent: _PinnedToggle.extentFor(context),
                   background: Theme.of(context).scaffoldBackgroundColor,
                   divider: scheme.outlineVariant,
-                  child: ViewToggle<MoneyView>(
-                    value: view,
-                    options: [
-                      (
-                        MoneyView.list,
-                        Icons.receipt_long_outlined,
-                        l.moneyViewList,
-                      ),
-                      (
-                        MoneyView.calendar,
-                        Icons.calendar_month_outlined,
-                        l.moneyViewCalendar,
-                      ),
-                      (
-                        MoneyView.category,
-                        Icons.donut_small_outlined,
-                        l.moneyViewCategory,
-                      ),
-                      (
-                        MoneyView.weekly,
-                        Icons.bar_chart_outlined,
-                        l.moneyViewWeekly,
-                      ),
-                    ],
-                    onChanged: _setView,
+                  child: CoachAnchor(
+                    id: 'expenses.view',
+                    child: ViewToggle<MoneyView>(
+                      value: view,
+                      options: [
+                        (
+                          MoneyView.list,
+                          Icons.receipt_long_outlined,
+                          l.moneyViewList,
+                        ),
+                        (
+                          MoneyView.calendar,
+                          Icons.calendar_month_outlined,
+                          l.moneyViewCalendar,
+                        ),
+                        (
+                          MoneyView.category,
+                          Icons.donut_small_outlined,
+                          l.moneyViewCategory,
+                        ),
+                        (
+                          MoneyView.weekly,
+                          Icons.bar_chart_outlined,
+                          l.moneyViewWeekly,
+                        ),
+                      ],
+                      onChanged: _setView,
+                    ),
                   ),
                 ),
               ),

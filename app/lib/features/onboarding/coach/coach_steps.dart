@@ -5,9 +5,11 @@ import 'coach_tour.dart';
 
 /// 탭마다 짚을 것(2026-11-26).
 ///
-/// 홈은 입력바 네 가지를 처음부터 자세히(입력창·붙여넣기·+·사진·마이크), 다른 탭은 그 탭에서
-/// 달라지는 것만 짧게 짚는다(목표: 목표 문장·+ 목표 만들기, 캘린더: 일정 문장·시간표 사진,
-/// 가계부: + 지출·영수증 사진). 사진 버튼이 없는 기기에서는 그 단계를 건너뛴다.
+/// 홈은 입력바를 처음부터 자세히(입력창·붙여넣기·+·사진·마이크) 짚은 뒤 홈 카드 둘(오늘 요약과
+/// 기분, 레벨과 XP)을 짚는다. 다른 탭은 그 탭에서 달라지는 것만 — 목표: 목표 문장·+ 목표
+/// 만들기, 캘린더: 보는 방식(월·주·3일·목록)·일정 문장·시간표 사진, 가계부: 보는 방식(내역·
+/// 달력·카테고리·주간)·수입/지출 거르기·+ 지출·영수증 사진. 화면에 없는 대상(사진 버튼이 없는
+/// 기기 등)은 건너뛴다.
 List<CoachStep> coachStepsFor(String tab, CoachTargets t, AppLocalizations l) =>
     switch (tab) {
       'goals' => [
@@ -27,6 +29,12 @@ List<CoachStep> coachStepsFor(String tab, CoachTargets t, AppLocalizations l) =>
       ],
       'calendar' => [
         CoachStep(
+          target: t.anchor('calendar.view'),
+          icon: Icons.view_week_outlined,
+          title: l.coachCalViewTitle,
+          body: l.coachCalViewBody,
+        ),
+        CoachStep(
           target: t.bar,
           icon: Icons.event_outlined,
           title: l.coachCalInputTitle,
@@ -41,6 +49,18 @@ List<CoachStep> coachStepsFor(String tab, CoachTargets t, AppLocalizations l) =>
         ),
       ],
       'expenses' => [
+        CoachStep(
+          target: t.anchor('expenses.view'),
+          icon: Icons.bar_chart_outlined,
+          title: l.coachMoneyViewTitle,
+          body: l.coachMoneyViewBody,
+        ),
+        CoachStep(
+          target: t.anchor('expenses.filter'),
+          icon: Icons.filter_alt_outlined,
+          title: l.coachMoneyFilterTitle,
+          body: l.coachMoneyFilterBody,
+        ),
         CoachStep(
           target: t.plus,
           icon: Icons.add_rounded,
@@ -85,6 +105,18 @@ List<CoachStep> coachStepsFor(String tab, CoachTargets t, AppLocalizations l) =>
           icon: Icons.mic_none_rounded,
           title: l.coachMicTitle,
           body: l.coachMicBody,
+        ),
+        CoachStep(
+          target: t.anchor('home.hero'),
+          icon: Icons.wb_sunny_outlined,
+          title: l.coachHeroTitle,
+          body: l.coachHeroBody,
+        ),
+        CoachStep(
+          target: t.anchor('home.level'),
+          icon: Icons.emoji_events_outlined,
+          title: l.coachLevelTitle,
+          body: l.coachLevelBody,
         ),
       ],
     };

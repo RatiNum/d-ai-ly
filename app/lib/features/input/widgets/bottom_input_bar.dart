@@ -1138,19 +1138,14 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                         textInputAction: TextInputAction.send,
                       ),
                     ),
-                    // 사진 하나로 영수증·일정 사진·대화 스크린샷을 가려 읽는다 — 글을 치는 동안은
-                    // 입력창이 좁아지지 않게 숨긴다(마이크와 같은 자리 규칙).
-                    if (!_isLoading &&
-                        _voice == null &&
-                        _controller.text.trim().isEmpty &&
-                        PlatformCaps.receiptOcr)
-                      IconButton(
-                        key: widget.coachTargets?.photo,
-                        tooltip: AppLocalizations.of(context)!.photoButton,
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        onPressed: () =>
-                            readPhoto(context, ref, tab: widget.contextTab),
-                      ),
+                    // 마이크는 입력창 바로 옆 — 말은 결국 입력창의 글이 된다(11-26, 오른쪽 끝의
+                    // 눈에 띄는 자리는 더 자주 쓰는 사진에 내주었다). 글을 치는 동안·보내는
+                    // 중에는 입력창이 좁아지지 않게 숨긴다. 사진을 못 읽는 기기에서는 예전처럼
+                    // 오른쪽 끝에 선다(_trailingButton).
+                    if (PlatformCaps.receiptOcr &&
+                        !_isLoading &&
+                        (_voice != null || _controller.text.trim().isEmpty))
+                      _micButton(AppLocalizations.of(context)!, filled: false),
                     // 도는 표시도 마이크와 같은 48 칸 가운데에 둔다(끝 간격이 바뀌지 않게).
                     _isLoading
                         ? const SizedBox.square(
@@ -1175,22 +1170,39 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     );
   }
 
-  /// 입력창 오른쪽 버튼 — 글자가 있으면 보내기, 비어 있으면 마이크(듣는 중엔 멈추기).
-  /// 보낼 것이 없을 때의 자리를 마이크가 쓰므로 320dp 에서도 입력창이 좁아지지 않는다.
+  /// 입력창 오른쪽 끝 버튼 — 글자가 있으면 보내기, 비어 있으면 사진(가장 자주 쓰는 입구라
+  /// 눈에 띄게 채운다). 사진을 못 읽는 기기에서는 그 자리를 마이크가 쓴다. 보낼 것이 없을 때의
+  /// 자리를 나눠 쓰므로 320dp 에서도 입력창이 좁아지지 않는다.
   Widget _trailingButton(AppLocalizations l) {
     final listening = _voice != null;
     if (listening || _controller.text.trim().isEmpty) {
-      return VoiceMicButton(
-        key: widget.coachTargets?.mic,
-        listening: listening,
-        tooltip: listening ? l.voiceStop : l.voiceStart,
-        onPressed: _toggleVoice,
+      if (!PlatformCaps.receiptOcr) return _micButton(l, filled: true);
+      return IconButton.filled(
+        key: widget.coachTargets?.photo,
+        tooltip: l.photoButton,
+        icon: const Icon(Icons.photo_camera_outlined),
+        // 듣는 동안은 사진을 열지 않는다(자리는 그대로 두어 버튼이 움직이지 않게).
+        onPressed: listening
+            ? null
+            : () => readPhoto(context, ref, tab: widget.contextTab),
       );
     }
     return IconButton.filled(
       tooltip: l.a11ySend,
       icon: const Icon(Icons.arrow_upward_rounded),
       onPressed: _onSubmit,
+    );
+  }
+
+  /// 마이크 — 누르면 듣고, 듣는 중에 누르면 멈춘다.
+  Widget _micButton(AppLocalizations l, {required bool filled}) {
+    final listening = _voice != null;
+    return VoiceMicButton(
+      key: widget.coachTargets?.mic,
+      listening: listening,
+      filled: filled,
+      tooltip: listening ? l.voiceStop : l.voiceStart,
+      onPressed: _toggleVoice,
     );
   }
 

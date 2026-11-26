@@ -24,6 +24,7 @@ import '../../../providers/view_mode_provider.dart';
 import '../data/calendar_views.dart';
 import '../widgets/time_grid.dart';
 import '../../menu/widgets/app_menu.dart';
+import '../../onboarding/coach/coach_tour.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -157,19 +158,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           // 위아래 여백은 토글의 48dp 누름 자리 안쪽 여백(4)이 대신한다.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ViewToggle<CalendarView>(
-              value: view,
-              options: [
-                (CalendarView.month, Icons.calendar_view_month, l.viewMonth),
-                (CalendarView.week, Icons.view_week_outlined, l.viewWeek),
-                (
-                  CalendarView.threeDay,
-                  Icons.view_column_outlined,
-                  l.viewThreeDay,
-                ),
-                (CalendarView.list, Icons.view_agenda_outlined, l.viewList),
-              ],
-              onChanged: (v) => ref.read(calendarViewProvider.notifier).set(v),
+            // 화면 짚어 주기가 '보는 방식 바꾸기'로 밝히는 자리.
+            child: CoachAnchor(
+              id: 'calendar.view',
+              child: ViewToggle<CalendarView>(
+                value: view,
+                options: [
+                  (CalendarView.month, Icons.calendar_view_month, l.viewMonth),
+                  (CalendarView.week, Icons.view_week_outlined, l.viewWeek),
+                  (
+                    CalendarView.threeDay,
+                    Icons.view_column_outlined,
+                    l.viewThreeDay,
+                  ),
+                  (CalendarView.list, Icons.view_agenda_outlined, l.viewList),
+                ],
+                onChanged: (v) =>
+                    ref.read(calendarViewProvider.notifier).set(v),
+              ),
             ),
           ),
           // 몇 주째 같은 요일·시각에 넣은 일정이 보이면 매주 반복으로 바꿀지 묻는 카드.

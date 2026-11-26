@@ -19,6 +19,7 @@ import '../widgets/overdue_banner.dart';
 import '../widgets/today_card.dart';
 import '../widgets/xp_card.dart';
 import '../../../shared/layout.dart';
+import '../../onboarding/coach/coach_tour.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -89,14 +90,15 @@ class HomeScreen extends ConsumerWidget {
               listBottomPadding(context),
             ),
             children: [
-              const HomeHeroCard(),
+              // 화면 짚어 주기가 밝히는 자리(오늘 요약·기분, 레벨·XP).
+              const CoachAnchor(id: 'home.hero', child: HomeHeroCard()),
               const SizedBox(height: 12),
               // 평소 이 시간쯤 기록하던 지출(없으면 자리를 차지하지 않는다).
               const TimePatternCard(),
               const OverdueBanner(),
               // 밀림 배너의 '오늘로 옮기기'와 짝을 이루는 오늘 요약 카드.
               const TodayCard(),
-              const XpCard(),
+              const CoachAnchor(id: 'home.level', child: XpCard()),
               const SizedBox(height: 12),
               Text(
                 AppLocalizations.of(context)!.homeGoalsSection,

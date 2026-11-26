@@ -4499,4 +4499,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coachMoneyPhotoBody =>
       'Pick a receipt photo and it reads the shop, amount and date into your spending. For card payment texts, copy and paste them into the input bar.';
+
+  @override
+  String get coachHeroTitle => 'Today at a glance, and your mood';
+
+  @override
+  String get coachHeroBody =>
+      'Under the greeting you see today\'s events and how many goals are in progress. Habit streaks and overdue tasks show up here too. Tap the dotted circle on the right to log today\'s mood with an emoji, and open [Trend] to see how it changes.';
+
+  @override
+  String get coachLevelTitle => 'Level and XP';
+
+  @override
+  String get coachLevelBody =>
+      'Each event, expense or income you record earns 5 XP, finishing a task 10 XP, and reaching a goal 100 XP. Your first level-up takes 10 records. Even levels unlock animal stickers and odd levels unlock new theme colors. Tap the card to see rewards, wear a sticker or change the theme.';
+
+  @override
+  String get coachCalViewTitle => 'Month, week, 3 days or list';
+
+  @override
+  String get coachCalViewBody =>
+      'Switch views with the buttons on top. Month shows the calendar and the chosen day\'s events, week and 3 days show a timetable, and list shows events by date. In the timetable, empty early and late hours fold away; pinch or use the magnifier buttons to widen the hours. Your choice is kept next time.';
+
+  @override
+  String get coachMoneyViewTitle => 'List, calendar, category or weekly';
+
+  @override
+  String get coachMoneyViewBody =>
+      'Switch views with the buttons on top. List shows records by date, calendar shows money out and in for each day, category shows where you spent (tap one to see just those), and weekly shows each week\'s spending and top category.';
+
+  @override
+  String get coachMoneyFilterTitle => 'Show only income or spending';
+
+  @override
+  String get coachMoneyFilterBody =>
+      'Tap the income or spending tile to show only that. Tap again to see everything. Use the arrows at the top to see last month.';
 }

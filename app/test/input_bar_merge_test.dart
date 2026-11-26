@@ -80,6 +80,23 @@ class _ChatPorts implements ChatImportPorts {
   }
 }
 
+/// 버튼 동그라미(IconButton 안의 Material)의 바탕색.
+Color _fill(WidgetTester tester, IconData icon) =>
+    tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.ancestor(
+                  of: find.byIcon(icon),
+                  matching: find.byType(IconButton),
+                ),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color ??
+    const Color(0x00000000);
+
 const _chat = '민지: 토요일 저녁 어때?\n나: 좋아 7시 강남역\n민지: 콜';
 
 void main() {
@@ -175,7 +192,7 @@ void main() {
     expect(quickKindForTab('calendar'), QuickEntryKind.event);
   });
 
-  testWidgets('+ 와 마이크는 알약 양 끝에서 같은 간격, 위아래와도 같은 간격에 선다', (tester) async {
+  testWidgets('+ 와 사진은 알약 양 끝에서 같은 간격, 위아래와도 같은 간격에 선다', (tester) async {
     await pump(tester);
     // 알약 = BackdropFilter 를 자르는 ClipRRect, 동그라미 = IconButton 안의 Material(40).
     final pill = tester.getRect(
@@ -193,20 +210,40 @@ void main() {
           .first,
     );
     final plus = circle(find.byIcon(Icons.add_rounded));
-    final mic = circle(find.byIcon(Icons.mic_none_rounded));
+    final photo = circle(find.byIcon(Icons.photo_camera_outlined));
     final left = plus.left - pill.left;
-    final right = pill.right - mic.right;
+    final right = pill.right - photo.right;
     final top = plus.top - pill.top;
     final bottom = pill.bottom - plus.bottom;
     expect(left, moreOrLessEquals(right, epsilon: 0.5));
     expect(top, moreOrLessEquals(bottom, epsilon: 0.5));
     expect(left, moreOrLessEquals(top, epsilon: 1), reason: '옆과 위아래 간격이 같다');
-    expect(mic.center.dy, moreOrLessEquals(plus.center.dy, epsilon: 0.5));
+    expect(photo.center.dy, moreOrLessEquals(plus.center.dy, epsilon: 0.5));
   });
 
-  testWidgets('글자를 읽을 수 없는 기기(리눅스)에서는 사진 버튼이 없다', (tester) async {
+  testWidgets('사진이 오른쪽 끝(채운 버튼), 마이크는 입력창 바로 옆(바탕 없는 아이콘)', (tester) async {
+    await pump(tester);
+    final field = tester.getRect(find.byType(TextField));
+    final mic = tester.getRect(find.byTooltip('음성 입력'));
+    final photo = tester.getRect(find.byTooltip('사진으로 기록'));
+    expect(mic.left, greaterThanOrEqualTo(field.right - 1));
+    expect(photo.left, greaterThanOrEqualTo(mic.right - 1));
+    // 사진은 채운 동그라미, 마이크는 바탕이 없다.
+    expect(_fill(tester, Icons.photo_camera_outlined).a, greaterThan(0.9));
+    expect(_fill(tester, Icons.mic_none_rounded).a, 0);
+    // 글을 치면 마이크는 숨고 오른쪽 끝은 보내기가 된다.
+    await tester.enterText(find.byType(TextField), '점심 9000원');
+    await tester.pump();
+    expect(find.byTooltip('음성 입력'), findsNothing);
+    expect(find.byTooltip('사진으로 기록'), findsNothing);
+    expect(find.byTooltip('보내기'), findsOneWidget);
+  });
+
+  testWidgets('글자를 읽을 수 없는 기기(리눅스)에서는 사진 버튼이 없고 마이크가 오른쪽 끝이다', (tester) async {
     PlatformCaps.debugOs = 'linux';
     await pump(tester);
     expect(find.byTooltip('사진으로 기록'), findsNothing);
+    expect(find.byTooltip('음성 입력'), findsOneWidget);
+    expect(_fill(tester, Icons.mic_none_rounded).a, greaterThan(0.9));
   });
 }

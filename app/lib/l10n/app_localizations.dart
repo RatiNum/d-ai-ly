@@ -7531,6 +7531,66 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'영수증 사진을 고르면 가게·금액·날짜를 읽어 지출로 기록해요. 카드 결제 문자는 복사해서 입력창에 붙여 넣으면 돼요.'**
   String get coachMoneyPhotoBody;
+
+  /// No description provided for @coachHeroTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 요약과 기분'**
+  String get coachHeroTitle;
+
+  /// No description provided for @coachHeroBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간대 인사 아래에 오늘 일정과 진행 중인 목표 수가 보여요. 습관 목표를 며칠째 이어 가는지, 밀린 할 일이 있는지도 여기에 떠요. 오른쪽 점선 동그라미를 누르면 오늘 기분을 이모지로 남기고, [추이 보기]에서 기분 변화를 볼 수 있어요.'**
+  String get coachHeroBody;
+
+  /// No description provided for @coachLevelTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'레벨과 경험치(XP)'**
+  String get coachLevelTitle;
+
+  /// No description provided for @coachLevelBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정·지출·수입을 하나 기록하면 5 XP, 할 일을 끝내면 10 XP, 목표를 이루면 100 XP가 쌓여요. 첫 레벨업은 기록 10개면 돼요. 레벨이 오르면 짝수 레벨엔 동물 스티커, 홀수 레벨엔 새 테마 색이 열려요. 카드를 누르면 보상을 보고 스티커를 달거나 테마를 바꿀 수 있어요.'**
+  String get coachLevelBody;
+
+  /// No description provided for @coachCalViewTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'월·주·3일·목록으로 보기'**
+  String get coachCalViewTitle;
+
+  /// No description provided for @coachCalViewBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'위 버튼으로 보는 방식을 바꿔요. 월은 한 달 달력과 고른 날의 일정, 주·3일은 시간표, 목록은 일정을 날짜순으로 보여 줘요. 시간표에서는 일정 없는 새벽·밤이 접히고, 두 손가락이나 돋보기 버튼으로 시간 칸을 넓혀요. 고른 방식은 다음에 열 때도 그대로예요.'**
+  String get coachCalViewBody;
+
+  /// No description provided for @coachMoneyViewTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'내역·달력·카테고리·주간으로 보기'**
+  String get coachMoneyViewTitle;
+
+  /// No description provided for @coachMoneyViewBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'위 버튼으로 보는 방식을 바꿔요. 내역은 날짜별 기록, 달력은 날마다 쓴 돈과 들어온 돈, 카테고리는 어디에 얼마 썼는지(누르면 그 내역만), 주간은 주마다 쓴 돈과 가장 많이 쓴 곳을 보여 줘요.'**
+  String get coachMoneyViewBody;
+
+  /// No description provided for @coachMoneyFilterTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입·지출만 골라 보기'**
+  String get coachMoneyFilterTitle;
+
+  /// No description provided for @coachMoneyFilterBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'수입이나 지출 칸을 누르면 그것만 걸러 보여요. 한 번 더 누르면 다시 전체예요. 맨 위 화살표로 지난달 기록도 볼 수 있어요.'**
+  String get coachMoneyFilterBody;
 }
 
 class _AppLocalizationsDelegate

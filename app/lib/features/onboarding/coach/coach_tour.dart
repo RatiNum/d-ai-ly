@@ -27,14 +27,56 @@ bool coachTourEnabled() =>
 @visibleForTesting
 bool? debugCoachTourEnabled;
 
-/// 짚을 수 있는 곳 — 셸(탭 하나)마다 하나씩 만들어 입력바에 건넨다. 시연 레이아웃은
-/// 셸이 넷이라 전역 키를 쓰면 겹친다.
+/// 짚을 수 있는 곳 — 셸(탭 하나)마다 하나씩 만들어 입력바에 건네고, 탭 화면 안의 자리는
+/// [CoachAnchor] 가 이름으로 걸어 둔다. 시연 레이아웃은 셸이 넷이라 전역 키를 쓰면 겹친다.
 class CoachTargets {
   /// 입력바 전체(위의 칩 줄 포함).
   final bar = GlobalKey(debugLabel: 'coach-bar');
   final plus = GlobalKey(debugLabel: 'coach-plus');
   final photo = GlobalKey(debugLabel: 'coach-photo');
   final mic = GlobalKey(debugLabel: 'coach-mic');
+
+  final _anchors = <String, GlobalKey>{};
+
+  /// 탭 화면 안의 자리(예: 'home.level'). 처음 부를 때 만든다.
+  GlobalKey anchor(String id) =>
+      _anchors.putIfAbsent(id, () => GlobalKey(debugLabel: 'coach-$id'));
+
+  /// [key] 가 탭 화면 안의 자리인가(입력바 버튼이 아니라).
+  bool isAnchor(GlobalKey key) => _anchors.containsValue(key);
+}
+
+/// 셸이 아래로 내려 주는 [CoachTargets] — 탭 화면의 [CoachAnchor] 가 찾는다.
+class CoachTargetsScope extends InheritedWidget {
+  const CoachTargetsScope({
+    super.key,
+    required this.targets,
+    required super.child,
+  });
+
+  final CoachTargets targets;
+
+  static CoachTargets? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<CoachTargetsScope>()?.targets;
+
+  @override
+  bool updateShouldNotify(CoachTargetsScope oldWidget) =>
+      oldWidget.targets != targets;
+}
+
+/// 탭 화면 안에서 짚어 줄 자리에 이름을 건다. 셸 밖(테스트·다른 화면)에서는 그대로 그린다.
+class CoachAnchor extends StatelessWidget {
+  const CoachAnchor({super.key, required this.id, required this.child});
+
+  final String id;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final targets = CoachTargetsScope.maybeOf(context);
+    if (targets == null) return child;
+    return KeyedSubtree(key: targets.anchor(id), child: child);
+  }
 }
 
 /// 한 번 짚기 — 대상, 제목, 설명, 예시 문장(있으면).
@@ -87,7 +129,14 @@ class CoachTourScope extends InheritedWidget {
 }
 
 /// 짚어 주기를 띄우고 끝날 때까지 기다린다. 보이지 않는 대상은 건너뛴다.
-Future<void> showCoachTour(BuildContext context, List<CoachStep> steps) async {
+///
+/// [dockHeight] 는 아래 입력바·탭 막대가 가리는 높이 — 탭 화면 안의 대상이 그 밑에 있으면
+/// 먼저 굴려서 보이게 한다.
+Future<void> showCoachTour(
+  BuildContext context,
+  List<CoachStep> steps, {
+  double dockHeight = 0,
+}) async {
   final shown = steps.where((s) => s.visible).toList();
   if (shown.isEmpty) return;
   await Navigator.of(context).push(
@@ -96,7 +145,8 @@ Future<void> showCoachTour(BuildContext context, List<CoachStep> steps) async {
       barrierDismissible: false,
       transitionDuration: const Duration(milliseconds: 220),
       reverseTransitionDuration: const Duration(milliseconds: 160),
-      pageBuilder: (_, _, _) => CoachOverlay(steps: shown),
+      pageBuilder: (_, _, _) =>
+          CoachOverlay(steps: shown, dockHeight: dockHeight),
       transitionsBuilder: (_, animation, _, child) =>
           FadeTransition(opacity: animation, child: child),
     ),
@@ -105,9 +155,12 @@ Future<void> showCoachTour(BuildContext context, List<CoachStep> steps) async {
 
 /// 어두운 막 + 대상 자리의 구멍 + 설명 카드. 막 어디를 눌러도 다음으로 넘어간다.
 class CoachOverlay extends StatefulWidget {
-  const CoachOverlay({super.key, required this.steps});
+  const CoachOverlay({super.key, required this.steps, this.dockHeight = 0});
 
   final List<CoachStep> steps;
+
+  /// 아래에서 화면을 가리는 높이(입력바 + 탭 막대).
+  final double dockHeight;
 
   @override
   State<CoachOverlay> createState() => _CoachOverlayState();
@@ -134,11 +187,16 @@ class _CoachOverlayState extends State<CoachOverlay> {
 
   void _close() => Navigator.of(context).pop();
 
+  /// 스크롤해서 보이게 한 단계(같은 단계에서 두 번 굴리지 않는다).
+  int _scrolledFor = -1;
+
   /// 대상의 자리를 이 막의 좌표로 옮겨 잰다. 창 크기가 바뀌어도 다시 잰다(build 마다).
+  /// 대상이 화면 밖이거나 아래 입력바·탭 막대에 가려 있으면 먼저 굴려서 보이게 한다.
   void _measure() {
     if (!mounted) return;
     final me = context.findRenderObject();
-    final target = _step.target.currentContext?.findRenderObject();
+    final targetContext = _step.target.currentContext;
+    final target = targetContext?.findRenderObject();
     if (me is! RenderBox || !me.hasSize) return;
     if (target is! RenderBox || !target.attached || !target.hasSize) {
       // 짚는 사이 대상이 사라졌으면(글을 쳐 사진 버튼이 숨는 등) 건너뛴다.
@@ -146,8 +204,29 @@ class _CoachOverlayState extends State<CoachOverlay> {
       return;
     }
     final topLeft = me.globalToLocal(target.localToGlobal(Offset.zero));
-    final rect = (topLeft & target.size).inflate(6);
-    if (rect != _hole) setState(() => _hole = rect);
+    final rect = topLeft & target.size;
+    if (_scrolledFor != _index && _hidden(rect, me.size)) {
+      _scrolledFor = _index;
+      Scrollable.ensureVisible(
+        targetContext!,
+        alignment: 0.3,
+        duration: Duration.zero,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+      return;
+    }
+    final hole = rect.inflate(6);
+    if (hole != _hole) setState(() => _hole = hole);
+  }
+
+  /// 대상이 화면 위로 벗어났거나, 아래 입력바·탭 막대([CoachOverlay.dockHeight])에
+  /// 가려졌나. 입력바 안의 대상(+·사진·마이크)은 가려진 것이 아니다.
+  bool _hidden(Rect rect, Size area) {
+    final dockTop = area.height - widget.dockHeight;
+    // 독 안에 통째로 든 것은 입력바의 버튼이다(화면 아래로 벗어난 카드와 구별).
+    final inDock = rect.top >= dockTop - 1 && rect.bottom <= area.height + 1;
+    if (inDock) return false;
+    return rect.top < 0 || rect.bottom > dockTop;
   }
 
   @override

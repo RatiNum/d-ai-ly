@@ -9,6 +9,7 @@ import 'package:daily_app/core/services/on_device_llm.dart';
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/features/insights/data/interaction_repository.dart';
 import 'package:daily_app/features/insights/presentation/weekly_report_screen.dart';
+import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
 import 'package:daily_app/features/menu/widgets/app_menu.dart';
 import 'package:daily_app/features/onboarding/coach/coach_tour.dart';
 import 'package:daily_app/features/onboarding/presentation/usage_guide_screen.dart';
@@ -72,6 +73,7 @@ Future<void> _pump(
   Map<String, Object> prefs = const {},
   Size size = const Size(390, 844),
   double textScale = 1,
+  List<Widget>? screens,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   tester.view.physicalSize = size;
@@ -98,20 +100,30 @@ Future<void> _pump(
           child: child!,
         ),
         home: AppShell(
-          screens: [
-            _screen('홈 화면'),
-            _screen('목표 화면'),
-            _screen('캘린더 화면'),
-            _screen('가계부 화면'),
-          ],
+          screens:
+              screens ??
+              [
+                _screen('홈 화면'),
+                _screen('목표 화면'),
+                _screen('캘린더 화면'),
+                _screen('가계부 화면'),
+              ],
         ),
       ),
     ),
   );
   await tester.pump();
-  // 탭 전환 뒤 450ms 를 기다렸다가 잰다.
-  await tester.pump(const Duration(milliseconds: 500));
+  // 탭 전환 뒤 450ms, 탭 화면의 카드가 없으면 최대 3초 더 기다렸다가 잰다.
+  await _wait(tester);
   await tester.pumpAndSettle();
+}
+
+/// 짚어 주기가 뜰 때까지 — 탭 전환 450ms + 카드 기다림(최대 3초). 화면이 사이사이 다시
+/// 그려지게 잘게 나눠 흘린다(한 번에 4초를 넘기면 늦게 그려지는 카드가 끼어들 틈이 없다).
+Future<void> _wait(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
 }
 
 Finder _title(String t) => find.text(keepAll(t));
@@ -203,7 +215,7 @@ void main() {
     await _pump(tester, prefs: {'coach_tour_seen_v1_home': true});
     await tester.tap(find.text('가계부'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await _wait(tester);
     await tester.pumpAndSettle();
     expect(_title('누르기만 하는 가계부'), findsOneWidget);
     expect(find.text('1 / 2'), findsOneWidget);
@@ -214,7 +226,7 @@ void main() {
 
     await tester.tap(find.text('목표'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await _wait(tester);
     await tester.pumpAndSettle();
     expect(_title('목표도 한 문장으로'), findsOneWidget);
   });
@@ -237,7 +249,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('menu-tour')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+    await _wait(tester);
     await tester.pumpAndSettle();
     expect(_title('한 문장으로 기록해요'), findsOneWidget);
   });
@@ -285,4 +297,165 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys().any((k) => prefs.get(k) == true), isTrue);
   });
+
+  group('탭 화면 안의 자리도 짚는다', () {
+    // 홈: 요약 카드는 맨 위, 레벨 카드는 한참 아래(입력바에 가려진 자리) — 짚을 때 굴려 올린다.
+    Widget home() => Scaffold(
+      body: ListView(
+        children: const [
+          CoachAnchor(
+            id: 'home.hero',
+            child: SizedBox(height: 140, child: Text('요약 카드')),
+          ),
+          SizedBox(height: 900),
+          CoachAnchor(
+            id: 'home.level',
+            child: SizedBox(height: 120, child: Text('레벨 카드')),
+          ),
+          SizedBox(height: 600),
+        ],
+      ),
+    );
+    Widget calendar() => const Scaffold(
+      body: Column(
+        children: [
+          CoachAnchor(
+            id: 'calendar.view',
+            child: SizedBox(height: 48, child: Text('월 주 3일 목록')),
+          ),
+        ],
+      ),
+    );
+    Widget money() => const Scaffold(
+      body: Column(
+        children: [
+          CoachAnchor(
+            id: 'expenses.filter',
+            child: SizedBox(height: 80, child: Text('수입 지출')),
+          ),
+          CoachAnchor(
+            id: 'expenses.view',
+            child: SizedBox(height: 48, child: Text('내역 달력')),
+          ),
+        ],
+      ),
+    );
+    List<Widget> screens() => [home(), _screen('목표'), calendar(), money()];
+
+    testWidgets('홈은 입력바 다섯 단계 뒤에 요약·기분 카드, 레벨 카드 — 가려진 카드는 굴려 보인다', (
+      tester,
+    ) async {
+      await _pump(tester, screens: screens());
+      expect(find.text('1 / 7'), findsOneWidget);
+      for (var i = 0; i < 5; i++) {
+        await _next(tester);
+      }
+      expect(_title('오늘 요약과 기분'), findsOneWidget);
+      expect(
+        _hole(tester).contains(tester.getCenter(find.text('요약 카드'))),
+        isTrue,
+      );
+
+      await _next(tester);
+      expect(_title('레벨과 경험치(XP)'), findsOneWidget);
+      expect(find.textContaining(keepAll('5 XP')), findsOneWidget);
+      final hole = _hole(tester);
+      final level = tester.getRect(find.text('레벨 카드'));
+      expect(hole.contains(level.center), isTrue);
+      // 입력바 위쪽, 화면 안에 들어와 있다.
+      final bar = tester.getRect(find.byType(BottomInputBar));
+      expect(hole.bottom, lessThan(bar.top));
+      expect(hole.top, greaterThanOrEqualTo(0));
+      expect(find.widgetWithText(FilledButton, '알겠어요'), findsOneWidget);
+    });
+
+    testWidgets('캘린더는 보는 방식 바꾸기부터', (tester) async {
+      await _pump(
+        tester,
+        prefs: {'coach_tour_seen_v1_home': true},
+        screens: screens(),
+      );
+      await tester.tap(find.text('캘린더'));
+      await tester.pump();
+      await _wait(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 3'), findsOneWidget);
+      expect(_title('월·주·3일·목록으로 보기'), findsOneWidget);
+      expect(
+        _hole(tester).contains(tester.getCenter(find.text('월 주 3일 목록'))),
+        isTrue,
+      );
+    });
+
+    testWidgets('가계부는 보는 방식 → 수입·지출 거르기 → + → 영수증', (tester) async {
+      await _pump(
+        tester,
+        prefs: {'coach_tour_seen_v1_home': true},
+        screens: screens(),
+      );
+      await tester.tap(find.text('가계부'));
+      await tester.pump();
+      await _wait(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('1 / 4'), findsOneWidget);
+      expect(_title('내역·달력·카테고리·주간으로 보기'), findsOneWidget);
+      await _next(tester);
+      expect(_title('수입·지출만 골라 보기'), findsOneWidget);
+      expect(
+        _hole(tester).contains(tester.getCenter(find.text('수입 지출'))),
+        isTrue,
+      );
+    });
+  });
+
+  testWidgets('홈 카드가 늦게 그려져도(데이터 불러오는 중) 기다렸다가 함께 짚는다', (tester) async {
+    await _pump(
+      tester,
+      screens: [
+        const _LateHome(),
+        _screen('목표'),
+        _screen('캘린더'),
+        _screen('가계부'),
+      ],
+    );
+    expect(find.text('1 / 7'), findsOneWidget);
+  });
+}
+
+/// 1초 동안 불러오는 중을 보이다가 카드를 그리는 홈(웹의 첫 DB 읽기처럼).
+class _LateHome extends StatefulWidget {
+  const _LateHome();
+
+  @override
+  State<_LateHome> createState() => _LateHomeState();
+}
+
+class _LateHomeState extends State<_LateHome> {
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(seconds: 1), () {
+      if (mounted) setState(() => _loaded = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: !_loaded
+        ? const Center(child: Text('불러오는 중'))
+        : const Column(
+            children: [
+              CoachAnchor(
+                id: 'home.hero',
+                child: SizedBox(height: 120, child: Text('요약 카드')),
+              ),
+              CoachAnchor(
+                id: 'home.level',
+                child: SizedBox(height: 100, child: Text('레벨 카드')),
+              ),
+            ],
+          ),
+  );
 }
