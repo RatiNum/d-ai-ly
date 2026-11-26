@@ -12,10 +12,13 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/backend/usertest_web"
 
 cd "$ROOT/app"
+# 기본은 사용 설명서만 보이고 바로 써 보는 빌드다(11-26). 동의·설문·과제 층과 사용 기록
+# 보내기가 필요하면 USERTEST_TASKS=1 backend/scripts/build_usertest_web.sh 로 빌드한다.
 flutter build web --release \
   --no-web-resources-cdn \
   --base-href /try/ \
   --dart-define=USERTEST=true \
+  --dart-define=USERTEST_TASKS="${USERTEST_TASKS:+true}" \
   --dart-define=API_SAME_ORIGIN=true
 
 rm -rf "$OUT"

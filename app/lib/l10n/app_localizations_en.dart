@@ -4193,4 +4193,180 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gridZoomOut => 'Shorter hours';
+
+  @override
+  String get guideTitle => 'User guide';
+
+  @override
+  String get guideSkip => 'Skip';
+
+  @override
+  String get guideNext => 'Next';
+
+  @override
+  String get guideStart => 'Get started';
+
+  @override
+  String get guideDone => 'Close';
+
+  @override
+  String get menuGuideDesc =>
+      'See again how to use the box, +, photos and tabs';
+
+  @override
+  String get guideP1Title => 'How to use D-AI-LY';
+
+  @override
+  String get guideP1I1 => 'One sentence is enough';
+
+  @override
+  String get guideP1I1Body =>
+      'Write plans, spending, income, goals and alarms the way you\'d say them, and they\'re sorted and saved.';
+
+  @override
+  String get guideP1I2 => 'This is a trial version';
+
+  @override
+  String get guideP1I2Body =>
+      'Records stay only in this browser. Nobody else sees them, and clearing browser data deletes them.';
+
+  @override
+  String get guideP1I3 => 'Tell us what you think';
+
+  @override
+  String get guideP1I3Body =>
+      'Let the person who sent you the link know what felt awkward or what got saved wrong.';
+
+  @override
+  String get guideP2Title => 'One sentence in the box below';
+
+  @override
+  String get guideP2I1 => 'Plans';
+
+  @override
+  String get guideP2I1Body =>
+      '\"Dentist tomorrow 3pm\", \"Class every Tue and Thu at 7\"';
+
+  @override
+  String get guideP2I2 => 'Money';
+
+  @override
+  String get guideP2I2Body => '\"Lunch 4500\", \"Salary 2.5M came in\"';
+
+  @override
+  String get guideP2I3 => 'Goals and alarms';
+
+  @override
+  String get guideP2I3Body =>
+      '\"Read 2 books this month\", \"Wake me at 7 tomorrow\"';
+
+  @override
+  String get guideP2I4 => 'Several at once';
+
+  @override
+  String get guideP2I4Body =>
+      '\"Dinner at Gangnam 7pm, taxi 12000\" is saved as two. Use [Undo] or [Fix] on the line that appears to correct it right away.';
+
+  @override
+  String get guideP3Title => 'Add by tapping';
+
+  @override
+  String get guideP3I1 => 'The + button';
+
+  @override
+  String get guideP3I1Body =>
+      'Tap + on the left of the box, pick spending, income, plan, alarm or goal, then tap a category and amount or time.';
+
+  @override
+  String get guideP3I2 => 'Matches the tab';
+
+  @override
+  String get guideP3I2Body =>
+      'It opens as spending in Money, a plan in Calendar and a goal in Goals. Switch with the chips at the top.';
+
+  @override
+  String get guideP3I3 => 'By voice';
+
+  @override
+  String get guideP3I3Body =>
+      'Tap the mic and speak; it\'s saved the same way (when your browser supports it).';
+
+  @override
+  String get guideP4Title => 'Photos and chats';
+
+  @override
+  String get guideP4I1 => 'Photo button';
+
+  @override
+  String get guideP4I1Body =>
+      'Pick a receipt, event poster, timetable or chat screenshot with the camera button and it works out what it is.';
+
+  @override
+  String get guideP4I2 => 'Photos stay here';
+
+  @override
+  String get guideP4I2Body =>
+      'Text is read inside this browser and the photo isn\'t sent to the server. The first time takes a few seconds to load the reader.';
+
+  @override
+  String get guideP4I3 => 'Paste a chat';
+
+  @override
+  String get guideP4I3Body =>
+      'Copy a KakaoTalk chat, paste it in the box and send to find agreed plans and split payments.';
+
+  @override
+  String get guideP5Title => 'Four tabs';
+
+  @override
+  String get guideP5I1 => 'Home';
+
+  @override
+  String get guideP5I1Body =>
+      'Today\'s plans and tasks, plus your level and rewards. Levels unlock stickers and color themes.';
+
+  @override
+  String get guideP5I2 => 'Goals';
+
+  @override
+  String get guideP5I2Body =>
+      'Make a goal and it\'s split into weekly tasks. Set days and time per day and it fits them.';
+
+  @override
+  String get guideP5I3 => 'Calendar';
+
+  @override
+  String get guideP5I3Body =>
+      'Month, week, 3 days or list. Empty early mornings and nights fold away; pinch or use the zoom buttons to widen hours.';
+
+  @override
+  String get guideP5I4 => 'Money';
+
+  @override
+  String get guideP5I4Body =>
+      'History, calendar, categories and weekly views. Tap income or spending to show only that.';
+
+  @override
+  String get guideP6Title => 'Menu and fixing';
+
+  @override
+  String get guideP6I1 => 'Menu';
+
+  @override
+  String get guideP6I1Body =>
+      'The [Menu] at the top left has the one-line diary, weekly review and this guide.';
+
+  @override
+  String get guideP6I2 => 'Fix and delete';
+
+  @override
+  String get guideP6I2Body =>
+      'Tap a record to edit it, swipe to delete. You can also write \"move the dentist to 4pm\".';
+
+  @override
+  String get guideP6I3 => 'Alerts, search, settings';
+
+  @override
+  String get guideP6I3Body =>
+      'The icons at the top right. Change theme and language in Settings.';
 }

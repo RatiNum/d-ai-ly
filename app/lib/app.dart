@@ -25,6 +25,7 @@ import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'features/onboarding/presentation/usage_guide_screen.dart';
 import 'features/payments/payment_capture_flow.dart';
 import 'features/search/presentation/search_screen.dart';
 import 'features/share/share_receiver.dart';
@@ -32,7 +33,8 @@ import 'features/share/shared_image.dart';
 import 'features/suggestions/clipboard_offer.dart';
 import 'features/exhibit/widgets/exhibit_log_widgets.dart';
 import 'features/usability/widgets/usability_layer.dart';
-import 'features/usertest/usertest_controller.dart' show kUserTestBuild;
+import 'features/usertest/usertest_controller.dart'
+    show kUserTestBuild, kUserTestTasks;
 import 'features/usertest/widgets/usertest_layer.dart';
 import 'providers/clock_provider.dart';
 import 'providers/goals_provider.dart';
@@ -79,14 +81,21 @@ class DailyApp extends ConsumerWidget {
             child: UsabilityLayer(child: child ?? const SizedBox.shrink()),
           ),
         );
-        // 웹 사용자 테스트 빌드는 앱 전체를 안내·과제·설문 층으로 감싼다.
-        return kUserTestBuild ? UserTestLayer(child: app) : app;
+        // 과제를 켠 웹 사용자 테스트 빌드만 앱 전체를 동의·과제·설문 층으로 감싼다.
+        return kUserTestBuild && kUserTestTasks
+            ? UserTestLayer(child: app)
+            : app;
       },
       home: onboarded.when(
         loading: () =>
             const Scaffold(body: Center(child: CircularProgressIndicator())),
         error: (_, _) => const MainScreen(),
-        data: (done) => done ? const MainScreen() : const OnboardingScreen(),
+        // 웹 사용자 테스트(과제 없음)는 처음에 자세한 사용 설명서를 온보딩으로 보여 준다.
+        data: (done) => done
+            ? const MainScreen()
+            : kUserTestBuild && !kUserTestTasks
+            ? const UsageGuideScreen(asOnboarding: true)
+            : const OnboardingScreen(),
       ),
     );
   }

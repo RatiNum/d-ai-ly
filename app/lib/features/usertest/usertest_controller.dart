@@ -15,7 +15,8 @@ import 'data/usertest_survey.dart';
 import 'data/usertest_uploader.dart';
 import 'data/usertest_world.dart';
 
-export '../../core/constants/usertest_flag.dart' show kUserTestBuild;
+export '../../core/constants/usertest_flag.dart'
+    show kUserTestBuild, kUserTestTasks;
 
 enum UtStage { intro, profile, task, rating, free, survey, done }
 
@@ -338,9 +339,7 @@ class UtController extends StateNotifier<UtState> {
       unawaited(_send('input', {...maskEvent(e), 'where': where}));
       final r = state.running;
       if (r != null) {
-        state = state.copyWith(
-          running: r.copyWith(sentences: r.sentences + 1),
-        );
+        state = state.copyWith(running: r.copyWith(sentences: r.sentences + 1));
         _scheduleAutoCheck();
       } else if (state.stage == UtStage.free) {
         state = state.copyWith(
@@ -404,7 +403,10 @@ class UtController extends StateNotifier<UtState> {
     if (state.running == null) {
       state = state.copyWith(running: UtRunning(startedAt: _clock()));
     }
-    await _finish(state.notFound ? 'unverified' : 'skipped', const UtCheck(false));
+    await _finish(
+      state.notFound ? 'unverified' : 'skipped',
+      const UtCheck(false),
+    );
   }
 
   Future<void> _finish(String end, UtCheck result, [String? answer]) async {

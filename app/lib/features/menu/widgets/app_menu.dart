@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/keep_all.dart';
 import '../../diary/widgets/diary_sheet.dart';
 import '../../insights/presentation/weekly_report_screen.dart';
+import '../../onboarding/presentation/usage_guide_screen.dart';
 
 /// 메뉴 시트의 한 줄 — 아이콘, 이름, 무엇을 하는지 한 문장.
 class AppMenuItem {
@@ -33,7 +34,7 @@ class AppMenuItem {
 /// 머리줄에 아이콘만 늘어서 있으면 무엇을 하는 버튼인지 알기 어렵다는 지적에 따라, 설정·알림·
 /// 검색·사진 스캔·추가(+)처럼 모양만으로 뜻이 보이는 것만 머리줄에 남기고 나머지는 이름과
 /// 설명이 붙은 시트 하나에 모은다. 시트 위쪽은 지금 탭의 기능([items], 제목 [title]),
-/// 아래쪽은 어느 탭에서나 같은 '기록하고 돌아보기'(일기·주간 회고)다. 대화 읽기는 입력바가
+/// 아래쪽은 어느 탭에서나 같은 '기록하고 돌아보기'(일기·사용 설명서·주간 회고)다. 대화 읽기는 입력바가
 /// 한다(대화를 붙여 넣어 보내거나, 사진 버튼으로 스크린샷·대화 파일을 고른다).
 class AppMenuButton extends ConsumerWidget {
   const AppMenuButton({super.key, this.title, this.items = const []});
@@ -93,6 +94,13 @@ class AppMenuButton extends ConsumerWidget {
         label: l.diaryTooltip,
         description: l.menuDiaryDesc,
         onSelected: () => DiarySheet.show(context),
+      ),
+      AppMenuItem(
+        id: 'guide',
+        icon: Icons.menu_book_outlined,
+        label: l.guideTitle,
+        description: l.menuGuideDesc,
+        onSelected: () => UsageGuideScreen.show(context),
       ),
       AppMenuItem(
         id: 'report',

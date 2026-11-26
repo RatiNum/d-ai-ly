@@ -6991,6 +6991,318 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'시간 칸 좁게'**
   String get gridZoomOut;
+
+  /// No description provided for @guideTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'사용 설명서'**
+  String get guideTitle;
+
+  /// No description provided for @guideSkip.
+  ///
+  /// In ko, this message translates to:
+  /// **'건너뛰기'**
+  String get guideSkip;
+
+  /// No description provided for @guideNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음'**
+  String get guideNext;
+
+  /// No description provided for @guideStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작하기'**
+  String get guideStart;
+
+  /// No description provided for @guideDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫기'**
+  String get guideDone;
+
+  /// No description provided for @menuGuideDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력창·+·사진·탭을 어떻게 쓰는지 다시 봐요'**
+  String get menuGuideDesc;
+
+  /// No description provided for @guideP1Title.
+  ///
+  /// In ko, this message translates to:
+  /// **'D-AI-LY 사용 설명서'**
+  String get guideP1Title;
+
+  /// No description provided for @guideP1I1.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 문장이면 기록 끝'**
+  String get guideP1I1;
+
+  /// No description provided for @guideP1I1Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정·지출·수입·목표·알람을 말하듯 적으면 알아서 나눠 저장해요.'**
+  String get guideP1I1Body;
+
+  /// No description provided for @guideP1I2.
+  ///
+  /// In ko, this message translates to:
+  /// **'시험판이에요'**
+  String get guideP1I2;
+
+  /// No description provided for @guideP1I2Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록은 이 브라우저에만 남아요. 다른 사람에게 보이지 않고, 브라우저 데이터를 지우면 함께 지워져요.'**
+  String get guideP1I2Body;
+
+  /// No description provided for @guideP1I3.
+  ///
+  /// In ko, this message translates to:
+  /// **'써 보고 알려 주세요'**
+  String get guideP1I3;
+
+  /// No description provided for @guideP1I3Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'불편했던 점이나 이상하게 저장된 기록을 링크를 보낸 사람에게 편하게 알려 주세요.'**
+  String get guideP1I3Body;
+
+  /// No description provided for @guideP2Title.
+  ///
+  /// In ko, this message translates to:
+  /// **'아래 입력창에 한 문장'**
+  String get guideP2Title;
+
+  /// No description provided for @guideP2I1.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정'**
+  String get guideP2I1;
+
+  /// No description provided for @guideP2I1Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"내일 오후 3시 치과\", \"매주 화목 7시 수업\"'**
+  String get guideP2I1Body;
+
+  /// No description provided for @guideP2I2.
+  ///
+  /// In ko, this message translates to:
+  /// **'돈'**
+  String get guideP2I2;
+
+  /// No description provided for @guideP2I2Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"점심 김밥 4500\", \"월급 250만원 들어옴\"'**
+  String get guideP2I2Body;
+
+  /// No description provided for @guideP2I3.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표·알람'**
+  String get guideP2I3;
+
+  /// No description provided for @guideP2I3Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"한 달 동안 책 2권 읽기\", \"내일 7시에 깨워줘\"'**
+  String get guideP2I3Body;
+
+  /// No description provided for @guideP2I4.
+  ///
+  /// In ko, this message translates to:
+  /// **'한 번에 여러 개'**
+  String get guideP2I4;
+
+  /// No description provided for @guideP2I4Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'\"저녁 7시 강남역 약속, 택시비 12000\"처럼 써도 둘로 나눠요. 저장 뒤 뜨는 줄의 [되돌리기]·[고치기]로 바로 고칠 수 있어요.'**
+  String get guideP2I4Body;
+
+  /// No description provided for @guideP3Title.
+  ///
+  /// In ko, this message translates to:
+  /// **'누르기만으로 넣기'**
+  String get guideP3Title;
+
+  /// No description provided for @guideP3I1.
+  ///
+  /// In ko, this message translates to:
+  /// **'+ 버튼'**
+  String get guideP3I1;
+
+  /// No description provided for @guideP3I1Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력창 왼쪽 +를 누르면 지출·수입·일정·알람·목표 중 하나를 고르고, 분류와 금액·시각을 눌러서 넣어요.'**
+  String get guideP3I1Body;
+
+  /// No description provided for @guideP3I2.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 탭에 맞게'**
+  String get guideP3I2;
+
+  /// No description provided for @guideP3I2Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'가계부에서는 지출, 캘린더에서는 일정, 목표에서는 목표로 열려요. 위쪽 칩으로 종류를 바꿔요.'**
+  String get guideP3I2Body;
+
+  /// No description provided for @guideP3I3.
+  ///
+  /// In ko, this message translates to:
+  /// **'말로 넣기'**
+  String get guideP3I3;
+
+  /// No description provided for @guideP3I3Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'마이크를 누르고 말하면 글자로 받아 같은 길로 저장해요(브라우저가 지원할 때).'**
+  String get guideP3I3Body;
+
+  /// No description provided for @guideP4Title.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진과 대화'**
+  String get guideP4Title;
+
+  /// No description provided for @guideP4I1.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진 버튼'**
+  String get guideP4I1;
+
+  /// No description provided for @guideP4I1Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'입력창의 카메라 버튼으로 영수증, 행사 포스터, 시간표, 카톡·DM 캡처를 고르면 무엇인지 알아서 읽어요.'**
+  String get guideP4I1Body;
+
+  /// No description provided for @guideP4I2.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진은 밖으로 안 나가요'**
+  String get guideP4I2;
+
+  /// No description provided for @guideP4I2Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자는 이 브라우저 안에서 읽고 사진은 서버로 보내지 않아요. 처음 한 번은 인식 엔진을 받느라 몇 초 더 걸려요.'**
+  String get guideP4I2Body;
+
+  /// No description provided for @guideP4I3.
+  ///
+  /// In ko, this message translates to:
+  /// **'대화 붙여넣기'**
+  String get guideP4I3;
+
+  /// No description provided for @guideP4I3Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'카톡 대화를 복사해 입력창에 붙여 넣고 보내면, 합의한 약속과 나눠 낸 돈만 찾아 보여 줘요.'**
+  String get guideP4I3Body;
+
+  /// No description provided for @guideP5Title.
+  ///
+  /// In ko, this message translates to:
+  /// **'네 개의 탭'**
+  String get guideP5Title;
+
+  /// No description provided for @guideP5I1.
+  ///
+  /// In ko, this message translates to:
+  /// **'홈'**
+  String get guideP5I1;
+
+  /// No description provided for @guideP5I1Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 일정과 할 일, 레벨과 보상이 있어요. 레벨이 오르면 스티커와 색 테마가 열려요.'**
+  String get guideP5I1Body;
+
+  /// No description provided for @guideP5I2.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표'**
+  String get guideP5I2;
+
+  /// No description provided for @guideP5I2Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'목표를 만들면 주 단위 할 일로 나눠 줘요. 요일과 하루에 쓸 시간을 정하면 거기에 맞춰요.'**
+  String get guideP5I2Body;
+
+  /// No description provided for @guideP5I3.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더'**
+  String get guideP5I3;
+
+  /// No description provided for @guideP5I3Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'월·주·3일·목록으로 봐요. 일정 없는 새벽·밤은 접히고, 두 손가락이나 돋보기 버튼으로 시간 칸을 넓혀요.'**
+  String get guideP5I3Body;
+
+  /// No description provided for @guideP5I4.
+  ///
+  /// In ko, this message translates to:
+  /// **'가계부'**
+  String get guideP5I4;
+
+  /// No description provided for @guideP5I4Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'내역·달력·카테고리·주간으로 봐요. 수입·지출 칸을 누르면 그것만 걸러요.'**
+  String get guideP5I4Body;
+
+  /// No description provided for @guideP6Title.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴와 고치기'**
+  String get guideP6Title;
+
+  /// No description provided for @guideP6I1.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴'**
+  String get guideP6I1;
+
+  /// No description provided for @guideP6I1Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'왼쪽 위 [메뉴]에 하루 한 줄 일기, 주간 회고, 이 사용 설명서가 있어요.'**
+  String get guideP6I1Body;
+
+  /// No description provided for @guideP6I2.
+  ///
+  /// In ko, this message translates to:
+  /// **'고치기·지우기'**
+  String get guideP6I2;
+
+  /// No description provided for @guideP6I2Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록을 누르면 고치고, 옆으로 밀면 지워요. \"치과 4시로 바꿔\"처럼 문장으로 고쳐도 돼요.'**
+  String get guideP6I2Body;
+
+  /// No description provided for @guideP6I3.
+  ///
+  /// In ko, this message translates to:
+  /// **'알림·검색·설정'**
+  String get guideP6I3;
+
+  /// No description provided for @guideP6I3Body.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른쪽 위 아이콘이에요. 설정에서 테마와 언어를 바꿔요.'**
+  String get guideP6I3Body;
 }
 
 class _AppLocalizationsDelegate

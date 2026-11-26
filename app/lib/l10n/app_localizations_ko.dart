@@ -4033,4 +4033,171 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get gridZoomOut => '시간 칸 좁게';
+
+  @override
+  String get guideTitle => '사용 설명서';
+
+  @override
+  String get guideSkip => '건너뛰기';
+
+  @override
+  String get guideNext => '다음';
+
+  @override
+  String get guideStart => '시작하기';
+
+  @override
+  String get guideDone => '닫기';
+
+  @override
+  String get menuGuideDesc => '입력창·+·사진·탭을 어떻게 쓰는지 다시 봐요';
+
+  @override
+  String get guideP1Title => 'D-AI-LY 사용 설명서';
+
+  @override
+  String get guideP1I1 => '한 문장이면 기록 끝';
+
+  @override
+  String get guideP1I1Body => '일정·지출·수입·목표·알람을 말하듯 적으면 알아서 나눠 저장해요.';
+
+  @override
+  String get guideP1I2 => '시험판이에요';
+
+  @override
+  String get guideP1I2Body =>
+      '기록은 이 브라우저에만 남아요. 다른 사람에게 보이지 않고, 브라우저 데이터를 지우면 함께 지워져요.';
+
+  @override
+  String get guideP1I3 => '써 보고 알려 주세요';
+
+  @override
+  String get guideP1I3Body => '불편했던 점이나 이상하게 저장된 기록을 링크를 보낸 사람에게 편하게 알려 주세요.';
+
+  @override
+  String get guideP2Title => '아래 입력창에 한 문장';
+
+  @override
+  String get guideP2I1 => '일정';
+
+  @override
+  String get guideP2I1Body => '\"내일 오후 3시 치과\", \"매주 화목 7시 수업\"';
+
+  @override
+  String get guideP2I2 => '돈';
+
+  @override
+  String get guideP2I2Body => '\"점심 김밥 4500\", \"월급 250만원 들어옴\"';
+
+  @override
+  String get guideP2I3 => '목표·알람';
+
+  @override
+  String get guideP2I3Body => '\"한 달 동안 책 2권 읽기\", \"내일 7시에 깨워줘\"';
+
+  @override
+  String get guideP2I4 => '한 번에 여러 개';
+
+  @override
+  String get guideP2I4Body =>
+      '\"저녁 7시 강남역 약속, 택시비 12000\"처럼 써도 둘로 나눠요. 저장 뒤 뜨는 줄의 [되돌리기]·[고치기]로 바로 고칠 수 있어요.';
+
+  @override
+  String get guideP3Title => '누르기만으로 넣기';
+
+  @override
+  String get guideP3I1 => '+ 버튼';
+
+  @override
+  String get guideP3I1Body =>
+      '입력창 왼쪽 +를 누르면 지출·수입·일정·알람·목표 중 하나를 고르고, 분류와 금액·시각을 눌러서 넣어요.';
+
+  @override
+  String get guideP3I2 => '지금 탭에 맞게';
+
+  @override
+  String get guideP3I2Body =>
+      '가계부에서는 지출, 캘린더에서는 일정, 목표에서는 목표로 열려요. 위쪽 칩으로 종류를 바꿔요.';
+
+  @override
+  String get guideP3I3 => '말로 넣기';
+
+  @override
+  String get guideP3I3Body => '마이크를 누르고 말하면 글자로 받아 같은 길로 저장해요(브라우저가 지원할 때).';
+
+  @override
+  String get guideP4Title => '사진과 대화';
+
+  @override
+  String get guideP4I1 => '사진 버튼';
+
+  @override
+  String get guideP4I1Body =>
+      '입력창의 카메라 버튼으로 영수증, 행사 포스터, 시간표, 카톡·DM 캡처를 고르면 무엇인지 알아서 읽어요.';
+
+  @override
+  String get guideP4I2 => '사진은 밖으로 안 나가요';
+
+  @override
+  String get guideP4I2Body =>
+      '글자는 이 브라우저 안에서 읽고 사진은 서버로 보내지 않아요. 처음 한 번은 인식 엔진을 받느라 몇 초 더 걸려요.';
+
+  @override
+  String get guideP4I3 => '대화 붙여넣기';
+
+  @override
+  String get guideP4I3Body =>
+      '카톡 대화를 복사해 입력창에 붙여 넣고 보내면, 합의한 약속과 나눠 낸 돈만 찾아 보여 줘요.';
+
+  @override
+  String get guideP5Title => '네 개의 탭';
+
+  @override
+  String get guideP5I1 => '홈';
+
+  @override
+  String get guideP5I1Body =>
+      '오늘 일정과 할 일, 레벨과 보상이 있어요. 레벨이 오르면 스티커와 색 테마가 열려요.';
+
+  @override
+  String get guideP5I2 => '목표';
+
+  @override
+  String get guideP5I2Body =>
+      '목표를 만들면 주 단위 할 일로 나눠 줘요. 요일과 하루에 쓸 시간을 정하면 거기에 맞춰요.';
+
+  @override
+  String get guideP5I3 => '캘린더';
+
+  @override
+  String get guideP5I3Body =>
+      '월·주·3일·목록으로 봐요. 일정 없는 새벽·밤은 접히고, 두 손가락이나 돋보기 버튼으로 시간 칸을 넓혀요.';
+
+  @override
+  String get guideP5I4 => '가계부';
+
+  @override
+  String get guideP5I4Body => '내역·달력·카테고리·주간으로 봐요. 수입·지출 칸을 누르면 그것만 걸러요.';
+
+  @override
+  String get guideP6Title => '메뉴와 고치기';
+
+  @override
+  String get guideP6I1 => '메뉴';
+
+  @override
+  String get guideP6I1Body => '왼쪽 위 [메뉴]에 하루 한 줄 일기, 주간 회고, 이 사용 설명서가 있어요.';
+
+  @override
+  String get guideP6I2 => '고치기·지우기';
+
+  @override
+  String get guideP6I2Body =>
+      '기록을 누르면 고치고, 옆으로 밀면 지워요. \"치과 4시로 바꿔\"처럼 문장으로 고쳐도 돼요.';
+
+  @override
+  String get guideP6I3 => '알림·검색·설정';
+
+  @override
+  String get guideP6I3Body => '오른쪽 위 아이콘이에요. 설정에서 테마와 언어를 바꿔요.';
 }
