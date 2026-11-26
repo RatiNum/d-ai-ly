@@ -7,6 +7,9 @@ import 'money_colors.dart';
 import 'palette_style.dart';
 import 'theme_palette.dart';
 
+/// 마우스를 올린 뒤 이름 말풍선이 뜨기까지의 시간 — 사실상 뜨지 않게.
+const Duration noHoverTooltip = Duration(days: 365);
+
 /// D-AI-LY 전역 테마(Material 3). 라이트/다크 공통 구성.
 ///
 /// 기본 팔레트([ThemePalette.classic])는 흑백 바탕에 에메랄드 포인트다(2026-11-26) — 바탕·
@@ -280,6 +283,14 @@ class AppTheme {
       extensions: [money, style, accent],
       // 진행 막대는 포인트 색(기본 팔레트는 에메랄드, 나머지는 primary 그대로).
       progressIndicatorTheme: ProgressIndicatorThemeData(color: accent.accent),
+      // 마우스를 올리거나 길게 눌러도 이름 말풍선을 띄우지 않는다(11-26). 화면이 단순해졌고
+      // 휴대폰 앱으로 만든 것이라 말풍선이 오히려 화면을 가렸다. 말풍선 위젯은 그대로 두어
+      // 스크린리더가 읽는 버튼 이름(접근성 라벨)은 남긴다 — TooltipVisibility 로 끄면 그
+      // 라벨까지 사라진다. 마우스는 trigger mode 와 무관하게 대기 시간만 보므로 아주 길게 둔다.
+      tooltipTheme: const TooltipThemeData(
+        triggerMode: TooltipTriggerMode.manual,
+        waitDuration: noHoverTooltip,
+      ),
       // 흑백 팔레트의 고른 세그먼트(월·주·3일·목록 등)는 검은 칸에 흰 글자.
       segmentedButtonTheme: mono
           ? SegmentedButtonThemeData(
