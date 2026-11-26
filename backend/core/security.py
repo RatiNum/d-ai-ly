@@ -69,6 +69,15 @@ def _reset_usertest_counter() -> None:
         _usertest_day, _usertest_count = "", 0
 
 
+def usertest_open() -> bool:
+    """USERTEST_OPEN 이 켜져 있나. 1·true·yes·on 을 모두 켬으로 본다(대소문자·앞뒤 공백 무시).
+
+    Railway 화면에서 true 로 적어도 '1 이 아니라서' 조용히 꺼져 있지 않게 한다(11-26).
+    웹 테스트 페이지(/try/)를 여는 것과 공개 표시를 받는 것이 같은 값을 본다(main.py).
+    """
+    return (os.getenv("USERTEST_OPEN") or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 async def verify_api_key(
     x_api_key: Optional[str] = Header(default=None),
     x_client: Optional[str] = Header(default=None),
@@ -78,7 +87,7 @@ async def verify_api_key(
         return  # 키 미설정 → 인증 비활성(개발 모드)
     if _same(x_api_key, expected):
         return
-    if os.getenv("USERTEST_OPEN") == "1" and x_client == USERTEST_CLIENT:
+    if usertest_open() and x_client == USERTEST_CLIENT:
         if not _count_usertest_request():
             raise HTTPException(status_code=429, detail="User test daily cap reached")
         return

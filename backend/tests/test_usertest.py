@@ -120,6 +120,10 @@ def test_usertest_client_is_open_only_when_enabled_and_capped(monkeypatch):
     # 끄면 바로 막힌다.
     monkeypatch.delenv("USERTEST_OPEN")
     assert client.post("/nudge/check", json=payload, headers=web).status_code == 401
+    # 0·빈 값·엉뚱한 값은 꺼짐이다.
+    for off in ("0", "", "false", "no"):
+        monkeypatch.setenv("USERTEST_OPEN", off)
+        assert client.post("/nudge/check", json=payload, headers=web).status_code == 401, off
 
 
 def test_try_page_closes_when_usertest_open_is_off(monkeypatch):
@@ -139,3 +143,10 @@ def test_try_page_closes_when_usertest_open_is_off(monkeypatch):
         r = client.get(path, follow_redirects=False)
         assert r.status_code == 410, path
         assert "사용자 테스트가 끝났습니다" in r.text
+        assert "사용해주셔서 감사합니다" in r.text
+
+    # Railway 에 true 로 적어도 켜진다.
+    monkeypatch.setenv("USERTEST_OPEN", " True ")
+    assert client.get("/try/").status_code == 200
+    monkeypatch.setenv("USERTEST_OPEN", "0")
+    assert client.get("/try/").status_code == 410

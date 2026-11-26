@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from core.auth import optional_user
 from core.rate_limit import rate_limit
 from core.request_context import byok_dependency, caller_dependency
-from core.security import verify_api_key
+from core.security import usertest_open, verify_api_key
 from routers import account, chat, coach, insights, nudge, ocr, ops, parse, push, usertest
 
 app = FastAPI(title="D-AI-LY Backend")
@@ -73,7 +73,7 @@ app.include_router(usertest.admin_router, dependencies=[Depends(rate_limit)])
 # 웹 사용자 테스트 페이지(/try/) — app 을 USERTEST 로 빌드한 결과(scripts/build_usertest_web.sh).
 # 폴더가 없으면(빌드 전) 경로 자체를 만들지 않는다.
 #
-# 페이지는 USERTEST_OPEN=1 일 때만 연다(11-26). 예전에는 이 값을 지워도 페이지는 열리고
+# 페이지는 USERTEST_OPEN 이 켜져 있을 때(1·true 등)만 연다(11-26). 예전에는 이 값을 지워도 페이지는 열리고
 # 문장 해석만 막혀 고장 난 앱처럼 보였다. 이제 값 하나를 지우면 페이지도 '테스트가 끝났다'는
 # 안내로 바뀐다. 요청마다 읽으므로 다시 배포하지 않아도 바로 적용된다.
 _USERTEST_WEB = os.path.join(os.path.dirname(__file__), "usertest_web")
@@ -82,11 +82,11 @@ _TRY_CLOSED_HTML = """<!doctype html><html lang="ko"><head><meta charset="utf-8"
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>D-AI-LY</title></head>
 <body style="font-family:system-ui,sans-serif;max-width:28rem;margin:20vh auto;padding:0 1rem;
 text-align:center;color:#111"><h1 style="font-size:1.25rem">사용자 테스트가 끝났습니다</h1>
-<p style="color:#555;line-height:1.6">써 보고 의견을 주셔서 고맙습니다.</p></body></html>"""
+<p style="color:#555;line-height:1.6">사용해주셔서 감사합니다.</p></body></html>"""
 
 
 def _try_open() -> bool:
-    return os.getenv("USERTEST_OPEN") == "1"
+    return usertest_open()
 
 
 class _UserTestWeb(StaticFiles):
