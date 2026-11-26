@@ -814,7 +814,7 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget, reason: '시트는 한 번에 하나');
   });
 
-  testWidgets('목표 탭의 + 와 빈 화면 버튼이 간편 만들기를 연다', (tester) async {
+  testWidgets('목표 탭의 빈 화면 버튼이 간편 만들기를 연다(머리줄 + 는 없다)', (tester) async {
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -827,11 +827,8 @@ void main() {
     await tester.tapAt(const Offset(200, 20)); // 시트 밖
     await tester.pumpAndSettle();
     expect(find.byType(GoalQuickSheet), findsNothing);
-
-    await tester.tap(find.byTooltip('목표 추가'));
-    await tester.pumpAndSettle();
-    expect(find.byType(GoalQuickSheet), findsOneWidget);
-    expect(_tile('TOEIC'), findsOneWidget);
+    // 머리줄의 + 는 아래 입력바의 + 하나로 모았다(11-26).
+    expect(find.byTooltip('목표 추가'), findsNothing);
   });
 
   testWidgets('영어 — 종류·칩·제목·기간', (tester) async {

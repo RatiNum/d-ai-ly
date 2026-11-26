@@ -3993,4 +3993,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuTodayDesc => '달력을 오늘 날짜로 돌려요';
+
+  @override
+  String get photoButton => '사진으로 기록';
+
+  @override
+  String get photoReading => '사진을 읽고 있어요…';
+
+  @override
+  String get photoReadFailed => '사진을 읽지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get photoNoText => '사진에서 글자를 찾지 못했어요.';
+
+  @override
+  String get photoTake => '사진 찍기';
+
+  @override
+  String get photoAlbum => '앨범에서 고르기';
+
+  @override
+  String get photoFile => '사진·대화 파일 고르기';
+
+  @override
+  String get photoPasteCapture => '복사한 캡처 붙여넣기';
 }

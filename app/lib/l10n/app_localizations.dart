@@ -6919,6 +6919,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'달력을 오늘 날짜로 돌려요'**
   String get menuTodayDesc;
+
+  /// No description provided for @photoButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진으로 기록'**
+  String get photoButton;
+
+  /// No description provided for @photoReading.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진을 읽고 있어요…'**
+  String get photoReading;
+
+  /// No description provided for @photoReadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진을 읽지 못했어요. 다시 시도해 주세요.'**
+  String get photoReadFailed;
+
+  /// No description provided for @photoNoText.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진에서 글자를 찾지 못했어요.'**
+  String get photoNoText;
+
+  /// No description provided for @photoTake.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진 찍기'**
+  String get photoTake;
+
+  /// No description provided for @photoAlbum.
+  ///
+  /// In ko, this message translates to:
+  /// **'앨범에서 고르기'**
+  String get photoAlbum;
+
+  /// No description provided for @photoFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진·대화 파일 고르기'**
+  String get photoFile;
+
+  /// No description provided for @photoPasteCapture.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 캡처 붙여넣기'**
+  String get photoPasteCapture;
 }
 
 class _AppLocalizationsDelegate

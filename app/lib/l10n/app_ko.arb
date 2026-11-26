@@ -2544,5 +2544,13 @@
   "menuReportDesc": "지난 한 주의 일정·지출·목표를 정리해 보여 줘요",
   "menuSavingAllocDesc": "여러 저축 목표에 돈을 어떤 순서와 비율로 나눌지 정해요",
   "menuArchiveDesc": "다 이뤘거나 그만둔 목표를 다시 봐요",
-  "menuTodayDesc": "달력을 오늘 날짜로 돌려요"
+  "menuTodayDesc": "달력을 오늘 날짜로 돌려요",
+  "photoButton": "사진으로 기록",
+  "photoReading": "사진을 읽고 있어요…",
+  "photoReadFailed": "사진을 읽지 못했어요. 다시 시도해 주세요.",
+  "photoNoText": "사진에서 글자를 찾지 못했어요.",
+  "photoTake": "사진 찍기",
+  "photoAlbum": "앨범에서 고르기",
+  "photoFile": "사진·대화 파일 고르기",
+  "photoPasteCapture": "복사한 캡처 붙여넣기"
 }

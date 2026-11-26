@@ -29,7 +29,7 @@ class HomeScreen extends ConsumerWidget {
     final unread = ref.watch(unreadNudgeCountProvider).valueOrNull ?? 0;
     final l = AppLocalizations.of(context)!;
     return Scaffold(
-      // 가운데 D-AI-LY 마크, 왼쪽은 이름 붙은 '메뉴'(일기·대화에서 기록 찾기·주간 회고를
+      // 가운데 D-AI-LY 마크, 왼쪽은 이름 붙은 '메뉴'(일기·주간 회고를
       // 설명과 함께 모은 시트), 오른쪽은 모양만으로 뜻이 보이는 알림·검색·설정.
       // 마크가 정확히 가운데에 오도록 양쪽을 같은 폭으로 나눈다.
       appBar: AppBar(

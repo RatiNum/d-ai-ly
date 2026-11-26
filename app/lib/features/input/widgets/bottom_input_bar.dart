@@ -13,6 +13,7 @@ import '../../../core/services/prewarm_service.dart';
 import '../../../core/settings/app_prefs.dart';
 import '../../../core/theme/app_lines.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/platform/platform_caps.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/services/expense_category.dart';
@@ -28,6 +29,7 @@ import '../../../shared/korean_josa.dart';
 import '../../goals/widgets/task_confirm_sheet.dart';
 import '../../insights/patterns/event_duration.dart';
 import '../../chat/widgets/chat_import.dart';
+import '../../photo/photo_reader.dart';
 import '../../suggestions/clipboard_offer.dart';
 import '../../suggestions/data/favorites.dart';
 import '../../suggestions/data/time_patterns.dart';
@@ -194,6 +196,17 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (_isLoading) return; // IME send 연타로 인한 중복 제출 방지
     final typed = _controller.text.trim();
     if (typed.isEmpty) return;
+    // 대화를 붙여 넣었다 — 문장 해석이 아니라 대화 읽기로 보낸다(예전엔 홈 메뉴의 '대화에서
+    // 기록 찾기'로만 읽었다). 입력창은 줄바꿈을 지우므로 클립보드 원문을 쓴다.
+    final chat = await pastedChatFor(typed);
+    if (chat != null) {
+      if (!mounted) return;
+      _controller.clear();
+      ref.read(clipboardOfferProvider.notifier).noteSubmitted(chat);
+      await importChatText(context, ref, chat);
+      return;
+    }
+    if (!mounted) return;
     final pending = _livePending();
     final text = pending != null && pending.looksLikeAnswer(typed)
         ? pending.compose(typed)
@@ -1040,10 +1053,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                 if (_draft != null) _draftStrip(scheme),
                 Row(
                   children: [
-                    // 간편 입력(분류 → 금액) — 어느 탭에서든 지출로 연다.
+                    // 추가(+) — 간편 입력 시트를 지금 탭의 종류로 연다(가계부 지출, 캘린더 일정,
+                    // 목표 목표). 탭마다 머리줄에 따로 있던 + 를 여기 하나로 모았다(11-26).
                     IconButton.filledTonal(
                       tooltip: AppLocalizations.of(context)!.quickEntry,
-                      icon: const Icon(Icons.grid_view_rounded, size: 20),
+                      icon: const Icon(Icons.add_rounded, size: 22),
                       onPressed: () => openQuickEntry(
                         context,
                         quickKindForTab(widget.contextTab),
@@ -1081,6 +1095,18 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                         textInputAction: TextInputAction.send,
                       ),
                     ),
+                    // 사진 하나로 영수증·일정 사진·대화 스크린샷을 가려 읽는다 — 글을 치는 동안은
+                    // 입력창이 좁아지지 않게 숨긴다(마이크와 같은 자리 규칙).
+                    if (!_isLoading &&
+                        _voice == null &&
+                        _controller.text.trim().isEmpty &&
+                        PlatformCaps.receiptOcr)
+                      IconButton(
+                        tooltip: AppLocalizations.of(context)!.photoButton,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        onPressed: () =>
+                            readPhoto(context, ref, tab: widget.contextTab),
+                      ),
                     _isLoading
                         ? const Padding(
                             padding: EdgeInsets.all(10),

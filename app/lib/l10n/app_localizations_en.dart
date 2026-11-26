@@ -4153,4 +4153,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuTodayDesc => 'Move the calendar back to today';
+
+  @override
+  String get photoButton => 'Record from a photo';
+
+  @override
+  String get photoReading => 'Reading the photo…';
+
+  @override
+  String get photoReadFailed => 'Couldn\'t read the photo. Please try again.';
+
+  @override
+  String get photoNoText => 'No text found in the photo.';
+
+  @override
+  String get photoTake => 'Take a photo';
+
+  @override
+  String get photoAlbum => 'Choose from album';
+
+  @override
+  String get photoFile => 'Choose a photo or chat file';
+
+  @override
+  String get photoPasteCapture => 'Paste a copied capture';
 }

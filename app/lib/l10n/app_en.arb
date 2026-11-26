@@ -2003,5 +2003,13 @@
   "menuReportDesc": "A summary of last week's plans, spending and goals",
   "menuSavingAllocDesc": "Choose the order and share for each savings goal",
   "menuArchiveDesc": "See the goals you finished or stopped",
-  "menuTodayDesc": "Move the calendar back to today"
+  "menuTodayDesc": "Move the calendar back to today",
+  "photoButton": "Record from a photo",
+  "photoReading": "Reading the photo…",
+  "photoReadFailed": "Couldn't read the photo. Please try again.",
+  "photoNoText": "No text found in the photo.",
+  "photoTake": "Take a photo",
+  "photoAlbum": "Choose from album",
+  "photoFile": "Choose a photo or chat file",
+  "photoPasteCapture": "Paste a copied capture"
 }

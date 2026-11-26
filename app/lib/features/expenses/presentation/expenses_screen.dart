@@ -24,7 +24,6 @@ import '../widgets/income_form.dart';
 import '../widgets/money_actions.dart';
 import '../widgets/money_view_widgets.dart';
 import '../widgets/monthly_trend.dart';
-import '../widgets/receipt_scan.dart';
 import '../../../providers/view_mode_provider.dart';
 import '../../../shared/view_toggle.dart';
 import '../../../shared/layout.dart';
@@ -195,13 +194,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.document_scanner),
-            tooltip: l.tooltipScan,
-            onPressed: () => scanReceipt(context, ref),
-          ),
-        ],
+        // 영수증 사진은 어느 탭에서나 같은 아래 입력바의 사진 버튼이 읽는다(11-26).
       ),
       body: expenses.when(
         loading: () => const Center(child: CircularProgressIndicator()),

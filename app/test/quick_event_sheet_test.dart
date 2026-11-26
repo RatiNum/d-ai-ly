@@ -449,7 +449,7 @@ void main() {
     expect(_cal.inserted.single['date'], '2026-10-21');
   });
 
-  testWidgets('캘린더 탭의 + 는 간편 입력 시트를 연다', (tester) async {
+  testWidgets('캘린더 머리줄에는 + 가 없다(입력바의 + 가 연다)', (tester) async {
     tester.view.physicalSize = const Size(600, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -465,11 +465,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('일정 추가'));
-    await tester.pumpAndSettle();
-    expect(find.byType(QuickEventSheet), findsOneWidget);
-    expect(find.byType(EventFormSheet), findsNothing);
-    expect(_tile('회의'), findsOneWidget);
+    // 머리줄의 + 와 사진 버튼은 아래 입력바 하나로 모았다(11-26). 입력바의 + 는 캘린더 탭에서
+    // 일정 간편 입력을 연다(input_bar_merge_test).
+    expect(find.byTooltip('일정 추가'), findsNothing);
+    expect(find.byTooltip('사진으로 일정 추가'), findsNothing);
   });
 
   testWidgets('영어 — 템플릿·날짜·시각 칩', (tester) async {

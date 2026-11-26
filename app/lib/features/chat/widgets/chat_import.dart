@@ -1,16 +1,8 @@
 import 'dart:convert' show utf8;
-import 'dart:io' show File;
 
 import 'package:dio/dio.dart' show DioException;
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'
-    show
-        Clipboard,
-        HardwareKeyboard,
-        KeyDownEvent,
-        KeyEvent,
-        LogicalKeyboardKey;
+import 'package:flutter/services.dart' show Clipboard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -21,13 +13,11 @@ import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/app_snack.dart';
 import '../../../shared/gate_message.dart';
-import '../../../shared/keep_all.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/expenses_provider.dart';
 import '../../input/data/function_dispatcher.dart';
 import '../../usability/data/usability_probe.dart';
 import '../data/chat_api_service.dart';
-import '../data/chat_capture.dart';
 import '../data/chat_plan.dart';
 import '../data/chat_prefs.dart';
 import '../data/chat_screenshot_parser.dart';
@@ -108,27 +98,6 @@ final chatImportPortsProvider = Provider<ChatImportPorts>(
   (ref) => const _RealPorts(),
 );
 
-/// 대화 입력 시트가 돌려주는 것.
-sealed class ChatInput {
-  const ChatInput();
-}
-
-/// 붙여 넣었거나 파일에서 읽은 대화 글.
-class ChatInputText extends ChatInput {
-  const ChatInputText(this.text);
-  final String text;
-}
-
-/// 시트를 닫은 뒤 할 일 — 사진 고르기, 화면에서 잡기, 클립보드의 캡처.
-enum ChatInputAction { pick, captureRegion, clipboardImage }
-
-class ChatInputDo extends ChatInput {
-  const ChatInputDo(this.action);
-  final ChatInputAction action;
-}
-
-const _textExts = {'txt', 'csv'};
-
 /// 대화 파일(카카오톡 '대화 내보내기' txt·csv)의 글. BOM 이 있어도, 깨진 바이트가 있어도
 /// 읽는다(깨진 글자는 대화 복원에서 걸러진다).
 String decodeChatFile(List<int> bytes) =>
@@ -136,245 +105,22 @@ String decodeChatFile(List<int> bytes) =>
 
 /// 홈의 '대화에서 기록 찾기' — 대화를 붙여 넣거나, 스크린샷을 고르거나, 화면에서 잡거나,
 /// 카카오톡 대화 내보내기 파일을 연다. 클립보드에 대화가 있으면 미리 채운다. macOS 에서 캡처를 복사해 두었으면 ⌘V 로 바로 읽는다.
-Future<void> openChatImport(BuildContext context, WidgetRef ref) async {
-  String initial = '';
+/// 입력바에 붙여 넣은 대화 — 한 줄 입력창은 붙여 넣을 때 줄바꿈을 지우므로, 보낸 글이
+/// 클립보드의 대화와 (빈칸을 빼고) 같으면 클립보드 원문(줄바꿈 그대로)을 돌려준다. 아니면 null
+/// 이고 문장은 평소 길로 간다. 말한 사람이 붙은 꼴('민지: …')이나 보낸 시각이 둘 이상인
+/// 글만 클립보드를 읽는다(iOS 는 읽을 때마다 붙여넣기 허락을 묻는다).
+Future<String?> pastedChatFor(String submitted) async {
+  final named = RegExp(r'[^\s:\d][^:]{0,14}?\s*:\s*\S').allMatches(submitted);
+  final stamps = RegExp(r'(오전|오후)\s*\d{1,2}:\d{2}').allMatches(submitted);
+  if (named.length < 2 && stamps.length < 2) return null;
   try {
-    final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
-    if (looksLikeChat(clip)) initial = clip;
-  } catch (_) {}
-  if (!context.mounted) return;
-  final choice = await showModalBottomSheet<ChatInput>(
-    context: context,
-    useRootNavigator: false,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => ChatInputSheet(initial: initial),
-  );
-  if (choice == null || !context.mounted) return;
-  switch (choice) {
-    case ChatInputText(:final text) when text.trim().isNotEmpty:
-      await importChatText(context, ref, text);
-    case ChatInputText():
-      break;
-    case ChatInputDo(action: ChatInputAction.pick):
-      await importChatScreenshots(context, ref);
-    case ChatInputDo(:final action):
-      await _importCaptured(context, ref, action);
-  }
-}
-
-/// 화면에서 잡거나 클립보드의 캡처를 꺼내 읽고, 임시 PNG 는 지운다.
-Future<void> _importCaptured(
-  BuildContext context,
-  WidgetRef ref,
-  ChatInputAction action,
-) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final l = AppLocalizations.of(context)!;
-  String? path;
-  try {
-    const cap = ChatCapture();
-    path = action == ChatInputAction.captureRegion
-        ? await cap.captureRegion()
-        : await cap.clipboardImage();
+    final raw = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+    if (!looksLikeChat(raw)) return null;
+    String squash(String s) => s.replaceAll(RegExp(r'\s+'), '');
+    return squash(raw) == squash(submitted) ? raw : null;
   } catch (e) {
-    debugPrint('chat capture failed: $e');
-    showAppSnack(
-      messenger,
-      ChatCapture.isPermissionError(e)
-          ? l.chatCapturePermission
-          : l.chatReadFailed,
-      tone: SnackTone.error,
-      duration: const Duration(seconds: 8),
-    );
-    return;
-  }
-  if (path == null) {
-    // 영역 잡기를 Esc 로 그만둔 것은 알릴 일이 아니다.
-    if (action == ChatInputAction.clipboardImage) {
-      showAppSnack(messenger, l.chatNoClipboardImage);
-    }
-    return;
-  }
-  if (!context.mounted) return;
-  try {
-    await importChatScreenshots(context, ref, paths: [path]);
-  } finally {
-    try {
-      File(path).deleteSync();
-    } catch (_) {}
-  }
-}
-
-@visibleForTesting
-class ChatInputSheet extends StatefulWidget {
-  const ChatInputSheet({super.key, required this.initial});
-  final String initial;
-
-  @override
-  State<ChatInputSheet> createState() => _ChatInputSheetState();
-}
-
-class _ChatInputSheetState extends State<ChatInputSheet> {
-  late final _ctrl = TextEditingController(text: widget.initial);
-  String? _error;
-
-  @override
-  void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onKey);
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  void _done(ChatInput v) => Navigator.of(context).pop(v);
-
-  Future<void> _openFile() async {
-    final l = AppLocalizations.of(context)!;
-    final f = await openFile(
-      acceptedTypeGroups: [
-        XTypeGroup(
-          label: l.chatOpenFile,
-          extensions: _textExts.toList(),
-          uniformTypeIdentifiers: const [
-            'public.plain-text',
-            'public.comma-separated-values-text',
-          ],
-        ),
-      ],
-    );
-    if (f == null || !mounted) return;
-    await _readTextFile(() => f.readAsBytes());
-  }
-
-  Future<void> _readTextFile(Future<List<int>> Function() bytes) async {
-    final l = AppLocalizations.of(context)!;
-    try {
-      final text = decodeChatFile(await bytes());
-      if (!mounted) return;
-      if (text.trim().isEmpty) {
-        setState(() => _error = l.chatFileUnreadable);
-        return;
-      }
-      _done(ChatInputText(text));
-    } catch (e) {
-      debugPrint('chat file unreadable: $e');
-      if (mounted) setState(() => _error = l.chatFileUnreadable);
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    if (PlatformCaps.chatScreenCapture) {
-      HardwareKeyboard.instance.addHandler(_onKey);
-    }
-  }
-
-  /// ⌘V — 클립보드에 글이 없으면(⌘⇧⌃4 로 캡처만 복사했으면) 캡처를 읽는다. 글이 있으면
-  /// 입력칸이 평소대로 붙여 넣는다. 키는 삼키지 않는다(입력칸의 붙여넣기를 막지 않게).
-  bool _onKey(KeyEvent e) {
-    if (e is KeyDownEvent &&
-        e.logicalKey == LogicalKeyboardKey.keyV &&
-        HardwareKeyboard.instance.isMetaPressed) {
-      Clipboard.hasStrings().then((hasText) {
-        if (!hasText && mounted) {
-          _done(const ChatInputDo(ChatInputAction.clipboardImage));
-        }
-      });
-    }
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context)!;
-    final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          0,
-          20,
-          16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.chatImportTitle, style: text.titleMedium),
-            const SizedBox(height: 4),
-            Text(keepAll(l.chatImportHint), style: text.bodySmall),
-            if (PlatformCaps.chatScreenCapture) ...[
-              const SizedBox(height: 4),
-              Text(keepAll(l.chatCaptureHintMac), style: text.bodySmall),
-            ],
-            const SizedBox(height: 12),
-            TextField(
-              controller: _ctrl,
-              minLines: 4,
-              maxLines: 10,
-              keyboardType: TextInputType.multiline,
-              decoration: InputDecoration(
-                labelText: l.chatPasteLabel,
-                border: const OutlineInputBorder(),
-                alignLabelWithHint: true,
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  keepAll(_error!),
-                  style: text.bodySmall?.copyWith(color: scheme.error),
-                ),
-              ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (PlatformCaps.receiptOcr)
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(l.chatPickScreenshots),
-                    onPressed: () =>
-                        _done(const ChatInputDo(ChatInputAction.pick)),
-                  ),
-                if (PlatformCaps.chatScreenCapture) ...[
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.screenshot_monitor_outlined),
-                    label: Text(l.chatCaptureRegion),
-                    onPressed: () =>
-                        _done(const ChatInputDo(ChatInputAction.captureRegion)),
-                  ),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.content_paste_go_outlined),
-                    label: Text(l.chatPasteCapture),
-                    onPressed: () => _done(
-                      const ChatInputDo(ChatInputAction.clipboardImage),
-                    ),
-                  ),
-                ],
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.description_outlined),
-                  label: Text(l.chatOpenFile),
-                  onPressed: _openFile,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _ctrl.text.trim().isEmpty
-                  ? null
-                  : () => _done(ChatInputText(_ctrl.text)),
-              child: Text(l.chatFind),
-            ),
-          ],
-        ),
-      ),
-    );
+    debugPrint('pasted chat check skipped: $e');
+    return null;
   }
 }
 

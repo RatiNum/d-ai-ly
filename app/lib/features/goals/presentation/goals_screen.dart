@@ -32,7 +32,8 @@ class GoalsScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        // 저축 배분·완료한 목표는 이름과 설명이 붙은 메뉴로, 추가(+)만 머리줄에 둔다.
+        // 저축 배분·완료한 목표는 이름과 설명이 붙은 메뉴로. 목표 추가는 아래 입력바의 + 가
+        // 목표 종류로 연다(11-26, 탭마다 따로 있던 + 를 하나로).
         leadingWidth: AppMenuButton.leadingWidth,
         leading: AppMenuButton(
           title: l.goalsTitle,
@@ -60,13 +61,6 @@ class GoalsScreen extends ConsumerWidget {
           ],
         ),
         title: Text(l.goalsTitle),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: l.tooltipAddGoal,
-            onPressed: () => openQuickEntry(context, QuickEntryKind.goal),
-          ),
-        ],
       ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),

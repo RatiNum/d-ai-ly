@@ -8,7 +8,6 @@ import '../../../core/utils/date_keys.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/calendar_provider.dart';
 import '../../../providers/clock_provider.dart';
-import '../../../core/platform/platform_caps.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/action_sheet.dart';
 import '../device/device_calendar_provider.dart';
@@ -18,7 +17,6 @@ import '../widgets/event_actions.dart';
 import '../widgets/event_form.dart';
 import '../widgets/month_calendar.dart';
 import '../widgets/recurring_event_card.dart';
-import '../widgets/schedule_photo_scan.dart';
 import '../widgets/week_copy_sheet.dart';
 import '../../../shared/layout.dart';
 import '../../../shared/view_toggle.dart';
@@ -26,8 +24,6 @@ import '../../../providers/view_mode_provider.dart';
 import '../data/calendar_views.dart';
 import '../widgets/time_grid.dart';
 import '../../menu/widgets/app_menu.dart';
-import '../../quick/quick_entry.dart';
-import '../../../shared/quick/quick_kind_bar.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -139,7 +135,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        // 오늘로 이동은 이름과 설명이 붙은 메뉴로, 사진 스캔과 추가(+)만 머리줄에 둔다.
+        // 오늘로 이동은 이름과 설명이 붙은 메뉴로. 사진과 추가(+)는 어느 탭에서나 같은 아래
+        // 입력바의 버튼이 한다(11-26, 탭마다 따로 있던 입구를 하나로).
         leadingWidth: AppMenuButton.leadingWidth,
         leading: AppMenuButton(
           title: l.calTitle,
@@ -154,19 +151,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ],
         ),
         title: Text(l.calTitle),
-        actions: [
-          if (PlatformCaps.receiptOcr)
-            IconButton(
-              icon: const Icon(Icons.document_scanner_outlined),
-              tooltip: l.photoScheduleTooltip,
-              onPressed: () => scanSchedulePhoto(context, ref),
-            ),
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: l.tooltipAddEvent,
-            onPressed: () => openQuickEntry(context, QuickEntryKind.event),
-          ),
-        ],
       ),
       body: Column(
         children: [

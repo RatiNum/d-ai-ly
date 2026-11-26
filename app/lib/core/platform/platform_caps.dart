@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 
 /// 플랫폼별 기능 가용성의 **단일 정의**.
 ///
@@ -40,7 +40,12 @@ class PlatformCaps {
   PlatformCaps._();
 
   /// 현재 OS 이름(테스트에서 주입 가능하도록 [forOs] 와 분리).
-  static String get _os => kIsWeb ? 'web' : Platform.operatingSystem;
+  static String get _os =>
+      debugOs ?? (kIsWeb ? 'web' : Platform.operatingSystem);
+
+  /// 위젯 테스트가 다른 OS 의 화면(사진 버튼 등)을 볼 때만 정한다. 끝나면 null 로 되돌린다.
+  @visibleForTesting
+  static String? debugOs;
 
   static bool get onDeviceModel => forOs(_os).onDeviceModel;
   static bool get receiptOcr => forOs(_os).receiptOcr;

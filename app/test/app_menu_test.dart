@@ -46,12 +46,13 @@ void main() {
     expect(find.text('기록하고 돌아보기'), findsOneWidget);
     for (final (label, desc) in [
       ('하루 한 줄 일기', '오늘 하루를 한 줄로 남기고 기분을 골라요'),
-      ('대화에서 기록 찾기', '카톡·DM 캡처나 복사한 대화에서 약속과 지출을 찾아요'),
       ('주간 회고', '지난 한 주의 일정·지출·목표를 정리해 보여 줘요'),
     ]) {
       expect(find.text(keepAll(label)), findsOneWidget, reason: label);
       expect(find.text(keepAll(desc)), findsOneWidget, reason: desc);
     }
+    // 대화 읽기는 입력바가 한다(붙여 넣어 보내기·사진 버튼) — 메뉴에 따로 두지 않는다.
+    expect(find.byKey(const Key('menu-chat')), findsNothing);
   });
 
   testWidgets('탭 기능은 위 칸에 오고, 고르면 시트가 닫힌 뒤 실행된다', (tester) async {

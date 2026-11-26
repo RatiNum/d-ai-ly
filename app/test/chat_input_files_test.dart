@@ -5,8 +5,6 @@ import 'dart:convert';
 import 'package:daily_app/features/chat/data/chat_text_parser.dart';
 import 'package:daily_app/features/chat/data/chat_transcript.dart';
 import 'package:daily_app/features/chat/widgets/chat_import.dart';
-import 'package:daily_app/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -64,37 +62,5 @@ void main() {
       ChatMessage(index: 0, speaker: ChatSpeaker.me, text: '좋아'),
     ], origin: ChatOrigin.text);
     expect(identical(short.recent(), short), isTrue);
-  });
-
-  testWidgets('입력 시트 — 붙여 넣은 대화를 찾기로 돌려주고, 대화 파일 열기 버튼이 있다', (tester) async {
-    ChatInput? got;
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('ko'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () async =>
-                  got = await showModalBottomSheet<ChatInput>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) =>
-                        const ChatInputSheet(initial: '나: 내일 3시\n지수: 콜'),
-                  ),
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    expect(find.text('대화 파일 열기'), findsOneWidget);
-    await tester.tap(find.text('찾기'));
-    await tester.pumpAndSettle();
-    expect(got, isA<ChatInputText>());
-    expect((got! as ChatInputText).text, '나: 내일 3시\n지수: 콜');
   });
 }
