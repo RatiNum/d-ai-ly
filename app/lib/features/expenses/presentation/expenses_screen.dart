@@ -389,76 +389,15 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                         const SizedBox(height: 6),
                         BudgetCard(expenses: expList),
                       ],
-                      const SizedBox(height: 10),
-                      // 등록 버튼(명확한 CTA) — 간편 입력을 그 종류로 연다(전체 폼은 시트의
-                      // '자세히 입력'). 날짜 기본값이 오늘이라 과거 월 조회 중엔 숨김.
-                      if (isCurrentMonth) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: incBg,
-                                  foregroundColor: incFg,
-                                  side: BorderSide(
-                                    color: AppLines.tinted(incFg),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 13,
-                                  ),
-                                ),
-                                icon: const Icon(Icons.add_rounded, size: 20),
-                                label: Text(
-                                  l.addIncomeBtn,
-                                  style: AppType.size(
-                                    tt.bodyMedium,
-                                  ).copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                onPressed: () => openQuickEntry(
-                                  context,
-                                  QuickEntryKind.income,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: expBg,
-                                  foregroundColor: expFg,
-                                  side: BorderSide(
-                                    color: AppLines.tinted(expFg),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 13,
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.remove_rounded,
-                                  size: 20,
-                                ),
-                                label: Text(
-                                  l.addExpenseBtn,
-                                  style: AppType.size(
-                                    tt.bodyMedium,
-                                  ).copyWith(fontWeight: FontWeight.w700),
-                                ),
-                                onPressed: () => openQuickEntry(
-                                  context,
-                                  QuickEntryKind.expense,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                      ],
+                      // 수입·지출 등록은 아래 입력바의 + 가 한다(가계부 탭에서는 지출로 열고 시트
+                      // 위 칩으로 수입을 고른다). 11-26 에 여기 있던 두 버튼을 + 하나로 모았다.
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),
               ),
               // 뷰 전환은 스크롤해 내려가도 위에 붙어 있다 — 캘린더 탭처럼 언제든 바꿀 수 있게.
-              // 예전에는 요약·예산·등록 버튼 아래 목록 한가운데에 있어 내려가면 사라졌다.
+              // 예전에는 요약·예산 아래 목록 한가운데에 있어 내려가면 사라졌다.
               // 스크롤해 내려가도 위에 붙는다(SliverPersistentHeader 는 키보드·스크린리더
               // 초점이 와도 화면을 엉뚱하게 굴리지 않는다). 내용이 밑으로 지나가는 동안만
               // 아래 경계선을 그린다.

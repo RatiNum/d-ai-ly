@@ -16,6 +16,7 @@ import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/input_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
 import 'package:daily_app/shared/widgets/demo_stage.dart';
+import 'package:daily_app/shared/quick/quick_kind_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,17 +167,25 @@ Future<void> _close(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('가계부 탭 — 지출 등록은 지출, 수입 등록은 수입 간편 입력을 연다', (tester) async {
+  testWidgets('가계부 탭 — 등록 버튼 대신 입력바 + 가 지출로 열고, 칩으로 수입을 고른다', (tester) async {
     await _pump(tester, tab: 'expenses');
-    await tester.tap(find.text('지출 등록'));
+    // 수입·지출 등록 버튼은 입력바 + 하나로 모았다(11-26).
+    expect(find.widgetWithText(FilledButton, '지출 등록'), findsNothing);
+    expect(find.widgetWithText(FilledButton, '수입 등록'), findsNothing);
+    await tester.tap(find.byTooltip('간편 입력'));
     await tester.pumpAndSettle();
     expect(find.byType(QuickMoneySheet), findsOneWidget);
     expect(find.text(keepAll('어디에 썼나요?')), findsOneWidget);
-    await _close(tester);
 
-    await tester.tap(find.text('수입 등록'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(QuickKindBar),
+        matching: find.widgetWithText(ChoiceChip, '수입'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text(keepAll('어디서 들어왔나요?')), findsOneWidget);
+    await _close(tester);
   });
 
   testWidgets('빈 내역의 등록 버튼도 그 종류의 간편 입력을 연다', (tester) async {
