@@ -7,12 +7,14 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/widgets/brand_mark.dart';
 
 /// 사용 설명서 — 입력창, +, 사진·대화, 네 탭, 메뉴를 쪽마다 이름과 한두 문장으로 알린다.
 ///
-/// 웹 사용자 테스트 빌드는 처음 열 때 이것을 온보딩으로 보여 준다(11-26: 지인에게 링크만
-/// 보내 의견을 직접 받으므로 동의·설문·과제 없이 설명서만). 어느 빌드에서나 메뉴 > 사용
-/// 설명서로 다시 연다. [asOnboarding] 이면 끝낼 때 온보딩을 마친 것으로 적는다.
+/// [asOnboarding] 이면(웹 사용자 테스트의 첫 화면) 설명서 대신 앱 소개 한 쪽만 보이고, 끝낼
+/// 때 온보딩을 마친 것으로 적는다. 자세한 설명은 들어간 뒤 화면 짚어 주기가 입력바를 밝혀
+/// 가며 한다(11-26: 글로만 된 여섯 쪽보다 직관적이라는 의견). 화면 짚어 주기가 없는
+/// 빌드에서는 메뉴 > 사용 설명서로 이 여섯 쪽을 연다.
 class UsageGuideScreen extends ConsumerStatefulWidget {
   const UsageGuideScreen({super.key, this.asOnboarding = false});
 
@@ -113,6 +115,7 @@ class _UsageGuideScreenState extends ConsumerState<UsageGuideScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    if (widget.asOnboarding) return _Intro(onStart: _finish);
     final scheme = Theme.of(context).colorScheme;
     final pages = _pages(l);
     final last = _page == pages.length - 1;
@@ -193,7 +196,6 @@ class _GuidePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final accent = AccentColors.of(context);
     return ListView(
@@ -220,46 +222,165 @@ class _GuidePage extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         for (final (icon, label, body) in page.items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppLines.soft(scheme)),
-              ),
-              child: Row(
+          _GuideItem(icon: icon, label: label, body: body),
+      ],
+    );
+  }
+}
+
+/// 설명 한 줄 — 아이콘, 이름, 한두 문장. 테두리 있는 칸.
+class _GuideItem extends StatelessWidget {
+  const _GuideItem({
+    required this.icon,
+    required this.label,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String label;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppLines.soft(scheme)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 22, color: scheme.onSurface),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon, size: 22, color: scheme.onSurface),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          keepAll(label),
-                          style: AppType.size(
-                            tt.titleSmall,
-                          ).copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          keepAll(body),
-                          style: AppType.size(tt.bodyMedium).copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
-                    ),
+                  Text(
+                    keepAll(label),
+                    style: AppType.size(
+                      tt.titleSmall,
+                    ).copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    keepAll(body),
+                    style: AppType.size(
+                      tt.bodyMedium,
+                    ).copyWith(color: scheme.onSurfaceVariant, height: 1.45),
                   ),
                 ],
               ),
             ),
-          ),
-      ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 첫 화면(웹 사용자 테스트) — 앱 소개 한 쪽. 무엇을 하는 앱인지, 기록이 어디에 남는지,
+/// 의견을 어떻게 주는지만 적고, 입력바 쓰는 법은 들어가서 화면을 짚어 가며 알린다.
+class _Intro extends StatelessWidget {
+  const _Intro({required this.onStart});
+
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final accent = AccentColors.of(context);
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+                children: [
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: BrandMark(size: 34),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    keepAll(l.introTitle),
+                    style: tt.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    keepAll(l.introLead),
+                    style: AppType.size(
+                      tt.bodyLarge,
+                    ).copyWith(color: scheme.onSurfaceVariant, height: 1.5),
+                  ),
+                  const SizedBox(height: 24),
+                  _GuideItem(
+                    icon: Icons.short_text_rounded,
+                    label: l.guideP1I1,
+                    body: l.guideP1I1Body,
+                  ),
+                  _GuideItem(
+                    icon: Icons.lock_outline_rounded,
+                    label: l.guideP1I2,
+                    body: l.guideP1I2Body,
+                  ),
+                  _GuideItem(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: l.guideP1I3,
+                    body: l.guideP1I3Body,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.highlight_alt_rounded,
+                        size: 20,
+                        color: accent.accent,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          keepAll(l.introFooter),
+                          style: AppType.size(tt.bodyMedium).copyWith(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                            height: 1.45,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: onStart,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: Text(l.guideStart),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

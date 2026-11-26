@@ -25,6 +25,8 @@ import 'features/goals/presentation/goals_screen.dart';
 import 'features/calendar/presentation/calendar_screen.dart';
 import 'features/expenses/presentation/expenses_screen.dart';
 import 'features/input/widgets/bottom_input_bar.dart';
+import 'features/onboarding/coach/coach_steps.dart';
+import 'features/onboarding/coach/coach_tour.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'features/onboarding/presentation/usage_guide_screen.dart';
 import 'features/payments/payment_capture_flow.dart';
@@ -513,6 +515,10 @@ class _AppShellState extends ConsumerState<AppShell>
     curve: Curves.easeOutCubic,
   );
 
+  /// 화면 짚어 주기가 밝힐 입력바 자리(셸마다 따로 — 시연 레이아웃은 셸이 넷이다).
+  final _coach = CoachTargets();
+  bool _touring = false;
+
   @override
   void initState() {
     super.initState();
@@ -520,7 +526,28 @@ class _AppShellState extends ConsumerState<AppShell>
     // 빌드 중에 일어나지 않게.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) AppActionBus.instance.addHandler(_onAppAction);
+      _maybeTour(_tabs[_currentIndex]);
     });
+  }
+
+  /// 탭에 처음 들어오면 그 탭의 입력바 기능을 짚어 준다(한 번만, [force] 면 다시).
+  /// 시트나 다른 화면이 위에 떠 있으면 이번에는 넘어간다 — 다음에 그 탭에 올 때 한다.
+  Future<void> _maybeTour(String tab, {bool force = false}) async {
+    if (!coachTourEnabled() || _touring) return;
+    final store = CoachTourStore();
+    if (!force && await store.seen(tab)) return;
+    // 탭 전환 페이드와 입력바 배치가 끝난 뒤에 잰다.
+    await Future<void>.delayed(const Duration(milliseconds: 450));
+    if (!mounted || _tabs[_currentIndex] != tab || _touring) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    final steps = coachStepsFor(tab, _coach, AppLocalizations.of(context)!);
+    _touring = true;
+    try {
+      await showCoachTour(context, steps);
+      await store.markSeen(tab);
+    } finally {
+      _touring = false;
+    }
   }
 
   @override
@@ -594,6 +621,7 @@ class _AppShellState extends ConsumerState<AppShell>
     if (index == _currentIndex) return;
     setState(() => _currentIndex = index);
     _tabAnim.forward(from: 0);
+    _maybeTour(_tabs[index]);
   }
 
   @override
@@ -604,7 +632,7 @@ class _AppShellState extends ConsumerState<AppShell>
     // 스낵바를 하단 위젯 **위에** 올리므로, 결과 스낵바가 입력창을 가리지 않는다
     // (본문 레이어에 두면 스낵바가 그 위에 겹친다 — 리허설에서 지적된 불편).
     // extendBody 로 본문이 독 뒤까지 이어져 입력바의 블러가 여전히 내용을 비춘다.
-    return Scaffold(
+    final scaffold = Scaffold(
       extendBody: true,
       body: FadeTransition(
         opacity: Tween(begin: 0.35, end: 1.0).animate(_tabCurve),
@@ -617,7 +645,7 @@ class _AppShellState extends ConsumerState<AppShell>
         ),
       ),
       bottomNavigationBar: _BottomDock(
-        inputBar: BottomInputBar(contextTab: tab),
+        inputBar: BottomInputBar(contextTab: tab, coachTargets: _coach),
         navigationBar: NavigationBar(
           selectedIndex: _currentIndex,
           onDestinationSelected: _selectTab,
@@ -646,6 +674,13 @@ class _AppShellState extends ConsumerState<AppShell>
         ),
       ),
     );
+    // 메뉴의 '사용법 다시 보기'가 지금 탭의 짚어 주기를 다시 띄운다.
+    return coachTourEnabled()
+        ? CoachTourScope(
+            replay: () => _maybeTour(tab, force: true),
+            child: scaffold,
+          )
+        : scaffold;
   }
 }
 

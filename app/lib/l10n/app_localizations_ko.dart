@@ -4200,4 +4200,131 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guideP6I3Body => '오른쪽 위 아이콘이에요. 설정에서 테마와 언어를 바꿔요.';
+
+  @override
+  String coachStepOf(int n, int total) {
+    return '$n / $total';
+  }
+
+  @override
+  String get coachSkip => '건너뛰기';
+
+  @override
+  String get coachNext => '다음';
+
+  @override
+  String get coachPrev => '이전';
+
+  @override
+  String get coachDone => '알겠어요';
+
+  @override
+  String get coachReplay => '사용법 다시 보기';
+
+  @override
+  String get coachReplayDesc => '지금 화면의 입력창 기능을 하나씩 다시 짚어 봐요';
+
+  @override
+  String get introTitle => 'D-AI-LY에 오신 걸 환영해요';
+
+  @override
+  String get introLead => '말하듯 적은 한 문장을 일정·가계부·목표로 알아서 정리해 주는 앱이에요.';
+
+  @override
+  String get introFooter => '들어가면 입력창의 기능을 화면에서 하나씩 짚어 드릴게요.';
+
+  @override
+  String get coachInputTitle => '한 문장으로 기록해요';
+
+  @override
+  String get coachInputBody =>
+      '일정·지출·수입·목표·알람을 말하듯 적고 보내면 알아서 나눠 저장해요. 한 문장에 여러 개를 써도 둘로 나눠요. 저장한 뒤 뜨는 줄의 [되돌리기]로 바로 취소할 수 있어요.';
+
+  @override
+  String get coachInputEx1 => '내일 오후 3시 치과';
+
+  @override
+  String get coachInputEx2 => '점심 김밥 4500, 택시 12000';
+
+  @override
+  String get coachPasteTitle => '다른 곳의 문장을 그대로 붙여 넣어도 돼요';
+
+  @override
+  String get coachPasteBody =>
+      '직접 치지 않아도 돼요. 카톡 대화, 카드 결제 문자, 메모, 메일에서 내용을 복사해 입력창에 붙여 넣고 보내세요. 카톡 대화를 통째로 붙여 넣으면 정한 약속과 나눠 낼 돈만 골라 보여 줘요.';
+
+  @override
+  String get coachPlusTitle => '+ 빠른 입력';
+
+  @override
+  String get coachPlusBody =>
+      '글 쓰기가 번거로울 땐 +를 눌러요. 분류를 고르고 금액·시각 버튼만 눌러서 넣어요. 지금 보는 탭에 맞춰 지출·일정·목표로 열리고, 위쪽 칩으로 종류를 바꿔요.';
+
+  @override
+  String get coachPhotoTitle => '사진으로 기록';
+
+  @override
+  String get coachPhotoBody =>
+      '영수증, 시간표·행사 포스터, 카톡·DM 캡처를 고르면 무엇인지 알아보고 읽어요. 글자는 기기 안에서 읽고, 사진은 서버로 보내지 않아요. 처음 한 번은 몇 초 더 걸려요.';
+
+  @override
+  String get coachMicTitle => '말로 기록';
+
+  @override
+  String get coachMicBody =>
+      '마이크를 누르고 말하면 받아 적고, 말이 끝나면 바로 보내요. 듣는 중에 다시 누르면 멈춰요. 음성 인식을 지원하는 브라우저(크롬 등)에서 돼요.';
+
+  @override
+  String get coachGoalsInputTitle => '목표도 한 문장으로';
+
+  @override
+  String get coachGoalsInputBody =>
+      '기간과 목표를 함께 적으면 주 단위 할 일로 나눠 줘요. 나눈 할 일은 고르고 고친 뒤 [확정]을 누르면 목표가 생겨요.';
+
+  @override
+  String get coachGoalsInputEx1 => '3개월 안에 토익 900점';
+
+  @override
+  String get coachGoalsInputEx2 => '한 달 동안 책 2권 읽기';
+
+  @override
+  String get coachGoalsPlusTitle => '+로 목표 만들기';
+
+  @override
+  String get coachGoalsPlusBody =>
+      '이 탭에서 +를 누르면 목표 만들기로 열려요. 시험·운동·저축 같은 종류를 고르고 기간과 빈도를 눌러 계획을 만들어요.';
+
+  @override
+  String get coachCalInputTitle => '일정은 날짜·시각과 함께';
+
+  @override
+  String get coachCalInputBody =>
+      '날짜와 시각을 같이 적으면 캘린더에 넣어요. 매주 반복되는 일정도 한 문장이면 돼요.';
+
+  @override
+  String get coachCalInputEx1 => '금요일 저녁 7시 강남역 약속';
+
+  @override
+  String get coachCalInputEx2 => '매주 화목 7시 수업';
+
+  @override
+  String get coachCalPhotoTitle => '시간표·포스터 사진';
+
+  @override
+  String get coachCalPhotoBody =>
+      '수업 시간표나 행사 포스터 사진을 고르면 일정을 읽어 미리 보여 줘요. 넣을 것만 골라 저장해요.';
+
+  @override
+  String get coachMoneyPlusTitle => '누르기만 하는 가계부';
+
+  @override
+  String get coachMoneyPlusBody =>
+      '+를 누르면 지출로 열려요. 분류를 고르고 +1천·+1만 버튼으로 금액을 맞추면 끝이에요. 수입은 위쪽 칩에서 바꿔요.';
+
+  @override
+  String get coachMoneyPhotoTitle => '영수증 사진';
+
+  @override
+  String get coachMoneyPhotoBody =>
+      '영수증 사진을 고르면 가게·금액·날짜를 읽어 지출로 기록해요. 카드 결제 문자는 복사해서 입력창에 붙여 넣으면 돼요.';
 }

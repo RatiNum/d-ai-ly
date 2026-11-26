@@ -48,6 +48,7 @@ import '../data/input_submission_controller.dart';
 import '../data/input_undo.dart';
 import '../data/record_correction.dart';
 import '../voice/voice_input.dart';
+import '../../onboarding/coach/coach_tour.dart';
 import '../voice/voice_mic_button.dart';
 import 'ampm_correction_snack.dart';
 import 'evidence_sheet.dart';
@@ -76,9 +77,16 @@ const double _sidePad = 4;
 const double _rowInset = 16;
 
 class BottomInputBar extends ConsumerStatefulWidget {
-  const BottomInputBar({super.key, this.contextTab = 'home'});
+  const BottomInputBar({
+    super.key,
+    this.contextTab = 'home',
+    this.coachTargets,
+  });
 
   final String contextTab;
+
+  /// 화면 짚어 주기가 밝힐 자리(입력바 전체·+·사진·마이크). 셸이 건넨다.
+  final CoachTargets? coachTargets;
 
   @override
   ConsumerState<BottomInputBar> createState() => _BottomInputBarState();
@@ -1015,8 +1023,18 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     bool focused,
     Widget? assist,
   ) {
+    // 바깥 여백은 짚어 주기의 '입력바' 자리에서 뺀다(구멍이 알약에 꼭 맞게).
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: KeyedSubtree(
+        key: widget.coachTargets?.bar,
+        child: _pill(scheme, isLight, focused, assist),
+      ),
+    );
+  }
+
+  Widget _pill(ColorScheme scheme, bool isLight, bool focused, Widget? assist) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       padding: const EdgeInsets.all(1.4),
       decoration: BoxDecoration(
         // 한 줄일 때는 거의 알약, 초안 줄이 붙어 키가 커져도 둥근 사각형으로 남는다
@@ -1080,6 +1098,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                     // 추가(+) — 간편 입력 시트를 지금 탭의 종류로 연다(가계부 지출, 캘린더 일정,
                     // 목표 목표). 탭마다 머리줄에 따로 있던 + 를 여기 하나로 모았다(11-26).
                     IconButton.filledTonal(
+                      key: widget.coachTargets?.plus,
                       tooltip: AppLocalizations.of(context)!.quickEntry,
                       icon: const Icon(Icons.add_rounded, size: 22),
                       onPressed: () => openQuickEntry(
@@ -1126,6 +1145,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                         _controller.text.trim().isEmpty &&
                         PlatformCaps.receiptOcr)
                       IconButton(
+                        key: widget.coachTargets?.photo,
                         tooltip: AppLocalizations.of(context)!.photoButton,
                         icon: const Icon(Icons.photo_camera_outlined),
                         onPressed: () =>
@@ -1161,6 +1181,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     final listening = _voice != null;
     if (listening || _controller.text.trim().isEmpty) {
       return VoiceMicButton(
+        key: widget.coachTargets?.mic,
         listening: listening,
         tooltip: listening ? l.voiceStop : l.voiceStart,
         onPressed: _toggleVoice,

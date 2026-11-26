@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../shared/keep_all.dart';
 import '../../diary/widgets/diary_sheet.dart';
 import '../../insights/presentation/weekly_report_screen.dart';
+import '../../onboarding/coach/coach_tour.dart';
 import '../../onboarding/presentation/usage_guide_screen.dart';
 
 /// 메뉴 시트의 한 줄 — 아이콘, 이름, 무엇을 하는지 한 문장.
@@ -87,6 +88,8 @@ class AppMenuButton extends ConsumerWidget {
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
+    // 화면 짚어 주기가 켜진 빌드(웹 사용자 테스트)는 글 설명서 대신 '사용법 다시 보기'.
+    final tour = CoachTourScope.maybeOf(context);
     final common = [
       AppMenuItem(
         id: 'diary',
@@ -95,13 +98,22 @@ class AppMenuButton extends ConsumerWidget {
         description: l.menuDiaryDesc,
         onSelected: () => DiarySheet.show(context),
       ),
-      AppMenuItem(
-        id: 'guide',
-        icon: Icons.menu_book_outlined,
-        label: l.guideTitle,
-        description: l.menuGuideDesc,
-        onSelected: () => UsageGuideScreen.show(context),
-      ),
+      if (tour != null)
+        AppMenuItem(
+          id: 'tour',
+          icon: Icons.highlight_alt_rounded,
+          label: l.coachReplay,
+          description: l.coachReplayDesc,
+          onSelected: tour.replay,
+        )
+      else
+        AppMenuItem(
+          id: 'guide',
+          icon: Icons.menu_book_outlined,
+          label: l.guideTitle,
+          description: l.menuGuideDesc,
+          onSelected: () => UsageGuideScreen.show(context),
+        ),
       AppMenuItem(
         id: 'report',
         icon: Icons.insights_outlined,

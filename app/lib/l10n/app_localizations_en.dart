@@ -4369,4 +4369,134 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guideP6I3Body =>
       'The icons at the top right. Change theme and language in Settings.';
+
+  @override
+  String coachStepOf(int n, int total) {
+    return '$n / $total';
+  }
+
+  @override
+  String get coachSkip => 'Skip';
+
+  @override
+  String get coachNext => 'Next';
+
+  @override
+  String get coachPrev => 'Back';
+
+  @override
+  String get coachDone => 'Got it';
+
+  @override
+  String get coachReplay => 'Show tips again';
+
+  @override
+  String get coachReplayDesc =>
+      'Walk through the input bar on this screen again';
+
+  @override
+  String get introTitle => 'Welcome to D-AI-LY';
+
+  @override
+  String get introLead =>
+      'Write one sentence the way you\'d say it, and D-AI-LY sorts it into your calendar, budget and goals.';
+
+  @override
+  String get introFooter =>
+      'Once you\'re in, we\'ll point out each part of the input bar on screen.';
+
+  @override
+  String get coachInputTitle => 'Record it in one sentence';
+
+  @override
+  String get coachInputBody =>
+      'Write events, spending, income, goals or alarms the way you\'d say them and send. Several things in one sentence get split. Tap [Undo] on the bar that appears to cancel right away.';
+
+  @override
+  String get coachInputEx1 => 'Dentist tomorrow at 3pm';
+
+  @override
+  String get coachInputEx2 => 'Lunch 4500, taxi 12000';
+
+  @override
+  String get coachPasteTitle => 'Paste text from anywhere';
+
+  @override
+  String get coachPasteBody =>
+      'No need to type. Copy a chat, a card payment text, a note or an email and paste it into the input bar. Paste a whole KakaoTalk chat and it picks out only the plans you agreed on and the money to split.';
+
+  @override
+  String get coachPlusTitle => '+ Quick entry';
+
+  @override
+  String get coachPlusBody =>
+      'When typing is a hassle, tap +. Pick a category and tap amount or time buttons. It opens as spending, event or goal to match this tab; switch with the chips on top.';
+
+  @override
+  String get coachPhotoTitle => 'Record from a photo';
+
+  @override
+  String get coachPhotoBody =>
+      'Pick a receipt, a timetable or event poster, or a chat screenshot, and it works out what it is and reads it. Text is read on your device; the photo is never sent to the server. The first time takes a few seconds longer.';
+
+  @override
+  String get coachMicTitle => 'Record by voice';
+
+  @override
+  String get coachMicBody =>
+      'Tap the mic and speak; it writes it down and sends when you stop talking. Tap again while listening to stop. Works in browsers with speech recognition, such as Chrome.';
+
+  @override
+  String get coachGoalsInputTitle => 'Goals in one sentence too';
+
+  @override
+  String get coachGoalsInputBody =>
+      'Write a goal with a time frame and it splits it into weekly tasks. Pick and edit the tasks, then tap [Confirm] to create the goal.';
+
+  @override
+  String get coachGoalsInputEx1 => 'TOEIC 900 in 3 months';
+
+  @override
+  String get coachGoalsInputEx2 => 'Read 2 books this month';
+
+  @override
+  String get coachGoalsPlusTitle => 'Make a goal with +';
+
+  @override
+  String get coachGoalsPlusBody =>
+      'On this tab, + opens goal creation. Pick a type such as exam, exercise or saving, then tap a period and frequency to make a plan.';
+
+  @override
+  String get coachCalInputTitle => 'Events with a date and time';
+
+  @override
+  String get coachCalInputBody =>
+      'Write the date and time together and it goes into your calendar. Weekly repeating events take one sentence too.';
+
+  @override
+  String get coachCalInputEx1 => 'Dinner at Gangnam Friday 7pm';
+
+  @override
+  String get coachCalInputEx2 => 'Class every Tue and Thu at 7';
+
+  @override
+  String get coachCalPhotoTitle => 'Timetable or poster photo';
+
+  @override
+  String get coachCalPhotoBody =>
+      'Pick a class timetable or event poster and it reads the events and shows a preview. Save only the ones you want.';
+
+  @override
+  String get coachMoneyPlusTitle => 'A budget you just tap';
+
+  @override
+  String get coachMoneyPlusBody =>
+      '+ opens spending. Pick a category and set the amount with the +1k and +10k buttons. Switch to income with the chips on top.';
+
+  @override
+  String get coachMoneyPhotoTitle => 'Receipt photo';
+
+  @override
+  String get coachMoneyPhotoBody =>
+      'Pick a receipt photo and it reads the shop, amount and date into your spending. For card payment texts, copy and paste them into the input bar.';
 }
