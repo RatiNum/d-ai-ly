@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/accent_colors.dart';
+
 /// D-AI-LY 마크 — '줄 D': 적어 둔 줄 네 개가 모여 D 모양이 된다(짧은·긴·긴·짧은 줄).
 /// 문장 하나가 정리돼 기록이 된다는 앱의 동작과 이름의 D 를 함께 담는다(2026-11-26 확정).
 ///
-/// 색은 테마의 primary 를 따른다 — 기본 테마에서는 브랜드 에메랄드(#0B7A5F)이고, 레벨 보상으로
-/// 테마 색을 바꾸면 마크도 같이 바뀐다. 앱 아이콘(assets/icon/icon.png)도 같은 좌표로 그렸다.
+/// 색은 테마의 포인트 색(AccentColors)을 따른다 — 기본 테마에서는 브랜드 에메랄드(#0B7A5F)이고,
+/// 레벨 보상으로 테마 색을 바꾸면 마크도 그 색의 primary 로 바뀐다. 앱 아이콘(assets/icon/icon.png)도 같은 좌표로 그렸다.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 26, this.showWordmark = true});
 
@@ -18,7 +20,9 @@ class BrandMark extends StatelessWidget {
     final mark = SizedBox(
       width: size,
       height: size,
-      child: CustomPaint(painter: LineDPainter(scheme.primary)),
+      child: CustomPaint(
+        painter: LineDPainter(AccentColors.of(context).accent),
+      ),
     );
     if (!showWordmark) return mark;
     return Semantics(

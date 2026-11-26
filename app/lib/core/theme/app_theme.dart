@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'accent_colors.dart';
 import 'app_lines.dart';
 import 'app_tokens.dart';
 import 'money_colors.dart';
@@ -8,9 +9,10 @@ import 'theme_palette.dart';
 
 /// D-AI-LY 전역 테마(Material 3). 라이트/다크 공통 구성.
 ///
-/// 팔레트는 둘 — 기본(인디고, [ThemePalette.classic])과 설정에서 고르는 '코랄·모카'
-/// ([ThemePalette.coralMocha]). 기본 팔레트의 ThemeData 는 팔레트를 더하기 전과 같아야
-/// 한다(app_theme_test 가 지킨다) — 코랄 쪽 컴포넌트 손질은 전부 `coral` 분기 안에만 둔다.
+/// 기본 팔레트([ThemePalette.classic])는 흑백 바탕에 에메랄드 포인트다(2026-11-26) — 바탕·
+/// 글자·버튼은 흰색·검정·회색이고, 에메랄드는 [AccentColors] 로 로고·오늘·지금 선·진행
+/// 막대·끝낸 표시 같은 작은 자리에만 쓴다. 설정에서 고르는 '코랄·모카'([ThemePalette.coralMocha])
+/// 와 레벨 보상 팔레트는 시드 색이 화면 전체에 퍼지는 예전 조리법 그대로다.
 class AppTheme {
   AppTheme._();
 
@@ -47,10 +49,7 @@ class AppTheme {
 
   static ColorScheme _scheme(Brightness brightness, ThemePalette palette) =>
       switch (palette) {
-        ThemePalette.classic => ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: brightness,
-        ),
+        ThemePalette.classic => _monoScheme(brightness),
         ThemePalette.coralMocha => _coralScheme(brightness),
         // 레벨 보상 팔레트 — 기본 팔레트와 같은 조리법(시드 하나에서 색 역할 전부)이다.
         _ => ColorScheme.fromSeed(
@@ -67,6 +66,100 @@ class AppTheme {
     ThemePalette.cherry: Color(0xFFD0457A),
     ThemePalette.ink: Color(0xFF56606E),
   };
+
+  /// 흑백 + 에메랄드. primary 는 검정(다크는 흰색)이라 채운 버튼·고른 칸이 흑백이고,
+  /// 에메랄드는 tertiary 와 [accentFor] 에만 있다. 회색 단계는 카드(흰색)가 바탕(아주 옅은
+  /// 회색) 위에서, 다크는 카드가 숯색 바탕보다 한 단계 밝게 떠 보이도록 골랐다.
+  static ColorScheme _monoScheme(Brightness brightness) {
+    final base = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+    if (brightness == Brightness.light) {
+      return base.copyWith(
+        primary: const Color(0xFF111111),
+        onPrimary: const Color(0xFFFFFFFF),
+        primaryContainer: const Color(0xFFEDEDED),
+        onPrimaryContainer: const Color(0xFF111111),
+        secondary: const Color(0xFF4A4A4A),
+        onSecondary: const Color(0xFFFFFFFF),
+        secondaryContainer: const Color(0xFFEAEAEA),
+        onSecondaryContainer: const Color(0xFF111111),
+        tertiary: seed,
+        onTertiary: const Color(0xFFFFFFFF),
+        tertiaryContainer: const Color(0xFFDDF3EA),
+        onTertiaryContainer: const Color(0xFF00382A),
+        surface: const Color(0xFFFFFFFF),
+        surfaceBright: const Color(0xFFFFFFFF),
+        surfaceDim: const Color(0xFFE0E0E0),
+        surfaceContainerLowest: const Color(0xFFFFFFFF),
+        surfaceContainerLow: const Color(0xFFF8F8F8),
+        surfaceContainer: const Color(0xFFF2F2F2),
+        surfaceContainerHigh: const Color(0xFFECECEC),
+        surfaceContainerHighest: const Color(0xFFE5E5E5),
+        onSurface: const Color(0xFF111111),
+        onSurfaceVariant: const Color(0xFF5C5C5C),
+        outline: const Color(0xFF8A8A8A),
+        outlineVariant: const Color(0xFFDADADA),
+        inverseSurface: const Color(0xFF1F1F1F),
+        onInverseSurface: const Color(0xFFF2F2F2),
+        // 스낵바(검은 띠) 위 버튼 글자 — 밝은 에메랄드.
+        inversePrimary: const Color(0xFF6FD1B3),
+        // 그림자 높이에 색이 끼지 않게(회색이 초록빛으로 물들지 않게).
+        surfaceTint: const Color(0x00000000),
+      );
+    }
+    return base.copyWith(
+      primary: const Color(0xFFF2F2F2),
+      onPrimary: const Color(0xFF111111),
+      primaryContainer: const Color(0xFF2A2A2A),
+      onPrimaryContainer: const Color(0xFFF2F2F2),
+      secondary: const Color(0xFFC7C7C7),
+      onSecondary: const Color(0xFF111111),
+      secondaryContainer: const Color(0xFF2E2E2E),
+      onSecondaryContainer: const Color(0xFFF2F2F2),
+      tertiary: accentDark,
+      onTertiary: const Color(0xFF00382A),
+      tertiaryContainer: const Color(0xFF10322A),
+      onTertiaryContainer: const Color(0xFFA6F2D4),
+      surface: const Color(0xFF0F0F0F),
+      surfaceBright: const Color(0xFF2F2F2F),
+      surfaceDim: const Color(0xFF0F0F0F),
+      surfaceContainerLowest: const Color(0xFF0A0A0A),
+      surfaceContainerLow: const Color(0xFF161616),
+      surfaceContainer: const Color(0xFF1B1B1B),
+      surfaceContainerHigh: const Color(0xFF232323),
+      surfaceContainerHighest: const Color(0xFF2B2B2B),
+      onSurface: const Color(0xFFF2F2F2),
+      onSurfaceVariant: const Color(0xFFA9A9A9),
+      outline: const Color(0xFF7C7C7C),
+      outlineVariant: const Color(0xFF363636),
+      inverseSurface: const Color(0xFFEDEDED),
+      onInverseSurface: const Color(0xFF1A1A1A),
+      inversePrimary: seed,
+      surfaceTint: const Color(0x00000000),
+    );
+  }
+
+  /// 어두운 바탕에서 읽히는 한 단계 밝은 에메랄드.
+  static const Color accentDark = Color(0xFF3CC59B);
+
+  /// 팔레트의 포인트 색. 기본은 에메랄드, 나머지는 그 팔레트의 primary.
+  static AccentColors accentFor(
+    Brightness brightness,
+    ThemePalette palette,
+    ColorScheme scheme,
+  ) {
+    if (palette != ThemePalette.classic) return AccentColors.fromScheme(scheme);
+    return brightness == Brightness.light
+        ? const AccentColors(
+            accent: seed,
+            onAccent: Color(0xFFFFFFFF),
+            accentSoft: Color(0xFFE3F4EE),
+          )
+        : const AccentColors(
+            accent: accentDark,
+            onAccent: Color(0xFF00382A),
+            accentSoft: Color(0xFF10322A),
+          );
+  }
 
   /// 코랄(주색)·모카 브라운(보조)·꿀빛 골드(3차)에 따뜻한 아이보리 면. 시드에서 뽑은 뒤
   /// 색 역할을 직접 정한다 — 수치는 대비(app_theme_test·money_colors_test)·색각 검증을
@@ -171,16 +264,44 @@ class AppTheme {
         isLight ? MoneyColors.coralLight : MoneyColors.coralDark,
       _ => isLight ? MoneyColors.light : MoneyColors.dark,
     };
+    final mono = palette == ThemePalette.classic;
     final style = coral
         ? PaletteStyle.coralMocha(scheme)
+        : mono
+        ? PaletteStyle.mono(scheme)
         : PaletteStyle.classic(scheme);
+    final accent = accentFor(brightness, palette, scheme);
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: font,
       scaffoldBackgroundColor: bg,
-      extensions: [money, style],
+      extensions: [money, style, accent],
+      // 진행 막대는 포인트 색(기본 팔레트는 에메랄드, 나머지는 primary 그대로).
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: accent.accent),
+      // 흑백 팔레트의 고른 세그먼트(월·주·3일·목록 등)는 검은 칸에 흰 글자.
+      segmentedButtonTheme: mono
+          ? SegmentedButtonThemeData(
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? scheme.primary
+                      : null,
+                ),
+                foregroundColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? scheme.onPrimary
+                      : null,
+                ),
+                iconColor: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? scheme.onPrimary
+                      : null,
+                ),
+              ),
+            )
+          : null,
       // 화면 전환: M3 fade-forwards (전 플랫폼 일관 — 3.44에서 Cupertino 빌더 제거됨)
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {

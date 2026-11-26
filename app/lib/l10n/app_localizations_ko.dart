@@ -4017,4 +4017,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get photoPasteCapture => '복사한 캡처 붙여넣기';
+
+  @override
+  String gridFolded(int from, int to) {
+    return '$from–$to시 · 일정 없음';
+  }
+
+  @override
+  String gridFoldAgain(int from, int to) {
+    return '$from–$to시 접기';
+  }
+
+  @override
+  String get gridZoomIn => '시간 칸 넓게';
+
+  @override
+  String get gridZoomOut => '시간 칸 좁게';
 }

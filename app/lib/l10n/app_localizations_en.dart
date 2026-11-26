@@ -4177,4 +4177,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoPasteCapture => 'Paste a copied capture';
+
+  @override
+  String gridFolded(int from, int to) {
+    return '$from–${to}h · nothing scheduled';
+  }
+
+  @override
+  String gridFoldAgain(int from, int to) {
+    return 'Fold $from–${to}h';
+  }
+
+  @override
+  String get gridZoomIn => 'Taller hours';
+
+  @override
+  String get gridZoomOut => 'Shorter hours';
 }

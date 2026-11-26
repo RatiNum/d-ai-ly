@@ -6967,6 +6967,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'복사한 캡처 붙여넣기'**
   String get photoPasteCapture;
+
+  /// No description provided for @gridFolded.
+  ///
+  /// In ko, this message translates to:
+  /// **'{from}–{to}시 · 일정 없음'**
+  String gridFolded(int from, int to);
+
+  /// No description provided for @gridFoldAgain.
+  ///
+  /// In ko, this message translates to:
+  /// **'{from}–{to}시 접기'**
+  String gridFoldAgain(int from, int to);
+
+  /// No description provided for @gridZoomIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간 칸 넓게'**
+  String get gridZoomIn;
+
+  /// No description provided for @gridZoomOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'시간 칸 좁게'**
+  String get gridZoomOut;
 }
 
 class _AppLocalizationsDelegate

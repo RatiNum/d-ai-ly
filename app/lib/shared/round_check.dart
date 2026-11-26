@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/theme/accent_colors.dart';
+
 /// Todoist 식 라운드 체크박스 — 탭 시 채움 애니메이션 + 가벼운 햅틱.
 /// 목표 태스크 행·홈 오늘 요약 카드가 공용으로 사용한다.
 ///
@@ -27,6 +29,8 @@ class RoundCheck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 끝낸 표시는 포인트 색(기본 팔레트는 에메랄드).
+    final accent = AccentColors.of(context);
     return Semantics(
       container: true,
       checked: checked,
@@ -50,9 +54,9 @@ class RoundCheck extends StatelessWidget {
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: checked ? scheme.primary : Colors.transparent,
+                color: checked ? accent.accent : Colors.transparent,
                 border: Border.all(
-                  color: checked ? scheme.primary : scheme.outlineVariant,
+                  color: checked ? accent.accent : scheme.outlineVariant,
                   width: 2,
                 ),
               ),
@@ -63,7 +67,7 @@ class RoundCheck extends StatelessWidget {
                 child: Icon(
                   Icons.check,
                   size: size - 8,
-                  color: scheme.onPrimary,
+                  color: accent.onAccent,
                 ),
               ),
             ),

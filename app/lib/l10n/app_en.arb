@@ -2011,5 +2011,9 @@
   "photoTake": "Take a photo",
   "photoAlbum": "Choose from album",
   "photoFile": "Choose a photo or chat file",
-  "photoPasteCapture": "Paste a copied capture"
+  "photoPasteCapture": "Paste a copied capture",
+  "gridFolded": "{from}–{to}h · nothing scheduled",
+  "gridFoldAgain": "Fold {from}–{to}h",
+  "gridZoomIn": "Taller hours",
+  "gridZoomOut": "Shorter hours"
 }

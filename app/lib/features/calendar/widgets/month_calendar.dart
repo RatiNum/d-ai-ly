@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/korean_holidays.dart';
+import '../../../core/theme/accent_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/utils/date_keys.dart';
@@ -45,10 +46,15 @@ class MonthCalendar extends StatelessWidget {
   /// 공휴일 점과 숫자 사이(양옆 대칭).
   static const double _dotGap = 2;
 
-  /// 주말 강조색(일=빨강 계열, 토=파랑 계열). 평일은 null.
-  Color? _weekendColor(ColorScheme scheme, int weekdayIdx) {
+  /// 주말 강조색(일=빨강 계열, 토=포인트 색). 평일은 null. 흑백 기본 팔레트는 primary 가
+  /// 검정이라 토요일이 평일과 같아지므로 포인트 색(에메랄드)을 쓴다.
+  Color? _weekendColor(
+    BuildContext context,
+    ColorScheme scheme,
+    int weekdayIdx,
+  ) {
     if (weekdayIdx == 0) return scheme.error;
-    if (weekdayIdx == 6) return scheme.primary;
+    if (weekdayIdx == 6) return AccentColors.of(context).accent;
     return null;
   }
 
@@ -73,7 +79,7 @@ class MonthCalendar extends StatelessWidget {
     // 일정 점(숫자 아래 가운데)과는 자리가 달라 섞이지 않는다.
     final holiday = holidayName(dateKey);
     final isHoliday = holiday != null;
-    final weekend = _weekendColor(scheme, date.weekday % 7);
+    final weekend = _weekendColor(context, scheme, date.weekday % 7);
     final restColor = isHoliday ? scheme.error : weekend;
 
     final textColor = isSelected
@@ -91,16 +97,14 @@ class MonthCalendar extends StatelessWidget {
           color: isSelected
               ? scheme.primary
               : (isToday
-                    ? scheme.primaryContainer.withValues(
-                        alpha: isDark ? 0.45 : 0.35,
-                      )
+                    ? AccentColors.of(context).accentSoft
                     : (isDark ? scheme.surfaceContainerHigh : scheme.surface)),
           borderRadius: BorderRadius.circular(AppRadius.md),
           border: isSelected
               ? null
               : Border.all(
                   color: isToday
-                      ? scheme.primary
+                      ? AccentColors.of(context).accent
                       : scheme.outlineVariant.withValues(
                           alpha: isDark ? 0.9 : 0.5,
                         ),
@@ -315,7 +319,7 @@ class MonthCalendar extends StatelessWidget {
                         .copyWith(
                           fontWeight: FontWeight.w600,
                           color:
-                              _weekendColor(scheme, i) ??
+                              _weekendColor(context, scheme, i) ??
                               scheme.onSurfaceVariant,
                         ),
                   ),

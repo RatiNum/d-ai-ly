@@ -333,7 +333,21 @@ void main() {
       ('light', AppTheme.light()),
       ('dark', AppTheme.dark()),
     ]) {
-      testWidgets('기본 팔레트 $name 는 옛 조리법 그대로', (tester) async {
+      testWidgets('흑백 기본 팔레트 $name 는 그라데이션 없는 옅은 회색 한 장', (tester) async {
+        await tester.pumpWidget(host(theme));
+        await tester.pumpAndSettle();
+        final g = gradientOf(tester);
+        final s = theme.colorScheme;
+        expect(g.colors, [s.surfaceContainer, s.surfaceContainer]);
+        expect(g.stops, isNull);
+      });
+    }
+
+    for (final (name, theme) in [
+      ('light', AppTheme.light(palette: ThemePalette.sky)),
+      ('dark', AppTheme.dark(palette: ThemePalette.sky)),
+    ]) {
+      testWidgets('보상 팔레트(하늘) $name 는 옛 조리법 그대로', (tester) async {
         await tester.pumpWidget(host(theme));
         await tester.pumpAndSettle();
         final g = gradientOf(tester);

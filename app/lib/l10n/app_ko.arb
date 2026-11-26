@@ -2552,5 +2552,11 @@
   "photoTake": "사진 찍기",
   "photoAlbum": "앨범에서 고르기",
   "photoFile": "사진·대화 파일 고르기",
-  "photoPasteCapture": "복사한 캡처 붙여넣기"
+  "photoPasteCapture": "복사한 캡처 붙여넣기",
+  "gridFolded": "{from}–{to}시 · 일정 없음",
+  "@gridFolded": {"placeholders": {"from": {"type": "int"}, "to": {"type": "int"}}},
+  "gridFoldAgain": "{from}–{to}시 접기",
+  "@gridFoldAgain": {"placeholders": {"from": {"type": "int"}, "to": {"type": "int"}}},
+  "gridZoomIn": "시간 칸 넓게",
+  "gridZoomOut": "시간 칸 좁게"
 }

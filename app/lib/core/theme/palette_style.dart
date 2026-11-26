@@ -30,6 +30,11 @@ class PaletteStyle extends ThemeExtension<PaletteStyle> {
     ],
   );
 
+  /// 흑백 기본 팔레트: 그라데이션 없이 옅은 회색 한 장(테두리가 경계를 낸다, 11-26).
+  factory PaletteStyle.mono(ColorScheme scheme) => PaletteStyle(
+    heroGradientColors: [scheme.surfaceContainer, scheme.surfaceContainer],
+  );
+
   /// 코랄·모카: 좌상단 복숭아빛 코랄(primaryContainer)에서 우하단 꿀빛
   /// (tertiaryContainer)으로 번진다. 세 색 모두 테마 역할에서 나오므로 다크에서는 잉걸불
   /// 같은 갈색 그라데이션이 된다. 시작 색은 바탕(surface) 쪽으로 12% 옮긴다 — 디자인

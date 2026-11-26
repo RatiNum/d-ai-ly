@@ -6,6 +6,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:daily_app/core/theme/accent_colors.dart';
 import 'package:daily_app/core/theme/app_lines.dart';
 import 'package:daily_app/core/theme/app_theme.dart';
 import 'package:daily_app/core/theme/money_colors.dart';
@@ -116,7 +117,7 @@ void main() {
     }
   }
 
-  group('기본 팔레트는 팔레트를 더하기 전 값 그대로', () {
+  group('기본 팔레트는 흑백 + 에메랄드 포인트(11-26)', () {
     // palette 를 안 주면 기본 — 호출부(app_snack_test 등)가 그대로 기본 테마를 받는다.
     test('palette 기본값은 classic', () {
       expect(
@@ -129,6 +130,17 @@ void main() {
       );
     });
 
+    bool gray(Color c) {
+      final r = (c.r * 255).round(), g = (c.g * 255).round();
+      final b = (c.b * 255).round();
+      return (r - g).abs() <= 2 && (g - b).abs() <= 2 && (r - b).abs() <= 2;
+    }
+
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+    }
+
     for (final (name, theme, brightness) in [
       ('light', AppTheme.light(), Brightness.light),
       ('dark', AppTheme.dark(), Brightness.dark),
@@ -136,36 +148,80 @@ void main() {
       test(name, () {
         final isLight = brightness == Brightness.light;
         final scheme = theme.colorScheme;
-        // 색 역할 전부가 시드(인디고)에서 나온 M3 기본 스킴 그대로(copyWith 덮어쓰기 없음).
+        // 바탕·글자·버튼·고른 칸은 색이 없는 회색 단계다.
+        for (final (role, c) in [
+          ('primary', scheme.primary),
+          ('primaryContainer', scheme.primaryContainer),
+          ('secondaryContainer', scheme.secondaryContainer),
+          ('surface', scheme.surface),
+          ('surfaceContainerLow', scheme.surfaceContainerLow),
+          ('surfaceContainer', scheme.surfaceContainer),
+          ('onSurface', scheme.onSurface),
+          ('onSurfaceVariant', scheme.onSurfaceVariant),
+          ('outlineVariant', scheme.outlineVariant),
+          ('scaffold', theme.scaffoldBackgroundColor),
+        ]) {
+          expect(gray(c), isTrue, reason: '$role 는 회색이어야 한다: $c');
+        }
         expect(
-          scheme,
-          ColorScheme.fromSeed(
-            seedColor: AppTheme.seed,
-            brightness: brightness,
-          ),
+          scheme.primary,
+          isLight ? const Color(0xFF111111) : const Color(0xFFF2F2F2),
         );
-        expect(scheme.primary, isNot(const Color(0xFFB4451F)));
+        // 에메랄드는 포인트(tertiary·AccentColors)에만.
+        final accent = theme.extension<AccentColors>()!;
+        expect(accent.accent, isLight ? AppTheme.seed : AppTheme.accentDark);
+        expect(scheme.tertiary, accent.accent);
+        expect(theme.progressIndicatorTheme.color, accent.accent);
+        // 글자·버튼·포인트가 바탕과 갈린다.
+        expect(contrast(scheme.onSurface, scheme.surface), greaterThan(15));
+        expect(contrast(scheme.onPrimary, scheme.primary), greaterThan(15));
+        expect(
+          contrast(scheme.onSurfaceVariant, theme.scaffoldBackgroundColor),
+          greaterThan(4.5),
+        );
+        expect(contrast(accent.onAccent, accent.accent), greaterThan(4.5));
+        expect(
+          contrast(accent.accent, theme.scaffoldBackgroundColor),
+          greaterThan(3),
+          reason: '지금 선·오늘 표시가 바탕 위에서 보인다',
+        );
         // 코랄 전용 손질이 하나도 새지 않았다.
         expect(theme.cardTheme.elevation, 0);
         expect(theme.cardTheme.shadowColor, isNull);
         expect(theme.navigationBarTheme.elevation, 1);
         expect(theme.navigationBarTheme.iconTheme, isNull);
         expect(theme.outlinedButtonTheme.style?.side, isNull);
-        expect(
-          theme.inputDecorationTheme.fillColor,
-          scheme.surfaceContainerHighest.withValues(
-            alpha: isLight ? 0.45 : 0.8,
-          ),
-        );
         expect(theme.dialogTheme.backgroundColor, isNull);
-        expect(theme.dialogTheme.shape, isNull);
         expect(theme.bottomSheetTheme.backgroundColor, isNull);
         expect(
           theme.extension<MoneyColors>(),
           same(isLight ? MoneyColors.light : MoneyColors.dark),
         );
+        // 고른 세그먼트는 검은 칸(다크는 흰 칸)에 반대색 글자.
+        final seg = theme.segmentedButtonTheme.style!;
+        expect(
+          seg.backgroundColor!.resolve({WidgetState.selected}),
+          scheme.primary,
+        );
+        expect(
+          seg.foregroundColor!.resolve({WidgetState.selected}),
+          scheme.onPrimary,
+        );
       });
     }
+
+    test('보상·코랄 팔레트의 포인트는 그 팔레트의 primary', () {
+      for (final p in ThemePalette.values.where(
+        (p) => p != ThemePalette.classic,
+      )) {
+        final t = AppTheme.light(palette: p);
+        expect(
+          t.extension<AccentColors>()!.accent,
+          t.colorScheme.primary,
+          reason: p.name,
+        );
+      }
+    });
   });
 
   group('코랄·모카', () {
