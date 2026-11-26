@@ -120,3 +120,22 @@ def test_usertest_client_is_open_only_when_enabled_and_capped(monkeypatch):
     # 끄면 바로 막힌다.
     monkeypatch.delenv("USERTEST_OPEN")
     assert client.post("/nudge/check", json=payload, headers=web).status_code == 401
+
+
+def test_try_page_closes_when_usertest_open_is_off(monkeypatch):
+    """USERTEST_OPEN 하나를 지우면 웹 테스트 페이지도 닫혔다는 안내로 바뀐다(다시 배포 없이)."""
+    import os
+
+    if not os.path.isdir(main._USERTEST_WEB):
+        return  # 웹 빌드가 없는 환경에서는 경로가 없다.
+    client = _client()
+    monkeypatch.setenv("USERTEST_OPEN", "1")
+    r = client.get("/try/")
+    assert r.status_code == 200 and "flutter" in r.text.lower()
+    assert client.get("/try", follow_redirects=False).status_code in (302, 307)
+
+    monkeypatch.delenv("USERTEST_OPEN")
+    for path in ("/try", "/try/", "/try/main.dart.js"):
+        r = client.get(path, follow_redirects=False)
+        assert r.status_code == 410, path
+        assert "사용자 테스트가 끝났습니다" in r.text

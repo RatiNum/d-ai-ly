@@ -360,6 +360,9 @@ class MonthCalendar extends StatelessWidget {
               key: ValueKey('${month.year}-${month.month}'),
               crossAxisCount: 7,
               shrinkWrap: true,
+              // 여백을 0 으로 못 박는다 — 비우면 GridView 가 MediaQuery 아래 여백(떠 있는
+              // 입력바·탭 막대 높이, 약 170)을 제 안에 더해 달력 칸 아래가 비었다(11-26).
+              padding: EdgeInsets.zero,
               physics: const NeverScrollableScrollPhysics(),
               childAspectRatio: 0.95,
               children: cells,

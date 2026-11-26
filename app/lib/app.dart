@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,6 +45,7 @@ import 'providers/settings_provider.dart';
 import 'shared/app_snack.dart';
 import 'shared/keep_all.dart';
 import 'shared/widgets/demo_stage.dart';
+import 'shared/widgets/web_column.dart';
 import 'app_restart.dart';
 import 'features/quick/quick_entry.dart';
 import 'shared/quick/quick_kind_bar.dart';
@@ -82,9 +84,13 @@ class DailyApp extends ConsumerWidget {
           ),
         );
         // 과제를 켠 웹 사용자 테스트 빌드만 앱 전체를 동의·과제·설문 층으로 감싼다.
-        return kUserTestBuild && kUserTestTasks
-            ? UserTestLayer(child: app)
-            : app;
+        // 넓은 브라우저에서는 휴대폰 폭 기둥 하나로 가운데 세운다(웹만).
+        return WebColumn(
+          enabled: kIsWeb,
+          child: kUserTestBuild && kUserTestTasks
+              ? UserTestLayer(child: app)
+              : app,
+        );
       },
       home: onboarded.when(
         loading: () =>

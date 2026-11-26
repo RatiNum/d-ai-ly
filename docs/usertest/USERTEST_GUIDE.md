@@ -113,7 +113,8 @@ candidates.jsonl 은 전시 기록과 같은 순서로 평가 세트와 기기 �
 
 ## 6. 끝내기와 삭제
 
-- 받기 중단: USERTEST_OPEN 을 지웁니다. 페이지는 열리지만 문장 해석과 기록 전송이 막힙니다. 기록 받기만 따로 멈추려면 USERTEST_ENABLED=0.
+- 페이지 닫기: Railway Variables 에서 USERTEST_OPEN 을 지우거나 0 으로 바꿉니다. 그 순간부터 /try/ 는 앱 대신 "사용자 테스트가 끝났습니다" 안내만 보여 주고(410), 문장 해석과 기록 전송도 막힙니다. 다시 열려면 USERTEST_OPEN=1 로 되돌립니다. 기록 받기만 따로 멈추려면 USERTEST_ENABLED=0.
+- 참가자 브라우저에 남은 기록은 서버에서 지울 수 없습니다. 페이지를 닫으면 아무도 열어 볼 수 없고, 참가자가 브라우저 사이트 데이터를 지우면 사라집니다.
 - 참가자 한 명 삭제(끝 화면의 참여 코드로 요청받았을 때):
 
       curl -s -X DELETE -H "x-admin-token: $ADMIN_TOKEN" https://d-ai-ly-production-826a.up.railway.app/usertest/sessions/<참여코드>
