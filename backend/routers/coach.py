@@ -41,6 +41,7 @@ async def decompose_goal(req: DecomposeRequest) -> DecomposeResponse:
             template_key=req.template_key,
             frequency=req.frequency,
             context=req.context.model_dump() if req.context else None,
+            preferences=req.preferences.model_dump() if req.preferences else None,
         )
         tasks = [TaskItem(**t) for t in result["tasks"]]
         return DecomposeResponse(

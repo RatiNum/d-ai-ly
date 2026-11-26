@@ -6541,6 +6541,336 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{time}로 정했어요'**
   String fixTimeSet(String time);
+
+  /// No description provided for @rewardNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 보상 · Lv.{level} {name}'**
+  String rewardNext(int level, String name);
+
+  /// No description provided for @rewardAllOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'모든 보상을 열었어요'**
+  String get rewardAllOpen;
+
+  /// No description provided for @rewardLevelUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'레벨 {level} 달성!'**
+  String rewardLevelUp(int level);
+
+  /// No description provided for @rewardNewOpened.
+  ///
+  /// In ko, this message translates to:
+  /// **'새로 열린 보상: {names}'**
+  String rewardNewOpened(String names);
+
+  /// No description provided for @rewardSeeAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'보상 보기'**
+  String get rewardSeeAll;
+
+  /// No description provided for @rewardOk.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인'**
+  String get rewardOk;
+
+  /// No description provided for @rewardEquip.
+  ///
+  /// In ko, this message translates to:
+  /// **'달기'**
+  String get rewardEquip;
+
+  /// No description provided for @rewardEquipped.
+  ///
+  /// In ko, this message translates to:
+  /// **'달고 있음'**
+  String get rewardEquipped;
+
+  /// No description provided for @rewardEquippedToast.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 스티커를 달았어요'**
+  String rewardEquippedToast(String name);
+
+  /// No description provided for @rewardApplyTheme.
+  ///
+  /// In ko, this message translates to:
+  /// **'테마 적용'**
+  String get rewardApplyTheme;
+
+  /// No description provided for @rewardThemeApplied.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 테마를 적용했어요'**
+  String rewardThemeApplied(String name);
+
+  /// No description provided for @rewardInUse.
+  ///
+  /// In ko, this message translates to:
+  /// **'사용 중'**
+  String get rewardInUse;
+
+  /// No description provided for @rewardLockedAt.
+  ///
+  /// In ko, this message translates to:
+  /// **'Lv.{level}에 열려요'**
+  String rewardLockedAt(int level);
+
+  /// No description provided for @rewardStickers.
+  ///
+  /// In ko, this message translates to:
+  /// **'스티커'**
+  String get rewardStickers;
+
+  /// No description provided for @rewardStickersSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 동물이 홈 레벨 카드에 함께 있어요.'**
+  String get rewardStickersSub;
+
+  /// No description provided for @rewardThemes.
+  ///
+  /// In ko, this message translates to:
+  /// **'테마 색'**
+  String get rewardThemes;
+
+  /// No description provided for @rewardThemesSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 전체 색이 바뀌어요. 설정 > 색 팔레트에서도 고를 수 있어요.'**
+  String get rewardThemesSub;
+
+  /// No description provided for @rewardLevelTable.
+  ///
+  /// In ko, this message translates to:
+  /// **'레벨표'**
+  String get rewardLevelTable;
+
+  /// No description provided for @rewardLevelRow.
+  ///
+  /// In ko, this message translates to:
+  /// **'Lv.{level} · {xp} XP부터'**
+  String rewardLevelRow(int level, int xp);
+
+  /// No description provided for @rewardHowToEarn.
+  ///
+  /// In ko, this message translates to:
+  /// **'XP 얻는 법'**
+  String get rewardHowToEarn;
+
+  /// No description provided for @rewardXpRules.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록 1건 +5 · 할 일 완료 +10 · 목표 달성 +100'**
+  String get rewardXpRules;
+
+  /// No description provided for @rewardRecordsStat.
+  ///
+  /// In ko, this message translates to:
+  /// **'기록 {n}건'**
+  String rewardRecordsStat(int n);
+
+  /// No description provided for @stickerChick.
+  ///
+  /// In ko, this message translates to:
+  /// **'병아리'**
+  String get stickerChick;
+
+  /// No description provided for @stickerDog.
+  ///
+  /// In ko, this message translates to:
+  /// **'강아지'**
+  String get stickerDog;
+
+  /// No description provided for @stickerCat.
+  ///
+  /// In ko, this message translates to:
+  /// **'고양이'**
+  String get stickerCat;
+
+  /// No description provided for @stickerRabbit.
+  ///
+  /// In ko, this message translates to:
+  /// **'토끼'**
+  String get stickerRabbit;
+
+  /// No description provided for @stickerBear.
+  ///
+  /// In ko, this message translates to:
+  /// **'곰'**
+  String get stickerBear;
+
+  /// No description provided for @stickerFox.
+  ///
+  /// In ko, this message translates to:
+  /// **'여우'**
+  String get stickerFox;
+
+  /// No description provided for @stickerPanda.
+  ///
+  /// In ko, this message translates to:
+  /// **'판다'**
+  String get stickerPanda;
+
+  /// No description provided for @stickerTiger.
+  ///
+  /// In ko, this message translates to:
+  /// **'호랑이'**
+  String get stickerTiger;
+
+  /// No description provided for @paletteMint.
+  ///
+  /// In ko, this message translates to:
+  /// **'민트'**
+  String get paletteMint;
+
+  /// No description provided for @paletteSky.
+  ///
+  /// In ko, this message translates to:
+  /// **'하늘'**
+  String get paletteSky;
+
+  /// No description provided for @paletteForest.
+  ///
+  /// In ko, this message translates to:
+  /// **'숲'**
+  String get paletteForest;
+
+  /// No description provided for @paletteCherry.
+  ///
+  /// In ko, this message translates to:
+  /// **'체리'**
+  String get paletteCherry;
+
+  /// No description provided for @paletteInk.
+  ///
+  /// In ko, this message translates to:
+  /// **'먹'**
+  String get paletteInk;
+
+  /// No description provided for @paletteLockedSub.
+  ///
+  /// In ko, this message translates to:
+  /// **'Lv.{level}에 열려요 · 보상'**
+  String paletteLockedSub(int level);
+
+  /// No description provided for @planPrefsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'계획 조건'**
+  String get planPrefsTitle;
+
+  /// No description provided for @planPrefsNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'요일·시간을 정하면 그에 맞춰 다시 나눠요'**
+  String get planPrefsNone;
+
+  /// No description provided for @planPrefsEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'조건 정하기'**
+  String get planPrefsEdit;
+
+  /// No description provided for @planPrefsWeekdays.
+  ///
+  /// In ko, this message translates to:
+  /// **'할 수 있는 요일'**
+  String get planPrefsWeekdays;
+
+  /// No description provided for @planPrefsStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'시작일'**
+  String get planPrefsStart;
+
+  /// No description provided for @planPrefsStartToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘부터'**
+  String get planPrefsStartToday;
+
+  /// No description provided for @planPrefsStartFrom.
+  ///
+  /// In ko, this message translates to:
+  /// **'{date}부터'**
+  String planPrefsStartFrom(String date);
+
+  /// No description provided for @planPrefsMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루에 쓸 수 있는 시간'**
+  String get planPrefsMinutes;
+
+  /// No description provided for @planPrefsTimeOfDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'하기 좋은 시간대'**
+  String get planPrefsTimeOfDay;
+
+  /// No description provided for @planPrefsMorning.
+  ///
+  /// In ko, this message translates to:
+  /// **'아침'**
+  String get planPrefsMorning;
+
+  /// No description provided for @planPrefsAfternoon.
+  ///
+  /// In ko, this message translates to:
+  /// **'오후'**
+  String get planPrefsAfternoon;
+
+  /// No description provided for @planPrefsEvening.
+  ///
+  /// In ko, this message translates to:
+  /// **'저녁'**
+  String get planPrefsEvening;
+
+  /// No description provided for @planPrefsNight.
+  ///
+  /// In ko, this message translates to:
+  /// **'밤'**
+  String get planPrefsNight;
+
+  /// No description provided for @planPrefsNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'메모 (예: 주말엔 2시간 가능)'**
+  String get planPrefsNote;
+
+  /// No description provided for @planPrefsApply.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 조건으로 다시 나누기'**
+  String get planPrefsApply;
+
+  /// No description provided for @planPrefsClear.
+  ///
+  /// In ko, this message translates to:
+  /// **'조건 지우기'**
+  String get planPrefsClear;
+
+  /// No description provided for @planPrefsDaily.
+  ///
+  /// In ko, this message translates to:
+  /// **'하루 {time}'**
+  String planPrefsDaily(String time);
+
+  /// No description provided for @planMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}분'**
+  String planMinutes(int n);
+
+  /// No description provided for @planHours.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}시간'**
+  String planHours(int n);
 }
 
 class _AppLocalizationsDelegate

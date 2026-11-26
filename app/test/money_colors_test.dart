@@ -146,6 +146,9 @@ void main() {
             (ThemePalette.coralMocha, Brightness.light) =>
               MoneyColors.coralLight,
             (ThemePalette.coralMocha, Brightness.dark) => MoneyColors.coralDark,
+            // 레벨 보상 팔레트는 기본 팔레트의 가계부 색을 쓴다.
+            (_, Brightness.light) => MoneyColors.light,
+            (_, Brightness.dark) => MoneyColors.dark,
           };
           expect(money, same(expected));
           expect(

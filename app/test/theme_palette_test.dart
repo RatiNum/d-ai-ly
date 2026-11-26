@@ -169,7 +169,8 @@ void main() {
       final handle = tester.ensureSemantics();
       // 기본 언어는 한국어.
       for (final (picked, other) in [('라이트', '다크'), ('한국어', 'English')]) {
-        await tester.ensureVisible(find.text(picked));
+        // 보상 팔레트 줄이 늘어 언어 줄은 처음 화면 밖에 있다 — 내려서 찾는다.
+        await tester.scrollUntilVisible(find.text(picked), 200);
         await tester.pumpAndSettle();
         expect(
           tester.getSemantics(find.text(picked)),

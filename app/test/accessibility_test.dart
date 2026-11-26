@@ -33,6 +33,7 @@ import 'package:daily_app/providers/today_provider.dart';
 import 'package:daily_app/shared/round_check.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:daily_app/features/rewards/data/rewards_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(
@@ -504,6 +505,9 @@ void main() {
                 rewardStatsProvider.overrideWith(
                   (ref) async => const RewardStats(),
                 ),
+                rewardStateProvider.overrideWith(
+                  (ref) async => const RewardState(stats: RewardStats()),
+                ),
               ],
               child: MaterialApp(
                 theme: theme,
@@ -516,6 +520,9 @@ void main() {
           );
           await tester.pumpAndSettle();
           final bg = theme.scaffoldBackgroundColor;
+          // 배지는 스티커·테마 색·레벨표 아래에 있다 — 내려서 본다.
+          await tester.drag(find.byType(ListView), const Offset(0, -4000));
+          await tester.pumpAndSettle();
           final locked = find.text('미획득');
           expect(locked, findsWidgets);
           for (final t in tester.widgetList<Text>(locked)) {

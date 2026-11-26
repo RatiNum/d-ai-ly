@@ -22,6 +22,7 @@ class CoachApiService {
     String? templateKey,
     String? frequency,
     LifeContext? context,
+    PlanPreferences? preferences,
   }) async {
     final res = await _dio.post(
       ApiConstants.coachDecompose,
@@ -35,6 +36,8 @@ class CoachApiService {
         'template_key': templateKey,
         'frequency': frequency,
         if (context != null && !context.isEmpty) 'context': context.toJson(),
+        if (preferences != null && !preferences.isEmpty)
+          'preferences': preferences.toJson(),
       },
     );
     return DecomposeResult.fromJson(res.data as Map<String, dynamic>);

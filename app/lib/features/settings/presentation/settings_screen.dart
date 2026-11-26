@@ -3,6 +3,10 @@ import 'dart:io' show File;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/services/rewards_service.dart';
+import '../../../providers/rewards_provider.dart';
+import '../../rewards/presentation/rewards_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -55,17 +59,12 @@ class SettingsScreen extends ConsumerWidget {
     ThemeChoice.auto => l.themeAuto,
   };
 
-  static String _paletteLabel(AppLocalizations l, ThemePalette p) =>
-      switch (p) {
-        ThemePalette.classic => l.paletteClassic,
-        ThemePalette.coralMocha => l.paletteCoral,
-      };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.watch(themeControllerProvider);
     final palette = ref.watch(paletteControllerProvider);
     final language = ref.watch(languageControllerProvider);
+    final level = ref.watch(rewardStateProvider).valueOrNull?.level ?? 1;
     final l = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l.setTitle)),
@@ -101,19 +100,37 @@ class SettingsScreen extends ConsumerWidget {
           for (final p in ThemePalette.values)
             // 체크 아이콘만으로는 화면 낭독기가 고른 줄을 모른다 — 선택 상태를 알린다.
             // MergeSemantics 로 이름·누르기·선택됨을 한 노드로 읽게 한다.
-            MergeSemantics(
-              child: Semantics(
-                selected: p == palette,
-                inMutuallyExclusiveGroup: true,
-                child: ListTile(
-                  leading: _PaletteSwatch(palette: p),
-                  title: Text(_paletteLabel(l, p)),
-                  trailing: p == palette ? const Icon(Icons.check) : null,
-                  onTap: () =>
-                      ref.read(paletteControllerProvider.notifier).set(p),
+            // 레벨 보상 팔레트는 그 레벨에 닿기 전까지 잠겨 있다(보상 화면에서도 고른다).
+            if (RewardsService.paletteUnlocked(p, level))
+              MergeSemantics(
+                child: Semantics(
+                  selected: p == palette,
+                  inMutuallyExclusiveGroup: true,
+                  child: ListTile(
+                    leading: _PaletteSwatch(palette: p),
+                    title: Text(paletteLabel(l, p)),
+                    trailing: p == palette ? const Icon(Icons.check) : null,
+                    onTap: () =>
+                        ref.read(paletteControllerProvider.notifier).set(p),
+                  ),
+                ),
+              )
+            else
+              ListTile(
+                enabled: false,
+                leading: Opacity(
+                  opacity: 0.4,
+                  child: _PaletteSwatch(palette: p),
+                ),
+                title: Text(paletteLabel(l, p)),
+                subtitle: Text(
+                  l.paletteLockedSub(RewardsService.paletteUnlockLevel(p)),
+                ),
+                trailing: const Icon(Icons.lock_outline),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const RewardsScreen()),
                 ),
               ),
-            ),
           const Divider(),
           ListTile(
             title: Text(

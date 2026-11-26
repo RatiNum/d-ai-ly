@@ -1,14 +1,20 @@
 """coach_schema.py — COACH 실행 라우터(/coach/*) 요청·응답 모델."""
 from typing import Annotated, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # 요청 상한 — 실사용보다 한참 넉넉하게. 목적은 추출 가능한 앱 키로 긴 본문·긴 목록을
 # 보내 프롬프트(토큰 비용)를 부풀리는 것을 모델 호출 전에 422 로 끊는 것이다.
 MAX_TITLE_CHARS = 200
 MAX_TASKS = 500        # 남은 태스크(분해는 12개 안팎, 템플릿도 수십 개)
 MAX_DATES = 366        # 배정 제외 날짜(1년치)
+MAX_NOTE_CHARS = 200   # 계획 조건 자유 메모
 ShortStr = Annotated[str, Field(max_length=32)]  # 날짜·유형·모드 같은 짧은 값
+
+# 계획 조건 — 하루에 쓸 수 있는 시간(분)은 이 범위로 자르고, 시간대는 이 넷만 받는다.
+MIN_MINUTES_PER_DAY = 10
+MAX_MINUTES_PER_DAY = 480
+TIME_OF_DAY = ("morning", "afternoon", "evening", "night")
 
 
 class TaskItem(BaseModel):
@@ -16,6 +22,8 @@ class TaskItem(BaseModel):
     title: str
     scheduled_date: Optional[str] = None  # YYYY-MM-DD
     is_done: bool = False
+    # 예상 소요 시간(분). 계획 조건에 하루 시간(minutes_per_day)이 있을 때만 채운다.
+    minutes: Optional[int] = None
 
 
 class RemainingTask(TaskItem):
@@ -37,6 +45,45 @@ class LifeContext(BaseModel):
     busy_dates: list[ShortStr] = Field(default_factory=list, max_length=60)
 
 
+class PlanPreferences(BaseModel):
+    """사용자가 직접 고른 계획 조건. 자동으로 추정한 LifeContext 보다 우선한다.
+
+    요일은 1=월 … 7=일. 모든 값은 선택이며, 비어 있으면 그 조건은 없는 것으로 본다.
+    """
+    weekdays: list[int] = Field(default_factory=list, max_length=7)  # 할 수 있다고 고른 요일(비면 제한 없음)
+    start_date: Optional[ShortStr] = None   # 시작하고 싶은 날 YYYY-MM-DD(없으면 요청의 start_date)
+    minutes_per_day: Optional[int] = None   # 하루에 쓸 수 있는 시간(분), 10~480 으로 자른다
+    time_of_day: Optional[ShortStr] = None  # morning / afternoon / evening / night
+    note: Optional[str] = Field(default=None, max_length=MAX_NOTE_CHARS)  # 자유 메모(예: "주말엔 2시간 가능")
+
+    @field_validator("weekdays")
+    @classmethod
+    def _valid_weekdays(cls, v: list[int]) -> list[int]:
+        # 1~7 밖은 버리고, 중복을 없애고, 정렬한다.
+        return sorted({d for d in v if 1 <= d <= 7})
+
+    @field_validator("minutes_per_day")
+    @classmethod
+    def _clamp_minutes(cls, v: Optional[int]) -> Optional[int]:
+        # 범위 밖이라고 버리지 않는다 — 10~480 으로 자른다.
+        if v is None:
+            return None
+        return max(MIN_MINUTES_PER_DAY, min(v, MAX_MINUTES_PER_DAY))
+
+    @field_validator("time_of_day")
+    @classmethod
+    def _known_time_of_day(cls, v: Optional[str]) -> Optional[str]:
+        # 넷 중 하나가 아니면 고르지 않은 것으로 본다.
+        v = (v or "").strip().lower()
+        return v if v in TIME_OF_DAY else None
+
+    @field_validator("note")
+    @classmethod
+    def _strip_note(cls, v: Optional[str]) -> Optional[str]:
+        v = (v or "").strip()
+        return v or None
+
+
 class DecomposeRequest(BaseModel):
     """create_goal hint 를 앱이 해소한 뒤 보내는 목표 분해 요청."""
     title: str = Field(max_length=MAX_TITLE_CHARS)
@@ -49,6 +96,7 @@ class DecomposeRequest(BaseModel):
     template_key: Optional[str] = Field(default=None, max_length=64)  # 자격증 등 표준 커리큘럼 키
     frequency: Optional[ShortStr] = None   # cadence 힌트: daily / 3x_week / 1x_week 등
     context: Optional[LifeContext] = None  # 맥락 인식 분해(없으면 예전 분해)
+    preferences: Optional[PlanPreferences] = None  # 사용자가 고른 계획 조건(없으면 예전 분해)
 
 
 class DecomposeResponse(BaseModel):

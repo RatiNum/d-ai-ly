@@ -25,6 +25,7 @@ class _FakeCoachRepository extends CoachRepository {
     String? templateKey,
     String? frequency,
     LifeContext? context,
+    PlanPreferences? preferences,
   }) async {
     lastContext = context;
     decomposed.add((
@@ -53,6 +54,7 @@ class _FakeCoachRepository extends CoachRepository {
     List<String> blockedDates = const [],
     String? templateKey,
     required List<GoalTask> tasks,
+    String Function(int minutes)? minutesLabel,
   }) async {
     confirmedTitle = title;
     confirmed = tasks;

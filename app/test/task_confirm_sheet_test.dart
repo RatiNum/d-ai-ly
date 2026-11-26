@@ -28,6 +28,7 @@ class _FailingRepo extends CoachRepository {
     String? templateKey,
     String? frequency,
     LifeContext? context,
+    PlanPreferences? preferences,
   }) async => throw error;
 }
 
@@ -58,6 +59,7 @@ class _PlanRepo extends CoachRepository {
     String? templateKey,
     String? frequency,
     LifeContext? context,
+    PlanPreferences? preferences,
   }) async => DecomposeResult(success: true, totalWeeks: 1, tasks: tasks);
 }
 
@@ -73,6 +75,7 @@ class _Repo extends CoachRepository {
     List<String> blockedDates = const [],
     String? templateKey,
     required List<GoalTask> tasks,
+    String Function(int minutes)? minutesLabel,
   }) async {
     confirmed = tasks;
     return 1;

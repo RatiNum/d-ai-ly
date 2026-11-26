@@ -3933,4 +3933,197 @@ class AppLocalizationsEn extends AppLocalizations {
   String fixTimeSet(String time) {
     return 'Set to $time';
   }
+
+  @override
+  String rewardNext(int level, String name) {
+    return 'Next reward · Lv.$level $name';
+  }
+
+  @override
+  String get rewardAllOpen => 'All rewards unlocked';
+
+  @override
+  String rewardLevelUp(int level) {
+    return 'Level $level!';
+  }
+
+  @override
+  String rewardNewOpened(String names) {
+    return 'New: $names';
+  }
+
+  @override
+  String get rewardSeeAll => 'See rewards';
+
+  @override
+  String get rewardOk => 'OK';
+
+  @override
+  String get rewardEquip => 'Use';
+
+  @override
+  String get rewardEquipped => 'In use';
+
+  @override
+  String rewardEquippedToast(String name) {
+    return '$name sticker is on';
+  }
+
+  @override
+  String get rewardApplyTheme => 'Apply theme';
+
+  @override
+  String rewardThemeApplied(String name) {
+    return '$name theme applied';
+  }
+
+  @override
+  String get rewardInUse => 'In use';
+
+  @override
+  String rewardLockedAt(int level) {
+    return 'Unlocks at Lv.$level';
+  }
+
+  @override
+  String get rewardStickers => 'Stickers';
+
+  @override
+  String get rewardStickersSub => 'Your pick sits on the home level card.';
+
+  @override
+  String get rewardThemes => 'Theme colors';
+
+  @override
+  String get rewardThemesSub =>
+      'Changes the whole app\'s color. Also in Settings > Color palette.';
+
+  @override
+  String get rewardLevelTable => 'Levels';
+
+  @override
+  String rewardLevelRow(int level, int xp) {
+    return 'Lv.$level · from $xp XP';
+  }
+
+  @override
+  String get rewardHowToEarn => 'How to earn XP';
+
+  @override
+  String get rewardXpRules => 'Record +5 · Task done +10 · Goal achieved +100';
+
+  @override
+  String rewardRecordsStat(int n) {
+    return '$n records';
+  }
+
+  @override
+  String get stickerChick => 'Chick';
+
+  @override
+  String get stickerDog => 'Puppy';
+
+  @override
+  String get stickerCat => 'Kitten';
+
+  @override
+  String get stickerRabbit => 'Bunny';
+
+  @override
+  String get stickerBear => 'Bear';
+
+  @override
+  String get stickerFox => 'Fox';
+
+  @override
+  String get stickerPanda => 'Panda';
+
+  @override
+  String get stickerTiger => 'Tiger';
+
+  @override
+  String get paletteMint => 'Mint';
+
+  @override
+  String get paletteSky => 'Sky';
+
+  @override
+  String get paletteForest => 'Forest';
+
+  @override
+  String get paletteCherry => 'Cherry';
+
+  @override
+  String get paletteInk => 'Ink';
+
+  @override
+  String paletteLockedSub(int level) {
+    return 'Unlocks at Lv.$level · reward';
+  }
+
+  @override
+  String get planPrefsTitle => 'Plan conditions';
+
+  @override
+  String get planPrefsNone =>
+      'Set days and time, and the plan is split to fit them';
+
+  @override
+  String get planPrefsEdit => 'Set conditions';
+
+  @override
+  String get planPrefsWeekdays => 'Days you can do it';
+
+  @override
+  String get planPrefsStart => 'Start date';
+
+  @override
+  String get planPrefsStartToday => 'From today';
+
+  @override
+  String planPrefsStartFrom(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String get planPrefsMinutes => 'Time you can spend a day';
+
+  @override
+  String get planPrefsTimeOfDay => 'Best time of day';
+
+  @override
+  String get planPrefsMorning => 'Morning';
+
+  @override
+  String get planPrefsAfternoon => 'Afternoon';
+
+  @override
+  String get planPrefsEvening => 'Evening';
+
+  @override
+  String get planPrefsNight => 'Night';
+
+  @override
+  String get planPrefsNote => 'Note (e.g. 2 hours on weekends)';
+
+  @override
+  String get planPrefsApply => 'Re-split with these conditions';
+
+  @override
+  String get planPrefsClear => 'Clear conditions';
+
+  @override
+  String planPrefsDaily(String time) {
+    return '$time a day';
+  }
+
+  @override
+  String planMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String planHours(int n) {
+    return '$n h';
+  }
 }

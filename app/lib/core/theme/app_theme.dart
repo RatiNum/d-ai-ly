@@ -50,7 +50,21 @@ class AppTheme {
           brightness: brightness,
         ),
         ThemePalette.coralMocha => _coralScheme(brightness),
+        // 레벨 보상 팔레트 — 기본 팔레트와 같은 조리법(시드 하나에서 색 역할 전부)이다.
+        _ => ColorScheme.fromSeed(
+          seedColor: rewardSeeds[palette]!,
+          brightness: brightness,
+        ),
       };
+
+  /// 레벨 보상으로 여는 팔레트의 시드 색.
+  static const Map<ThemePalette, Color> rewardSeeds = {
+    ThemePalette.mint: Color(0xFF14A08A),
+    ThemePalette.sky: Color(0xFF2F80ED),
+    ThemePalette.forest: Color(0xFF3B8B44),
+    ThemePalette.cherry: Color(0xFFD0457A),
+    ThemePalette.ink: Color(0xFF56606E),
+  };
 
   /// 코랄(주색)·모카 브라운(보조)·꿀빛 골드(3차)에 따뜻한 아이보리 면. 시드에서 뽑은 뒤
   /// 색 역할을 직접 정한다 — 수치는 대비(app_theme_test·money_colors_test)·색각 검증을
@@ -151,9 +165,9 @@ class AppTheme {
     // 하드코딩 F6F6FB 와 거의 같은 색), 코랄은 크림(그 위에 희고 따뜻한 카드가 종이처럼 뜬다).
     final bg = isLight ? scheme.surfaceContainerLow : scheme.surface;
     final money = switch (palette) {
-      ThemePalette.classic => isLight ? MoneyColors.light : MoneyColors.dark,
       ThemePalette.coralMocha =>
         isLight ? MoneyColors.coralLight : MoneyColors.coralDark,
+      _ => isLight ? MoneyColors.light : MoneyColors.dark,
     };
     final style = coral
         ? PaletteStyle.coralMocha(scheme)

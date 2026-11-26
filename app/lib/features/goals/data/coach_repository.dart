@@ -28,6 +28,7 @@ class CoachRepository {
     String? templateKey,
     String? frequency,
     LifeContext? context,
+    PlanPreferences? preferences,
   }) {
     return api.decompose(
       title: title,
@@ -39,6 +40,7 @@ class CoachRepository {
       templateKey: templateKey,
       frequency: frequency,
       context: context,
+      preferences: preferences,
     );
   }
 
@@ -52,6 +54,7 @@ class CoachRepository {
     List<String> blockedDates = const [],
     String? templateKey,
     required List<GoalTask> tasks,
+    String Function(int minutes)? minutesLabel,
   }) async {
     final db = await DatabaseHelper.database;
     return db.transaction((txn) async {
@@ -71,7 +74,10 @@ class CoachRepository {
       for (final t in tasks) {
         batch.insert('tasks', {
           'goal_id': goalId,
-          'title': t.title,
+          // 하루 시간을 정해 나눈 태스크는 예상 시간을 제목 끝에 남긴다(할 일 목록에서 보이게).
+          'title': t.minutes == null
+              ? t.title
+              : '${t.title} (${(minutesLabel ?? _minutesKo)(t.minutes!)})',
           'scheduled_date': t.scheduledDate,
           'is_done': 0,
           'week_number': t.weekNumber,
@@ -149,3 +155,5 @@ class CoachRepository {
     await GoalsRepository().recomputeProgress(goalId);
   }
 }
+
+String _minutesKo(int m) => '$m분';

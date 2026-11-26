@@ -61,6 +61,8 @@ void invalidateMoneyRelated(
   final m = month ?? todayYm();
   if (expense) ref.invalidate(expensesProvider(m));
   if (income) ref.invalidate(incomesProvider(m));
+  // 기록 1건 = XP 5 — 홈 레벨 카드도 같이 다시 센다.
+  ref.invalidate(rewardStatsProvider);
   // 홈스크린 위젯의 '이번 달 지출/예산' 도 같은 시점에 최신화(실패 무해 best-effort).
   unawaited(WidgetService.update());
 }
@@ -76,6 +78,7 @@ void invalidateMoneyRelatedIn(
   final m = month ?? todayYm();
   if (expense) container.invalidate(expensesProvider(m));
   if (income) container.invalidate(incomesProvider(m));
+  container.invalidate(rewardStatsProvider);
   unawaited(WidgetService.update());
 }
 
@@ -88,6 +91,7 @@ void notifyMoneyChanged() {
 void invalidateCalendarRelated(WidgetRef ref) {
   ref.invalidate(calendarEventsProvider);
   ref.invalidate(todayEventsProvider);
+  ref.invalidate(rewardStatsProvider);
   // 홈스크린 위젯도 같은 변경 시점에 최신화(실패 무해 best-effort).
   unawaited(WidgetService.update());
 }
@@ -97,5 +101,6 @@ void invalidateCalendarRelated(WidgetRef ref) {
 void invalidateCalendarRelatedIn(ProviderContainer container) {
   container.invalidate(calendarEventsProvider);
   container.invalidate(todayEventsProvider);
+  container.invalidate(rewardStatsProvider);
   unawaited(WidgetService.update());
 }

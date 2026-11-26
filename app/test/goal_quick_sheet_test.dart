@@ -60,6 +60,7 @@ class _Coach extends CoachRepository {
     String? templateKey,
     String? frequency,
     LifeContext? context,
+    PlanPreferences? preferences,
   }) async {
     asked++;
     final wait = hold;
@@ -85,6 +86,7 @@ class _Coach extends CoachRepository {
     List<String> blockedDates = const [],
     String? templateKey,
     required List<GoalTask> tasks,
+    String Function(int minutes)? minutesLabel,
   }) async {
     confirmed.add((
       title: title,
@@ -124,6 +126,7 @@ class _Plan extends GoalPlanController {
     List<String> blockedDates = const [],
     String? templateKey,
     String? frequency,
+    PlanPreferences? preferences,
   }) {
     calls.add((
       path: 'generate',

@@ -40,6 +40,15 @@ class GoalPlanState {
   /// 분해에 반영한 생활 패턴(맥락 인식 분해). 시트가 '바쁜 화·목을 피해…'를 보여 준다.
   final LifeContext? context;
 
+  /// 사용자가 정한 계획 조건(요일·시작일·하루 시간·시간대·메모). 다시 나눌 때 그대로 쓴다.
+  final PlanPreferences? preferences;
+
+  /// 서버가 맥락·조건을 어떻게 반영했는지 한 줄(조건을 정했을 때 서버가 만든다).
+  final String contextNote;
+
+  /// 다시 나눌 때 쓰는 습관 빈도 힌트.
+  final String? frequency;
+
   const GoalPlanState({
     this.loading = false,
     this.totalWeeks = 0,
@@ -54,6 +63,9 @@ class GoalPlanState {
     this.blockedDates = const [],
     this.templateKey,
     this.context,
+    this.preferences,
+    this.contextNote = '',
+    this.frequency,
   });
 
   bool get hasPlan => title != null;
@@ -72,6 +84,9 @@ class GoalPlanState {
     blockedDates: blockedDates,
     templateKey: templateKey,
     context: context,
+    preferences: preferences,
+    contextNote: contextNote,
+    frequency: frequency,
   );
 }
 
@@ -94,10 +109,14 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     List<String> blockedDates = const [],
     String? templateKey,
     String? frequency,
+    PlanPreferences? preferences,
   }) async {
     state = const GoalPlanState(loading: true);
     try {
       final context = await _loadContext();
+      final prefs = preferences == null || preferences.isEmpty
+          ? null
+          : preferences;
       final plan = await _repo.decomposePlan(
         title: title,
         type: type,
@@ -107,6 +126,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
         templateKey: templateKey,
         frequency: frequency,
         context: context,
+        preferences: prefs,
       );
       state = GoalPlanState(
         totalWeeks: plan.totalWeeks,
@@ -119,6 +139,9 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
         blockedDates: blockedDates,
         templateKey: templateKey,
         context: context.isEmpty ? null : context,
+        preferences: prefs,
+        contextNote: prefs == null ? '' : plan.contextNote,
+        frequency: frequency,
       );
     } catch (e) {
       final gate = e is DioException ? GateDenied.tryParse(e) : null;
@@ -199,6 +222,24 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     );
   }
 
+  /// 지금 계획을 [preferences] 조건으로 다시 나눈다(서버 분해). 템플릿 계획도 같은 키로
+  /// 서버에 보낸다 — 서버가 표준 커리큘럼을 조건에 맞춰 다시 배치한다.
+  Future<void> regenerate(PlanPreferences preferences) async {
+    final s = state;
+    final title = s.title;
+    if (title == null) return;
+    await generate(
+      title: title,
+      type: s.type ?? 'project',
+      deadline: s.deadline,
+      targetValue: s.targetValue,
+      blockedDates: s.blockedDates,
+      templateKey: s.templateKey,
+      frequency: s.frequency,
+      preferences: preferences,
+    );
+  }
+
   void toggle(int index) {
     final tasks = [...state.tasks];
     tasks[index] = tasks[index].copyWith(selected: !tasks[index].selected);
@@ -213,7 +254,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
   int? lastConfirmedGoalId;
 
   /// 선택된 태스크로 목표+태스크를 비로소 생성한다.
-  Future<bool> confirm() async {
+  Future<bool> confirm({String Function(int minutes)? minutesLabel}) async {
     final title = state.title;
     if (title == null) return false;
     final selected = state.tasks.where((t) => t.selected).toList();
@@ -226,6 +267,7 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
       blockedDates: state.blockedDates,
       templateKey: state.templateKey,
       tasks: selected,
+      minutesLabel: minutesLabel,
     );
     confirmedCount++;
     state = const GoalPlanState();

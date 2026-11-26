@@ -13,6 +13,7 @@ import '../../search/presentation/search_screen.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../suggestions/widgets/time_pattern_card.dart';
 import '../../../shared/keep_all.dart';
+import '../../../shared/widgets/brand_mark.dart';
 import '../../../shared/widgets/type_badge.dart';
 import '../widgets/hero_card.dart';
 import '../widgets/overdue_banner.dart';
@@ -30,53 +31,76 @@ class HomeScreen extends ConsumerWidget {
     final unread = ref.watch(unreadNudgeCountProvider).valueOrNull ?? 0;
     final l = AppLocalizations.of(context)!;
     return Scaffold(
+      // 가운데 D-AI-LY 마크, 왼쪽은 기록하기(일기·대화 가져오기·리포트), 오른쪽은
+      // 확인하기(알림·검색·설정). 마크가 정확히 가운데에 오도록 양쪽을 같은 폭으로 나눈다.
       appBar: AppBar(
-        title: const Text('D-AI-LY'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_note),
-            tooltip: l.diaryTooltip,
-            onPressed: () => DiarySheet.show(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.forum_outlined),
-            tooltip: l.chatImportTooltip,
-            onPressed: () => openChatImport(context, ref),
-          ),
-          IconButton(
-            icon: const Icon(Icons.insights_outlined),
-            tooltip: l.reportTooltip,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const WeeklyReportScreen()),
+        automaticallyImplyLeading: false,
+        titleSpacing: 4,
+        title: Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  _HeaderButton(
+                    icon: const Icon(Icons.edit_note),
+                    tooltip: l.diaryTooltip,
+                    onPressed: () => DiarySheet.show(context),
+                  ),
+                  _HeaderButton(
+                    icon: const Icon(Icons.forum_outlined),
+                    tooltip: l.chatImportTooltip,
+                    onPressed: () => openChatImport(context, ref),
+                  ),
+                  _HeaderButton(
+                    icon: const Icon(Icons.insights_outlined),
+                    tooltip: l.reportTooltip,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const WeeklyReportScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            icon: unread > 0
-                ? Badge(
-                    label: Text('$unread'),
-                    child: const Icon(Icons.notifications),
-                  )
-                : const Icon(Icons.notifications_none),
-            tooltip: l.tooltipNudge,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const NudgeInboxScreen())),
-          ),
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: l.tooltipSearch,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
-          ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: l.tooltipSettings,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
-          ),
-        ],
+            const BrandMark(size: 24),
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  _HeaderButton(
+                    icon: unread > 0
+                        ? Badge(
+                            label: Text('$unread'),
+                            child: const Icon(Icons.notifications),
+                          )
+                        : const Icon(Icons.notifications_none),
+                    tooltip: l.tooltipNudge,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const NudgeInboxScreen(),
+                      ),
+                    ),
+                  ),
+                  _HeaderButton(
+                    icon: const Icon(Icons.search),
+                    tooltip: l.tooltipSearch,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SearchScreen()),
+                    ),
+                  ),
+                  _HeaderButton(
+                    icon: const Icon(Icons.settings),
+                    tooltip: l.tooltipSettings,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -199,4 +223,28 @@ class _HomeGoalCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// 머리줄 아이콘 — 폭이 좁은 휴대폰(360pt)에서도 양쪽 세 개씩과 가운데 마크가 한 줄에
+/// 들어가도록 기본(48)보다 조금 촘촘하게(40) 둔다. 누르는 영역은 40pt 로 유지된다.
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final Widget icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: icon,
+    tooltip: tooltip,
+    onPressed: onPressed,
+    visualDensity: VisualDensity.compact,
+    constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+    padding: EdgeInsets.zero,
+  );
 }

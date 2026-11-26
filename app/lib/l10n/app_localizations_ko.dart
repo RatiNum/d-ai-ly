@@ -3778,4 +3778,195 @@ class AppLocalizationsKo extends AppLocalizations {
   String fixTimeSet(String time) {
     return '$time로 정했어요';
   }
+
+  @override
+  String rewardNext(int level, String name) {
+    return '다음 보상 · Lv.$level $name';
+  }
+
+  @override
+  String get rewardAllOpen => '모든 보상을 열었어요';
+
+  @override
+  String rewardLevelUp(int level) {
+    return '레벨 $level 달성!';
+  }
+
+  @override
+  String rewardNewOpened(String names) {
+    return '새로 열린 보상: $names';
+  }
+
+  @override
+  String get rewardSeeAll => '보상 보기';
+
+  @override
+  String get rewardOk => '확인';
+
+  @override
+  String get rewardEquip => '달기';
+
+  @override
+  String get rewardEquipped => '달고 있음';
+
+  @override
+  String rewardEquippedToast(String name) {
+    return '$name 스티커를 달았어요';
+  }
+
+  @override
+  String get rewardApplyTheme => '테마 적용';
+
+  @override
+  String rewardThemeApplied(String name) {
+    return '$name 테마를 적용했어요';
+  }
+
+  @override
+  String get rewardInUse => '사용 중';
+
+  @override
+  String rewardLockedAt(int level) {
+    return 'Lv.$level에 열려요';
+  }
+
+  @override
+  String get rewardStickers => '스티커';
+
+  @override
+  String get rewardStickersSub => '고른 동물이 홈 레벨 카드에 함께 있어요.';
+
+  @override
+  String get rewardThemes => '테마 색';
+
+  @override
+  String get rewardThemesSub => '앱 전체 색이 바뀌어요. 설정 > 색 팔레트에서도 고를 수 있어요.';
+
+  @override
+  String get rewardLevelTable => '레벨표';
+
+  @override
+  String rewardLevelRow(int level, int xp) {
+    return 'Lv.$level · $xp XP부터';
+  }
+
+  @override
+  String get rewardHowToEarn => 'XP 얻는 법';
+
+  @override
+  String get rewardXpRules => '기록 1건 +5 · 할 일 완료 +10 · 목표 달성 +100';
+
+  @override
+  String rewardRecordsStat(int n) {
+    return '기록 $n건';
+  }
+
+  @override
+  String get stickerChick => '병아리';
+
+  @override
+  String get stickerDog => '강아지';
+
+  @override
+  String get stickerCat => '고양이';
+
+  @override
+  String get stickerRabbit => '토끼';
+
+  @override
+  String get stickerBear => '곰';
+
+  @override
+  String get stickerFox => '여우';
+
+  @override
+  String get stickerPanda => '판다';
+
+  @override
+  String get stickerTiger => '호랑이';
+
+  @override
+  String get paletteMint => '민트';
+
+  @override
+  String get paletteSky => '하늘';
+
+  @override
+  String get paletteForest => '숲';
+
+  @override
+  String get paletteCherry => '체리';
+
+  @override
+  String get paletteInk => '먹';
+
+  @override
+  String paletteLockedSub(int level) {
+    return 'Lv.$level에 열려요 · 보상';
+  }
+
+  @override
+  String get planPrefsTitle => '계획 조건';
+
+  @override
+  String get planPrefsNone => '요일·시간을 정하면 그에 맞춰 다시 나눠요';
+
+  @override
+  String get planPrefsEdit => '조건 정하기';
+
+  @override
+  String get planPrefsWeekdays => '할 수 있는 요일';
+
+  @override
+  String get planPrefsStart => '시작일';
+
+  @override
+  String get planPrefsStartToday => '오늘부터';
+
+  @override
+  String planPrefsStartFrom(String date) {
+    return '$date부터';
+  }
+
+  @override
+  String get planPrefsMinutes => '하루에 쓸 수 있는 시간';
+
+  @override
+  String get planPrefsTimeOfDay => '하기 좋은 시간대';
+
+  @override
+  String get planPrefsMorning => '아침';
+
+  @override
+  String get planPrefsAfternoon => '오후';
+
+  @override
+  String get planPrefsEvening => '저녁';
+
+  @override
+  String get planPrefsNight => '밤';
+
+  @override
+  String get planPrefsNote => '메모 (예: 주말엔 2시간 가능)';
+
+  @override
+  String get planPrefsApply => '이 조건으로 다시 나누기';
+
+  @override
+  String get planPrefsClear => '조건 지우기';
+
+  @override
+  String planPrefsDaily(String time) {
+    return '하루 $time';
+  }
+
+  @override
+  String planMinutes(int n) {
+    return '$n분';
+  }
+
+  @override
+  String planHours(int n) {
+    return '$n시간';
+  }
 }
