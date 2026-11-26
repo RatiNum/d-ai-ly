@@ -69,6 +69,12 @@ const quickFixShown = ampmCorrectionShown;
 /// 바깥 테두리(1.4) 안쪽 모서리 — 바깥과 같은 중심으로 맞춘다.
 const double _innerRadius = AppRadius.xl - 1.4;
 
+/// 입력 줄의 좌우 여백 — 끝 버튼(48 안의 40)의 눈에 보이는 간격이 위아래(4 + 4)와 같다.
+const double _sidePad = 4;
+
+/// 칩 줄·초안 줄의 좌우 여백(입력 줄을 넓히기 전 값).
+const double _rowInset = 16;
+
 class BottomInputBar extends ConsumerStatefulWidget {
   const BottomInputBar({super.key, this.contextTab = 'home'});
 
@@ -1039,7 +1045,12 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
           // 입력바가 스크롤 콘텐츠 위에 떠 있어 뒤 내용이 실제로 비쳐 보인다.
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            // 양 끝 동그라미 버튼(+·마이크, 48 안의 40)이 위아래와 같은 8pt 간격으로 알약 끝에
+            // 맞게 좌우 여백을 4 로 둔다(11-26, 예전 16 이라 버튼이 안쪽으로 들어가 보였다).
+            padding: const EdgeInsets.symmetric(
+              horizontal: _sidePad,
+              vertical: 4,
+            ),
             decoration: BoxDecoration(
               color: scheme.surface.withValues(alpha: isLight ? 0.75 : 0.65),
               borderRadius: BorderRadius.circular(_innerRadius),
@@ -1049,8 +1060,21 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               children: [
                 // 칩을 마우스로 눌러도 입력창 포커스가 풀리지 않게 같은 탭 영역으로 묶는다
                 // (데스크톱은 입력창 밖을 누르면 포커스를 놓는다 — 칩 줄이 누르는 사이 사라진다).
-                if (assist != null) TextFieldTapRegion(child: assist),
-                if (_draft != null) _draftStrip(scheme),
+                // 칩 줄·초안 줄은 예전처럼 안쪽 16 에서 시작한다.
+                if (assist != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _rowInset - _sidePad,
+                    ),
+                    child: TextFieldTapRegion(child: assist),
+                  ),
+                if (_draft != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _rowInset - _sidePad,
+                    ),
+                    child: _draftStrip(scheme),
+                  ),
                 Row(
                   children: [
                     // 추가(+) — 간편 입력 시트를 지금 탭의 종류로 연다(가계부 지출, 캘린더 일정,
@@ -1107,13 +1131,17 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                         onPressed: () =>
                             readPhoto(context, ref, tab: widget.contextTab),
                       ),
+                    // 도는 표시도 마이크와 같은 48 칸 가운데에 둔다(끝 간격이 바뀌지 않게).
                     _isLoading
-                        ? const Padding(
-                            padding: EdgeInsets.all(10),
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                        ? const SizedBox.square(
+                            dimension: 48,
+                            child: Center(
+                              child: SizedBox.square(
+                                dimension: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
                             ),
                           )
                         : _trailingButton(AppLocalizations.of(context)!),

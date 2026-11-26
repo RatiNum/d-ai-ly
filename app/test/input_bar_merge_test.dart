@@ -175,6 +175,35 @@ void main() {
     expect(quickKindForTab('calendar'), QuickEntryKind.event);
   });
 
+  testWidgets('+ 와 마이크는 알약 양 끝에서 같은 간격, 위아래와도 같은 간격에 선다', (tester) async {
+    await pump(tester);
+    // 알약 = BackdropFilter 를 자르는 ClipRRect, 동그라미 = IconButton 안의 Material(40).
+    final pill = tester.getRect(
+      find.descendant(
+        of: find.byType(BottomInputBar),
+        matching: find.byType(ClipRRect),
+      ),
+    );
+    Rect circle(Finder button) => tester.getRect(
+      find
+          .descendant(
+            of: find.ancestor(of: button, matching: find.byType(IconButton)),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    final plus = circle(find.byIcon(Icons.add_rounded));
+    final mic = circle(find.byIcon(Icons.mic_none_rounded));
+    final left = plus.left - pill.left;
+    final right = pill.right - mic.right;
+    final top = plus.top - pill.top;
+    final bottom = pill.bottom - plus.bottom;
+    expect(left, moreOrLessEquals(right, epsilon: 0.5));
+    expect(top, moreOrLessEquals(bottom, epsilon: 0.5));
+    expect(left, moreOrLessEquals(top, epsilon: 1), reason: '옆과 위아래 간격이 같다');
+    expect(mic.center.dy, moreOrLessEquals(plus.center.dy, epsilon: 0.5));
+  });
+
   testWidgets('글자를 읽을 수 없는 기기(리눅스)에서는 사진 버튼이 없다', (tester) async {
     PlatformCaps.debugOs = 'linux';
     await pump(tester);
