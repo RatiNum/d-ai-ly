@@ -5,7 +5,7 @@
     <color name="daily_widget_text_primary">#FF20213A</color>
     <color name="daily_widget_text_secondary">#9920213A</color>
     <!-- 브랜드 액센트(워드마크·예산 진행 바) -->
-    <color name="daily_widget_brand">#FF5B5BD6</color>
+    <color name="daily_widget_brand">#FF0B7A5F</color>
     <!-- 예산 초과 강조 — 앱 error 톤과 맞춘다 -->
     <color name="daily_widget_over">#FFB3261E</color>
     <!-- 진행 바 트랙: 카드 위에서 눈에 띄지 않을 만큼만 -->

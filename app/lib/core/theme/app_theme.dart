@@ -13,7 +13,8 @@ import 'theme_palette.dart';
 class AppTheme {
   AppTheme._();
 
-  static const Color seed = Color(0xFF5B5BD6); // 차분한 인디고-바이올렛
+  // 에메랄드 — D-AI-LY 마크(줄 D)와 앱 아이콘의 색. 2026-11-26 보라(5B5BD6)에서 바꿨다.
+  static const Color seed = Color(0xFF0B7A5F);
 
   /// 코랄·모카의 브랜드 색(밝은 코랄). fromSeed(vibrant) 의 바탕이다 — 보조가 모카,
   /// 3차가 호박색으로 나와 바탕으로 알맞다. 글자·버튼이 쓰는 primary 는 시드보다 짙다:
@@ -59,9 +60,9 @@ class AppTheme {
 
   /// 레벨 보상으로 여는 팔레트의 시드 색.
   static const Map<ThemePalette, Color> rewardSeeds = {
-    ThemePalette.mint: Color(0xFF14A08A),
+    ThemePalette.violet: Color(0xFF5B5BD6), // 예전 브랜드 보라
     ThemePalette.sky: Color(0xFF2F80ED),
-    ThemePalette.forest: Color(0xFF3B8B44),
+    ThemePalette.sunset: Color(0xFFD9822B),
     ThemePalette.cherry: Color(0xFFD0457A),
     ThemePalette.ink: Color(0xFF56606E),
   };
@@ -161,7 +162,7 @@ class AppTheme {
     final scheme = _scheme(brightness, palette);
     final isLight = brightness == Brightness.light;
     final coral = palette == ThemePalette.coralMocha;
-    // 라이트 배경은 surfaceContainerLow — 기본은 시드에서 나온 옅은 보라빛 회색(예전
+    // 라이트 배경은 surfaceContainerLow — 기본은 시드에서 나온 옅은 초록빛 회색(보라 시절
     // 하드코딩 F6F6FB 와 거의 같은 색), 코랄은 크림(그 위에 희고 따뜻한 카드가 종이처럼 뜬다).
     final bg = isLight ? scheme.surfaceContainerLow : scheme.surface;
     final money = switch (palette) {

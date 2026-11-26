@@ -1,41 +1,38 @@
 import 'package:flutter/material.dart';
 
-/// D-AI-LY 마크 — 앱 아이콘(둥근 사각형 안의 번개)과 글자 로고.
+/// D-AI-LY 마크 — '줄 D': 적어 둔 줄 네 개가 모여 D 모양이 된다(짧은·긴·긴·짧은 줄).
+/// 문장 하나가 정리돼 기록이 된다는 앱의 동작과 이름의 D 를 함께 담는다(2026-11-26 확정).
 ///
-/// 번개는 앱 아이콘(assets/icon/icon.png)의 꼭짓점을 그대로 옮겨 그린다. 색은 테마의
-/// primary 를 따르므로 레벨 보상으로 테마 색을 바꾸면 마크도 같이 바뀐다.
+/// 색은 테마의 primary 를 따른다 — 기본 테마에서는 브랜드 에메랄드(#0B7A5F)이고, 레벨 보상으로
+/// 테마 색을 바꾸면 마크도 같이 바뀐다. 앱 아이콘(assets/icon/icon.png)도 같은 좌표로 그렸다.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 26, this.showWordmark = true});
 
-  /// 번개 사각형 한 변(논리 픽셀).
+  /// 마크 한 변(논리 픽셀).
   final double size;
   final bool showWordmark;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final badge = Container(
+    final mark = SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(size * 0.28),
-      ),
-      child: CustomPaint(painter: _BoltPainter(scheme.onPrimary)),
+      child: CustomPaint(painter: LineDPainter(scheme.primary)),
     );
-    if (!showWordmark) return badge;
+    if (!showWordmark) return mark;
     return Semantics(
       label: 'D-AI-LY',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          badge,
-          SizedBox(width: size * 0.28),
+          mark,
+          SizedBox(width: size * 0.3),
           Text(
             'D-AI-LY',
             style: TextStyle(
-              fontSize: size * 0.78,
+              fontSize: size * 0.8,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
               color: scheme.onSurface,
@@ -47,31 +44,34 @@ class BrandMark extends StatelessWidget {
   }
 }
 
-class _BoltPainter extends CustomPainter {
-  _BoltPainter(this.color);
+/// 줄 D — 100 단위 좌표의 둥근 막대 네 개(x, y, 너비, 높이). 작게 그릴 때 줄이 뭉개지지
+/// 않도록 굵기를 조금 키운다(머리줄 24pt 기준 막대 높이 약 3pt).
+class LineDPainter extends CustomPainter {
+  LineDPainter(this.color);
   final Color color;
 
-  // 앱 아이콘 1024px 기준 꼭짓점.
-  static const _pts = [
-    Offset(571, 176),
-    Offset(547, 452),
-    Offset(679, 452),
-    Offset(444, 863),
-    Offset(476, 564),
-    Offset(354, 564),
+  static const _bars = [
+    (18.0, 16.0, 40.0, 13.0),
+    (18.0, 34.0, 64.0, 13.0),
+    (18.0, 53.0, 64.0, 13.0),
+    (18.0, 71.0, 40.0, 13.0),
   ];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 1024;
-    final path = Path()..moveTo(_pts.first.dx * s, _pts.first.dy * s);
-    for (final p in _pts.skip(1)) {
-      path.lineTo(p.dx * s, p.dy * s);
+    final s = size.width / 100;
+    final paint = Paint()..color = color;
+    for (final (x, y, w, h) in _bars) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x * s, y * s, w * s, h * s),
+          Radius.circular(h * s / 2),
+        ),
+        paint,
+      );
     }
-    path.close();
-    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_BoltPainter old) => old.color != color;
+  bool shouldRepaint(LineDPainter old) => old.color != color;
 }

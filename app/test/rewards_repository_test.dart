@@ -70,7 +70,7 @@ void main() {
     var st = await repo.getState();
     expect(st.level, 3);
     expect(st.sticker, 'chick');
-    expect(st.fresh.map((r) => r.id), ['sticker:dog', 'palette:mint']);
+    expect(st.fresh.map((r) => r.id), ['sticker:dog', 'palette:violet']);
 
     await repo.markSeen(st.fresh);
     await repo.equipSticker('dog');
@@ -128,7 +128,7 @@ void main() {
     expect(find.text('🎉 레벨 2 달성!'), findsNothing);
     final seen = await tester.runAsync(() => RewardsRepository().getState());
     expect(seen!.seen, contains('sticker:dog'));
-    expect(RewardsService.nextReward(seen.level)!.key, 'mint');
+    expect(RewardsService.nextReward(seen.level)!.key, 'violet');
   });
 
   testWidgets('보상 화면: 열린 스티커를 누르면 달고, 잠긴 것은 레벨을 보여 준다', (tester) async {

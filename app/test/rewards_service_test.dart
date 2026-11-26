@@ -28,13 +28,13 @@ void main() {
 
   test('보상표: 짝수 레벨 스티커·홀수 레벨 테마 색, 다음 보상', () {
     expect(RewardsService.sticker('dog')!.level, 2);
-    expect(RewardsService.paletteUnlockLevel(ThemePalette.mint), 3);
+    expect(RewardsService.paletteUnlockLevel(ThemePalette.violet), 3);
     expect(RewardsService.paletteUnlockLevel(ThemePalette.classic), 0);
     expect(RewardsService.paletteUnlocked(ThemePalette.coralMocha, 1), isTrue);
     expect(RewardsService.paletteUnlocked(ThemePalette.sky, 4), isFalse);
     expect(RewardsService.paletteUnlocked(ThemePalette.sky, 5), isTrue);
     expect(RewardsService.nextReward(1)!.key, 'dog');
-    expect(RewardsService.nextReward(2)!.key, 'mint');
+    expect(RewardsService.nextReward(2)!.key, 'violet');
     expect(RewardsService.nextReward(15), isNull);
     // 보상 팔레트마다 여는 레벨이 있고, 두 보상이 같은 키를 쓰지 않는다.
     final ids = RewardsService.rewards.map((r) => r.id).toList();
@@ -52,10 +52,10 @@ void main() {
     expect(RewardsService.newlyUnlocked(1, {}), isEmpty);
     expect(RewardsService.newlyUnlocked(3, {}).map((r) => r.id), [
       'sticker:dog',
-      'palette:mint',
+      'palette:violet',
     ]);
     expect(RewardsService.newlyUnlocked(3, {'sticker:dog'}).map((r) => r.id), [
-      'palette:mint',
+      'palette:violet',
     ]);
   });
 

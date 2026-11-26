@@ -4042,13 +4042,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stickerTiger => 'Tiger';
 
   @override
-  String get paletteMint => 'Mint';
+  String get paletteViolet => 'Violet';
 
   @override
   String get paletteSky => 'Sky';
 
   @override
-  String get paletteForest => 'Forest';
+  String get paletteSunset => 'Sunset';
 
   @override
   String get paletteCherry => 'Cherry';

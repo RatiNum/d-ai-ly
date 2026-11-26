@@ -3886,13 +3886,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stickerTiger => '호랑이';
 
   @override
-  String get paletteMint => '민트';
+  String get paletteViolet => '보라';
 
   @override
   String get paletteSky => '하늘';
 
   @override
-  String get paletteForest => '숲';
+  String get paletteSunset => '노을';
 
   @override
   String get paletteCherry => '체리';

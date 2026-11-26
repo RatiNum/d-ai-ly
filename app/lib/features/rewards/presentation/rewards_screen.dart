@@ -360,14 +360,14 @@ String stickerLabel(AppLocalizations l, String key) => switch (key) {
 String paletteLabel(AppLocalizations l, ThemePalette p) => switch (p) {
   ThemePalette.classic => l.paletteClassic,
   ThemePalette.coralMocha => l.paletteCoral,
-  ThemePalette.mint => l.paletteMint,
+  ThemePalette.violet => l.paletteViolet,
   ThemePalette.sky => l.paletteSky,
-  ThemePalette.forest => l.paletteForest,
+  ThemePalette.sunset => l.paletteSunset,
   ThemePalette.cherry => l.paletteCherry,
   ThemePalette.ink => l.paletteInk,
 };
 
-/// 보상 한 줄 이름: 스티커는 '🐶 강아지', 테마는 '민트'.
+/// 보상 한 줄 이름: 스티커는 '🐶 강아지', 테마는 '🎨 보라'.
 String rewardLabel(AppLocalizations l, LevelReward r) =>
     r.kind == RewardKind.sticker
     ? '${r.emoji} ${stickerLabel(l, r.key)}'

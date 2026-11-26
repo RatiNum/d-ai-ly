@@ -6722,11 +6722,11 @@ abstract class AppLocalizations {
   /// **'호랑이'**
   String get stickerTiger;
 
-  /// No description provided for @paletteMint.
+  /// No description provided for @paletteViolet.
   ///
   /// In ko, this message translates to:
-  /// **'민트'**
-  String get paletteMint;
+  /// **'보라'**
+  String get paletteViolet;
 
   /// No description provided for @paletteSky.
   ///
@@ -6734,11 +6734,11 @@ abstract class AppLocalizations {
   /// **'하늘'**
   String get paletteSky;
 
-  /// No description provided for @paletteForest.
+  /// No description provided for @paletteSunset.
   ///
   /// In ko, this message translates to:
-  /// **'숲'**
-  String get paletteForest;
+  /// **'노을'**
+  String get paletteSunset;
 
   /// No description provided for @paletteCherry.
   ///

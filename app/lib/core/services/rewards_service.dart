@@ -98,11 +98,11 @@ class RewardsService {
   static const List<LevelReward> rewards = [
     LevelReward.sticker(1, 'chick', '🐣'),
     LevelReward.sticker(2, 'dog', '🐶'),
-    LevelReward.palette(3, 'mint', ThemePalette.mint),
+    LevelReward.palette(3, 'violet', ThemePalette.violet),
     LevelReward.sticker(4, 'cat', '🐱'),
     LevelReward.palette(5, 'sky', ThemePalette.sky),
     LevelReward.sticker(6, 'rabbit', '🐰'),
-    LevelReward.palette(7, 'forest', ThemePalette.forest),
+    LevelReward.palette(7, 'sunset', ThemePalette.sunset),
     LevelReward.sticker(8, 'bear', '🐻'),
     LevelReward.palette(9, 'cherry', ThemePalette.cherry),
     LevelReward.sticker(10, 'fox', '🦊'),

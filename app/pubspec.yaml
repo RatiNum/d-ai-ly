@@ -73,16 +73,18 @@ flutter_launcher_icons:
     generate: true
     image_path: assets/icon/icon.png
   image_path: assets/icon/icon.png
-  adaptive_icon_background: "#5B5BD6"
+  adaptive_icon_background: "#0B7A5F"
   adaptive_icon_foreground: assets/icon/icon_fg.png
 
 # 스플래시: 브랜드 컬러 배경 + 아이콘(라이트/다크 동일, Android 12+ 포함)
 flutter_native_splash:
-  color: "#5B5BD6"
+  color: "#0B7A5F"
   image: assets/icon/icon_fg.png
   android_12:
-    color: "#5B5BD6"
+    color: "#0B7A5F"
     image: assets/icon/icon_fg.png
+  # 웹은 사용자 테스트 페이지(web/index.html)의 자체 로딩 문구를 쓴다 — 도구가 덮어쓰지 않게.
+  web: false
 
 flutter:
   uses-material-design: true
