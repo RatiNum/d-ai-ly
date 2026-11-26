@@ -60,7 +60,7 @@ void main() {
     expect(find.text('검색'), findsNothing);
     expect(
       tester.getSemantics(find.byTooltip('검색')),
-      containsSemantics(tooltip: '검색'),
+      isSemantics(tooltip: '검색'),
     );
     semantics.dispose();
   });
