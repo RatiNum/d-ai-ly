@@ -195,6 +195,10 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
   /// 계획을 채운다 — [template] 이 있으면 그 커리큘럼으로(백엔드 없이, 오프라인 가능),
   /// 없으면 서버 분해로. 입력바의 create_goal 과 목표 간편 만들기가 같은 길을 지난다.
   /// [frequency] 는 습관의 빈도 힌트(daily · 3x_week …) — 서버 분해에만 쓰인다.
+  ///
+  /// [preferences] 는 나누기 전에 물은 계획 조건이다(11-26: 조건을 먼저 받고 할 일을 띄운다).
+  /// 조건이 있으면 템플릿도 서버가 조건에 맞춰 다시 배치하고, 서버에 닿지 못하면 기기에서
+  /// 템플릿 그대로 나눈다(마감만 반영).
   Future<void> plan({
     required String title,
     required String type,
@@ -202,8 +206,10 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
     String? deadline,
     double? targetValue,
     String? frequency,
-  }) {
-    if (template != null) {
+    PlanPreferences? preferences,
+  }) async {
+    final hasPrefs = preferences != null && !preferences.isEmpty;
+    if (template != null && !hasPrefs) {
       return generateFromTemplate(
         title: title,
         type: type,
@@ -213,25 +219,39 @@ class GoalPlanController extends StateNotifier<GoalPlanState> {
         targetValue: targetValue,
       );
     }
-    return generate(
+    await generate(
       title: title,
       type: type,
       deadline: deadline,
       targetValue: targetValue,
+      templateKey: template?.key,
       frequency: frequency,
+      preferences: preferences,
     );
+    if (template != null && state.error != null && state.gate == null) {
+      await generateFromTemplate(
+        title: title,
+        type: type,
+        templateKey: template.key,
+        tasks: template.tasks,
+        deadline: deadline,
+        targetValue: targetValue,
+      );
+    }
   }
 
-  /// 지금 계획을 [preferences] 조건으로 다시 나눈다(서버 분해). 템플릿 계획도 같은 키로
-  /// 서버에 보낸다 — 서버가 표준 커리큘럼을 조건에 맞춰 다시 배치한다.
-  Future<void> regenerate(PlanPreferences preferences) async {
+  /// 지금 계획을 [conditions] 로 다시 나눈다(서버 분해). 템플릿 계획도 같은 키로
+  /// 서버에 보낸다 — 서버가 표준 커리큘럼을 조건에 맞춰 다시 배치한다. 마감일도 조건에서
+  /// 바꿀 수 있다.
+  Future<void> regenerate(PlanConditions conditions) async {
     final s = state;
     final title = s.title;
     if (title == null) return;
+    final preferences = conditions.preferences;
     await generate(
       title: title,
       type: s.type ?? 'project',
-      deadline: s.deadline,
+      deadline: conditions.deadline,
       targetValue: s.targetValue,
       blockedDates: s.blockedDates,
       templateKey: s.templateKey,

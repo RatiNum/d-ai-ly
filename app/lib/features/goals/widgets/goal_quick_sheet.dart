@@ -19,6 +19,8 @@ import '../data/template_service.dart';
 import 'goal_actions.dart';
 import 'goal_form.dart';
 import 'task_confirm_sheet.dart';
+import '../data/coach_models.dart';
+import 'plan_conditions.dart';
 
 /// 목표 간편 만들기 시트 — 1단계에서 템플릿(정보처리기사 · TOEIC …)이나 종류(시험·자격증 ·
 /// 운동 습관 · 저축 …)를 고르고, 2단계에서 기간·빈도·한 번에·금액을 칩으로 골라 '계획 만들기'를
@@ -250,6 +252,14 @@ class _GoalQuickSheetState extends ConsumerState<GoalQuickSheet> {
     final container = ProviderScope.containerOf(context, listen: false);
     final plan = container.read(goalPlanControllerProvider.notifier);
     FocusScope.of(context).unfocus();
+    // 할 일을 나누기 전에 기간(시작·마감)·하루 시간·요일을 먼저 묻는다(11-26). 고른 기간이
+    // 마감으로 미리 채워진다. 닫으면 이 시트로 돌아온다.
+    final conditions = await PlanConditionsSheet.show(
+      context,
+      title: title,
+      initial: PlanConditions(deadline: preset.deadlineKey),
+    );
+    if (conditions == null || !mounted) return;
     setState(() {
       _planning = true;
       _error = null;
@@ -264,9 +274,10 @@ class _GoalQuickSheetState extends ConsumerState<GoalQuickSheet> {
         title: title,
         type: preset.type,
         template: preset.template,
-        deadline: preset.deadlineKey,
+        deadline: conditions.deadline,
         targetValue: preset.targetValue,
         frequency: preset.frequencyKey,
+        preferences: conditions.preferences,
       );
     } catch (e) {
       debugPrint('goal quick plan failed: $e');

@@ -7445,7 +7445,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachGoalsInputBody.
   ///
   /// In ko, this message translates to:
-  /// **'기간과 목표를 함께 적으면 주 단위 할 일로 나눠 줘요. 나눈 할 일은 고르고 고친 뒤 [확정]을 누르면 목표가 생겨요.'**
+  /// **'목표를 적으면 먼저 시작일·마감일·하루에 쓸 시간·요일을 묻고, 그 조건에 맞춰 주 단위 할 일로 나눠 줘요. 나눈 할 일은 고르고 고친 뒤 [확정]을 누르면 목표가 생겨요.'**
   String get coachGoalsInputBody;
 
   /// No description provided for @coachGoalsInputEx1.
@@ -7591,6 +7591,84 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'수입이나 지출 칸을 누르면 그것만 걸러 보여요. 한 번 더 누르면 다시 전체예요. 맨 위 화살표로 지난달 기록도 볼 수 있어요.'**
   String get coachMoneyFilterBody;
+
+  /// No description provided for @planHoursMinutes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{h}시간 {m}분'**
+  String planHoursMinutes(int h, int m);
+
+  /// No description provided for @planCondPeriod.
+  ///
+  /// In ko, this message translates to:
+  /// **'기간'**
+  String get planCondPeriod;
+
+  /// No description provided for @planCondNoEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'마감 없음'**
+  String get planCondNoEnd;
+
+  /// No description provided for @planCondEndOn.
+  ///
+  /// In ko, this message translates to:
+  /// **'{date}까지'**
+  String planCondEndOn(String date);
+
+  /// No description provided for @planCondWeeks.
+  ///
+  /// In ko, this message translates to:
+  /// **'{n}주'**
+  String planCondWeeks(int n);
+
+  /// No description provided for @planCondUnset.
+  ///
+  /// In ko, this message translates to:
+  /// **'정하지 않음'**
+  String get planCondUnset;
+
+  /// No description provided for @planCondMinus30.
+  ///
+  /// In ko, this message translates to:
+  /// **'−30분'**
+  String get planCondMinus30;
+
+  /// No description provided for @planCondPlus30.
+  ///
+  /// In ko, this message translates to:
+  /// **'+30분'**
+  String get planCondPlus30;
+
+  /// No description provided for @planCondPlus1h.
+  ///
+  /// In ko, this message translates to:
+  /// **'+1시간'**
+  String get planCondPlus1h;
+
+  /// No description provided for @planCondReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'초기화'**
+  String get planCondReset;
+
+  /// No description provided for @planCondLead.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{title}\' 할 일을 나누기 전에 기간과 쓸 수 있는 시간을 알려 주세요.'**
+  String planCondLead(String title);
+
+  /// No description provided for @planCondMake.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 조건으로 할 일 나누기'**
+  String get planCondMake;
+
+  /// No description provided for @planCondSkip.
+  ///
+  /// In ko, this message translates to:
+  /// **'조건 없이'**
+  String get planCondSkip;
 }
 
 class _AppLocalizationsDelegate

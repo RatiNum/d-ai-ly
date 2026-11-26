@@ -336,6 +336,18 @@ Finder _text(String s) => find.text(keepAll(s));
 
 Finder get _planButton => find.widgetWithText(FilledButton, keepAll('계획 만들기'));
 
+/// [계획 만들기] → 계획 조건 시트(11-26)에서 [조건 없이] — 고른 기간은 마감으로 그대로 간다.
+Future<void> _makePlan(WidgetTester tester) async {
+  await _tap(tester, _planButton);
+  for (final label in ['조건 없이', 'Skip']) {
+    final skip = find.widgetWithText(TextButton, label);
+    if (skip.evaluate().isNotEmpty) {
+      await _tap(tester, skip);
+      return;
+    }
+  }
+}
+
 /// 2단계 제목 칸의 글.
 String _titleField(WidgetTester tester) => tester
     .widget<TextField>(
@@ -432,7 +444,7 @@ void main() {
     expect(_titleField(tester), '토익 900점');
 
     final loadsBefore = _goalLoads;
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_plan.calls.single, (
       path: 'template',
       title: '토익 900점',
@@ -484,7 +496,7 @@ void main() {
     await _tap(tester, _chip('4주'));
     expect(_text('4주 · 11월 20일까지'), findsOneWidget);
 
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_plan.calls.single, (
       path: 'generate',
       title: '매일 30분 운동',
@@ -567,7 +579,7 @@ void main() {
     await _tap(tester, find.widgetWithText(FilledButton, '+100만'));
     expect(_titleField(tester), '여행 자금 300만 원');
 
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_plan.calls.single, (
       path: 'generate',
       title: '여행 자금 300만 원',
@@ -597,7 +609,7 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, _chip('8주'));
     expect(_titleField(tester), 'SQLD 자격증');
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_plan.calls.single.title, 'SQLD 자격증');
     expect(_plan.calls.single.type, 'project');
     expect(_plan.calls.single.deadline, '2026-12-18');
@@ -611,7 +623,7 @@ void main() {
     );
     await tester.enterText(field, '');
     await tester.pumpAndSettle();
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_plan.calls.last.title, '프로젝트 완성', reason: '제목은 꼭 치지 않아도 된다');
   });
 
@@ -622,7 +634,7 @@ void main() {
     await _open(tester);
     await _tap(tester, _tile('프로젝트'));
     await _tap(tester, _chip('4주'));
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_text('오프라인이라 계획을 만들 수 없어요. 연결되면 다시 눌러 주세요.'), findsOneWidget);
     expect(_plan.calls, isEmpty);
     expect(_coach.asked, 0);
@@ -660,7 +672,7 @@ void main() {
     );
     await _open(tester);
     await _tap(tester, _tile('공부 습관'));
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_text('현재 요금제에서는 쓸 수 없는 기능이에요. 설정 > 계정에서 확인해 주세요.'), findsOneWidget);
     expect(find.byType(TaskConfirmSheet), findsNothing);
     expect(find.byType(GoalQuickSheet), findsOneWidget);
@@ -672,13 +684,13 @@ void main() {
     await _open(tester);
     await _tap(tester, _tile('운동 습관'));
     await _tap(tester, _chip('주 3회'));
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_text('목표 분해에 실패했어요. 잠시 후 다시 시도해 주세요.'), findsOneWidget);
     expect(find.byType(GoalQuickSheet), findsOneWidget);
     expect(_titleField(tester), '주 3회 운동');
 
     _coach.error = null;
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_plan.calls, hasLength(2));
     expect(find.byType(TaskConfirmSheet), findsOneWidget);
   });
@@ -688,8 +700,10 @@ void main() {
     _coach.hold = hold;
     await _open(tester);
     await _tap(tester, _tile('공부 습관'));
-    await tester.tap(_planButton);
+    await _tap(tester, _planButton);
+    await tester.tap(find.widgetWithText(TextButton, '조건 없이'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(_text('계획을 만드는 중…'), findsOneWidget);
     await tester.tap(find.byType(FilledButton), warnIfMissed: false);
     await tester.pump();
@@ -788,7 +802,7 @@ void main() {
     expect(_chip('날짜 고르기'), findsOneWidget);
     await _tap(tester, _chip('4주'));
     expect(_text('마감일 없음'), findsOneWidget);
-    await _tap(tester, _planButton);
+    await _makePlan(tester);
     expect(_plan.calls.single.deadline, isNull);
   });
 
@@ -856,6 +870,9 @@ void main() {
       tester,
       find.widgetWithText(FilledButton, keepAll('Make a plan')),
     );
+    // 계획 조건 시트 — 고른 기간이 마감으로 채워져 있다.
+    expect(find.text('until 11/20'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(TextButton, 'Skip'));
     expect(_plan.calls.single.frequency, '3x_week');
     await _tap(tester, find.text('Confirm 2'));
     expect(_text("Created goal 'Study 1 hr 3x a week'"), findsOneWidget);
@@ -931,7 +948,7 @@ void main() {
             await _tap(tester, _chip('주 5회'));
             await _tap(tester, _chip('1시간'));
             expect(_titleField(tester), '주 5회 1시간 운동');
-            await _tap(tester, _planButton);
+            await _makePlan(tester);
             expect(find.byType(TaskConfirmSheet), findsOneWidget);
             expect(tester.takeException(), isNull);
             await _tap(tester, find.text('2개 확정'));

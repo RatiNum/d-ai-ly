@@ -4451,7 +4451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachGoalsInputBody =>
-      'Write a goal with a time frame and it splits it into weekly tasks. Pick and edit the tasks, then tap [Confirm] to create the goal.';
+      'Write a goal and it first asks for the start date, deadline, daily time and weekdays, then splits it into weekly tasks to match. Pick and edit the tasks, then tap [Confirm] to create the goal.';
 
   @override
   String get coachGoalsInputEx1 => 'TOEIC 900 in 3 months';
@@ -4534,4 +4534,51 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coachMoneyFilterBody =>
       'Tap the income or spending tile to show only that. Tap again to see everything. Use the arrows at the top to see last month.';
+
+  @override
+  String planHoursMinutes(int h, int m) {
+    return '${h}h ${m}m';
+  }
+
+  @override
+  String get planCondPeriod => 'Period';
+
+  @override
+  String get planCondNoEnd => 'No deadline';
+
+  @override
+  String planCondEndOn(String date) {
+    return 'until $date';
+  }
+
+  @override
+  String planCondWeeks(int n) {
+    return '$n wk';
+  }
+
+  @override
+  String get planCondUnset => 'Not set';
+
+  @override
+  String get planCondMinus30 => '−30m';
+
+  @override
+  String get planCondPlus30 => '+30m';
+
+  @override
+  String get planCondPlus1h => '+1h';
+
+  @override
+  String get planCondReset => 'Reset';
+
+  @override
+  String planCondLead(String title) {
+    return 'Before splitting \'$title\' into tasks, tell us the period and the time you have.';
+  }
+
+  @override
+  String get planCondMake => 'Split tasks with these';
+
+  @override
+  String get planCondSkip => 'Skip';
 }

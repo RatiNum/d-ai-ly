@@ -181,7 +181,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('월'));
     await tester.tap(find.text('수'));
-    await tester.tap(find.text('30분'));
+    // 하루 시간은 +30분·+1시간·−30분으로 더하고 뺀다(11-26).
+    await tester.tap(find.text('+1시간'));
+    await tester.pump();
+    expect(find.text('1시간'), findsOneWidget);
+    await tester.tap(find.text('−30분'));
+    await tester.pump();
+    expect(find.text('30분'), findsOneWidget);
     await tester.tap(find.text('저녁'));
     await tester.pump();
     await tester.tap(find.text('이 조건으로 다시 나누기'));

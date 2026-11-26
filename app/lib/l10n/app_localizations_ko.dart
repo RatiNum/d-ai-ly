@@ -4279,7 +4279,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get coachGoalsInputBody =>
-      '기간과 목표를 함께 적으면 주 단위 할 일로 나눠 줘요. 나눈 할 일은 고르고 고친 뒤 [확정]을 누르면 목표가 생겨요.';
+      '목표를 적으면 먼저 시작일·마감일·하루에 쓸 시간·요일을 묻고, 그 조건에 맞춰 주 단위 할 일로 나눠 줘요. 나눈 할 일은 고르고 고친 뒤 [확정]을 누르면 목표가 생겨요.';
 
   @override
   String get coachGoalsInputEx1 => '3개월 안에 토익 900점';
@@ -4362,4 +4362,51 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get coachMoneyFilterBody =>
       '수입이나 지출 칸을 누르면 그것만 걸러 보여요. 한 번 더 누르면 다시 전체예요. 맨 위 화살표로 지난달 기록도 볼 수 있어요.';
+
+  @override
+  String planHoursMinutes(int h, int m) {
+    return '$h시간 $m분';
+  }
+
+  @override
+  String get planCondPeriod => '기간';
+
+  @override
+  String get planCondNoEnd => '마감 없음';
+
+  @override
+  String planCondEndOn(String date) {
+    return '$date까지';
+  }
+
+  @override
+  String planCondWeeks(int n) {
+    return '$n주';
+  }
+
+  @override
+  String get planCondUnset => '정하지 않음';
+
+  @override
+  String get planCondMinus30 => '−30분';
+
+  @override
+  String get planCondPlus30 => '+30분';
+
+  @override
+  String get planCondPlus1h => '+1시간';
+
+  @override
+  String get planCondReset => '초기화';
+
+  @override
+  String planCondLead(String title) {
+    return '\'$title\' 할 일을 나누기 전에 기간과 쓸 수 있는 시간을 알려 주세요.';
+  }
+
+  @override
+  String get planCondMake => '이 조건으로 할 일 나누기';
+
+  @override
+  String get planCondSkip => '조건 없이';
 }

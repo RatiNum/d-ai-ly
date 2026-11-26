@@ -6,6 +6,9 @@ import '../../../providers/coach_provider.dart';
 import '../../../shared/gate_message.dart';
 import '../../../shared/keep_all.dart';
 import '../data/coach_models.dart';
+import 'plan_conditions.dart';
+
+export 'plan_conditions.dart' show minutesText;
 
 /// AI가 분해한 주차별 태스크를 사용자가 체크해서 확정하는 Bottom Sheet.
 ///
@@ -101,9 +104,12 @@ class TaskConfirmSheet extends ConsumerWidget {
                       ),
                     ),
                   const SizedBox(height: 8),
-                  // 사용자가 원하면 요일·시작일·하루 시간·시간대·메모를 정해 다시 나눈다.
+                  // 나누기 전에 정한 조건 — 바꾸면 그 조건(마감 포함)으로 다시 나눈다.
                   PlanPrefsPanel(
-                    initial: state.preferences,
+                    initial: PlanConditions(
+                      preferences: state.preferences ?? const PlanPreferences(),
+                      deadline: state.deadline,
+                    ),
                     onApply: controller.regenerate,
                   ),
                   for (var i = 0; i < tasks.length; i++)
@@ -200,104 +206,32 @@ String? _contextNote(BuildContext context, GoalPlanState state) {
   return parts.isEmpty ? null : parts.join(' · ');
 }
 
-/// 30 → '30분', 60 → '1시간', 90 → '90분'.
-String minutesText(AppLocalizations l, int m) =>
-    m % 60 == 0 ? l.planHours(m ~/ 60) : l.planMinutes(m);
-
-/// 계획 조건 — 접혀 있다가 [조건 정하기]로 펼친다. 아무것도 안 정하면 예전 분해 그대로.
+/// 계획 조건 — 지금 계획이 따른 조건을 한 줄로 보이다가 [조건 정하기]로 펼쳐 바꾼다.
 class PlanPrefsPanel extends StatefulWidget {
-  const PlanPrefsPanel({super.key, this.initial, required this.onApply});
+  const PlanPrefsPanel({
+    super.key,
+    required this.initial,
+    required this.onApply,
+  });
 
-  final PlanPreferences? initial;
-  final Future<void> Function(PlanPreferences) onApply;
+  final PlanConditions initial;
+  final Future<void> Function(PlanConditions) onApply;
 
   @override
   State<PlanPrefsPanel> createState() => _PlanPrefsPanelState();
 }
 
 class _PlanPrefsPanelState extends State<PlanPrefsPanel> {
-  static const _minuteChoices = [15, 30, 60, 120];
-  static const _times = ['morning', 'afternoon', 'evening', 'night'];
-
   bool _open = false;
-  late Set<int> _days;
-  DateTime? _start;
-  int? _minutes;
-  String? _time;
-  final _note = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    final p = widget.initial;
-    _days = {...?p?.weekdays};
-    _start = p?.startDate == null ? null : DateTime.tryParse(p!.startDate!);
-    _minutes = p?.minutesPerDay;
-    _time = p?.timeOfDay;
-    _note.text = p?.note ?? '';
-  }
-
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
-  PlanPreferences get _prefs => PlanPreferences(
-    weekdays: _days.toList()..sort(),
-    startDate: _start == null ? null : _ymd(_start!),
-    minutesPerDay: _minutes,
-    timeOfDay: _time,
-    note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-  );
-
-  static String _ymd(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  String _timeLabel(AppLocalizations l, String t) => switch (t) {
-    'morning' => l.planPrefsMorning,
-    'afternoon' => l.planPrefsAfternoon,
-    'evening' => l.planPrefsEvening,
-    _ => l.planPrefsNight,
-  };
-
-  /// '월·수·금 · 하루 30분 · 저녁 · 12/1부터' — 지금 계획이 따른 조건 요약.
-  String? _summary(AppLocalizations l, PlanPreferences? p) {
-    if (p == null || p.isEmpty) return null;
-    return [
-      if (p.weekdays.isNotEmpty)
-        p.weekdays.map((d) => l.weekdayShort('$d')).join('·'),
-      if (p.minutesPerDay != null)
-        l.planPrefsDaily(minutesText(l, p.minutesPerDay!)),
-      if (p.timeOfDay != null) _timeLabel(l, p.timeOfDay!),
-      if (p.startDate != null)
-        l.planPrefsStartFrom(p.startDate!.substring(5).replaceAll('-', '/')),
-    ].join(' · ');
-  }
-
-  Future<void> _pickStart() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
-      useRootNavigator: false,
-      initialDate: _start ?? today,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 365)),
-    );
-    if (picked != null) setState(() => _start = picked);
-  }
+  late PlanConditions _value = widget.initial;
+  int _formKey = 0;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final summary = _summary(l, widget.initial);
-    Widget label(String t) => Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 4),
-      child: Text(t, style: tt.labelLarge),
-    );
+    final summary = planConditionsSummary(l, widget.initial);
 
     if (!_open) {
       return Card(
@@ -337,90 +271,28 @@ class _PlanPrefsPanelState extends State<PlanPrefsPanel> {
                 ),
               ],
             ),
-            label(l.planPrefsWeekdays),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (var d = 1; d <= 7; d++)
-                  FilterChip(
-                    label: Text(l.weekdayShort('$d')),
-                    selected: _days.contains(d),
-                    showCheckmark: false,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (on) =>
-                        setState(() => on ? _days.add(d) : _days.remove(d)),
-                  ),
-              ],
-            ),
-            label(l.planPrefsMinutes),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final m in _minuteChoices)
-                  ChoiceChip(
-                    label: Text(minutesText(l, m)),
-                    selected: _minutes == m,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (on) =>
-                        setState(() => _minutes = on ? m : null),
-                  ),
-              ],
-            ),
-            label(l.planPrefsTimeOfDay),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final t in _times)
-                  ChoiceChip(
-                    label: Text(_timeLabel(l, t)),
-                    selected: _time == t,
-                    visualDensity: VisualDensity.compact,
-                    onSelected: (on) => setState(() => _time = on ? t : null),
-                  ),
-              ],
-            ),
-            label(l.planPrefsStart),
-            ActionChip(
-              avatar: const Icon(Icons.event, size: 16),
-              label: Text(
-                _start == null
-                    ? l.planPrefsStartToday
-                    : l.planPrefsStartFrom('${_start!.month}/${_start!.day}'),
-              ),
-              onPressed: _pickStart,
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _note,
-              maxLength: 200,
-              decoration: InputDecoration(
-                hintText: l.planPrefsNote,
-                isDense: true,
-                border: const OutlineInputBorder(),
-                counterText: '',
-              ),
+            PlanConditionsForm(
+              key: ValueKey(_formKey),
+              initial: _value,
+              onChanged: (v) => _value = v,
             ),
             const SizedBox(height: 8),
             Row(
               children: [
                 TextButton(
                   onPressed: () => setState(() {
-                    _days = {};
-                    _start = null;
-                    _minutes = null;
-                    _time = null;
-                    _note.clear();
+                    _value = const PlanConditions();
+                    _formKey++;
                   }),
                   child: Text(l.planPrefsClear),
                 ),
                 const Spacer(),
-                FilledButton.icon(
-                  icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: Text(l.planPrefsApply),
-                  onPressed: () => widget.onApply(_prefs),
+                Flexible(
+                  child: FilledButton.icon(
+                    icon: const Icon(Icons.auto_awesome, size: 18),
+                    label: Text(l.planPrefsApply),
+                    onPressed: () => widget.onApply(_value),
+                  ),
                 ),
               ],
             ),

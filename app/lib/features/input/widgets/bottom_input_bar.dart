@@ -56,6 +56,8 @@ import 'input_assist_row.dart';
 import 'target_choice_sheet.dart';
 import '../../quick/quick_entry.dart';
 import '../../usability/data/usability_probe.dart';
+import '../../goals/data/coach_models.dart';
+import '../../goals/widgets/plan_conditions.dart';
 
 /// 고치기 칩 줄이 떠 있는 시간. 오전/오후 정정 스낵바와 같다 — 칩 줄이 먼저 내려가면
 /// 입력바가 낮아지며 스낵바가 따라 내려가, 누르려던 [오전으로]·[오후로] 자리가 밀린다
@@ -945,6 +947,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       confirmTasks: () async {
         if (mounted) await TaskConfirmSheet.show(context);
       },
+      askPlanConditions: (title, deadline) async => mounted
+          ? PlanConditionsSheet.show(
+              context,
+              title: title,
+              initial: PlanConditions(deadline: deadline),
+            )
+          : null,
       // 고치거나 지울 기록이 여럿이면 고르게 한다(화면이 떠났으면 고르지 않은 것으로).
       chooseTarget: (question) async =>
           mounted ? showTargetChoiceSheet(context, question) : null,

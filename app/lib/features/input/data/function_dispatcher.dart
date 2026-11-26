@@ -18,6 +18,7 @@ import '../../recurrence/recurrence_service.dart';
 import 'ampm_correction.dart';
 import 'applied_record.dart';
 import 'record_edits.dart';
+import '../../goals/data/coach_models.dart';
 
 // 알람 예약 함수 타입·날짜 시각 해석은 알람 간편 입력과 함께 쓰는 곳에 있다.
 export '../../alarms/data/alarm_scheduler.dart'
@@ -46,6 +47,7 @@ class FunctionDispatcher {
     this._ref, {
     required this.alarmDefaultLabel,
     this.confirmTasks,
+    this.askPlanConditions,
     this.expenseSource = 'manual',
     this.allowedFunctions,
     this.dateFromToday = false,
@@ -110,6 +112,12 @@ class FunctionDispatcher {
 
   /// create_goal 분해안 확정 시트. null 이면 시트 없이 상태만 채운다(테스트·백그라운드).
   final Future<void> Function()? confirmTasks;
+
+  /// 목표를 나누기 전에 계획 조건(기간·하루 시간·요일 등)을 묻는다 — 문장에서 읽은 마감을
+  /// 미리 채워 건넨다. null 을 돌려주면(시트를 닫으면) 목표를 만들지 않는다. 주입하지
+  /// 않으면 묻지 않고 바로 나눈다(테스트·배치 경로).
+  final Future<PlanConditions?> Function(String title, String? deadline)?
+  askPlanConditions;
 
   /// true 면 같은 반복 일정(제목·요일·시작 시각·반복)이 이미 있을 때 넣지 않는다.
   /// 시간표 사진을 다시 찍으면 수업마다 매주 템플릿이 하나 더 생겨 회차가 두 줄씩
@@ -353,12 +361,20 @@ class FunctionDispatcher {
           title: title,
           hasTemplate: template != null,
         );
+        // 조건을 먼저 받고 그에 맞춰 나눈다(11-26).
+        final ask = askPlanConditions;
+        PlanConditions? conditions;
+        if (ask != null) {
+          conditions = await ask(title, deadline);
+          if (conditions == null) break;
+        }
         await ctrl.plan(
           title: title,
           type: type,
           template: template,
-          deadline: deadline,
+          deadline: conditions != null ? conditions.deadline : deadline,
           targetValue: targetValue,
+          preferences: conditions?.preferences,
         );
         final confirmedBefore = ctrl.confirmedCount;
         await confirmTasks?.call();

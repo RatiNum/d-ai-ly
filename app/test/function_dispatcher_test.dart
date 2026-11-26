@@ -15,6 +15,7 @@ import 'package:daily_app/features/input/data/function_dispatcher.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/providers/expenses_provider.dart';
 import 'package:daily_app/providers/goals_provider.dart';
+import 'package:daily_app/providers/coach_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,6 +167,7 @@ void main() {
 
   FunctionDispatcher make({
     Future<void> Function()? confirmTasks,
+    Future<PlanConditions?> Function(String, String?)? askPlanConditions,
     AlarmScheduler? scheduleAlarm,
     OneShotAlarmScheduler? scheduleAlarmOnce,
     TemplateMatcher? matchTemplate,
@@ -177,6 +179,7 @@ void main() {
     alarmDefaultLabel: '알람',
     ampmPreference: ampmPreference,
     confirmTasks: confirmTasks,
+    askPlanConditions: askPlanConditions,
     skipExistingSeries: skipExistingSeries,
     expandRecurrence: expandRecurrence,
     scheduleAlarm:
@@ -621,6 +624,53 @@ void main() {
         ),
       ).apply('create_goal', {'title': '정보처리기사', 'type': 'project'});
       expect(confirmed, isTrue);
+    });
+
+    testWidgets('create_goal 은 조건을 먼저 묻고, 그 마감으로 나눈다(11-26)', (tester) async {
+      await boot(tester);
+      final asked = <(String, String?)>[];
+      String? plannedDeadline;
+      await make(
+        askPlanConditions: (title, deadline) async {
+          asked.add((title, deadline));
+          return const PlanConditions(deadline: '2027-01-31');
+        },
+        confirmTasks: () async =>
+            plannedDeadline = ref.read(goalPlanControllerProvider).deadline,
+        matchTemplate: (_) async => const GoalTemplate(
+          key: 'cert',
+          label: '자격증',
+          category: '자격증',
+          keywords: ['기사'],
+          weeks: 2,
+          tasks: [GoalTask(weekNumber: 1, title: '1주차')],
+        ),
+      ).apply('create_goal', {
+        'title': '정보처리기사',
+        'type': 'project',
+        'deadline': '2026-12-31',
+      });
+      expect(asked, [('정보처리기사', '2026-12-31')]);
+      expect(plannedDeadline, '2027-01-31');
+    });
+
+    testWidgets('create_goal 조건 시트를 닫으면 나누지도 확정 시트를 띄우지도 않는다', (tester) async {
+      await boot(tester);
+      var confirmed = false;
+      await make(
+        askPlanConditions: (_, _) async => null,
+        confirmTasks: () async => confirmed = true,
+        matchTemplate: (_) async => const GoalTemplate(
+          key: 'cert',
+          label: '자격증',
+          category: '자격증',
+          keywords: ['기사'],
+          weeks: 2,
+          tasks: [GoalTask(weekNumber: 1, title: '1주차')],
+        ),
+      ).apply('create_goal', {'title': '정보처리기사', 'type': 'project'});
+      expect(confirmed, isFalse);
+      expect(ref.read(goalPlanControllerProvider).hasPlan, isFalse);
     });
 
     testWidgets('앱이 처리하지 않는 함수는 조용히 무시한다', (tester) async {

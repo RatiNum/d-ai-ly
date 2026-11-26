@@ -88,6 +88,18 @@ class PlanPreferences {
   };
 }
 
+/// 계획을 나누기 전에 묻는 조건(2026-11-26) — 요일·시작일·하루 시간·시간대·메모
+/// ([preferences])와 목표의 마감일([deadline], YYYY-MM-DD, 없으면 마감 없이).
+class PlanConditions {
+  const PlanConditions({
+    this.preferences = const PlanPreferences(),
+    this.deadline,
+  });
+
+  final PlanPreferences preferences;
+  final String? deadline;
+}
+
 class DecomposeResult {
   final bool success;
   final int totalWeeks;
