@@ -1199,7 +1199,7 @@ abstract class AppLocalizations {
   /// No description provided for @inputHint.
   ///
   /// In ko, this message translates to:
-  /// **'예: 커피 4500 · 내일 3시 회의'**
+  /// **'예: 커피 4500원 · 3시 회의'**
   String get inputHint;
 
   /// No description provided for @inputHintGoals.
@@ -1217,7 +1217,7 @@ abstract class AppLocalizations {
   /// No description provided for @inputHintExpenses.
   ///
   /// In ko, this message translates to:
-  /// **'예: 점심 9000'**
+  /// **'예: 점심 9000원'**
   String get inputHintExpenses;
 
   /// No description provided for @voiceStart.
@@ -7097,7 +7097,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideP2I2Body.
   ///
   /// In ko, this message translates to:
-  /// **'\"점심 김밥 4500\", \"월급 250만원 들어옴\"'**
+  /// **'\"점심 김밥 4500원\", \"월급 250만원 들어옴\"'**
   String get guideP2I2Body;
 
   /// No description provided for @guideP2I3.
@@ -7121,7 +7121,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideP2I4Body.
   ///
   /// In ko, this message translates to:
-  /// **'\"저녁 7시 강남역 약속, 택시비 12000\"처럼 써도 둘로 나눠요. 저장 뒤 뜨는 줄의 [되돌리기]·[고치기]로 바로 고칠 수 있어요.'**
+  /// **'\"저녁 7시 강남역 약속, 택시비 12000원\"처럼 써도 둘로 나눠요. 저장 뒤 뜨는 줄의 [되돌리기]·[고치기]로 바로 고칠 수 있어요.'**
   String get guideP2I4Body;
 
   /// No description provided for @guideP3Title.
@@ -7385,7 +7385,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachInputEx2.
   ///
   /// In ko, this message translates to:
-  /// **'점심 김밥 4500, 택시 12000'**
+  /// **'점심 김밥 4500원, 택시 12000원'**
   String get coachInputEx2;
 
   /// No description provided for @coachPasteTitle.

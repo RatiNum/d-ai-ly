@@ -249,10 +249,10 @@
       }
     }
   },
-  "inputHint": "e.g. Coffee 4500 · Meeting tomorrow 3pm",
+  "inputHint": "e.g. Coffee 4500 won · Meeting at 3pm",
   "inputHintGoals": "e.g. Create a goal for TOEIC 900",
   "inputHintCalendar": "e.g. Fri 7pm dinner",
-  "inputHintExpenses": "e.g. Lunch 9000",
+  "inputHintExpenses": "e.g. Lunch 9000 won",
   "voiceStart": "Voice input",
   "voiceStop": "Stop listening",
   "voiceListening": "Listening…",
@@ -2082,7 +2082,7 @@
   "coachInputTitle": "Record it in one sentence",
   "coachInputBody": "Write events, spending, income, goals or alarms the way you'd say them and send. Several things in one sentence get split. Tap [Undo] on the bar that appears to cancel right away.",
   "coachInputEx1": "Dentist tomorrow at 3pm",
-  "coachInputEx2": "Lunch 4500, taxi 12000",
+  "coachInputEx2": "Lunch 4500 won, taxi 12000 won",
   "coachPasteTitle": "Paste text from anywhere",
   "coachPasteBody": "No need to type. Copy a chat, a card payment text, a note or an email and paste it into the input bar. Paste a whole KakaoTalk chat and it picks out only the plans you agreed on and the money to split.",
   "coachPlusTitle": "+ Quick entry",

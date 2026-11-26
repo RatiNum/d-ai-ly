@@ -606,7 +606,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get inputHint => '예: 커피 4500 · 내일 3시 회의';
+  String get inputHint => '예: 커피 4500원 · 3시 회의';
 
   @override
   String get inputHintGoals => '예: 토익 900점 목표 만들어줘';
@@ -615,7 +615,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get inputHintCalendar => '예: 금 7시 저녁 약속';
 
   @override
-  String get inputHintExpenses => '예: 점심 9000';
+  String get inputHintExpenses => '예: 점심 9000원';
 
   @override
   String get voiceStart => '음성 입력';
@@ -4087,7 +4087,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guideP2I2 => '돈';
 
   @override
-  String get guideP2I2Body => '\"점심 김밥 4500\", \"월급 250만원 들어옴\"';
+  String get guideP2I2Body => '\"점심 김밥 4500원\", \"월급 250만원 들어옴\"';
 
   @override
   String get guideP2I3 => '목표·알람';
@@ -4100,7 +4100,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guideP2I4Body =>
-      '\"저녁 7시 강남역 약속, 택시비 12000\"처럼 써도 둘로 나눠요. 저장 뒤 뜨는 줄의 [되돌리기]·[고치기]로 바로 고칠 수 있어요.';
+      '\"저녁 7시 강남역 약속, 택시비 12000원\"처럼 써도 둘로 나눠요. 저장 뒤 뜨는 줄의 [되돌리기]·[고치기]로 바로 고칠 수 있어요.';
 
   @override
   String get guideP3Title => '누르기만으로 넣기';
@@ -4244,7 +4244,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get coachInputEx1 => '내일 오후 3시 치과';
 
   @override
-  String get coachInputEx2 => '점심 김밥 4500, 택시 12000';
+  String get coachInputEx2 => '점심 김밥 4500원, 택시 12000원';
 
   @override
   String get coachPasteTitle => '다른 곳의 문장을 그대로 붙여 넣어도 돼요';

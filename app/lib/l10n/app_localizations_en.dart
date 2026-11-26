@@ -630,7 +630,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get inputHint => 'e.g. Coffee 4500 · Meeting tomorrow 3pm';
+  String get inputHint => 'e.g. Coffee 4500 won · Meeting at 3pm';
 
   @override
   String get inputHintGoals => 'e.g. Create a goal for TOEIC 900';
@@ -639,7 +639,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inputHintCalendar => 'e.g. Fri 7pm dinner';
 
   @override
-  String get inputHintExpenses => 'e.g. Lunch 9000';
+  String get inputHintExpenses => 'e.g. Lunch 9000 won';
 
   @override
   String get voiceStart => 'Voice input';
@@ -4416,7 +4416,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coachInputEx1 => 'Dentist tomorrow at 3pm';
 
   @override
-  String get coachInputEx2 => 'Lunch 4500, taxi 12000';
+  String get coachInputEx2 => 'Lunch 4500 won, taxi 12000 won';
 
   @override
   String get coachPasteTitle => 'Paste text from anywhere';
