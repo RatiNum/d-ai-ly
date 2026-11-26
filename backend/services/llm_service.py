@@ -300,6 +300,41 @@ Do not store the diary text itself anywhere.
 """
 
 
+def build_parse_prompt(
+    text: str,
+    *,
+    context_tab: str = "home",
+    mode: str = "coach",
+    user_notes: List[str] | None = None,
+    correcting: str | None = None,
+) -> str:
+    """모델에 보내는 사용자 쪽 프롬프트.
+
+    - user_notes: 사용자가 '근거 보기'에서 알려 준 자기 습관·규칙(11-26). 문장에 없는 값
+      (평소 시각·길이·분류 등)을 채울 때만 참고하고, 문장과 다르면 문장을 따른다.
+    - correcting: 방금 저장한 문장. 이번 입력은 그 해석을 고치는 말이다 — 고칠 것이 있으면
+      edit_record·delete_record 로 그 기록만 고치고, 습관만 말했으면 아무 함수도 부르지 않는다.
+    """
+    lines = [f"Context tab: {context_tab}", f"Mode: {mode}"]
+    if user_notes:
+        lines.append(
+            "Things the user told you about their own routine and preferences "
+            "(use them only to fill details the input leaves out; if the input "
+            "says otherwise, follow the input):"
+        )
+        lines.extend(f"- {n}" for n in user_notes)
+    if correcting:
+        lines.append(
+            f"The user just saved this input: {correcting}\n"
+            "The next message corrects how it was understood. If it changes a "
+            "value of what was saved, fix only those records with edit_record "
+            "(or delete_record). Never create new records. If it only describes "
+            "a habit or preference, call no function."
+        )
+    lines.append(f"User input: {text}")
+    return "\n".join(lines)
+
+
 class LLMService:
     @staticmethod
     def resolve_now(now: str | None) -> str:
@@ -357,8 +392,18 @@ class LLMService:
         offline: bool = False,
         today: str | None = None,
         now: str | None = None,
+        user_notes: List[str] | None = None,
+        correcting: str | None = None,
     ) -> Dict[str, Any]:
-        prompt = f"Context tab: {context_tab}\nMode: {mode}\nUser input: {text}"
+        if correcting:
+            mode = functions.CORRECT
+        prompt = build_parse_prompt(
+            text,
+            context_tab=context_tab,
+            mode=mode,
+            user_notes=user_notes or [],
+            correcting=correcting,
+        )
 
         response = await self._generate(
             prompt, mode, offline, self.resolve_today(today), self.resolve_now(now)

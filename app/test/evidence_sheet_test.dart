@@ -1,7 +1,7 @@
 // 근거 보기 — 결과 알림의 본문 링크로 여는 "어떻게 이해했나요" 시트.
 //
 // 서버가 '저녁'만 듣고 19:00 을 지어낸 회식 문장을 입력바로 끝까지 보내, 링크 → 시트 →
-// 원문 밑줄 → '검증이 바꾼 것'의 지운 시각까지 본다. 링크는 되돌리기 버튼을 밀어내지
+// 원문 밑줄 → '문장에 맞춰 바로잡은 것'의 지운 시각까지 본다. 링크는 되돌리기 버튼을 밀어내지
 // 않는다. 320dp·글자 200%·두 팔레트·밝음/어둠에서 넘치지 않는다.
 import 'package:daily_app/core/services/api_service.dart';
 import 'package:daily_app/core/services/connectivity_service.dart';
@@ -159,20 +159,20 @@ void main() {
     ]);
     // 입력 정규화가 '금욜'을 폈다 — 친 문장을 먼저 밝힌다.
     expect(find.byKey(const ValueKey('evidence-typed')), findsOneWidget);
-    expect(find.text('검증이 바꾼 것'), findsOneWidget);
+    expect(find.text('문장에 맞춰 바로잡은 것'), findsOneWidget);
     expect(
-      find.text(keepAll('모델이 넣은 시각(오후 7:00)이 문장에 없어서 지우고 종일 일정으로 저장했어요')),
+      find.text(keepAll('문장에 없는 시각(오후 7:00)이 붙어 있어서 지우고 종일 일정으로 저장했어요')),
       findsOneWidget,
     );
     // 시각 칸은 종일, 그 출처는 '비웠어요'.
     expect(find.text('종일'), findsOneWidget);
     expect(
-      find.text(keepAll('모델이 넣은 시각은 문장에 없어서 비웠어요'), findRichText: true),
+      find.text(keepAll('문장에 시각이 없어서 비웠어요'), findRichText: true),
       findsOneWidget,
     );
   });
 
-  testWidgets('명시 시각·날짜: 바꾼 것이 없다고 말하고, 기기 시계 계산을 밝힌다', (tester) async {
+  testWidgets('명시 시각·날짜: 바로잡은 것이 없다고 말하고, 오늘 기준 계산을 밝힌다', (tester) async {
     await pump(
       tester,
       _done([
@@ -187,9 +187,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_underlined(tester).map((s) => s.$1), ['내일', '오후 3시', '치과']);
-    expect(find.text(keepAll('바꾼 것은 없어요. 모델의 해석이 문장과 맞았어요.')), findsOneWidget);
+    expect(find.text(keepAll('바로잡은 것 없이 문장 그대로 저장했어요.')), findsOneWidget);
     expect(
-      find.textContaining(keepAll('기기 시계로 계산'), findRichText: true),
+      find.textContaining(keepAll('오늘 기준으로 계산'), findRichText: true),
       findsOneWidget,
     );
     expect(
@@ -278,7 +278,7 @@ void main() {
             const Offset(0, -4000),
           );
           await tester.pumpAndSettle();
-          expect(find.text('검증이 바꾼 것'), findsOneWidget);
+          expect(find.text('문장에 맞춰 바로잡은 것'), findsOneWidget);
           expect(tester.takeException(), isNull);
 
           // 결과 알림 — 본문 링크와 되돌리기 버튼이 함께 들어간다.

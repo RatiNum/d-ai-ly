@@ -2779,11 +2779,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get evNothingSaved => 'Nothing was saved';
 
   @override
-  String get evChanges => 'What the checks changed';
+  String get evChanges => 'Fixed to match your sentence';
 
   @override
   String get evNoChanges =>
-      'Nothing. The model\'s reading matched your sentence.';
+      'Nothing needed fixing. Saved just as you wrote it.';
 
   @override
   String get evSpanDate => 'Date';
@@ -2879,14 +2879,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get evHowClock => 'computed with this device\'s clock';
+  String get evHowClock => 'computed from today';
 
   @override
   String get evHowMatches => 'matches your words';
 
   @override
   String get evSrcAmpmGuess =>
-      'You didn\'t say AM or PM, so a rule picked it. The button on the result flips it.';
+      'You didn\'t say AM or PM, so the more usual one was picked. The button on the result flips it.';
 
   @override
   String evSrcAmpmCue(String cue) {
@@ -2926,22 +2926,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get evSrcRemoved =>
-      'The model\'s time isn\'t in your sentence, so it was cleared';
+      'There\'s no time in your sentence, so it was cleared';
 
   @override
   String get evSrcDefaultName => 'No name given, so the default is used';
 
   @override
-  String get evSrcRuleFilled =>
-      'The model left it out, so it was filled in from your sentence';
+  String get evSrcRuleFilled => 'Filled in from your sentence';
 
   @override
   String get evSrcModel =>
-      'Chosen by the model. It isn\'t word for word in your sentence.';
+      'Not word for word in your sentence, so it was guessed from context. Tell us below if it\'s wrong.';
 
   @override
   String evNoteInventedTime(String time) {
-    return 'The model added a time ($time) that isn\'t in your sentence, so it was removed and the event saved as all day';
+    return 'A time ($time) that isn\'t in your sentence was removed and the event saved as all day';
   }
 
   @override
@@ -2954,16 +2953,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get evNoteAmountlessDropped =>
-      'There\'s no amount in your sentence, so the money record the model made up wasn\'t saved';
+      'There\'s no amount in your sentence, so no money record was saved';
 
   @override
   String evNoteDate(String change) {
-    return 'Recomputed the date with this device\'s clock: $change';
+    return 'Recomputed the date from today: $change';
   }
 
   @override
   String evNoteYear(String change) {
-    return 'Fixed the year the model gave: $change';
+    return 'Fixed the year: $change';
   }
 
   @override
@@ -2978,12 +2977,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String evNoteRelative(String change) {
-    return 'Computed the relative time with this device\'s clock: $change';
+    return 'Worked out words like \'in 30 minutes\' from the current time: $change';
   }
 
   @override
   String evNoteRecurDay(String day) {
-    return 'Filled in the monthly day the model left out: day $day';
+    return 'Filled in the monthly day from your sentence: day $day';
   }
 
   @override
@@ -3006,7 +3005,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get evNoteCalendarDropped =>
-      'Your sentence isn\'t a request, so the event the model made wasn\'t saved';
+      'Your sentence doesn\'t ask for anything, so no event was saved';
 
   @override
   String evNoteTitle(String change) {
@@ -4581,4 +4580,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planCondSkip => 'Skip';
+
+  @override
+  String get evTeachTitle => 'Read it wrong? Tell us';
+
+  @override
+  String get evTeachBody =>
+      'We\'ll remember what you say and use it from your next input. If something in this record needs fixing, we\'ll fix it too.';
+
+  @override
+  String get evTeachHint =>
+      'e.g. The dentist was at 10am · I work out at 7pm on weekdays';
+
+  @override
+  String get evTeachSend => 'Tell';
+
+  @override
+  String get evTeachSaved =>
+      'Got it. We\'ll read it this way from your next input.';
+
+  @override
+  String evTeachMemory(int n) {
+    return 'Remembering $n';
+  }
+
+  @override
+  String get evTeachForget => 'Forget';
 }

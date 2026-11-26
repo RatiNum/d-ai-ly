@@ -45,6 +45,7 @@ import '../data/record_change.dart' show forgetLastInput, rememberLastInput;
 import '../data/input_result_summary.dart';
 import '../data/input_suggestions.dart';
 import '../data/input_submission_controller.dart';
+import '../data/user_notes.dart';
 import '../data/input_undo.dart';
 import '../data/record_correction.dart';
 import '../voice/voice_input.dart';
@@ -482,7 +483,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     if (!mounted) return;
     if (choice == 'edit') _fill(s.text);
     if (choice == 'why' && evidence != null) {
-      await showEvidenceSheet(context, evidence);
+      await showEvidenceSheet(
+        context,
+        evidence,
+        onTeach: (note) => _teach(note, s.text),
+      );
     }
     if (choice == 'pin') await _pinFavorite(Favorite.text(s.text));
     if (choice == 'hide') await _hideSuggestion(s);
@@ -582,7 +587,19 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
   /// 문장 한 건을 평소 경로로 보낸다. [fromField] 면 입력창이 그 문장의 출처라 소비되면
   /// 비운다. 칩에서 온 문장은 입력창을 건드리지 않되, 처리하지 못하면 그 문장을 입력창에
   /// 남긴다(고쳐서 다시 보낼 수 있게).
-  Future<void> _submit(String text, {required bool fromField}) async {
+  /// 근거 보기에서 '사실은 이래'라고 알려 준 말 — 기억해 두고(다음 입력부터 반영) 그 말로
+  /// [original] 문장의 기록을 바로잡는다(서버는 고치기·지우기만 한다, 11-26).
+  Future<void> _teach(String note, String original) async {
+    await UserNotes.add(note, sentence: original);
+    if (!mounted) return;
+    await _submit(note, fromField: false, correcting: original);
+  }
+
+  Future<void> _submit(
+    String text, {
+    required bool fromField,
+    String? correcting,
+  }) async {
     // async 이전에 캡처 — 스낵바 콜백(되돌리기·정정)은 이 위젯보다 오래 살 수 있다.
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -628,6 +645,7 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         text: text,
         contextTab: widget.contextTab,
         draftEnabled: draftEnabled,
+        correcting: correcting,
         apply: dispatcher.applyAll,
         // dispose 뒤 clear 는 debug 빌드에서 던져 백엔드 결과 반영을 막는다.
         onInputConsumed: () {
@@ -662,6 +680,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             );
       _setPending(pending);
       final alarmFailed = dispatcher.unscheduledAlarms > 0;
+      // 알려 준 말이 기록을 바꾸지 않았으면(습관만 말함·닿지 못함) 기억했다고만 알린다.
+      if (correcting != null && dispatcher.applied.isEmpty && pending == null) {
+        showAppSnack(messenger, l.evTeachSaved, replace: true);
+        return;
+      }
       if (pending != null && dispatcher.applied.isEmpty && !alarmFailed) {
         // 질문은 입력바 위에 뜬다 — 같은 질문을 스낵바로 겹쳐 띄우지 않고, 앞 입력의
         // 결과 스낵바도 걷는다(질문과 다른 결과가 같이 보이면 헷갈린다).
@@ -676,6 +699,9 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
         questionShown: pending != null,
         alarmFailed: alarmFailed,
       );
+      if (correcting != null && tone == SnackTone.info) {
+        msg = '$msg\n${l.evTeachSaved}';
+      }
       // 고치기·지우기가 아무것도 바꾸지 않았으면(못 찾음·고르지 않음) 그렇다고 알리고 문장을
       // 남긴다(고쳐서 다시 보낼 수 있게). 바꾼 것이 있으면 둘째 줄로.
       final editNotice = editNoticeText(l, dispatcher.editNotices);
@@ -929,7 +955,15 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
     container.read(evidenceLogProvider.notifier).add(submitted, evidence);
     return () {
       // 알림은 입력바보다 오래 살 수 있다 — 화면이 떠났으면 열지 않는다.
-      if (mounted) unawaited(showEvidenceSheet(context, evidence));
+      if (mounted) {
+        unawaited(
+          showEvidenceSheet(
+            context,
+            evidence,
+            onTeach: (note) => _teach(note, submitted),
+          ),
+        );
+      }
     };
   }
 
@@ -1534,8 +1568,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
             CustomSemanticsAction(label: l.suggestEdit): () => _fill(s.text),
             if (ref.read(evidenceLogProvider.notifier).of(s.text)
                 case final evidence?)
-              CustomSemanticsAction(label: l.evOpen): () =>
-                  showEvidenceSheet(context, evidence),
+              CustomSemanticsAction(label: l.evOpen): () => showEvidenceSheet(
+                context,
+                evidence,
+                onTeach: (note) => _teach(note, s.text),
+              ),
             CustomSemanticsAction(label: l.suggestHide): () =>
                 _hideSuggestion(s),
           },

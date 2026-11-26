@@ -28,7 +28,7 @@ def test_parse_pii_roundtrip_restores_string_args_only(monkeypatch):
     """전화번호가 마스킹되어 LLM에 전달되고, 문자열 인자·메시지에서만 복원된다."""
     seen = {}
 
-    async def fake_call(text, context_tab, mode, offline, today=None, now=None):
+    async def fake_call(text, context_tab, mode, offline, today=None, now=None, **_):
         seen["masked_text"] = text
         return {
             # LLM 은 플레이스홀더를 그대로 인자에 되돌려준다고 가정
@@ -62,7 +62,7 @@ def test_parse_pii_roundtrip_restores_string_args_only(monkeypatch):
 
 
 def test_parse_exception_returns_error_code_and_korean_fallback(monkeypatch):
-    async def boom(text, context_tab, mode, offline, today=None, now=None):
+    async def boom(text, context_tab, mode, offline, today=None, now=None, **_):
         raise RuntimeError("gemini down")
 
     monkeypatch.setattr(parse_router.llm, "call_function", boom)
@@ -483,3 +483,75 @@ def test_edit_call_passes_through_parse(monkeypatch):
     out = asyncio.run(svc.call_function(text="내일 회의 모레로 미뤄줘"))
     assert out["needs_clarification"] is False
     assert out["functions_called"] == [{"name": "edit_record", "arguments": args}]
+
+
+# ── 알려 준 습관·고치기 모드(11-26) ─────────────────────────────────────────
+
+
+def test_parse_forwards_masked_user_notes_and_correcting(monkeypatch):
+    """알려 준 습관과 고칠 원문도 마스킹을 지나 모델로 간다. 빈 메모는 버리고 길이를 자른다."""
+    seen = {}
+
+    async def fake_call(text, context_tab, mode, offline, today=None, now=None, **kw):
+        seen.update(kw)
+        return {"functions_called": [], "message": "", "needs_clarification": False}
+
+    monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
+    r = _client().post(
+        "/parse",
+        json={
+            "text": "치과는 오전 10시였어",
+            "user_notes": ["나는 평일 저녁 7시에 운동해", "  ", "엄마 010-1234-5678", "가" * 500],
+            "correcting": "내일 3시 치과",
+        },
+    )
+    assert r.status_code == 200
+    notes = seen["user_notes"]
+    assert notes[0] == "나는 평일 저녁 7시에 운동해"
+    assert len(notes) == 3
+    assert "010-1234-5678" not in notes[1]
+    assert len(notes[2]) == 200
+    assert seen["correcting"] == "내일 3시 치과"
+
+
+def test_build_parse_prompt_lists_notes_and_correction_rules():
+    from services.llm_service import build_parse_prompt
+
+    plain = build_parse_prompt("점심 9000원")
+    assert "routine" not in plain and plain.endswith("User input: 점심 9000원")
+
+    p = build_parse_prompt(
+        "치과는 오전 10시였어",
+        user_notes=["나는 평일 저녁 7시에 운동해"],
+        correcting="내일 3시 치과",
+    )
+    assert "- 나는 평일 저녁 7시에 운동해" in p
+    assert "The user just saved this input: 내일 3시 치과" in p
+    assert "Never create new records" in p
+    assert p.endswith("User input: 치과는 오전 10시였어")
+
+
+def test_correct_mode_offers_only_edit_and_delete():
+    import functions
+
+    names = {d.name for d in functions.get_declarations(functions.CORRECT)}
+    assert names == {"edit_record", "delete_record"}
+
+
+def test_call_function_switches_to_correct_mode_when_correcting(monkeypatch):
+    svc = LLMService(api_key="test")
+    used = {}
+
+    async def fake_generate(prompt, mode, offline, today, now="09:00"):
+        used["mode"] = mode
+        used["prompt"] = prompt
+        return _fake_response(parts=[], text="")
+
+    monkeypatch.setattr(svc, "_generate", fake_generate)
+    asyncio.run(
+        svc.call_function(
+            text="치과는 오전 10시였어", correcting="내일 3시 치과", user_notes=["메모"]
+        )
+    )
+    assert used["mode"] == "correct"
+    assert "- 메모" in used["prompt"]

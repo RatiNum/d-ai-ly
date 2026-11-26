@@ -32,6 +32,8 @@ _Type = types.Type
 BASIC = "basic"
 COACH = "coach"
 DIARY = "diary"
+# 근거 보기에서 '사실은 이래'로 방금 저장한 해석을 고칠 때(11-26). 고치기·지우기만 연다.
+CORRECT = "correct"
 
 
 # ── 기본 함수 (BASIC) ───────────────────────────────────────────────────────
@@ -487,6 +489,8 @@ def get_declarations(mode: str = COACH, *, offline: bool = False) -> list[types.
         return list(BASIC_FUNCTIONS)
     if mode == DIARY:
         return list(DIARY_FUNCTIONS)
+    if mode == CORRECT:
+        return list(EDIT_FUNCTIONS)
     if mode == COACH:
         return [d for d in ALL_DECLARATIONS if d is not RECORD_MOOD]
     return [*BASIC_FUNCTIONS, *EDIT_FUNCTIONS, REQUEST_CLARIFICATION]

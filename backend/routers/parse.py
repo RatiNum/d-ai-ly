@@ -21,6 +21,9 @@ async def parse_input(req: ParseRequest) -> ParseResponse:
     try:
         # 1) PII 마스킹
         masked_text = pii.mask(req.text)
+        # 알려 준 습관·고칠 원문도 같은 마스킹을 지난다(전화번호·이메일이 모델로 가지 않게).
+        masked_notes = [pii.mask(n) for n in req.user_notes]
+        masked_correcting = pii.mask(req.correcting) if req.correcting else None
 
         # 2) LLM Function Calling
         result = await llm.call_function(
@@ -30,6 +33,8 @@ async def parse_input(req: ParseRequest) -> ParseResponse:
             offline=req.offline,
             today=req.today,
             now=req.now,
+            user_notes=masked_notes,
+            correcting=masked_correcting,
         )
 
         # 3) 함수 인자·응답 메시지의 플레이스홀더 복원

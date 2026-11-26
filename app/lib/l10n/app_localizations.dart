@@ -4721,13 +4721,13 @@ abstract class AppLocalizations {
   /// No description provided for @evChanges.
   ///
   /// In ko, this message translates to:
-  /// **'검증이 바꾼 것'**
+  /// **'문장에 맞춰 바로잡은 것'**
   String get evChanges;
 
   /// No description provided for @evNoChanges.
   ///
   /// In ko, this message translates to:
-  /// **'바꾼 것은 없어요. 모델의 해석이 문장과 맞았어요.'**
+  /// **'바로잡은 것 없이 문장 그대로 저장했어요.'**
   String get evNoChanges;
 
   /// No description provided for @evSpanDate.
@@ -4907,7 +4907,7 @@ abstract class AppLocalizations {
   /// No description provided for @evHowClock.
   ///
   /// In ko, this message translates to:
-  /// **'기기 시계로 계산'**
+  /// **'오늘 기준으로 계산'**
   String get evHowClock;
 
   /// No description provided for @evHowMatches.
@@ -4919,7 +4919,7 @@ abstract class AppLocalizations {
   /// No description provided for @evSrcAmpmGuess.
   ///
   /// In ko, this message translates to:
-  /// **'오전/오후는 말하지 않아 규칙이 골랐어요. 결과 알림의 버튼으로 바꿀 수 있어요.'**
+  /// **'오전/오후를 말하지 않아 더 흔한 쪽으로 골랐어요. 결과 알림의 버튼으로 바꿀 수 있어요.'**
   String get evSrcAmpmGuess;
 
   /// No description provided for @evSrcAmpmCue.
@@ -4979,7 +4979,7 @@ abstract class AppLocalizations {
   /// No description provided for @evSrcRemoved.
   ///
   /// In ko, this message translates to:
-  /// **'모델이 넣은 시각은 문장에 없어서 비웠어요'**
+  /// **'문장에 시각이 없어서 비웠어요'**
   String get evSrcRemoved;
 
   /// No description provided for @evSrcDefaultName.
@@ -4991,19 +4991,19 @@ abstract class AppLocalizations {
   /// No description provided for @evSrcRuleFilled.
   ///
   /// In ko, this message translates to:
-  /// **'모델이 빠뜨려 문장대로 채웠어요'**
+  /// **'문장대로 채웠어요'**
   String get evSrcRuleFilled;
 
   /// No description provided for @evSrcModel.
   ///
   /// In ko, this message translates to:
-  /// **'모델이 정한 값이에요. 문장에 그대로 있지는 않아요.'**
+  /// **'문장에 그대로 있지는 않아 앞뒤 말로 짐작했어요. 다르면 아래에 알려 주세요.'**
   String get evSrcModel;
 
   /// No description provided for @evNoteInventedTime.
   ///
   /// In ko, this message translates to:
-  /// **'모델이 넣은 시각({time})이 문장에 없어서 지우고 종일 일정으로 저장했어요'**
+  /// **'문장에 없는 시각({time})이 붙어 있어서 지우고 종일 일정으로 저장했어요'**
   String evNoteInventedTime(String time);
 
   /// No description provided for @evNoteAmountlessExpense.
@@ -5021,19 +5021,19 @@ abstract class AppLocalizations {
   /// No description provided for @evNoteAmountlessDropped.
   ///
   /// In ko, this message translates to:
-  /// **'문장에 금액이 없어서 모델이 만든 돈 기록을 저장하지 않았어요'**
+  /// **'문장에 금액이 없어서 돈 기록은 저장하지 않았어요'**
   String get evNoteAmountlessDropped;
 
   /// No description provided for @evNoteDate.
   ///
   /// In ko, this message translates to:
-  /// **'날짜를 기기 시계로 다시 계산했어요: {change}'**
+  /// **'날짜를 오늘 기준으로 다시 계산했어요: {change}'**
   String evNoteDate(String change);
 
   /// No description provided for @evNoteYear.
   ///
   /// In ko, this message translates to:
-  /// **'모델이 준 연도를 바로잡았어요: {change}'**
+  /// **'연도를 바로잡았어요: {change}'**
   String evNoteYear(String change);
 
   /// No description provided for @evNotePastSpend.
@@ -5051,13 +5051,13 @@ abstract class AppLocalizations {
   /// No description provided for @evNoteRelative.
   ///
   /// In ko, this message translates to:
-  /// **'상대 시각을 기기 시계로 계산했어요: {change}'**
+  /// **'\'30분 뒤\' 같은 말을 지금 시각 기준으로 계산했어요: {change}'**
   String evNoteRelative(String change);
 
   /// No description provided for @evNoteRecurDay.
   ///
   /// In ko, this message translates to:
-  /// **'모델이 빠뜨린 반복일을 문장대로 채웠어요: 매달 {day}일'**
+  /// **'반복일을 문장대로 채웠어요: 매달 {day}일'**
   String evNoteRecurDay(String day);
 
   /// No description provided for @evNoteAmount.
@@ -5087,7 +5087,7 @@ abstract class AppLocalizations {
   /// No description provided for @evNoteCalendarDropped.
   ///
   /// In ko, this message translates to:
-  /// **'요청이 아닌 문장이라 모델이 만든 일정을 저장하지 않았어요'**
+  /// **'할 일을 부탁한 문장이 아니라서 일정은 저장하지 않았어요'**
   String get evNoteCalendarDropped;
 
   /// No description provided for @evNoteTitle.
@@ -7669,6 +7669,48 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'조건 없이'**
   String get planCondSkip;
+
+  /// No description provided for @evTeachTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'다르게 이해했다면 알려 주세요'**
+  String get evTeachTitle;
+
+  /// No description provided for @evTeachBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'알려 준 내용은 기억해 두고 다음 입력부터 반영해요. 방금 기록에서 바로잡을 것이 있으면 함께 고쳐요.'**
+  String get evTeachBody;
+
+  /// No description provided for @evTeachHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 치과는 오전 10시였어 · 나는 평일 저녁 7시에 운동해'**
+  String get evTeachHint;
+
+  /// No description provided for @evTeachSend.
+  ///
+  /// In ko, this message translates to:
+  /// **'알려 주기'**
+  String get evTeachSend;
+
+  /// No description provided for @evTeachSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'기억했어요. 다음 입력부터 이렇게 이해할게요.'**
+  String get evTeachSaved;
+
+  /// No description provided for @evTeachMemory.
+  ///
+  /// In ko, this message translates to:
+  /// **'기억하고 있는 것 {n}개'**
+  String evTeachMemory(int n);
+
+  /// No description provided for @evTeachForget.
+  ///
+  /// In ko, this message translates to:
+  /// **'잊기'**
+  String get evTeachForget;
 }
 
 class _AppLocalizationsDelegate

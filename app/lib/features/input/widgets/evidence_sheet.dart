@@ -8,26 +8,38 @@ import '../../../shared/keep_all.dart';
 import '../../insights/patterns/event_duration.dart' show formatEventLength;
 import '../data/input_evidence.dart';
 import '../data/input_result_summary.dart';
+import '../data/user_notes.dart';
 
 /// 근거 보기 시트 — "어떻게 이해했나요".
 ///
 /// 원문에 값을 만든 말을 긋고(색 + 밑줄 모양 — 색만으로 가르지 않는다), 저장한 것마다
-/// 칸의 값과 그 출처를, 그리고 검증 층이 바꾸거나 지운 것을 보여 준다. 누르기만으로
+/// 칸의 값과 그 출처를, 그리고 문장에 맞춰 바로잡은 것을 보여 준다. 누르기만으로
 /// 다 읽힌다(마우스 오버·오른쪽 클릭 없음). 320dp·글자 200%에서도 넘치지 않게 칸은
 /// 가로로 늘어놓지 않고 위아래로 쌓는다.
-Future<void> showEvidenceSheet(BuildContext context, InputEvidence evidence) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (_) => EvidenceSheet(evidence: evidence),
-    );
+///
+/// 11-26: 언어 모델·앱 검증 같은 안쪽 구조 설명(첫 줄 소개, 읽은 경로)은 사용자에게 쓸모가
+/// 없어 뺐다. 대신 맨 아래에 '다르게 이해했다면 알려 주세요' 입력칸을 두어 사용자가 자기
+/// 습관이나 맞는 해석을 말로 알려 주면, 기억해 두고 다음 입력부터 반영한다([UserNotes]).
+/// [onTeach] 가 있으면(입력바에서 연 경우) 그 말로 방금 기록도 바로잡는다.
+Future<void> showEvidenceSheet(
+  BuildContext context,
+  InputEvidence evidence, {
+  Future<void> Function(String note)? onTeach,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (_) => EvidenceSheet(evidence: evidence, onTeach: onTeach),
+);
 
 class EvidenceSheet extends StatelessWidget {
-  const EvidenceSheet({super.key, required this.evidence});
+  const EvidenceSheet({super.key, required this.evidence, this.onTeach});
 
   final InputEvidence evidence;
+
+  /// 알려 준 말로 방금 기록을 바로잡는다(기억하는 것도 이쪽이 한다). 없으면 기억만 한다.
+  final Future<void> Function(String note)? onTeach;
 
   @override
   Widget build(BuildContext context) {
@@ -53,34 +65,9 @@ class EvidenceSheet extends StatelessWidget {
               header: true,
               child: Text(l.evTitle, style: text.titleLarge),
             ),
-            const SizedBox(height: 4),
-            Text(
-              keepAll(l.evTagline),
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
             const SizedBox(height: 16),
             _Section(photo ? l.evSentencePhoto : l.evSentence),
             _SentenceCard(evidence: evidence, scrollable: photo),
-            const SizedBox(height: 8),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  _originIcon(evidence.origin),
-                  size: 16,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    keepAll(_origin(l, evidence.origin)),
-                    style: text.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
             if (kinds.isNotEmpty) ...[
               const SizedBox(height: 8),
               Wrap(
@@ -122,25 +109,13 @@ class EvidenceSheet extends StatelessWidget {
                   color: scheme.onSurface,
                   accent: scheme.tertiary,
                 ),
+            const SizedBox(height: 20),
+            _TeachBox(sentence: evidence.text, onTeach: onTeach),
           ],
         ),
       ),
     );
   }
-
-  static String _origin(AppLocalizations l, EvidenceOrigin o) => switch (o) {
-    EvidenceOrigin.server => l.evOriginServer,
-    EvidenceOrigin.deviceModel => l.evOriginDeviceModel,
-    EvidenceOrigin.deviceRules => l.evOriginDeviceRules,
-    EvidenceOrigin.photo => l.evOriginPhoto,
-  };
-
-  static IconData _originIcon(EvidenceOrigin o) => switch (o) {
-    EvidenceOrigin.server => Icons.cloud_outlined,
-    EvidenceOrigin.deviceModel => Icons.memory_outlined,
-    EvidenceOrigin.deviceRules => Icons.rule_rounded,
-    EvidenceOrigin.photo => Icons.photo_camera_outlined,
-  };
 
   static IconData _noteIcon(VerificationNote n) => switch (n.kind) {
     NoteKind.inventedTimeRemoved ||
@@ -714,5 +689,140 @@ class _Fmt {
       case NoteKind.zeroAmountSkipped:
         return l.evNoteZeroAmount;
     }
+  }
+}
+
+/// '다르게 이해했다면 알려 주세요' — 말로 알려 주면 기억해 두고(다음 입력부터 반영) 방금
+/// 기록도 바로잡는다. 아래에 지금 기억하고 있는 것을 펼쳐 보고 잊게 할 수 있다.
+class _TeachBox extends StatefulWidget {
+  const _TeachBox({required this.sentence, this.onTeach});
+
+  final String sentence;
+  final Future<void> Function(String note)? onTeach;
+
+  @override
+  State<_TeachBox> createState() => _TeachBoxState();
+}
+
+class _TeachBoxState extends State<_TeachBox> {
+  final _field = TextEditingController();
+  bool _saved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    UserNotes.load();
+  }
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final note = _field.text.trim();
+    if (note.isEmpty) return;
+    final teach = widget.onTeach;
+    if (teach != null) {
+      // 입력바가 기억하고 바로잡은 뒤 결과를 알림으로 알린다 — 시트는 닫아 그 알림이 보이게.
+      Navigator.of(context).pop();
+      await teach(note);
+      return;
+    }
+    await UserNotes.add(note, sentence: widget.sentence);
+    if (!mounted) return;
+    _field.clear();
+    setState(() => _saved = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final tt = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Section(l.evTeachTitle),
+        Text(
+          keepAll(l.evTeachBody),
+          style: tt.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('evidence-teach'),
+          controller: _field,
+          minLines: 1,
+          maxLines: 3,
+          maxLength: UserNotes.maxChars,
+          textInputAction: TextInputAction.send,
+          onSubmitted: (_) => _send(),
+          onChanged: (_) => setState(() => _saved = false),
+          decoration: InputDecoration(
+            hintText: l.evTeachHint,
+            border: const OutlineInputBorder(),
+            isDense: true,
+            counterText: '',
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _saved
+                  ? Text(
+                      keepAll(l.evTeachSaved),
+                      style: tt.bodySmall?.copyWith(color: scheme.primary),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _field,
+              builder: (context, v, _) => FilledButton(
+                onPressed: v.text.trim().isEmpty ? null : _send,
+                child: Text(l.evTeachSend),
+              ),
+            ),
+          ],
+        ),
+        ValueListenableBuilder<List<UserNote>>(
+          valueListenable: UserNotes.notes,
+          builder: (context, notes, _) => notes.isEmpty
+              ? const SizedBox.shrink()
+              : Theme(
+                  data: Theme.of(
+                    context,
+                  ).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    key: const Key('evidence-memory'),
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: EdgeInsets.zero,
+                    title: Text(
+                      l.evTeachMemory(notes.length),
+                      style: tt.labelLarge,
+                    ),
+                    children: [
+                      for (final n in notes)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(
+                            Icons.lightbulb_outline,
+                            size: 20,
+                          ),
+                          title: Text(keepAll(n.text)),
+                          trailing: TextButton(
+                            onPressed: () => UserNotes.remove(n),
+                            child: Text(l.evTeachForget),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 }

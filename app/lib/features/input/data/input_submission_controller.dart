@@ -127,6 +127,7 @@ class InputSubmissionController {
     required Future<void> Function(List<Map<String, dynamic>> calls) apply,
     required void Function() onInputConsumed,
     void Function(List<Map<String, dynamic>> calls)? onDraft,
+    String? correcting,
   }) async {
     // 전시 기록이 꺼져 있으면 ExhibitProbe 가 듣는 쪽이 없어 아무것도 하지 않는다.
     final watch = Stopwatch()..start();
@@ -142,6 +143,7 @@ class InputSubmissionController {
         apply: apply,
         onInputConsumed: onInputConsumed,
         onDraft: onDraft,
+        correcting: correcting,
       );
       outcome = r.kind.name;
       return r;
@@ -175,6 +177,7 @@ class InputSubmissionController {
     required Future<void> Function(List<Map<String, dynamic>> calls) apply,
     required void Function() onInputConsumed,
     void Function(List<Map<String, dynamic>> calls)? onDraft,
+    String? correcting,
   }) async {
     _settled = false;
     _pendingOnDevice = null;
@@ -184,6 +187,11 @@ class InputSubmissionController {
     // 요일('토 7시 영화')도 편다 — 서버·기기 경로와 아래 보정이 모두 같은 문장을 받는다.
     text = parseInputOf(text);
     try {
+      // 고치기(근거 보기의 '사실은 이래')는 서버만 한다 — 기기 경로는 이 말을 새 기록으로
+      // 읽는다. 닿지 못하면 고치지 않는다(알려 준 말은 이미 기억했다).
+      if (correcting != null && !await connectivity.isConnected()) {
+        return const SubmitOutcome(SubmitKind.offlineUnavailable);
+      }
       // 링크가 아예 없으면 백엔드를 두드릴 이유가 없다(연결 타임아웃 대기 회피).
       if (!await connectivity.isConnected()) {
         return await _offlineChain(
@@ -201,18 +209,27 @@ class InputSubmissionController {
       // 대체된다. 늦게 도착하면 아무것도 하지 않으므로 기본 경로를 늦추지 않는다.
       // 부수 효과: 아래 강등 분기가 이 결과를 재사용해 추론을 두 번 돌리지 않는다.
       // 고치기·지우기 문장은 초안을 띄우지 않는다 — 기기 모델은 이 문장을 새 일정으로 읽는다.
-      if (draftEnabled && !looksLikeRecordEdit(text)) {
+      if (draftEnabled && correcting == null && !looksLikeRecordEdit(text)) {
         _startDraft(text, onDraft);
       }
 
       final Map<String, dynamic> result;
       try {
-        result = await api.parse(
-          text: text,
-          contextTab: contextTab,
-          mode: 'coach',
-        );
+        result = correcting != null
+            ? await api.parseCorrection(
+                note: text,
+                original: correcting,
+                contextTab: contextTab,
+              )
+            : await api.parse(
+                text: text,
+                contextTab: contextTab,
+                mode: 'coach',
+              );
       } on DioException catch (e) {
+        if (correcting != null) {
+          return const SubmitOutcome(SubmitKind.offlineFallbackFailed);
+        }
         // 게이트 거부(402)는 '닿지 못함'보다 먼저 본다 — 강등 판정은 402 를 모른다.
         final gate = GateDenied.tryParse(e);
         if (gate != null) {
@@ -264,8 +281,11 @@ class InputSubmissionController {
       _noteEvidence(text, EvidenceOrigin.server, harmonized.notes);
       await apply(calls);
       // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
-      // 방금 사용자가 한 작업에는 영향이 없다.
-      unawaited(_logged = _log(text, calls, contextTab, source: 'backend'));
+      // 방금 사용자가 한 작업에는 영향이 없다. 고치기 말은 새 입력이 아니라 남기지 않는다
+      // (최근 입력 칩에 '치과는 오전 10시였어'가 뜨지 않게).
+      if (correcting == null) {
+        unawaited(_logged = _log(text, calls, contextTab, source: 'backend'));
+      }
       return SubmitOutcome(
         SubmitKind.backendDone,
         message: result['message'] as String?,

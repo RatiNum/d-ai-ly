@@ -2676,10 +2676,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get evNothingSaved => '저장한 것이 없어요';
 
   @override
-  String get evChanges => '검증이 바꾼 것';
+  String get evChanges => '문장에 맞춰 바로잡은 것';
 
   @override
-  String get evNoChanges => '바꾼 것은 없어요. 모델의 해석이 문장과 맞았어요.';
+  String get evNoChanges => '바로잡은 것 없이 문장 그대로 저장했어요.';
 
   @override
   String get evSpanDate => '날짜';
@@ -2775,13 +2775,14 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get evHowClock => '기기 시계로 계산';
+  String get evHowClock => '오늘 기준으로 계산';
 
   @override
   String get evHowMatches => '문장의 말과 같아요';
 
   @override
-  String get evSrcAmpmGuess => '오전/오후는 말하지 않아 규칙이 골랐어요. 결과 알림의 버튼으로 바꿀 수 있어요.';
+  String get evSrcAmpmGuess =>
+      '오전/오후를 말하지 않아 더 흔한 쪽으로 골랐어요. 결과 알림의 버튼으로 바꿀 수 있어요.';
 
   @override
   String evSrcAmpmCue(String cue) {
@@ -2817,20 +2818,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get evSrcAllDay => '시각을 말하지 않아 종일 일정이에요';
 
   @override
-  String get evSrcRemoved => '모델이 넣은 시각은 문장에 없어서 비웠어요';
+  String get evSrcRemoved => '문장에 시각이 없어서 비웠어요';
 
   @override
   String get evSrcDefaultName => '이름을 말하지 않아 기본 이름을 썼어요';
 
   @override
-  String get evSrcRuleFilled => '모델이 빠뜨려 문장대로 채웠어요';
+  String get evSrcRuleFilled => '문장대로 채웠어요';
 
   @override
-  String get evSrcModel => '모델이 정한 값이에요. 문장에 그대로 있지는 않아요.';
+  String get evSrcModel => '문장에 그대로 있지는 않아 앞뒤 말로 짐작했어요. 다르면 아래에 알려 주세요.';
 
   @override
   String evNoteInventedTime(String time) {
-    return '모델이 넣은 시각($time)이 문장에 없어서 지우고 종일 일정으로 저장했어요';
+    return '문장에 없는 시각($time)이 붙어 있어서 지우고 종일 일정으로 저장했어요';
   }
 
   @override
@@ -2840,16 +2841,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get evNoteAmountlessIncome => '문장에 금액이 없어서 수입 대신 일정으로 저장했어요';
 
   @override
-  String get evNoteAmountlessDropped => '문장에 금액이 없어서 모델이 만든 돈 기록을 저장하지 않았어요';
+  String get evNoteAmountlessDropped => '문장에 금액이 없어서 돈 기록은 저장하지 않았어요';
 
   @override
   String evNoteDate(String change) {
-    return '날짜를 기기 시계로 다시 계산했어요: $change';
+    return '날짜를 오늘 기준으로 다시 계산했어요: $change';
   }
 
   @override
   String evNoteYear(String change) {
-    return '모델이 준 연도를 바로잡았어요: $change';
+    return '연도를 바로잡았어요: $change';
   }
 
   @override
@@ -2864,12 +2865,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String evNoteRelative(String change) {
-    return '상대 시각을 기기 시계로 계산했어요: $change';
+    return '\'30분 뒤\' 같은 말을 지금 시각 기준으로 계산했어요: $change';
   }
 
   @override
   String evNoteRecurDay(String day) {
-    return '모델이 빠뜨린 반복일을 문장대로 채웠어요: 매달 $day일';
+    return '반복일을 문장대로 채웠어요: 매달 $day일';
   }
 
   @override
@@ -2889,7 +2890,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get evNoteExpenseToIncome => '들어온 돈을 말한 문장이라 지출 대신 수입으로 저장했어요';
 
   @override
-  String get evNoteCalendarDropped => '요청이 아닌 문장이라 모델이 만든 일정을 저장하지 않았어요';
+  String get evNoteCalendarDropped => '할 일을 부탁한 문장이 아니라서 일정은 저장하지 않았어요';
 
   @override
   String evNoteTitle(String change) {
@@ -4409,4 +4410,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get planCondSkip => '조건 없이';
+
+  @override
+  String get evTeachTitle => '다르게 이해했다면 알려 주세요';
+
+  @override
+  String get evTeachBody =>
+      '알려 준 내용은 기억해 두고 다음 입력부터 반영해요. 방금 기록에서 바로잡을 것이 있으면 함께 고쳐요.';
+
+  @override
+  String get evTeachHint => '예: 치과는 오전 10시였어 · 나는 평일 저녁 7시에 운동해';
+
+  @override
+  String get evTeachSend => '알려 주기';
+
+  @override
+  String get evTeachSaved => '기억했어요. 다음 입력부터 이렇게 이해할게요.';
+
+  @override
+  String evTeachMemory(int n) {
+    return '기억하고 있는 것 $n개';
+  }
+
+  @override
+  String get evTeachForget => '잊기';
 }

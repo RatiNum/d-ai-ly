@@ -63,7 +63,7 @@ def test_parse_text_at_the_limit_still_works(client, monkeypatch):
     """상한은 실사용(한 줄 입력·2~4줄 일기)보다 한참 위다 — 경계값은 통과한다."""
     from routers import parse as parse_router
 
-    async def fake_call(text, context_tab, mode, offline, today=None, now=None):
+    async def fake_call(text, context_tab, mode, offline, today=None, now=None, **_):
         return {"functions_called": [], "message": "ok", "needs_clarification": False}
 
     monkeypatch.setattr(parse_router.llm, "call_function", fake_call)
