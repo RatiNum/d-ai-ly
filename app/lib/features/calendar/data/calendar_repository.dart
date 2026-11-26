@@ -155,6 +155,17 @@ class CalendarRepository {
     if (row.isNotEmpty) await _mirror.updated(row.first);
   }
 
+  /// 일정 분류(업무·약속 …)를 정한다. null 이면 제목으로 짐작, 'none' 이면 분류 없음.
+  Future<void> setCategory(int id, String? category) async {
+    final db = await DatabaseHelper.database;
+    await db.update(
+      'calendar',
+      {'category': category},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> deleteEvent(int id) async {
     final db = await DatabaseHelper.database;
     // 지우기 전에 기기 쪽 짝을 적어 둔다.

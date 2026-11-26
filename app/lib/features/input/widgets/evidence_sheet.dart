@@ -420,6 +420,7 @@ class _ItemLine extends StatelessWidget {
     EvidenceSource.ampmCue ||
     EvidenceSource.ruleFilled => Icons.rule_rounded,
     EvidenceSource.learned => Icons.school_outlined,
+    EvidenceSource.userNote => Icons.lightbulb_outline,
     EvidenceSource.categoryCue => Icons.sell_outlined,
     EvidenceSource.usualLength => Icons.timelapse_rounded,
     EvidenceSource.inherited => Icons.subdirectory_arrow_right,
@@ -607,6 +608,8 @@ class _Fmt {
         ];
       case EvidenceSource.learned:
         return [if (span != null) computed(''), plain(l.evSrcLearned)];
+      case EvidenceSource.userNote:
+        return [plain(l.evSrcUserNote(i.note ?? ''))];
       case EvidenceSource.categoryCue:
         return [quoted(l.evSrcCategoryCue('\u0001'), i.cue!)];
       case EvidenceSource.usualLength:
@@ -688,6 +691,8 @@ class _Fmt {
         return l.evNoteTitle(_change(n.before, n.after));
       case NoteKind.zeroAmountSkipped:
         return l.evNoteZeroAmount;
+      case NoteKind.timeFromNote:
+        return l.evNoteFromUser(n.before ?? '', time(n.after));
     }
   }
 }

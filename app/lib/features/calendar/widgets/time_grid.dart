@@ -17,6 +17,7 @@ import '../../../shared/layout.dart';
 import '../data/calendar_views.dart';
 import '../device/device_event_rows.dart';
 import '../../../shared/widgets/holiday_dot.dart';
+import '../data/event_categories.dart' show categoryTint;
 
 /// 주·3일 뷰 — 날짜 열마다 시간 칸을 두고 일정을 시각 위치에 놓는다.
 /// 시각 없는 일정은 위쪽 종일 줄. 열 머리를 탭하면 그 날을 고른다.
@@ -41,7 +42,11 @@ class TimeGrid extends StatefulWidget {
     this.onMoveEvent,
     this.headerAction,
     this.now,
+    this.colorOf,
   });
+
+  /// 일정의 분류 색(업무·약속 …, 11-26). null 이면 기본 색.
+  final Color? Function(Map<String, dynamic> event)? colorOf;
 
   final List<DateTime> days;
   final List<Map<String, dynamic>> events;
@@ -642,6 +647,7 @@ class _TimeGridState extends State<TimeGrid> {
                             else
                               _Chip(
                                 title: (e['title'] as String?) ?? '',
+                                color: widget.colorOf?.call(e),
                                 onTap: () => widget.onTapEvent(e),
                                 onLongPress: widget.onLongPressEvent == null
                                     ? null
@@ -729,6 +735,7 @@ class _TimeGridState extends State<TimeGrid> {
                                                 ? nowMinute
                                                 : null,
                                             onTapEvent: widget.onTapEvent,
+                                            colorOf: widget.colorOf,
                                             onTapSlot: widget.onTapSlot,
                                             range:
                                                 drag != null &&
@@ -821,6 +828,7 @@ class _DayColumn extends StatelessWidget {
     this.range,
     this.ghost,
     this.liftedId,
+    this.colorOf,
   });
 
   final DateTime day;
@@ -828,6 +836,7 @@ class _DayColumn extends StatelessWidget {
   final List<GridBlock> blocks;
   final bool isToday;
   final ValueChanged<Map<String, dynamic>> onTapEvent;
+  final Color? Function(Map<String, dynamic> event)? colorOf;
 
   /// 오늘 열이면 지금 시각(분) — 가로 선을 긋는다.
   final int? nowMinute;
@@ -892,6 +901,7 @@ class _DayColumn extends StatelessWidget {
                           child: _Block(
                             title: (b.event['title'] as String?) ?? '',
                             time: b.event['time'] as String?,
+                            color: colorOf?.call(b.event),
                             onTap: () => onTapEvent(b.event),
                           ),
                         ),
@@ -1081,34 +1091,59 @@ class _ZoomButtons extends StatelessWidget {
 }
 
 class _Block extends StatelessWidget {
-  const _Block({required this.title, required this.time, required this.onTap});
+  const _Block({
+    required this.title,
+    required this.time,
+    required this.onTap,
+    this.color,
+  });
 
   final String title;
   final String? time;
   final VoidCallback onTap;
 
+  /// 분류 색 — 있으면 옅게 칠하고 왼쪽에 그 색 띠를 둔다.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final c = color;
+    final text = Text(
+      time == null ? title : '$time $title',
+      overflow: TextOverflow.fade,
+      style: AppType.size(Theme.of(context).textTheme.labelSmall).copyWith(
+        height: 1.2,
+        fontWeight: FontWeight.w600,
+        color: c == null ? scheme.onPrimaryContainer : scheme.onSurface,
+      ),
+    );
     return Material(
-      color: scheme.primaryContainer,
+      color: c == null ? scheme.primaryContainer : categoryTint(context, c),
       borderRadius: BorderRadius.circular(AppRadius.sm),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-          child: Text(
-            time == null ? title : '$time $title',
-            overflow: TextOverflow.fade,
-            style: AppType.size(Theme.of(context).textTheme.labelSmall)
-                .copyWith(
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  color: scheme.onPrimaryContainer,
-                ),
-          ),
-        ),
+        child: c == null
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                child: text,
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(width: 3, color: c),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 2,
+                      ),
+                      child: text,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -1291,11 +1326,17 @@ class _GhostBlock extends StatelessWidget {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.title, required this.onTap, this.onLongPress});
+  const _Chip({
+    required this.title,
+    required this.onTap,
+    this.onLongPress,
+    this.color,
+  });
 
   final String title;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -1303,7 +1344,9 @@ class _Chip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(1, 0, 1, 2),
       child: Material(
-        color: scheme.secondaryContainer,
+        color: color == null
+            ? scheme.secondaryContainer
+            : categoryTint(context, color!),
         borderRadius: BorderRadius.circular(AppRadius.xs),
         child: InkWell(
           onTap: onTap,
@@ -1316,9 +1359,12 @@ class _Chip extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AppType.size(
-                  Theme.of(context).textTheme.labelSmall,
-                ).copyWith(color: scheme.onSecondaryContainer),
+                style: AppType.size(Theme.of(context).textTheme.labelSmall)
+                    .copyWith(
+                      color: color == null
+                          ? scheme.onSecondaryContainer
+                          : scheme.onSurface,
+                    ),
               ),
             ),
           ),

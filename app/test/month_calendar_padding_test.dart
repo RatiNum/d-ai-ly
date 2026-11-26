@@ -53,7 +53,7 @@ void main() {
     expect(floating, plain);
     // 마지막 줄(29·30일) 아래로 한 줄 넘게 비지 않는다.
     final last = tester.getRect(find.text('30'));
-    final grid = tester.getRect(find.byType(GridView));
+    final grid = tester.getRect(find.byKey(const ValueKey('2026-11')));
     expect(grid.bottom - last.bottom, lessThan(40));
   });
 }

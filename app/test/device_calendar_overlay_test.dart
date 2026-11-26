@@ -15,6 +15,7 @@ import 'package:daily_app/l10n/app_localizations.dart';
 import 'package:daily_app/providers/calendar_provider.dart';
 import 'package:daily_app/shared/keep_all.dart';
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
+import 'package:daily_app/features/calendar/widgets/month_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -197,7 +198,16 @@ void main() {
     tester,
   ) async {
     await _pump(tester, view: 'month');
-    expect(find.byKey(ValueKey('device-dot-$_todayKey')), findsOneWidget);
+    // 오늘 칸에는 첫 일정(종일 휴가) 제목과 나머지 수(11-26: 점 대신 제목).
+    final cell = find.byType(MonthCalendar);
+    expect(
+      find.descendant(of: cell, matching: find.text('휴가')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: cell, matching: find.text('+2')),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(DeviceEventTile, '치과'), findsOneWidget);
     expect(find.widgetWithText(DeviceEventTile, '회사'), findsOneWidget);
     expect(find.widgetWithText(DeviceEventTile, '휴가'), findsOneWidget);
@@ -206,11 +216,12 @@ void main() {
     expect(_swipeRowOf('치과'), findsNothing);
     // 시각 순서: 종일(휴가) → 10:00 팀 회의 → 14:30 치과.
     final ys = [
-      for (final t in ['휴가', '팀 회의', '치과']) tester.getCenter(find.text(t)).dy,
+      for (final t in ['휴가', '팀 회의', '치과'])
+        tester.getCenter(find.text(t).last).dy,
     ];
     expect(ys, orderedEquals([...ys]..sort()));
 
-    await tester.longPress(find.text('치과'));
+    await tester.longPress(find.text('치과').last);
     await tester.pumpAndSettle();
     await _expectDetailThenClose(tester);
 
@@ -370,7 +381,13 @@ void main() {
       size: const Size(320, 640),
       textScale: 2,
     );
-    expect(find.byKey(ValueKey('device-dot-$_todayKey')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(MonthCalendar),
+        matching: find.text('+2'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

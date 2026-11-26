@@ -4348,7 +4348,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get coachCalViewBody =>
-      '위 버튼으로 보는 방식을 바꿔요. 월은 한 달 달력과 고른 날의 일정, 주·3일은 시간표, 목록은 일정을 날짜순으로 보여 줘요. 시간표에서는 일정 없는 새벽·밤이 접히고, 두 손가락이나 돋보기 버튼으로 시간 칸을 넓혀요. 고른 방식은 다음에 열 때도 그대로예요.';
+      '위 버튼으로 보는 방식을 바꿔요. 월은 한 달 달력에 날마다 일정 제목을, 주·3일은 시간표, 목록은 일정을 날짜순으로 보여 줘요. 일정은 업무·약속 같은 분류마다 색으로 보이고, 메뉴 > 일정 분류와 색에서 색을 바꿔요. 시간표에서는 일정 없는 새벽·밤이 접히고, 두 손가락이나 돋보기 버튼으로 시간 칸을 넓혀요.';
 
   @override
   String get coachMoneyViewTitle => '내역·달력·카테고리·주간으로 보기';
@@ -4434,4 +4434,73 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get evTeachForget => '잊기';
+
+  @override
+  String get catAuto => '자동';
+
+  @override
+  String catAutoAs(String name) {
+    return '자동 · $name';
+  }
+
+  @override
+  String get catNone => '분류 없음';
+
+  @override
+  String get catEdit => '분류·색 고치기';
+
+  @override
+  String get catTitle => '일정 분류와 색';
+
+  @override
+  String get catLead =>
+      '분류마다 색을 정하면 캘린더에 그 색으로 보여요. 분류를 고르지 않은 일정은 제목으로 짐작해요(회의→업무, 약속·모임→약속, 수업·시험→공부, 운동·병원→건강).';
+
+  @override
+  String get catPickColor => '색 고르기';
+
+  @override
+  String get catDelete => '분류 지우기';
+
+  @override
+  String get catNewHint => '새 분류 이름 (예: 동아리)';
+
+  @override
+  String get catAdd => '더하기';
+
+  @override
+  String get catFull => '분류는 10개까지예요';
+
+  @override
+  String get menuCatDesc => '일정을 업무·약속처럼 나누고 색을 골라 한눈에 구별해요';
+
+  @override
+  String calMoreEvents(int n) {
+    return '+$n';
+  }
+
+  @override
+  String get catWork => '업무';
+
+  @override
+  String get catSocial => '약속';
+
+  @override
+  String get catStudy => '공부';
+
+  @override
+  String get catHealth => '건강';
+
+  @override
+  String get catPersonal => '개인';
+
+  @override
+  String evSrcUserNote(String note) {
+    return '알려 준 ‘$note’대로 정했어요';
+  }
+
+  @override
+  String evNoteFromUser(String note, String time) {
+    return '알려 준 ‘$note’대로 시각을 $time(으)로 정했어요';
+  }
 }

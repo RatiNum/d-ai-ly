@@ -7,9 +7,23 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../core/utils/date_keys.dart';
 import '../../../shared/widgets/holiday_dot.dart';
+import '../data/event_categories.dart' show categoryTint;
 
-/// 월간 달력 그리드(일요일 시작). 날짜별 라운드 타일(테두리) + 오늘/선택/이벤트 상태.
-/// 날짜를 누르면 고르고, 길게 누르면 [onOpenDay] — 그날 새 일정을 연다.
+/// 달력 한 칸에 보일 일정 하나 — 제목과 분류 색(없으면 기본 색).
+@immutable
+class MonthEvent {
+  const MonthEvent(this.title, {this.color});
+
+  final String title;
+  final Color? color;
+}
+
+/// 월간 달력 그리드(일요일 시작). 날짜를 누르면 고르고, 길게 누르면 [onOpenDay] — 그날 새
+/// 일정을 연다.
+///
+/// 11-26: 칸마다 테두리 상자에 숫자만 있어 빈 곳이 많았다. 이제 칸 테두리를 빼고 주 사이에만
+/// 옅은 선을 두며, 숫자 아래에 그날 일정 제목을 분류 색 띠로 두 줄까지 보이고(넘치면 '+n'),
+/// 선택한 날은 숫자에 채운 원, 오늘은 포인트 색 고리로 표시한다.
 class MonthCalendar extends StatelessWidget {
   const MonthCalendar({
     super.key,
@@ -24,7 +38,32 @@ class MonthCalendar extends StatelessWidget {
     this.slideDirection = 1,
     this.onOpenDay,
     this.deviceDates = const {},
+    this.eventsByDate = const {},
   });
+
+  /// 날짜('YYYY-MM-DD')별로 칸에 보일 일정(시간 순). 없으면 [eventDates] 로 점만 찍는다.
+  final Map<String, List<MonthEvent>> eventsByDate;
+
+  /// 일정이 있는 주의 칸 높이 — 숫자 원 + 일정 두 줄.
+  static const double cellHeight = 58;
+
+  /// 일정이 없는 주의 칸 높이 — 숫자 원만.
+  static const double emptyWeekHeight = 44;
+
+  /// [w] 번째 주(0부터)에 칸에 보일 일정이 있는 날이 있나.
+  bool _weekHasEvents(int w, int leading, int daysInMonth) {
+    for (var i = w * 7; i < w * 7 + 7; i++) {
+      final day = i - leading + 1;
+      if (day < 1 || day > daysInMonth) continue;
+      final key = ymd(DateTime(month.year, month.month, day));
+      if ((eventsByDate[key]?.isNotEmpty ?? false) ||
+          eventDates.contains(key) ||
+          deviceDates.containsKey(key)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   final DateTime month; // 해당 월의 아무 날(연/월만 사용)
   final List<String> weekdayLabels; // 일~토 표기(로케일별)
@@ -86,102 +125,110 @@ class MonthCalendar extends StatelessWidget {
         ? scheme.onPrimary
         : (restColor ?? scheme.onSurface);
 
-    return Padding(
-      padding: const EdgeInsets.all(2.5),
-      // 선택 이동 시 채움색·테두리가 150ms 로 부드럽게 전환(iOS 캘린더식 마이크로 전환).
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          // 다크는 카드(surfaceContainerLow)보다 한 단계 밝게 해 셀 경계를 확보.
-          color: isSelected
-              ? scheme.primary
-              : (isToday
-                    ? AccentColors.of(context).accentSoft
-                    : (isDark ? scheme.surfaceContainerHigh : scheme.surface)),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: isSelected
-              ? null
-              : Border.all(
-                  color: isToday
-                      ? AccentColors.of(context).accent
-                      : scheme.outlineVariant.withValues(
-                          alpha: isDark ? 0.9 : 0.5,
-                        ),
-                  width: isToday ? 1.4 : 1,
+    final accent = AccentColors.of(context);
+    final events = eventsByDate[dateKey] ?? const <MonthEvent>[];
+    // 두 개까지는 그대로, 더 있으면 하나만 보이고 '+n'.
+    final shown = events.length <= 2 ? events : events.take(1).toList();
+    final more = events.length - shown.length;
+    final number = isHoliday
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(width: HolidayDot.size + _dotGap),
+              Text('$day'),
+              Padding(
+                padding: const EdgeInsets.only(left: _dotGap, top: 2),
+                child: HolidayDot(
+                  key: ValueKey('holiday-dot-$dateKey'),
+                  name: holiday,
+                  color: isSelected ? scheme.onPrimary : null,
                 ),
+              ),
+            ],
+          )
+        : Text('$day');
+    return DecoratedBox(
+      // 주 사이 옅은 선 — 칸마다 상자를 두르지 않는다.
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: isDark ? 0.7 : 0.5),
+          ),
         ),
-        // 리플이 애니메이션 배경 위에 그려지도록 투명 Material 을 안쪽에 둠.
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: _DayTap(
-            onTap: () => onSelect(date),
-            onOpen: onOpenDay == null ? null : () => onOpenDay!(date),
-            // 글자를 키워(200%) 칸을 넘칠 때만 숫자와 점을 함께 줄여 넣는다.
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedDefaultTextStyle(
+      ),
+      child: Material(
+        color: isToday && !isSelected
+            ? accent.accentSoft.withValues(alpha: 0.5)
+            : Colors.transparent,
+        child: _DayTap(
+          onTap: () => onSelect(date),
+          onOpen: onOpenDay == null ? null : () => onOpenDay!(date),
+          // 큰 글자에서도 칸 높이는 그대로 — 칸 안의 글자는 1.15배까지만 키운다.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.15,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(2, 2, 2, 1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
                       curve: Curves.easeOut,
-                      // AnimatedDefaultTextStyle 은 물려받은 글꼴을 덮어쓴다 — 테마 글자에서 시작한다.
-                      // 날짜 숫자는 본문 크기(14) — 12 로 줄였더니 칸 안에서 작게 떠 보였다.
-                      style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                        fontWeight: (isToday || isSelected)
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: textColor,
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isSelected ? scheme.primary : null,
+                        border: isToday && !isSelected
+                            ? Border.all(color: accent.accent, width: 1.4)
+                            : null,
                       ),
-                      // 공휴일 점은 숫자 오른쪽 위 — 숫자와 함께 줄어들어 두 자리
-                      // 숫자·큰 글자에서도 겹치지 않는다. 왼쪽에 같은 폭을 비워
-                      // 숫자는 가운데 그대로. 낭독은 '9, 한글날' 순서.
-                      child: isHoliday
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SizedBox(
-                                  width: HolidayDot.size + _dotGap,
-                                ),
-                                Text('$day'),
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                    left: _dotGap,
-                                    top: 2,
-                                  ),
-                                  child: HolidayDot(
-                                    key: ValueKey('holiday-dot-$dateKey'),
-                                    name: holiday,
-                                    color: isSelected ? scheme.onPrimary : null,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Text('$day'),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: DefaultTextStyle.merge(
+                          style: Theme.of(context).textTheme.bodySmall!
+                              .copyWith(
+                                fontWeight: (isToday || isSelected)
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isToday && !isSelected
+                                    ? accent.accent
+                                    : textColor,
+                              ),
+                          child: number,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 3),
-                    // 이벤트 점: 없는 날도 투명 점으로 높이를 맞춰 숫자 정렬 유지.
-                    // 기기 캘린더 일정은 옆에 테두리 점(둘 다 있으면 나란히).
+                  ),
+                  const SizedBox(height: 1),
+                  for (final e in shown) _EventLabel(event: e),
+                  if (more > 0)
+                    Text(
+                      AppLocalizations.of(context)!.calMoreEvents(more),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 9,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  // 제목 목록을 받지 못한 날(예전 호출)은 점만 — 앱 일정은 채운 점, 기기
+                  // 캘린더 일정은 테두리 점.
+                  if (events.isEmpty && (hasEvent || hasDevice))
                     Row(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (hasEvent || !hasDevice)
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            curve: Curves.easeOut,
+                        if (hasEvent)
+                          Container(
                             width: 5,
                             height: 5,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: !hasEvent
-                                  ? Colors.transparent
-                                  : (isSelected
-                                        ? scheme.onPrimary
-                                        : scheme.primary),
+                              color: scheme.primary,
                             ),
                           ),
                         if (hasEvent && hasDevice) const SizedBox(width: 2),
@@ -193,17 +240,14 @@ class MonthCalendar extends StatelessWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: isSelected
-                                    ? scheme.onPrimary
-                                    : (deviceDates[dateKey] ?? scheme.outline),
+                                color: deviceDates[dateKey] ?? scheme.outline,
                                 width: 1.2,
                               ),
                             ),
                           ),
                       ],
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
@@ -356,16 +400,30 @@ class MonthCalendar extends StatelessWidget {
               alignment: Alignment.topCenter,
               children: [...previousChildren, ?currentChild],
             ),
-            child: GridView.count(
+            // 주마다 한 줄 — 일정이 있는 주는 제목 두 줄이 들어가게 [cellHeight], 없는 주는
+            // 숫자만 들어가게 [emptyWeekHeight] 로 줄여 빈 곳을 줄인다(11-26).
+            child: Column(
               key: ValueKey('${month.year}-${month.month}'),
-              crossAxisCount: 7,
-              shrinkWrap: true,
-              // 여백을 0 으로 못 박는다 — 비우면 GridView 가 MediaQuery 아래 여백(떠 있는
-              // 입력바·탭 막대 높이, 약 170)을 제 안에 더해 달력 칸 아래가 비었다(11-26).
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 0.95,
-              children: cells,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var w = 0; w * 7 < cells.length; w++)
+                  SizedBox(
+                    height: _weekHasEvents(w, leading, daysInMonth)
+                        ? cellHeight
+                        : emptyWeekHeight,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = w * 7; i < w * 7 + 7; i++)
+                          Expanded(
+                            child: i < cells.length
+                                ? cells[i]
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -393,6 +451,49 @@ class _DayTap extends StatelessWidget {
       onTap: onTap,
       onLongPress: onOpen,
       child: child,
+    );
+  }
+}
+
+/// 달력 칸 안의 일정 한 줄 — 왼쪽 분류 색 띠 + 옅게 칠한 바탕 + 제목.
+class _EventLabel extends StatelessWidget {
+  const _EventLabel({required this.event});
+
+  final MonthEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final c = event.color ?? scheme.outline;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: Container(
+          height: 13,
+          color: categoryTint(context, c),
+          child: Row(
+            children: [
+              Container(width: 2, color: c),
+              const SizedBox(width: 2),
+              Expanded(
+                child: Text(
+                  event.title,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(
+                    fontSize: 9,
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

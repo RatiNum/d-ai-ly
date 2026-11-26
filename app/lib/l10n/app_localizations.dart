@@ -7565,7 +7565,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachCalViewBody.
   ///
   /// In ko, this message translates to:
-  /// **'위 버튼으로 보는 방식을 바꿔요. 월은 한 달 달력과 고른 날의 일정, 주·3일은 시간표, 목록은 일정을 날짜순으로 보여 줘요. 시간표에서는 일정 없는 새벽·밤이 접히고, 두 손가락이나 돋보기 버튼으로 시간 칸을 넓혀요. 고른 방식은 다음에 열 때도 그대로예요.'**
+  /// **'위 버튼으로 보는 방식을 바꿔요. 월은 한 달 달력에 날마다 일정 제목을, 주·3일은 시간표, 목록은 일정을 날짜순으로 보여 줘요. 일정은 업무·약속 같은 분류마다 색으로 보이고, 메뉴 > 일정 분류와 색에서 색을 바꿔요. 시간표에서는 일정 없는 새벽·밤이 접히고, 두 손가락이나 돋보기 버튼으로 시간 칸을 넓혀요.'**
   String get coachCalViewBody;
 
   /// No description provided for @coachMoneyViewTitle.
@@ -7711,6 +7711,126 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'잊기'**
   String get evTeachForget;
+
+  /// No description provided for @catAuto.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동'**
+  String get catAuto;
+
+  /// No description provided for @catAutoAs.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동 · {name}'**
+  String catAutoAs(String name);
+
+  /// No description provided for @catNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 없음'**
+  String get catNone;
+
+  /// No description provided for @catEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류·색 고치기'**
+  String get catEdit;
+
+  /// No description provided for @catTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정 분류와 색'**
+  String get catTitle;
+
+  /// No description provided for @catLead.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류마다 색을 정하면 캘린더에 그 색으로 보여요. 분류를 고르지 않은 일정은 제목으로 짐작해요(회의→업무, 약속·모임→약속, 수업·시험→공부, 운동·병원→건강).'**
+  String get catLead;
+
+  /// No description provided for @catPickColor.
+  ///
+  /// In ko, this message translates to:
+  /// **'색 고르기'**
+  String get catPickColor;
+
+  /// No description provided for @catDelete.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류 지우기'**
+  String get catDelete;
+
+  /// No description provided for @catNewHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 분류 이름 (예: 동아리)'**
+  String get catNewHint;
+
+  /// No description provided for @catAdd.
+  ///
+  /// In ko, this message translates to:
+  /// **'더하기'**
+  String get catAdd;
+
+  /// No description provided for @catFull.
+  ///
+  /// In ko, this message translates to:
+  /// **'분류는 10개까지예요'**
+  String get catFull;
+
+  /// No description provided for @menuCatDesc.
+  ///
+  /// In ko, this message translates to:
+  /// **'일정을 업무·약속처럼 나누고 색을 골라 한눈에 구별해요'**
+  String get menuCatDesc;
+
+  /// No description provided for @calMoreEvents.
+  ///
+  /// In ko, this message translates to:
+  /// **'+{n}'**
+  String calMoreEvents(int n);
+
+  /// No description provided for @catWork.
+  ///
+  /// In ko, this message translates to:
+  /// **'업무'**
+  String get catWork;
+
+  /// No description provided for @catSocial.
+  ///
+  /// In ko, this message translates to:
+  /// **'약속'**
+  String get catSocial;
+
+  /// No description provided for @catStudy.
+  ///
+  /// In ko, this message translates to:
+  /// **'공부'**
+  String get catStudy;
+
+  /// No description provided for @catHealth.
+  ///
+  /// In ko, this message translates to:
+  /// **'건강'**
+  String get catHealth;
+
+  /// No description provided for @catPersonal.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인'**
+  String get catPersonal;
+
+  /// No description provided for @evSrcUserNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'알려 준 ‘{note}’대로 정했어요'**
+  String evSrcUserNote(String note);
+
+  /// No description provided for @evNoteFromUser.
+  ///
+  /// In ko, this message translates to:
+  /// **'알려 준 ‘{note}’대로 시각을 {time}(으)로 정했어요'**
+  String evNoteFromUser(String note, String time);
 }
 
 class _AppLocalizationsDelegate

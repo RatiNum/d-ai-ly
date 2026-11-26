@@ -9,6 +9,8 @@ import 'package:daily_app/core/services/rule_based_offline_llm.dart';
 import 'package:daily_app/features/calendar/data/calendar_repository.dart';
 import 'package:daily_app/features/input/data/input_evidence.dart';
 import 'package:daily_app/features/input/data/input_submission_controller.dart';
+import 'package:daily_app/core/services/verification_note.dart';
+import 'package:daily_app/features/input/data/user_note_rules.dart';
 import 'package:daily_app/features/input/data/user_notes.dart';
 import 'package:daily_app/features/input/widgets/bottom_input_bar.dart';
 import 'package:daily_app/features/input/widgets/evidence_sheet.dart';
@@ -359,6 +361,63 @@ void main() {
       final body = sent.single as Map;
       expect(body['text'], '오전 10시였어');
       expect(body['correcting'], '내일 3시 치과');
+    });
+  });
+
+  group('알려 준 습관의 시각', () {
+    Map<String, dynamic> cal(String title, {String? time}) => {
+      'name': 'add_calendar',
+      'arguments': {'title': title, 'date': '2026-11-28', 'time': ?time},
+    };
+
+    test('문장에 시각이 없고, 제목 낱말과 시각을 담은 말이 있으면 그 시각으로', () {
+      final r = applyNoteTimes(
+        [cal('치과')],
+        '모레 치과',
+        ['점심은 회사 근처', '나는 치과를 늘 오전 10시에 가'],
+      );
+      expect(r.calls.single['arguments']['time'], '10:00');
+      expect(r.notes.single.kind, NoteKind.timeFromNote);
+      expect(r.notes.single.before, '나는 치과를 늘 오전 10시에 가');
+    });
+
+    test('문장에 시각이 있거나, 제목이 다르거나, 말에 시각이 없으면 그대로', () {
+      const notes = ['나는 치과를 늘 오전 10시에 가', '헬스는 저녁에 가'];
+      expect(
+        applyNoteTimes(
+          [cal('치과', time: '15:00')],
+          '모레 3시 치과',
+          notes,
+        ).calls.single['arguments']['time'],
+        '15:00',
+      );
+      expect(applyNoteTimes([cal('미용실')], '모레 미용실', notes).notes, isEmpty);
+      expect(
+        applyNoteTimes([cal('헬스')], '내일 헬스', notes).notes,
+        isEmpty,
+        reason: '저녁은 시 표현이 아니다',
+      );
+    });
+
+    test('서버 경로에서 알려 준 시각이 채워지고 근거에 남는다', () async {
+      await UserNotes.add('나는 치과를 늘 오전 10시에 가');
+      final api = _Api(response: _done([cal('치과')]));
+      final applied = <List<Map<String, dynamic>>>[];
+      final logic = InputSubmissionController(
+        api: api,
+        connectivity: _Link(),
+        onDevice: _NoModel(),
+        ruleBased: const RuleBasedOfflineLlm(),
+        interactions: _Log(),
+      );
+      await logic.submit(
+        text: '모레 치과',
+        contextTab: 'home',
+        draftEnabled: false,
+        apply: (calls) async => applied.add(calls),
+        onInputConsumed: () {},
+      );
+      expect(applied.single.single['arguments']['time'], '10:00');
     });
   });
 }

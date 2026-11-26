@@ -63,6 +63,9 @@ enum NoteKind {
 
   /// 금액이 0원(또는 빠짐)이라 저장하지 않았다.
   zeroAmountSkipped,
+
+  /// 문장에 없는 시각을 사용자가 알려 준 말로 채웠다([VerificationNote.before] 가 그 말).
+  timeFromNote,
 }
 
 @immutable

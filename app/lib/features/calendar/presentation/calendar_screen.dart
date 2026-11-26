@@ -25,6 +25,8 @@ import '../data/calendar_views.dart';
 import '../widgets/time_grid.dart';
 import '../../menu/widgets/app_menu.dart';
 import '../../onboarding/coach/coach_tour.dart';
+import '../widgets/event_categories_sheet.dart';
+import '../data/event_categories.dart';
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -149,6 +151,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               description: l.menuTodayDesc,
               onSelected: _jumpToToday,
             ),
+            AppMenuItem(
+              id: 'categories',
+              icon: Icons.palette_outlined,
+              label: l.catTitle,
+              description: l.menuCatDesc,
+              onSelected: () => EventCategoriesSheet.show(context),
+            ),
           ],
         ),
         title: Text(l.calTitle),
@@ -197,6 +206,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               data: (list) {
                 final device = visibleDeviceRows(list, deviceRows);
                 final all = device.isEmpty ? list : [...list, ...device];
+                // 일정 분류 색(업무·약속 …). 기기 캘린더 일정은 그 캘린더 색.
+                final categories = ref.watch(eventCategoriesProvider);
+                Color? colorOf(Map<String, dynamic> e) => isDeviceEvent(e)
+                    ? deviceCalendarColor(e)
+                    : categoryOf(e, categories)?.color;
                 if (view == CalendarView.week ||
                     view == CalendarView.threeDay) {
                   final week = view == CalendarView.week;
@@ -205,6 +219,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     days: days,
                     events: all,
                     selected: _selected,
+                    colorOf: colorOf,
                     // 보이는 날들의 지난주 일정을 같은 요일·시각으로(앱 일정만).
                     headerAction: IconButton(
                       tooltip: l.calWeekCopy,
@@ -255,6 +270,28 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 final eventDates = {
                   for (final e in list) (e['date'] as String? ?? ''),
                 };
+                // 칸마다 그날 일정 제목과 분류 색(시간 순, 기기 일정은 뒤에).
+                final eventsByDate = <String, List<MonthEvent>>{};
+                // 종일 일정이 먼저, 그다음 시각 순(하루 목록과 같은 순서).
+                final ordered = [...all]
+                  ..sort((a, b) {
+                    final ta = a['time'] as String?;
+                    final tb = b['time'] as String?;
+                    if (ta == tb) return 0;
+                    if (ta == null) return -1;
+                    if (tb == null) return 1;
+                    return ta.compareTo(tb);
+                  });
+                for (final e in ordered) {
+                  eventsByDate
+                      .putIfAbsent(e['date'] as String? ?? '', () => [])
+                      .add(
+                        MonthEvent(
+                          e['title'] as String? ?? '',
+                          color: colorOf(e),
+                        ),
+                      );
+                }
                 // 기기 일정이 있는 날 → 그날 첫 기기 일정의 캘린더 색(테두리 점).
                 final deviceDates = <String, Color?>{};
                 for (final e in device) {
@@ -292,6 +329,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               weekdayLabels: l.weekdaysNarrow.split(','),
                               eventDates: eventDates,
                               deviceDates: deviceDates,
+                              eventsByDate: eventsByDate,
                               selected: _selected,
                               onSelect: (d) => setState(() => _selected = d),
                               onPrev: _goPrevMonth,
@@ -762,14 +800,29 @@ class _EventTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              // 이벤트 컬러 액센트 바(구글 캘린더 리스트 관례).
-              Container(
-                width: 4,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(AppRadius.xs),
-                ),
+              // 이벤트 컬러 액센트 바(구글 캘린더 리스트 관례) — 분류가 있으면 그 색.
+              Consumer(
+                builder: (context, ref, _) {
+                  final c = categoryOf(
+                    event,
+                    ref.watch(eventCategoriesProvider),
+                  );
+                  return Tooltip(
+                    message: c == null
+                        ? ''
+                        : c.label(AppLocalizations.of(context)!),
+                    excludeFromSemantics: c == null,
+                    child: Container(
+                      key: ValueKey('event-bar-${event['id']}'),
+                      width: 4,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: c?.color ?? scheme.primary,
+                        borderRadius: BorderRadius.circular(AppRadius.xs),
+                      ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(width: 10),
               Expanded(

@@ -108,6 +108,8 @@ class RecurrenceService {
               'memo': tpl['memo'] as String?,
               'repeat': 'none', // 생성된 인스턴스는 다시 확장되지 않도록
               'end_time': ?tpl['end_time'] as String?,
+              // 반복 원본에 고른 분류(업무·약속 …)도 회차마다 물려준다.
+              'category': ?tpl['category'] as String?,
               'created_at': DateTime.now().toIso8601String(),
             };
             final id = await txn.insert('calendar', row);

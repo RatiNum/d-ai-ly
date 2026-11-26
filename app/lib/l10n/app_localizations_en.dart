@@ -4518,7 +4518,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachCalViewBody =>
-      'Switch views with the buttons on top. Month shows the calendar and the chosen day\'s events, week and 3 days show a timetable, and list shows events by date. In the timetable, empty early and late hours fold away; pinch or use the magnifier buttons to widen the hours. Your choice is kept next time.';
+      'Switch views with the buttons on top. Month shows each day\'s event titles, week and 3 days show a timetable, and list shows events by date. Events are colored by category such as work or plans; change the colors in Menu > Event categories and colors. In the timetable, empty early and late hours fold away; pinch or use the magnifier buttons to widen the hours.';
 
   @override
   String get coachMoneyViewTitle => 'List, calendar, category or weekly';
@@ -4606,4 +4606,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get evTeachForget => 'Forget';
+
+  @override
+  String get catAuto => 'Auto';
+
+  @override
+  String catAutoAs(String name) {
+    return 'Auto · $name';
+  }
+
+  @override
+  String get catNone => 'No category';
+
+  @override
+  String get catEdit => 'Edit categories and colors';
+
+  @override
+  String get catTitle => 'Event categories and colors';
+
+  @override
+  String get catLead =>
+      'Give each category a color and the calendar shows events in it. Events without a category are guessed from the title (meeting→Work, plans→Plans, class→Study, gym or doctor→Health).';
+
+  @override
+  String get catPickColor => 'Pick a color';
+
+  @override
+  String get catDelete => 'Delete category';
+
+  @override
+  String get catNewHint => 'New category name (e.g. Club)';
+
+  @override
+  String get catAdd => 'Add';
+
+  @override
+  String get catFull => 'Up to 10 categories';
+
+  @override
+  String get menuCatDesc =>
+      'Split events into work, plans and more, each in its own color';
+
+  @override
+  String calMoreEvents(int n) {
+    return '+$n';
+  }
+
+  @override
+  String get catWork => 'Work';
+
+  @override
+  String get catSocial => 'Plans';
+
+  @override
+  String get catStudy => 'Study';
+
+  @override
+  String get catHealth => 'Health';
+
+  @override
+  String get catPersonal => 'Personal';
+
+  @override
+  String evSrcUserNote(String note) {
+    return 'Set from what you told us: ‘$note’';
+  }
+
+  @override
+  String evNoteFromUser(String note, String time) {
+    return 'Set the time to $time from what you told us: ‘$note’';
+  }
 }

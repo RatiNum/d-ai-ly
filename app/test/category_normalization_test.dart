@@ -64,7 +64,7 @@ void main() {
 
     await DatabaseHelper.resetForTest(path: path);
     final db = await DatabaseHelper.database;
-    expect(await db.getVersion(), 14);
+    expect(await db.getVersion(), 15);
     // v14: 수입·일정 날짜 인덱스.
     final indexes = await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type='index' AND name IN "

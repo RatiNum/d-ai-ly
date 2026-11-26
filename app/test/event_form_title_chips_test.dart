@@ -166,7 +166,17 @@ void main() {
 
   testWidgets('배운 제목이 없으면 칩이 없고, 수정 모드에도 없다', (tester) async {
     await _open(tester, titles: const []);
-    expect(find.byType(ChoiceChip), findsNWidgets(7), reason: '날짜 셋·반복 넷');
+    // 분류 칩(자동·분류마다·없음, 11-26)은 빼고 센다.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is ChoiceChip &&
+            !(w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith('cat-')),
+      ),
+      findsNWidgets(7),
+      reason: '날짜 셋·반복 넷',
+    );
     await _open(
       tester,
       event: const {

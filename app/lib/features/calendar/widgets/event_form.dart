@@ -11,6 +11,8 @@ import '../../../providers/clock_provider.dart';
 import '../../../providers/home_refresh.dart';
 import '../../../shared/keep_all.dart';
 import '../../../shared/widgets/day_chips.dart';
+import '../data/event_categories.dart';
+import 'event_categories_sheet.dart';
 import '../../input/data/applied_record.dart';
 import '../../insights/patterns/event_duration.dart';
 import '../../insights/patterns/event_titles.dart';
@@ -91,6 +93,9 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
   late TimeOfDay? _end = _initialEnd();
   late String _repeat = widget.event?['repeat'] as String? ?? 'none';
   late bool _alarm = widget.event?['alarm_yn'] == 1;
+
+  /// 고른 분류 — null 이면 제목으로 짐작(자동), 'none' 이면 분류 없음.
+  late String? _category = widget.event?['category'] as String?;
 
   /// 시간 칸에서 열어 끝을 1시간 뒤로 둔 채 아직 손대지 않았다 — 제목의 평소 길이를 따르고,
   /// 이대로 저장하면 그 끝은 길이 학습에 넣지 않는다(앱이 둔 값이다).
@@ -312,6 +317,9 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
         repeat: _repeat,
       );
       if (end != widget.event!['end_time']) await repo.setEndTime(id, end);
+      if (_category != widget.event!['category']) {
+        await repo.setCategory(id, _category);
+      }
     } else {
       final id = await repo.insertEvent(
         title: title,
@@ -321,6 +329,7 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
         repeat: _repeat,
         endTime: end,
       );
+      if (_category != null) await repo.setCategory(id, _category);
       // 시간 칸에서 연 뒤 끝을 고르지 않았으면 그 끝은 앱이 둔 값(1시간·평소 길이)이다 —
       // 문장 입력이 평소 길이로 채운 끝처럼 다음 길이 학습에 넣지 않는다.
       if (_endAuto && end != null) {
@@ -339,6 +348,52 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
       UsabilityProbe.saved(UsabilityMethod.other, const ['calendar']);
     }
     if (mounted) Navigator.of(context).pop(EventFormResult.saved);
+  }
+
+  /// 분류 칩 — 자동(제목으로 짐작한 분류를 보여 준다) · 분류마다 색 점 · 없음 · 분류 고치기.
+  Widget _categoryRow(AppLocalizations l) {
+    final categories = ref.watch(eventCategoriesProvider);
+    final guessed = inferEventCategory(_title.text, categories);
+    Widget dot(Color c) => Container(
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+    );
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        ChoiceChip(
+          key: const Key('cat-auto'),
+          avatar: guessed == null ? null : dot(guessed.color),
+          label: Text(
+            guessed == null ? l.catAuto : l.catAutoAs(guessed.label(l)),
+          ),
+          selected: _category == null,
+          onSelected: (_) => setState(() => _category = null),
+        ),
+        for (final c in categories)
+          ChoiceChip(
+            key: Key('cat-${c.key}'),
+            avatar: dot(c.color),
+            label: Text(c.label(l)),
+            selected: _category == c.key,
+            onSelected: (_) => setState(() => _category = c.key),
+          ),
+        ChoiceChip(
+          key: const Key('cat-none'),
+          label: Text(l.catNone),
+          selected: _category == eventCategoryNone,
+          onSelected: (_) => setState(() => _category = eventCategoryNone),
+        ),
+        IconButton(
+          tooltip: l.catEdit,
+          icon: const Icon(Icons.palette_outlined, size: 20),
+          onPressed: () => EventCategoriesSheet.show(context),
+        ),
+      ],
+    );
   }
 
   /// 끝 시각 버튼 + 길이 칩('평소 …' · 30분 · 1시간 · 2시간). 좁으면 칩 묶음이 통째로
@@ -545,6 +600,8 @@ class _EventFormSheetState extends ConsumerState<EventFormSheet> {
                   ),
               ],
             ),
+            const SizedBox(height: 12),
+            _categoryRow(l),
             const SizedBox(height: 4),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,

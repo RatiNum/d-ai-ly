@@ -32,7 +32,7 @@ class DatabaseHelper {
     if (override != null) {
       return openDatabase(
         override,
-        version: 14,
+        version: 15,
         onCreate: _createTables,
         onUpgrade: _onUpgrade,
       );
@@ -41,7 +41,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'daily.db');
     return openDatabase(
       path,
-      version: 14,
+      version: 15,
       onCreate: _createTables,
       onUpgrade: _onUpgrade,
     );
@@ -179,6 +179,10 @@ class DatabaseHelper {
     if (oldVersion < 14) {
       await _createDateIndexes(db);
     }
+    if (oldVersion < 15) {
+      // 일정 분류(업무·약속 …, 11-26). NULL 이면 제목으로 짐작, 'none' 이면 분류 없음.
+      await db.execute('ALTER TABLE calendar ADD COLUMN category TEXT');
+    }
   }
 
   /// 수입·일정의 날짜 인덱스 — 달·주 단위로 읽는 화면(가계부 수입, 캘린더, 자주 쓰는 기록,
@@ -302,6 +306,7 @@ class DatabaseHelper {
         repeat     TEXT DEFAULT 'none',
         end_time   TEXT,
         device_event_id TEXT,
+        category   TEXT,
         created_at TEXT NOT NULL
       )
     ''');

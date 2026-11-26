@@ -86,6 +86,9 @@ enum EvidenceSource {
   /// 오전/오후를 사용자가 지난번에 고친 것에서 배웠다.
   learned,
 
+  /// 사용자가 근거 보기에서 알려 준 말([EvidenceItem.cue])로 채웠다.
+  userNote,
+
   /// 분류를 문장의 낱말로 골랐다('점심' → 식비).
   categoryCue,
 
@@ -129,6 +132,7 @@ class EvidenceItem {
     this.span,
     this.cue,
     this.minutes,
+    this.note,
   });
 
   final EvidenceField field;
@@ -142,6 +146,9 @@ class EvidenceItem {
 
   /// 규칙이 본 단서 낱말(오전/오후·분류).
   final EvidenceSpan? cue;
+
+  /// 값을 정한 사용자의 말([EvidenceSource.userNote]).
+  final String? note;
 
   /// 평소 길이(분) — [EvidenceSource.usualLength] 일 때.
   final int? minutes;
@@ -482,6 +489,17 @@ class _Builder {
       }
     }
     if (span == null) {
+      // 알려 준 습관으로 채운 시각 — 그 말을 함께 보인다.
+      for (final n in notes) {
+        if (n.kind == NoteKind.timeFromNote && n.after == time) {
+          return EvidenceItem(
+            EvidenceField.time,
+            time,
+            EvidenceSource.userNote,
+            note: n.before,
+          );
+        }
+      }
       return EvidenceItem(EvidenceField.time, time, EvidenceSource.model);
     }
     final marked = mark(span, EvidenceSpanKind.time);

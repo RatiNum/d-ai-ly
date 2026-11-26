@@ -16,6 +16,8 @@ import '../../../core/services/verification_note.dart';
 import '../../exhibit/data/exhibit_probe.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
+import 'user_note_rules.dart';
+import 'user_notes.dart';
 import 'clarification.dart';
 import 'input_evidence.dart' show EvidenceOrigin;
 import 'input_normalizer.dart';
@@ -276,9 +278,18 @@ class InputSubmissionController {
       // 날짜·시각은 온디바이스 경로와 같은 결정적 규칙을 지난다(경로별 결과 차이 방지).
       // 규칙마다 한 일은 근거 보기용으로 함께 받는다(호출 목록은 같다).
       final harmonized = harmonizeBackendCallsWithNotes(raw, text);
-      final calls = harmonized.calls;
+      // 알려 준 습관의 시각('치과는 늘 오전 10시')을 문장에 시각이 없을 때 채운다.
+      final noted = applyNoteTimes(
+        harmonized.calls,
+        text,
+        correcting == null ? await UserNotes.texts() : const [],
+      );
+      final calls = noted.calls;
       _final = calls;
-      _noteEvidence(text, EvidenceOrigin.server, harmonized.notes);
+      _noteEvidence(text, EvidenceOrigin.server, [
+        ...harmonized.notes,
+        ...noted.notes,
+      ]);
       await apply(calls);
       // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
       // 방금 사용자가 한 작업에는 영향이 없다. 고치기 말은 새 입력이 아니라 남기지 않는다
@@ -371,6 +382,10 @@ class InputSubmissionController {
     final beforeRelative = funcs;
     funcs = applyRelativeTime(funcs, text);
     notes.addAll(relativeTimeNotes(beforeRelative, funcs));
+    // 오프라인에서도 알려 준 습관의 시각을 채운다.
+    final noted = applyNoteTimes(funcs, text, await UserNotes.texts());
+    funcs = noted.calls;
+    notes.addAll(noted.notes);
     _noteEvidence(text, origin, notes);
     // 기기 경로는 지출 분류를 비워 두는 일이 많다 — 문장 낱말로 채운다(10-06 확인 리허설).
     funcs = fillExpenseCategories(funcs, text);
