@@ -35,6 +35,7 @@ class TimeGrid extends StatefulWidget {
     this.onSelectRange,
     this.onMoveEvent,
     this.headerAction,
+    this.now,
   });
 
   final List<DateTime> days;
@@ -67,6 +68,19 @@ class TimeGrid extends StatefulWidget {
 
   /// 기간 머리 오른쪽 끝의 버튼(지난주 일정 가져오기). null 이면 없다.
   final Widget? headerAction;
+
+  /// 처음 열 때 기준으로 삼을 지금 시각. null 이면 [timeGridClock](기기 시각).
+  final DateTime? now;
+
+  /// 처음 열 때 맨 위에 둘 시각 — 지금보다 이만큼(시간) 앞. 17:00 이면 15:30 부터 보인다.
+  static const double leadHours = 1.5;
+
+  /// 처음 열 때의 스크롤 위치. 지금 시각 [leadHours] 앞을 맨 위에 두되, 밤늦게는 격자 끝
+  /// ([maxOffset])에서 멈춰 빈 아래 여백만 보이지 않게 한다(2026-11-26, 예전엔 늘 7:30).
+  static double initialOffset(DateTime now, {required double maxOffset}) {
+    final hours = now.hour + now.minute / 60 - leadHours;
+    return (hours * hourHeight).clamp(0, max(0, maxOffset)).toDouble();
+  }
 
   static const double hourHeight = 48;
   static const double gutter = 40;
@@ -141,11 +155,23 @@ TimeOfDay _time(int m) => m >= 24 * 60
     ? const TimeOfDay(hour: 23, minute: 59)
     : TimeOfDay(hour: m ~/ 60, minute: m % 60);
 
+/// 시간표를 처음 열 때 기준으로 삼는 시계. 테스트는 test/flutter_test_config.dart 에서
+/// 고정한다 — 지금 시각을 따르면 칸 자리를 누르는 테스트가 도는 시각마다 달라진다.
+@visibleForTesting
+DateTime Function() timeGridClock = DateTime.now;
+
 class _TimeGridState extends State<TimeGrid> {
-  // 처음 열 때 오전 8시 근처부터 보이게.
-  final _scroll = ScrollController(
-    initialScrollOffset: TimeGrid.hourHeight * 7.5,
-  );
+  // 처음 열 때 지금 시각 조금 앞부터 보이게 — 보이는 높이를 알아야 밤늦게 끝을 넘지 않으므로
+  // 시간 칸을 처음 그릴 때 만든다.
+  ScrollController? _scroll;
+
+  ScrollController _scrollFor(double viewport, double bottomPad) =>
+      _scroll ??= ScrollController(
+        initialScrollOffset: TimeGrid.initialOffset(
+          widget.now ?? timeGridClock(),
+          maxOffset: TimeGrid.hourHeight * 24 + bottomPad - viewport,
+        ),
+      );
 
   _Drag? _drag;
 
@@ -154,7 +180,7 @@ class _TimeGridState extends State<TimeGrid> {
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _scroll?.dispose();
     super.dispose();
   }
 
@@ -429,70 +455,75 @@ class _TimeGridState extends State<TimeGrid> {
             ),
           Divider(height: 1, color: scheme.outlineVariant),
           Expanded(
-            child: SingleChildScrollView(
-              controller: _scroll,
-              // 입력바·탭바 독이 본문 위에 떠 있어, 여백이 없으면 21시 이후 줄이 독에 가린다.
-              padding: EdgeInsets.only(bottom: listBottomPadding(context)),
-              child: LayoutBuilder(
-                builder: (context, c) => GestureDetector(
-                  // 길게 누르기는 격자 전체가 받는다 — 블록을 들어 다른 날 열로 옮기고,
-                  // 빈 칸은 범위를 고른다. 블록의 탭은 블록이 먼저 가져간다.
-                  behavior: HitTestBehavior.opaque,
-                  onLongPressStart: (d) => _startDrag(d, c.maxWidth, layouts),
-                  onLongPressMoveUpdate: (d) => _updateDrag(d, c.maxWidth),
-                  onLongPressEnd: (_) => _endDrag(),
-                  onLongPressCancel: _cancelDrag,
-                  child: SizedBox(
-                    height: TimeGrid.hourHeight * 24,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: TimeGrid.gutter,
-                          child: Stack(
-                            children: [
-                              for (var h = 1; h < 24; h++)
-                                Positioned(
-                                  top: h * TimeGrid.hourHeight - 7,
-                                  left: 0,
-                                  right: 4,
-                                  child: Text(
-                                    '$h',
-                                    textAlign: TextAlign.right,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
+            child: LayoutBuilder(
+              builder: (context, viewport) => SingleChildScrollView(
+                controller: _scrollFor(
+                  viewport.maxHeight,
+                  listBottomPadding(context),
+                ),
+                // 입력바·탭바 독이 본문 위에 떠 있어, 여백이 없으면 21시 이후 줄이 독에 가린다.
+                padding: EdgeInsets.only(bottom: listBottomPadding(context)),
+                child: LayoutBuilder(
+                  builder: (context, c) => GestureDetector(
+                    // 길게 누르기는 격자 전체가 받는다 — 블록을 들어 다른 날 열로 옮기고,
+                    // 빈 칸은 범위를 고른다. 블록의 탭은 블록이 먼저 가져간다.
+                    behavior: HitTestBehavior.opaque,
+                    onLongPressStart: (d) => _startDrag(d, c.maxWidth, layouts),
+                    onLongPressMoveUpdate: (d) => _updateDrag(d, c.maxWidth),
+                    onLongPressEnd: (_) => _endDrag(),
+                    onLongPressCancel: _cancelDrag,
+                    child: SizedBox(
+                      height: TimeGrid.hourHeight * 24,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: TimeGrid.gutter,
+                            child: Stack(
+                              children: [
+                                for (var h = 1; h < 24; h++)
+                                  Positioned(
+                                    top: h * TimeGrid.hourHeight - 7,
+                                    left: 0,
+                                    right: 4,
+                                    child: Text(
+                                      '$h',
+                                      textAlign: TextAlign.right,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        for (var i = 0; i < widget.days.length; i++)
-                          Expanded(
-                            child: _DayColumn(
-                              day: widget.days[i],
-                              blocks: layouts[i].blocks,
-                              isToday: ymd(widget.days[i]) == today,
-                              onTapEvent: widget.onTapEvent,
-                              onTapSlot: widget.onTapSlot,
-                              range:
-                                  drag != null &&
-                                      lifted == null &&
-                                      drag.col == i
-                                  ? drag.range
-                                  : null,
-                              ghost: ghost != null && drag!.toCol == i
-                                  ? ghost
-                                  : null,
-                              liftedId: ghost == null
-                                  ? null
-                                  : lifted!.event['id'] as int?,
+                              ],
                             ),
                           ),
-                      ],
+                          for (var i = 0; i < widget.days.length; i++)
+                            Expanded(
+                              child: _DayColumn(
+                                day: widget.days[i],
+                                blocks: layouts[i].blocks,
+                                isToday: ymd(widget.days[i]) == today,
+                                onTapEvent: widget.onTapEvent,
+                                onTapSlot: widget.onTapSlot,
+                                range:
+                                    drag != null &&
+                                        lifted == null &&
+                                        drag.col == i
+                                    ? drag.range
+                                    : null,
+                                ghost: ghost != null && drag!.toCol == i
+                                    ? ghost
+                                    : null,
+                                liftedId: ghost == null
+                                    ? null
+                                    : lifted!.event['id'] as int?,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
