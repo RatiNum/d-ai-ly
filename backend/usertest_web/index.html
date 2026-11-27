@@ -25,6 +25,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       color: #555; background: #f6f4fb; font-size: 15px; text-align: center; line-height: 1.6;
     }
+    /* 페이지 자체는 튕기거나 당겨 새로고침하지 않는다 — 앱 안의 목록만 움직인다. */
+    html, body { overscroll-behavior: none; }
   </style>
 </head>
 <body>
@@ -34,6 +36,26 @@
       var el = document.getElementById('loading');
       if (el) el.remove();
     });
+    // 페이지는 늘 맨 위에 둔다(11-27, '설정을 많이 내리면 회색 화면에 갇힌다' 제보 대응).
+    // 앱 목록이 끝에 닿은 뒤의 스크롤은 브라우저로 넘어간다. 그때 페이지가 밀리면 앱 화면이
+    // 올라간 채 바탕이 드러나고, 다시 굴려도 앱 목록이 그 스크롤을 먼저 가져가 돌아올 수 없다.
+    // 휴대폰 키보드가 페이지를 밀어 두고 닫힌 경우도 같다. 글자를 입력하는 동안만은 브라우저에 맡긴다.
+    (function () {
+      function editing() {
+        var a = document.activeElement;
+        return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable);
+      }
+      function reset() {
+        if (editing()) return;
+        if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+        var s = document.scrollingElement;
+        if (s && (s.scrollTop || s.scrollLeft)) { s.scrollTop = 0; s.scrollLeft = 0; }
+      }
+      function later() { setTimeout(reset, 300); }
+      window.addEventListener('scroll', reset, { passive: true });
+      document.addEventListener('focusout', later);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
+    })();
   </script>
   <!-- 사진 글자 인식(브라우저 안 Tesseract.js) — 엔진은 사진을 처음 읽을 때 받는다. -->
   <script src="ocr/daily_ocr.js" defer></script>
