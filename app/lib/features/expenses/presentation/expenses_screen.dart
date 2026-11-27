@@ -161,412 +161,476 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         // 다른 탭과 같은 자리의 메뉴(기록하고 돌아보기). 가계부만의 메뉴 항목은 아직 없다.
         leadingWidth: AppMenuButton.leadingWidth,
         leading: const AppMenuButton(),
-        // 월 이동 셀렉터(‹ 제목 ›) — 과거 월 조회 지원, 미래 월은 차단.
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: l.a11yPrevMonth,
-              icon: const Icon(Icons.chevron_left),
-              iconSize: 22,
-              onPressed: () => setState(() {
+        // 제목은 다른 탭처럼 이름만 가운데에 둔다(11-27). 예전에는 '‹ 가계부 · 2026-11 ›'을
+        // 통째로 제목에 두어, 왼쪽 메뉴 버튼에 밀려 휴대폰 폭에서 30~50px 오른쪽으로
+        // 치우쳤다. 달 이동은 캘린더 탭처럼 본문 맨 위 줄이 한다(_MonthBar).
+        title: Text(l.navExpenses),
+        // 영수증 사진은 어느 탭에서나 같은 아래 입력바의 사진 버튼이 읽는다(11-26).
+      ),
+      body: Column(
+        children: [
+          // 달 이동(‹ 2026년 11월 ›) — 지난 달 조회는 되고, 다음 달은 이번 달까지만.
+          // 목록 밖에 두어 달을 바꾸는 동안(불러오는 중)에도 사라지지 않는다.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: _MonthBar(
+              month: _anchor,
+              onPrev: () => setState(() {
                 _anchor = DateTime(_anchor.year, _anchor.month - 1, 1);
                 _pickedDay = null;
               }),
-            ),
-            // 좁은 폭(320dp)·큰 글자에서 넘치지 않게 제목만 줄여 넣는다.
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(l.expensesTitleOf(month)),
-              ),
-            ),
-            IconButton(
-              tooltip: l.a11yNextMonth,
-              icon: const Icon(Icons.chevron_right),
-              iconSize: 22,
-              // 현재 월이면 null → 자동 disabled 톤.
-              onPressed: isCurrentMonth
+              // 이번 달이면 null → 버튼이 흐려진다.
+              onNext: isCurrentMonth
                   ? null
                   : () => setState(() {
                       _anchor = DateTime(_anchor.year, _anchor.month + 1, 1);
                       _pickedDay = null;
                     }),
             ),
-          ],
-        ),
-        // 영수증 사진은 어느 탭에서나 같은 아래 입력바의 사진 버튼이 읽는다(11-26).
-      ),
-      body: expenses.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
-        data: (expList) {
-          final incList = incomes.valueOrNull ?? const [];
-          double sumOf(List<Map<String, dynamic>> list) => list.fold<double>(
-            0,
-            (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0),
-          );
-          final expSum = sumOf(expList);
-          final incSum = sumOf(incList);
-          // 전월 데이터가 없거나(로딩) 0건이면 델타 줄 자체를 숨긴다.
-          final prevExpList = prevExpenses.valueOrNull;
-          final prevIncList = prevIncomes.valueOrNull;
-          final expDelta = (prevExpList == null || prevExpList.isEmpty)
-              ? null
-              : expSum - sumOf(prevExpList);
-          final incDelta = (prevIncList == null || prevIncList.isEmpty)
-              ? null
-              : incSum - sumOf(prevIncList);
-          final scheme = Theme.of(context).colorScheme;
-          final tt = Theme.of(context).textTheme;
-          final money = MoneyColors.of(context);
-          final (incBg, incFg) = (money.incomeBg, money.incomeFg);
-          final (expBg, expFg) = (money.expenseBg, money.expenseFg);
-          // 파이 팔레트와 동기화된 카테고리 틴트(리스트 칩 ↔ 범례 색점 일치).
-          final tintMap = CategoryPie.colorMap(
-            expList,
-            palette: money.categories,
-            otherLabel: l.otherCategory,
-          );
-
-          // 전체 내역: kind 태그 후 날짜(동일 날짜는 등록순) 내림차순 병합.
-          final merged =
-              <Map<String, dynamic>>[
-                for (final e in expList) {'kind': 'expense', ...e},
-                for (final e in incList) {'kind': 'income', ...e},
-              ]..sort((a, b) {
-                final d = ((b['date'] as String?) ?? '').compareTo(
-                  (a['date'] as String?) ?? '',
+          ),
+          Expanded(
+            child: expenses.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text(keepAll(l.loadFailed('$e')))),
+              data: (expList) {
+                final incList = incomes.valueOrNull ?? const [];
+                double sumOf(List<Map<String, dynamic>> list) =>
+                    list.fold<double>(
+                      0,
+                      (s, e) => s + ((e['amount'] as num?)?.toDouble() ?? 0),
+                    );
+                final expSum = sumOf(expList);
+                final incSum = sumOf(incList);
+                // 전월 데이터가 없거나(로딩) 0건이면 델타 줄 자체를 숨긴다.
+                final prevExpList = prevExpenses.valueOrNull;
+                final prevIncList = prevIncomes.valueOrNull;
+                final expDelta = (prevExpList == null || prevExpList.isEmpty)
+                    ? null
+                    : expSum - sumOf(prevExpList);
+                final incDelta = (prevIncList == null || prevIncList.isEmpty)
+                    ? null
+                    : incSum - sumOf(prevIncList);
+                final scheme = Theme.of(context).colorScheme;
+                final tt = Theme.of(context).textTheme;
+                final money = MoneyColors.of(context);
+                final (incBg, incFg) = (money.incomeBg, money.incomeFg);
+                final (expBg, expFg) = (money.expenseBg, money.expenseFg);
+                // 파이 팔레트와 동기화된 카테고리 틴트(리스트 칩 ↔ 범례 색점 일치).
+                final tintMap = CategoryPie.colorMap(
+                  expList,
+                  palette: money.categories,
+                  otherLabel: l.otherCategory,
                 );
-                if (d != 0) return d;
-                return ((b['created_at'] as String?) ?? '').compareTo(
-                  (a['created_at'] as String?) ?? '',
+
+                // 전체 내역: kind 태그 후 날짜(동일 날짜는 등록순) 내림차순 병합.
+                final merged =
+                    <Map<String, dynamic>>[
+                      for (final e in expList) {'kind': 'expense', ...e},
+                      for (final e in incList) {'kind': 'income', ...e},
+                    ]..sort((a, b) {
+                      final d = ((b['date'] as String?) ?? '').compareTo(
+                        (a['date'] as String?) ?? '',
+                      );
+                      if (d != 0) return d;
+                      return ((b['created_at'] as String?) ?? '').compareTo(
+                        (a['created_at'] as String?) ?? '',
+                      );
+                    });
+                // 필터 상태에서도 같은 그룹핑을 쓰도록 병합 목록에서 파생.
+                final displayItems = switch (_filter) {
+                  'expense' =>
+                    merged.where((e) => e['kind'] == 'expense').toList(),
+                  'income' =>
+                    merged.where((e) => e['kind'] == 'income').toList(),
+                  _ => merged,
+                };
+
+                final sectionTitle = switch (_filter) {
+                  'income' => l.incomeListSection,
+                  'expense' => l.expenseListSection,
+                  _ => l.allListSection,
+                };
+                final balance = (incSum - expSum).round();
+                final nf = NumberFormat.decimalPattern(
+                  Localizations.localeOf(context).toString(),
                 );
-              });
-          // 필터 상태에서도 같은 그룹핑을 쓰도록 병합 목록에서 파생.
-          final displayItems = switch (_filter) {
-            'expense' => merged.where((e) => e['kind'] == 'expense').toList(),
-            'income' => merged.where((e) => e['kind'] == 'income').toList(),
-            _ => merged,
-          };
 
-          final sectionTitle = switch (_filter) {
-            'income' => l.incomeListSection,
-            'expense' => l.expenseListSection,
-            _ => l.allListSection,
-          };
-          final balance = (incSum - expSum).round();
-          final nf = NumberFormat.decimalPattern(
-            Localizations.localeOf(context).toString(),
-          );
-
-          return CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, _headerTop, 16, 0),
-                // 높이를 재어 뷰 전환 머리가 붙는 위치를 안다(_toggleStart).
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    key: _headerKey,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // 잔액 히어로 타일(전체 폭)
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(AppRadius.lg),
-                        ),
-                        child: Row(
+                return CustomScrollView(
+                  controller: _scroll,
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, _headerTop, 16, 0),
+                      // 높이를 재어 뷰 전환 머리가 붙는 위치를 안다(_toggleStart).
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          key: _headerKey,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            // 잔액 히어로 타일(전체 폭)
                             Container(
-                              width: 46,
-                              height: 46,
+                              padding: const EdgeInsets.all(18),
                               decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: scheme.surface.withValues(alpha: 0.35),
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.lg,
+                                ),
                               ),
-                              child: Icon(
-                                Icons.account_balance_wallet,
-                                size: 22,
-                                color: scheme.onPrimaryContainer,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: Row(
                                 children: [
-                                  Text(
-                                    l.balanceLabel,
-                                    style: AppType.size(tt.bodySmall).copyWith(
-                                      color: scheme.onPrimaryContainer
-                                          .withValues(alpha: 0.8),
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: scheme.surface.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.account_balance_wallet,
+                                      size: 22,
+                                      color: scheme.onPrimaryContainer,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  // 토스식 금액 타이포: 큰 고정폭 숫자 + 작은 통화 접미사.
-                                  // 마이너스 잔액도 잉크 유지(경고색 금지).
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: nf.format(balance),
-                                            style:
-                                                AppType.size(
-                                                  tt.headlineMedium,
-                                                ).copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  height: 1.1,
-                                                  fontFeatures: const [
-                                                    FontFeature.tabularFigures(),
-                                                  ],
-                                                  color:
-                                                      scheme.onPrimaryContainer,
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          l.balanceLabel,
+                                          style: AppType.size(tt.bodySmall)
+                                              .copyWith(
+                                                color: scheme.onPrimaryContainer
+                                                    .withValues(alpha: 0.8),
+                                              ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        // 토스식 금액 타이포: 큰 고정폭 숫자 + 작은 통화 접미사.
+                                        // 마이너스 잔액도 잉크 유지(경고색 금지).
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text.rich(
+                                            TextSpan(
+                                              children: [
+                                                TextSpan(
+                                                  text: nf.format(balance),
+                                                  style:
+                                                      AppType.size(
+                                                        tt.headlineMedium,
+                                                      ).copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        height: 1.1,
+                                                        fontFeatures: const [
+                                                          FontFeature.tabularFigures(),
+                                                        ],
+                                                        color: scheme
+                                                            .onPrimaryContainer,
+                                                      ),
                                                 ),
-                                          ),
-                                          TextSpan(
-                                            text: l.wonSuffix,
-                                            style: AppType.size(tt.titleMedium)
-                                                .copyWith(
-                                                  fontWeight: FontWeight.w600,
-                                                  color: scheme
-                                                      .onPrimaryContainer
-                                                      .withValues(alpha: 0.75),
+                                                TextSpan(
+                                                  text: l.wonSuffix,
+                                                  style:
+                                                      AppType.size(
+                                                        tt.titleMedium,
+                                                      ).copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: scheme
+                                                            .onPrimaryContainer
+                                                            .withValues(
+                                                              alpha: 0.75,
+                                                            ),
+                                                      ),
                                                 ),
+                                              ],
+                                            ),
                                           ),
-                                        ],
-                                      ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                             ),
+                            const SizedBox(height: 8),
+                            // 수입/지출 타일 — 탭하면 해당 내역만 필터
+                            CoachAnchor(
+                              id: 'expenses.filter',
+                              child: Row(
+                                children: [
+                                  _StatTile(
+                                    icon: Icons.south_west,
+                                    label: l.incomeLabel,
+                                    value: incSum,
+                                    delta: incDelta,
+                                    bg: incBg,
+                                    fg: incFg,
+                                    selected: _filter == 'income',
+                                    onTap: () => setState(
+                                      () => _filter = _filter == 'income'
+                                          ? 'all'
+                                          : 'income',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _StatTile(
+                                    icon: Icons.north_east,
+                                    label: l.expenseLabel,
+                                    value: expSum,
+                                    delta: expDelta,
+                                    bg: expBg,
+                                    fg: expFg,
+                                    selected: _filter == 'expense',
+                                    onTap: () => setState(
+                                      () => _filter = _filter == 'expense'
+                                          ? 'all'
+                                          : 'expense',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // 월 예산 카드 — 예산은 '현재' 설정 1세트라 과거 월 조회와는 안 맞아
+                            // 이번 달 조회 중에만 노출한다.
+                            if (isCurrentMonth) ...[
+                              const SizedBox(height: 6),
+                              BudgetCard(expenses: expList),
+                            ],
+                            // 수입·지출 등록은 아래 입력바의 + 가 한다(가계부 탭에서는 지출로 열고 시트
+                            // 위 칩으로 수입을 고른다). 11-26 에 여기 있던 두 버튼을 + 하나로 모았다.
+                            const SizedBox(height: 8),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      // 수입/지출 타일 — 탭하면 해당 내역만 필터
-                      CoachAnchor(
-                        id: 'expenses.filter',
-                        child: Row(
-                          children: [
-                            _StatTile(
-                              icon: Icons.south_west,
-                              label: l.incomeLabel,
-                              value: incSum,
-                              delta: incDelta,
-                              bg: incBg,
-                              fg: incFg,
-                              selected: _filter == 'income',
-                              onTap: () => setState(
-                                () => _filter = _filter == 'income'
-                                    ? 'all'
-                                    : 'income',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _StatTile(
-                              icon: Icons.north_east,
-                              label: l.expenseLabel,
-                              value: expSum,
-                              delta: expDelta,
-                              bg: expBg,
-                              fg: expFg,
-                              selected: _filter == 'expense',
-                              onTap: () => setState(
-                                () => _filter = _filter == 'expense'
-                                    ? 'all'
-                                    : 'expense',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // 월 예산 카드 — 예산은 '현재' 설정 1세트라 과거 월 조회와는 안 맞아
-                      // 이번 달 조회 중에만 노출한다.
-                      if (isCurrentMonth) ...[
-                        const SizedBox(height: 6),
-                        BudgetCard(expenses: expList),
-                      ],
-                      // 수입·지출 등록은 아래 입력바의 + 가 한다(가계부 탭에서는 지출로 열고 시트
-                      // 위 칩으로 수입을 고른다). 11-26 에 여기 있던 두 버튼을 + 하나로 모았다.
-                      const SizedBox(height: 8),
-                    ],
-                  ),
-                ),
-              ),
-              // 뷰 전환은 스크롤해 내려가도 위에 붙어 있다 — 캘린더 탭처럼 언제든 바꿀 수 있게.
-              // 예전에는 요약·예산 아래 목록 한가운데에 있어 내려가면 사라졌다.
-              // 스크롤해 내려가도 위에 붙는다(SliverPersistentHeader 는 키보드·스크린리더
-              // 초점이 와도 화면을 엉뚱하게 굴리지 않는다). 내용이 밑으로 지나가는 동안만
-              // 아래 경계선을 그린다.
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _PinnedToggle(
-                  extent: _PinnedToggle.extentFor(context),
-                  background: Theme.of(context).scaffoldBackgroundColor,
-                  divider: scheme.outlineVariant,
-                  child: CoachAnchor(
-                    id: 'expenses.view',
-                    child: ViewToggle<MoneyView>(
-                      value: view,
-                      options: [
-                        (
-                          MoneyView.list,
-                          Icons.receipt_long_outlined,
-                          l.moneyViewList,
-                        ),
-                        (
-                          MoneyView.calendar,
-                          Icons.calendar_month_outlined,
-                          l.moneyViewCalendar,
-                        ),
-                        (
-                          MoneyView.category,
-                          Icons.donut_small_outlined,
-                          l.moneyViewCategory,
-                        ),
-                        (
-                          MoneyView.weekly,
-                          Icons.bar_chart_outlined,
-                          l.moneyViewWeekly,
-                        ),
-                      ],
-                      onChanged: _setView,
                     ),
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  6,
-                  16,
-                  listBottomPadding(context),
-                ),
-                sliver: SliverList.list(
-                  children: [
-                    if (view == MoneyView.list) ...[
-                      // 매달 같은 돈이 보이면 반복 등록을 묻는 카드(이번 달만, 하나씩).
-                      if (isCurrentMonth) const RecurringSuggestionCard(),
-                      if (_filter != 'income') ...[
-                        CategoryPie(expenses: expList),
-                        const SizedBox(height: 8),
-                        // 지출 전용 차트라 카테고리 카드와 노출 조건을 공유한다.
-                        MonthlyTrend(anchorMonth: month),
-                      ],
-                      const SizedBox(height: 8),
-                      Text(
-                        sectionTitle,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      // 자주 쓰는 기록 타일 — 오늘 날짜로 기록하므로 이번 달 조회 중에만,
-                      // 내역 필터와 같은 종류만.
-                      if (isCurrentMonth)
-                        FrequentTiles(
-                          kind: switch (_filter) {
-                            'income' => QuickMoneyKind.income,
-                            'expense' => QuickMoneyKind.expense,
-                            _ => null,
-                          },
-                        ),
-                      if (displayItems.isEmpty)
-                        _EmptyHistory(
-                          filter: _filter,
-                          month: month,
-                          showCta: isCurrentMonth,
-                        )
-                      else
-                        ..._historyWithHeaders(
-                          l: l,
-                          items: displayItems,
-                          month: month,
-                          tintMap: tintMap,
-                        ),
-                    ] else if (view == MoneyView.calendar) ...[
-                      SpendingCalendar(
-                        month: month,
-                        expenses: expList,
-                        incomes: incList,
-                        selected: _pickedDay,
-                        onSelect: (d) => setState(() => _pickedDay = d),
-                      ),
-                      if (_pickedDay != null) ...[
-                        const SizedBox(height: 8),
-                        if (!merged.any((e) => e['date'] == _pickedDay))
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 20),
-                            child: Center(
-                              child: Text(keepAll(l.moneyDayEmpty)),
-                            ),
-                          )
-                        else
-                          ..._historyWithHeaders(
-                            l: l,
-                            items: merged
-                                .where((e) => e['date'] == _pickedDay)
-                                .toList(),
-                            month: month,
-                            tintMap: tintMap,
+                    // 뷰 전환은 스크롤해 내려가도 위에 붙어 있다 — 캘린더 탭처럼 언제든 바꿀 수 있게.
+                    // 예전에는 요약·예산 아래 목록 한가운데에 있어 내려가면 사라졌다.
+                    // 스크롤해 내려가도 위에 붙는다(SliverPersistentHeader 는 키보드·스크린리더
+                    // 초점이 와도 화면을 엉뚱하게 굴리지 않는다). 내용이 밑으로 지나가는 동안만
+                    // 아래 경계선을 그린다.
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _PinnedToggle(
+                        extent: _PinnedToggle.extentFor(context),
+                        background: Theme.of(context).scaffoldBackgroundColor,
+                        divider: scheme.outlineVariant,
+                        child: CoachAnchor(
+                          id: 'expenses.view',
+                          child: ViewToggle<MoneyView>(
+                            value: view,
+                            options: [
+                              (
+                                MoneyView.list,
+                                Icons.receipt_long_outlined,
+                                l.moneyViewList,
+                              ),
+                              (
+                                MoneyView.calendar,
+                                Icons.calendar_month_outlined,
+                                l.moneyViewCalendar,
+                              ),
+                              (
+                                MoneyView.category,
+                                Icons.donut_small_outlined,
+                                l.moneyViewCategory,
+                              ),
+                              (
+                                MoneyView.weekly,
+                                Icons.bar_chart_outlined,
+                                l.moneyViewWeekly,
+                              ),
+                            ],
+                            onChanged: _setView,
                           ),
-                      ],
-                    ] else if (view == MoneyView.category) ...[
-                      CategoryBreakdown(
-                        expenses: expList,
-                        colors: tintMap,
-                        selected: _pickedCategory,
-                        onSelect: (c) => setState(() => _pickedCategory = c),
-                      ),
-                      if (expList.isEmpty)
-                        _EmptyHistory(
-                          filter: 'expense',
-                          month: month,
-                          showCta: isCurrentMonth,
                         ),
-                      if (_pickedCategory != null) ...[
-                        const SizedBox(height: 8),
-                        ..._historyWithHeaders(
-                          l: l,
-                          items: [
-                            for (final e in merged)
-                              if (e['kind'] == 'expense' &&
-                                  (((e['category'] as String?)
-                                                  ?.trim()
-                                                  .isNotEmpty ??
-                                              false)
-                                          ? e['category']
-                                          : l.otherCategory) ==
-                                      _pickedCategory)
-                                e,
-                          ],
-                          month: month,
-                          tintMap: tintMap,
-                        ),
-                      ],
-                    ] else
-                      WeeklySummaryList(
-                        month: month,
-                        expenses: expList,
-                        incomes: incList,
                       ),
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        6,
+                        16,
+                        listBottomPadding(context),
+                      ),
+                      sliver: SliverList.list(
+                        children: [
+                          if (view == MoneyView.list) ...[
+                            // 매달 같은 돈이 보이면 반복 등록을 묻는 카드(이번 달만, 하나씩).
+                            if (isCurrentMonth) const RecurringSuggestionCard(),
+                            if (_filter != 'income') ...[
+                              CategoryPie(expenses: expList),
+                              const SizedBox(height: 8),
+                              // 지출 전용 차트라 카테고리 카드와 노출 조건을 공유한다.
+                              MonthlyTrend(anchorMonth: month),
+                            ],
+                            const SizedBox(height: 8),
+                            Text(
+                              sectionTitle,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            // 자주 쓰는 기록 타일 — 오늘 날짜로 기록하므로 이번 달 조회 중에만,
+                            // 내역 필터와 같은 종류만.
+                            if (isCurrentMonth)
+                              FrequentTiles(
+                                kind: switch (_filter) {
+                                  'income' => QuickMoneyKind.income,
+                                  'expense' => QuickMoneyKind.expense,
+                                  _ => null,
+                                },
+                              ),
+                            if (displayItems.isEmpty)
+                              _EmptyHistory(
+                                filter: _filter,
+                                month: month,
+                                showCta: isCurrentMonth,
+                              )
+                            else
+                              ..._historyWithHeaders(
+                                l: l,
+                                items: displayItems,
+                                month: month,
+                                tintMap: tintMap,
+                              ),
+                          ] else if (view == MoneyView.calendar) ...[
+                            SpendingCalendar(
+                              month: month,
+                              expenses: expList,
+                              incomes: incList,
+                              selected: _pickedDay,
+                              onSelect: (d) => setState(() => _pickedDay = d),
+                            ),
+                            if (_pickedDay != null) ...[
+                              const SizedBox(height: 8),
+                              if (!merged.any((e) => e['date'] == _pickedDay))
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 20,
+                                  ),
+                                  child: Center(
+                                    child: Text(keepAll(l.moneyDayEmpty)),
+                                  ),
+                                )
+                              else
+                                ..._historyWithHeaders(
+                                  l: l,
+                                  items: merged
+                                      .where((e) => e['date'] == _pickedDay)
+                                      .toList(),
+                                  month: month,
+                                  tintMap: tintMap,
+                                ),
+                            ],
+                          ] else if (view == MoneyView.category) ...[
+                            CategoryBreakdown(
+                              expenses: expList,
+                              colors: tintMap,
+                              selected: _pickedCategory,
+                              onSelect: (c) =>
+                                  setState(() => _pickedCategory = c),
+                            ),
+                            if (expList.isEmpty)
+                              _EmptyHistory(
+                                filter: 'expense',
+                                month: month,
+                                showCta: isCurrentMonth,
+                              ),
+                            if (_pickedCategory != null) ...[
+                              const SizedBox(height: 8),
+                              ..._historyWithHeaders(
+                                l: l,
+                                items: [
+                                  for (final e in merged)
+                                    if (e['kind'] == 'expense' &&
+                                        (((e['category'] as String?)
+                                                        ?.trim()
+                                                        .isNotEmpty ??
+                                                    false)
+                                                ? e['category']
+                                                : l.otherCategory) ==
+                                            _pickedCategory)
+                                      e,
+                                ],
+                                month: month,
+                                tintMap: tintMap,
+                              ),
+                            ],
+                          ] else
+                            WeeklySummaryList(
+                              month: month,
+                              expenses: expList,
+                              incomes: incList,
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-              ),
-            ],
-          );
-        },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
 /// 날짜 그룹 헤더: 좌측 상대 날짜 라벨 + 우측 일별 순합계(수입-지출).
+/// 가계부 본문 맨 위의 달 이동 줄 — 캘린더 달력 머리와 같은 모양(작은 둥근 버튼 둘 사이에
+/// 가운데 제목). 좁은 폭·큰 글자에서는 제목만 줄여 넣는다.
+class _MonthBar extends StatelessWidget {
+  const _MonthBar({required this.month, required this.onPrev, this.onNext});
+
+  final DateTime month;
+  final VoidCallback onPrev;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    // 시각적 크기만 34 — 누르는 영역은 Material 기본(48)이 그대로 지킨다.
+    final style = IconButton.styleFrom(
+      minimumSize: const Size(34, 34),
+      padding: EdgeInsets.zero,
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        IconButton.filledTonal(
+          tooltip: l.a11yPrevMonth,
+          icon: const Icon(Icons.chevron_left, size: 20),
+          onPressed: onPrev,
+          style: style,
+        ),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              key: const Key('expenses-month'),
+              DateFormat.yMMM(
+                Localizations.localeOf(context).toString(),
+              ).format(month),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+        IconButton.filledTonal(
+          tooltip: l.a11yNextMonth,
+          icon: const Icon(Icons.chevron_right, size: 20),
+          onPressed: onNext,
+          style: style,
+        ),
+      ],
+    );
+  }
+}
+
 class _DateHeader extends StatelessWidget {
   const _DateHeader({required this.label, required this.net});
 

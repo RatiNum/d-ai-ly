@@ -32,51 +32,10 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       // 가운데 D-AI-LY 마크, 왼쪽은 이름 붙은 '메뉴'(일기·주간 회고를
       // 설명과 함께 모은 시트), 오른쪽은 모양만으로 뜻이 보이는 알림·검색·설정.
-      // 마크가 정확히 가운데에 오도록 양쪽을 같은 폭으로 나눈다.
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        titleSpacing: 4,
-        title: Row(
-          children: [
-            const Expanded(child: AppMenuButton()),
-            const BrandMark(size: 24),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  _HeaderButton(
-                    icon: unread > 0
-                        ? Badge(
-                            label: Text('$unread'),
-                            child: const Icon(Icons.notifications),
-                          )
-                        : const Icon(Icons.notifications_none),
-                    tooltip: l.tooltipNudge,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const NudgeInboxScreen(),
-                      ),
-                    ),
-                  ),
-                  _HeaderButton(
-                    icon: const Icon(Icons.search),
-                    tooltip: l.tooltipSearch,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SearchScreen()),
-                    ),
-                  ),
-                  _HeaderButton(
-                    icon: const Icon(Icons.settings),
-                    tooltip: l.tooltipSettings,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        titleSpacing: 0,
+        title: HomeHeader(unread: unread),
       ),
       body: goals.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -196,6 +155,94 @@ class _HomeGoalCard extends ConsumerWidget {
           style: AppType.size(
             tt.bodyMedium,
           ).copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
+
+/// 홈 머리줄(11-27). 'D-AI-LY' 글자를 화면 한가운데에 두고 마크는 그 왼쪽에 단다. 메뉴와
+/// 아이콘은 양 끝에 겹쳐 놓아, 양쪽 폭이 달라도 가운데가 흔들리지 않는다. 메뉴 버튼은 다른
+/// 탭(AppBar.leading)과 같은 자리(왼쪽 8)에 온다.
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({super.key, required this.unread});
+
+  final int unread;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: LayoutBuilder(
+        builder: (context, c) => SizedBox(
+          width: c.maxWidth,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // 메뉴 버튼 끝(약 90)과 겹치지 않을 폭 안에서만 그린다 — 좁으면 줄인다.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (c.maxWidth - 180).clamp(0, double.infinity),
+                ),
+                child: const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: BrandMark(
+                    key: Key('home-brand'),
+                    size: 24,
+                    centerWordmark: true,
+                  ),
+                ),
+              ),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: AppMenuButton(),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _HeaderButton(
+                        icon: unread > 0
+                            ? Badge(
+                                label: Text('$unread'),
+                                child: const Icon(Icons.notifications),
+                              )
+                            : const Icon(Icons.notifications_none),
+                        tooltip: l.tooltipNudge,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const NudgeInboxScreen(),
+                          ),
+                        ),
+                      ),
+                      _HeaderButton(
+                        icon: const Icon(Icons.search),
+                        tooltip: l.tooltipSearch,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SearchScreen(),
+                          ),
+                        ),
+                      ),
+                      _HeaderButton(
+                        icon: const Icon(Icons.settings),
+                        tooltip: l.tooltipSettings,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SettingsScreen(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

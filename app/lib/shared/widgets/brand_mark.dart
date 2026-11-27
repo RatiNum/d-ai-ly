@@ -8,11 +8,21 @@ import '../../core/theme/accent_colors.dart';
 /// 색은 테마의 포인트 색(AccentColors)을 따른다 — 기본 테마에서는 브랜드 에메랄드(#0B7A5F)이고,
 /// 레벨 보상으로 테마 색을 바꾸면 마크도 그 색의 primary 로 바뀐다. 앱 아이콘(assets/icon/icon.png)도 같은 좌표로 그렸다.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 26, this.showWordmark = true});
+  const BrandMark({
+    super.key,
+    this.size = 26,
+    this.showWordmark = true,
+    this.centerWordmark = false,
+  });
 
   /// 마크 한 변(논리 픽셀).
   final double size;
   final bool showWordmark;
+
+  /// 글자 'D-AI-LY'가 이 위젯의 가운데에 오게 한다 — 마크와 같은 폭의 빈자리를 오른쪽에
+  /// 둔다. 머리줄 가운데에 놓으면 눈에 먼저 들어오는 글자가 화면 한가운데에 선다(11-27,
+  /// 마크까지 묶어 가운데에 두면 글자가 15px 남짓 오른쪽으로 치우쳐 보였다).
+  final bool centerWordmark;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +52,7 @@ class BrandMark extends StatelessWidget {
               color: scheme.onSurface,
             ),
           ),
+          if (centerWordmark) SizedBox(width: size * 1.3),
         ],
       ),
     );
