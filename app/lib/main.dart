@@ -1,4 +1,5 @@
 import 'dart:async' show runZonedGuarded, unawaited;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_gemma/flutter_gemma.dart';
 import 'package:flutter_gemma_litertlm/flutter_gemma_litertlm.dart';
@@ -19,12 +20,17 @@ import 'core/services/push_service.dart';
 import 'core/services/widget_service.dart';
 import 'core/settings/app_prefs.dart';
 import 'providers/settings_provider.dart';
+import 'shared/widgets/build_failure.dart';
 
 void main() {
   // 프레임워크가 잡는 오류와 못 잡는 비동기 오류를 같은 로컬 로그로 모은다.
   // 외부 리포터를 붙이지 않는 대신(개인 데이터 로컬 전용 원칙), 릴리스에서 무슨 일이
   // 났는지 볼 수단은 있어야 한다 — 설정 > 진단 로그.
   ErrorLog.install();
+  // 릴리스의 기본 오류 위젯은 10만 px 회색 상자라, 긴 목록의 한 줄만 실패해도 회색 벽이
+  // 생긴다(11-27 '설정에서 회색 화면에 갇힌다' 제보 대응) — 그 줄은 접고, 화면 전체면
+  // 안내와 '뒤로'를 둔다.
+  if (!kDebugMode) ErrorWidget.builder = buildFailureWidget;
   runZonedGuarded(_bootstrap, (error, stack) {
     ErrorLog.record(error, stack, context: 'zone');
   });
