@@ -4509,7 +4509,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String evSrcPartOfDay(String phrase) {
-    return '‘$phrase’의 기본 시각이에요(새벽 5시, 아침 8시, 점심 12시, 저녁 6시, 밤 9시)';
+    return '‘$phrase’의 기본 시각이에요(새벽 6시, 아침 8시, 점심 12시, 저녁 6시, 밤 9시)';
   }
 
   @override
