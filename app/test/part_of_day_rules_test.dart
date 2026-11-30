@@ -1,5 +1,6 @@
 // 때 말의 기본 시각 — '오늘 저녁까지'가 종일로 들어간다는 사용자 테스트 피드백(11-27).
-// 아침 8시·점심 12시·저녁 6시를 앱이 정한 값으로 넣고, 근거 보기와 '종일로' 칩으로 밝힌다.
+// 새벽 5시·아침 8시·점심 12시·저녁 6시·밤 9시를 앱이 정한 값으로 넣고, 근거 보기와
+// '종일로' 칩으로 밝힌다.
 import 'package:daily_app/core/services/rule_based_offline_llm.dart';
 import 'package:daily_app/core/services/verification_note.dart';
 import 'package:daily_app/features/input/data/applied_record.dart';
@@ -40,12 +41,17 @@ void main() {
   }
 
   group('기본 시각', () {
-    test('아침 8시·점심 12시·저녁 6시', () {
+    test('새벽 5시·아침 8시·점심 12시·저녁 6시·밤 9시', () {
       for (final (text, time) in [
+        ('내일 새벽 운동', '05:00'),
+        ('모레 새벽에 공항 가야 돼', '05:00'),
         ('내일 아침 운동', '08:00'),
         ('내일 점심 약속', '12:00'),
         ('오늘 저녁까지 보고서 제출', '18:00'),
         ('오늘저녁 회식', '18:00'),
+        ('오늘 밤 영화', '21:00'),
+        ('오늘밤 야식', '21:00'),
+        ('금요일 밤늦게 통화', '21:00'),
       ]) {
         final out = applyPartOfDayTimes([
           cal({'title': 'x', 'date': '2026-12-01'}),
@@ -72,11 +78,35 @@ void main() {
       expect(timed.notes, isEmpty);
     });
 
+    test("다른 낱말 속의 '밤'(군밤·밤새·밤샘·밤나무)과 한밤중은 때 말이 아니다", () {
+      for (final text in [
+        '내일 군밤 사기',
+        '내일 밤새 과제',
+        '금요일 밤샘 작업',
+        '토요일 밤나무 공원',
+        '오늘 한밤중 배송',
+      ]) {
+        final out = applyPartOfDayTimes([
+          cal({'title': 'x'}),
+        ], text);
+        expect(timeOf(out.calls.single), isNull, reason: text);
+      }
+      // 이런 낱말이 있어도 따로 쓴 '밤'은 때 말이다.
+      final night = applyPartOfDayTimes([
+        cal({'title': '군밤 파티'}),
+      ], '토요일 밤 군밤 파티');
+      expect(timeOf(night.calls.single), '21:00');
+    });
+
     test('때 말이 둘이면 고르지 않는다(아침 저녁으로)', () {
       final out = applyPartOfDayTimes([
         cal({'title': '약 먹기'}),
       ], '내일 아침 저녁으로 약 먹기');
       expect(timeOf(out.calls.single), isNull);
+      final late = applyPartOfDayTimes([
+        cal({'title': '야근'}),
+      ], '내일 밤부터 새벽까지 야근');
+      expect(timeOf(late.calls.single), isNull);
     });
 
     test('지출·알람은 건드리지 않는다', () {
@@ -150,6 +180,33 @@ void main() {
       final out = applyPartOfDayTimes(rule, text);
       expect(timeOf(out.calls.single), '18:00');
     });
+  });
+
+  test('근거 보기: 밤의 기본 시각도 그 낱말에 밑줄', () {
+    const text = '오늘 밤 영화';
+    final out = server([
+      cal({'title': '영화', 'time': '20:00'}),
+    ], text);
+    expect(timeOf(out.calls.single), '21:00');
+    final e = buildInputEvidence(
+      text: text,
+      origin: EvidenceOrigin.server,
+      calls: out.calls,
+      applied: const [
+        AppliedRecord(
+          kind: 'calendar',
+          id: 1,
+          title: '영화',
+          date: '2026-11-30',
+          time: '21:00',
+        ),
+      ],
+      appliedFrom: const [0],
+      notes: out.notes,
+      now: monday,
+    );
+    final time = e.rows.single.item(EvidenceField.time)!;
+    expect((time.source, time.span?.text), (EvidenceSource.partOfDay, '밤'));
   });
 
   test('근거 보기: 시각은 때 말의 기본 시각, 그 낱말에 밑줄', () {

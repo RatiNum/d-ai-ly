@@ -67,8 +67,8 @@ enum NoteKind {
   /// 문장에 없는 시각을 사용자가 알려 준 말로 채웠다([VerificationNote.before] 가 그 말).
   timeFromNote,
 
-  /// 시각 없이 때 말('저녁')만 있어 그 때의 기본 시각(아침 8시·점심 12시·저녁 6시)을
-  /// 넣었다([VerificationNote.before] 가 그 낱말).
+  /// 시각 없이 때 말('저녁')만 있어 그 때의 기본 시각(새벽 5시·아침 8시·점심 12시·
+  /// 저녁 6시·밤 9시)을 넣었다([VerificationNote.before] 가 그 낱말).
   partOfDayTime,
 }
 

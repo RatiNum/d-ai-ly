@@ -7841,7 +7841,7 @@ abstract class AppLocalizations {
   /// No description provided for @evSrcPartOfDay.
   ///
   /// In ko, this message translates to:
-  /// **'‘{phrase}’의 기본 시각이에요(아침 8시·점심 12시·저녁 6시)'**
+  /// **'‘{phrase}’의 기본 시각이에요(새벽 5시, 아침 8시, 점심 12시, 저녁 6시, 밤 9시)'**
   String evSrcPartOfDay(String phrase);
 
   /// No description provided for @evNotePartOfDay.

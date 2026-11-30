@@ -4682,7 +4682,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String evSrcPartOfDay(String phrase) {
-    return 'Default time for “$phrase” (morning 8, lunch 12, evening 6)';
+    return 'Default time for “$phrase” (dawn 5, morning 8, lunch 12, evening 6, night 9)';
   }
 
   @override
