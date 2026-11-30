@@ -105,6 +105,20 @@ void main() {
       expect((n.call, n.before, n.after), (1, '2026-11-10', '2026-11-09'));
     });
 
+    test('모델이 맞게 낸 오늘 날짜는 덮었다 되돌린 두 줄 대신 바뀐 것 없음으로', () {
+      final r = run([
+        call('add_calendar', {'title': '치과 예약', 'time': '15:00'}),
+        call('add_expense', {'amount': 9000, 'date': '2026-11-09'}),
+      ], '내일 오후 3시 치과 예약하고 점심값 9천원 썼어');
+      final mine = [
+        for (final n in r.notes)
+          if (n.call == 1) n,
+      ];
+      expect(mine.map((n) => n.kind), isNot(contains(NoteKind.dateComputed)));
+      final n = only(r.notes, NoteKind.pastSpendClamped);
+      expect((n.before, n.after, n.changed), ('2026-11-09', '2026-11-09', false));
+    });
+
     test('연도 바로잡기', () {
       final r = run([
         call('add_calendar', {'title': '회의', 'date': '2025-11-20'}),

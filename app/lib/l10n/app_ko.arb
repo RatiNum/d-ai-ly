@@ -1837,7 +1837,7 @@
   "evOriginServer": "서버의 언어 모델이 읽고, 날짜·시각은 앱이 이 기기에서 다시 계산했어요",
   "evOriginDeviceModel": "기기 안의 언어 모델이 읽고, 날짜·시각·금액은 앱이 계산했어요",
   "evOriginDeviceRules": "언어 모델 없이 이 기기의 규칙으로 읽었어요",
-  "evTypedAs": "입력한 문장 \"{typed}\"을(를) 띄어쓰기·줄임말·오타를 펴서 이렇게 읽었어요",
+  "evTypedAs": "입력한 문장 \"{typed}\"의 띄어쓰기·줄임말·오타를 펴서 이렇게 읽었어요",
   "@evTypedAs": {"placeholders": {"typed": {"type": "String"}}},
   "evOriginPhoto": "사진에서 읽은 글자를 서버가 해석했어요",
   "evSentence": "문장",
@@ -2712,7 +2712,7 @@
   "calWeekCopyShort": "지난주 가져오기",
   "evSrcPartOfDay": "‘{phrase}’의 기본 시각이에요(새벽 6시, 아침 8시, 점심 12시, 저녁 6시, 밤 9시)",
   "@evSrcPartOfDay": {"placeholders": {"phrase": {"type": "String"}}},
-  "evNotePartOfDay": "시각 없이 ‘{word}’이라고만 해서 기본 시각 {time}(으)로 넣었어요",
+  "evNotePartOfDay": "시각 없이 ‘{word}’이라고만 해서 기본 시각인 {time}에 넣었어요",
   "@evNotePartOfDay": {"placeholders": {"word": {"type": "String"}, "time": {"type": "String"}}},
   "fixAllDay": "종일로",
   "fixAllDayDone": "종일 일정으로 바꿨어요"

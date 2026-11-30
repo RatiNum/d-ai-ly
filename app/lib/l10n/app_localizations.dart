@@ -4685,7 +4685,7 @@ abstract class AppLocalizations {
   /// No description provided for @evTypedAs.
   ///
   /// In ko, this message translates to:
-  /// **'입력한 문장 \"{typed}\"을(를) 띄어쓰기·줄임말·오타를 펴서 이렇게 읽었어요'**
+  /// **'입력한 문장 \"{typed}\"의 띄어쓰기·줄임말·오타를 펴서 이렇게 읽었어요'**
   String evTypedAs(String typed);
 
   /// No description provided for @evOriginPhoto.
@@ -7847,7 +7847,7 @@ abstract class AppLocalizations {
   /// No description provided for @evNotePartOfDay.
   ///
   /// In ko, this message translates to:
-  /// **'시각 없이 ‘{word}’이라고만 해서 기본 시각 {time}(으)로 넣었어요'**
+  /// **'시각 없이 ‘{word}’이라고만 해서 기본 시각인 {time}에 넣었어요'**
   String evNotePartOfDay(String word, String time);
 
   /// No description provided for @fixAllDay.

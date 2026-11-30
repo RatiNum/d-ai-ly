@@ -163,7 +163,7 @@ void main() {
     expect(find.byKey(const ValueKey('evidence-typed')), findsOneWidget);
     expect(find.text('문장에 맞춰 바로잡은 것'), findsOneWidget);
     expect(
-      find.text(keepAll('시각 없이 ‘저녁’이라고만 해서 기본 시각 오후 6:00(으)로 넣었어요')),
+      find.text(keepAll('시각 없이 ‘저녁’이라고만 해서 기본 시각인 오후 6:00에 넣었어요')),
       findsOneWidget,
     );
     // 지운 기록은 같은 일정에 겹쳐 보이지 않는다.

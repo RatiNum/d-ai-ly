@@ -105,6 +105,7 @@ class VerificationNote {
   /// 값이면 '검증이 바꾼 것'에 넣지 않는다.
   bool get changed => switch (kind) {
     NoteKind.dateComputed ||
+    NoteKind.pastSpendClamped ||
     NoteKind.timeFromRule ||
     NoteKind.amountComputed ||
     NoteKind.relativeTime => before != null && before != after,

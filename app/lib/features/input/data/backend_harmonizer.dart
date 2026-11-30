@@ -155,9 +155,18 @@ harmonizeBackendCallsWithNotes(
       );
       clamped = args['date'] != before;
       if (clamped) {
+        // 앞에서 문장의 날짜로 덮은 기록은 빼고, 모델이 처음 준 날짜 → 저장한 날짜 한 건으로
+        // 남긴다. '내일 치과 예약하고 점심값 9천원 썼어'에서 근거 보기에 '11/30 → 12/1'과
+        // '12/1 → 11/30'이 함께 떠 서로 상쇄되던 것(11-30).
+        notes.removeWhere(
+          (n) =>
+              n.call == at &&
+              (n.kind == NoteKind.dateComputed ||
+                  n.kind == NoteKind.dateInherited),
+        );
         note(
           NoteKind.pastSpendClamped,
-          before: before,
+          before: modelDate,
           after: args['date'] as String?,
         );
       }
