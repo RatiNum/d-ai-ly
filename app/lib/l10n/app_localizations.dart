@@ -6365,7 +6365,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatNoteDateFromModel.
   ///
   /// In ko, this message translates to:
-  /// **'\'{phrase}\'는 규칙으로 계산하지 못해 모델의 날짜를 썼어요'**
+  /// **'\'{phrase}\'의 날짜는 규칙으로 계산하지 못해 모델이 계산한 날짜를 썼어요'**
   String chatNoteDateFromModel(String phrase);
 
   /// No description provided for @chatNoteTimeRemoved.

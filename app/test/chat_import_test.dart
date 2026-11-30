@@ -197,6 +197,34 @@ void main() {
       (ChatSpeaker.other, '방금 15,000원 보냈어 저번 택시비', '2026-11-14'),
     ]);
 
+    test("'방금'·'아까'는 그 메시지가 오간 날이다(모델 날짜를 쓰지 않는다)", () {
+      final plan = planFromChat(
+        _resp([
+          {
+            'name': 'chat_money',
+            'arguments': {
+              'kind': 'income',
+              'amount': 15000,
+              'title': '택시비',
+              'date_phrase': '방금',
+              'date': '2026-11-20', // 모델이 오늘 기준으로 잘못 계산
+              'evidence': [6],
+            },
+          },
+        ]),
+        chat,
+        now: DateTime(2026, 11, 20),
+      );
+      final m = plan.items.single;
+      expect(m.date, '2026-11-14');
+      expect(
+        m.notes,
+        contains(
+          const ChatNote(ChatNoteKind.dateFromPhrase, '방금', '2026-11-14'),
+        ),
+      );
+    });
+
     test('날짜는 메시지가 오간 날 기준으로 다시 계산하고, 본문에 있는 시각만 남긴다', () {
       final plan = planFromChat(
         _resp([

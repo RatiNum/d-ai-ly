@@ -3666,7 +3666,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatNoteDateFromModel(String phrase) {
-    return '\'$phrase\'는 규칙으로 계산하지 못해 모델의 날짜를 썼어요';
+    return '\'$phrase\'의 날짜는 규칙으로 계산하지 못해 모델이 계산한 날짜를 썼어요';
   }
 
   @override

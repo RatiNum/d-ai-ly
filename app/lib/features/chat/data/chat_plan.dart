@@ -159,6 +159,12 @@ bool _mentionsHeadcount(String text, int n) =>
 
 /// 대화 후보 → 계획. [baseDay] 는 날짜 구분선이 없는 대화의 기준 날짜(사용자가 고른 날,
 /// 없으면 오늘).
+/// 그 메시지가 오간 날을 가리키는 말('방금 보냈어', '아까', '이따 봐').
+final _sameDay = RegExp(
+  r'^(?:방금|아까|지금|금방|좀\s*전|조금\s*전|좀\s*이따가?|이따가?|오늘)'
+  r'(?:\s*(?:에|에는|은|는))?$',
+);
+
 ChatPlan planFromChat(
   Map<String, dynamic> response,
   ChatTranscript transcript, {
@@ -213,7 +219,9 @@ ChatPlan planFromChat(
     String? date;
     if (phrase.isNotEmpty && inChat(phrase)) {
       final p = normalizeKoreanInput(phrase);
-      date = extractKoreanDate(p, now: refDate) ?? _bareDay(p, refDate);
+      date = _sameDay.hasMatch(p)
+          ? ref
+          : extractKoreanDate(p, now: refDate) ?? _bareDay(p, refDate);
       if (date != null) {
         notes.add(ChatNote(ChatNoteKind.dateFromPhrase, phrase, ref));
       } else if (_isYmd(args['date'])) {

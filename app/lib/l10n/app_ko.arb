@@ -2428,7 +2428,7 @@
   "@chatNoteDateFromPhrase": {"placeholders": {"phrase": {"type": "String"}, "day": {"type": "String"}}},
   "chatNoteDateIsMessageDay": "날짜 말이 없어 대화한 날({day})로 두었어요",
   "@chatNoteDateIsMessageDay": {"placeholders": {"day": {"type": "String"}}},
-  "chatNoteDateFromModel": "'{phrase}'는 규칙으로 계산하지 못해 모델의 날짜를 썼어요",
+  "chatNoteDateFromModel": "'{phrase}'의 날짜는 규칙으로 계산하지 못해 모델이 계산한 날짜를 썼어요",
   "@chatNoteDateFromModel": {"placeholders": {"phrase": {"type": "String"}}},
   "chatNoteTimeRemoved": "대화에 없는 시각 {time}을 지우고 종일로 두었어요",
   "@chatNoteTimeRemoved": {"placeholders": {"time": {"type": "String"}}},
