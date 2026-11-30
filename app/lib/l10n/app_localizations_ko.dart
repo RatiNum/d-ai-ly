@@ -4320,7 +4320,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get coachMoneyPlusBody =>
-      '+를 누르면 지출로 열려요. 분류를 고르고 +1천·+1만 버튼으로 금액을 맞추면 끝이에요. 수입은 위쪽 칩에서 바꿔요.';
+      '+를 눌러 지출을 기록할 수 있어요. 지출 분류(카테고리)를 고르고 버튼으로 금액을 맞추면 끝이에요.';
 
   @override
   String get coachMoneyPhotoTitle => '영수증 사진';
@@ -4503,4 +4503,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String evNoteFromUser(String note, String time) {
     return '알려 준 ‘$note’대로 시각을 $time(으)로 정했어요';
   }
+
+  @override
+  String get calWeekCopyShort => '지난주 가져오기';
 }

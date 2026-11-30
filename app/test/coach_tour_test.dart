@@ -218,6 +218,9 @@ void main() {
     await _wait(tester);
     await tester.pumpAndSettle();
     expect(_title('누르기만 하는 가계부'), findsOneWidget);
+    // 사용자 테스트에서 어색하다던 안내를 고친 문구(11-30).
+    expect(find.textContaining(keepAll('+를 눌러 지출을 기록할 수 있어요')), findsOneWidget);
+    expect(find.textContaining('수입은 위쪽 칩'), findsNothing);
     expect(find.text('1 / 2'), findsOneWidget);
     await _next(tester);
     expect(_title('영수증 사진'), findsOneWidget);

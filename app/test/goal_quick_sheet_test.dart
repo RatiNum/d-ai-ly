@@ -838,6 +838,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GoalQuickSheet), findsOneWidget);
     expect(find.byType(GoalFormSheet), findsNothing);
+    // 목표만 만드는 자리라 지출·수입·일정·알람 칩 줄은 없다(11-30 사용자 테스트).
+    expect(find.byType(QuickKindBar), findsNothing);
+    for (final k in ['지출', '수입', '알람']) {
+      expect(find.widgetWithText(ChoiceChip, k), findsNothing, reason: k);
+    }
     await tester.tapAt(const Offset(200, 20)); // 시트 밖
     await tester.pumpAndSettle();
     expect(find.byType(GoalQuickSheet), findsNothing);

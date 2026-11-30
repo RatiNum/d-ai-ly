@@ -7517,7 +7517,7 @@ abstract class AppLocalizations {
   /// No description provided for @coachMoneyPlusBody.
   ///
   /// In ko, this message translates to:
-  /// **'+를 누르면 지출로 열려요. 분류를 고르고 +1천·+1만 버튼으로 금액을 맞추면 끝이에요. 수입은 위쪽 칩에서 바꿔요.'**
+  /// **'+를 눌러 지출을 기록할 수 있어요. 지출 분류(카테고리)를 고르고 버튼으로 금액을 맞추면 끝이에요.'**
   String get coachMoneyPlusBody;
 
   /// No description provided for @coachMoneyPhotoTitle.
@@ -7831,6 +7831,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'알려 준 ‘{note}’대로 시각을 {time}(으)로 정했어요'**
   String evNoteFromUser(String note, String time);
+
+  /// No description provided for @calWeekCopyShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'지난주 가져오기'**
+  String get calWeekCopyShort;
 }
 
 class _AppLocalizationsDelegate

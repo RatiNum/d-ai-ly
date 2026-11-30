@@ -4490,7 +4490,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coachMoneyPlusBody =>
-      '+ opens spending. Pick a category and set the amount with the +1k and +10k buttons. Switch to income with the chips on top.';
+      'Tap + to log spending. Pick a spending category and set the amount with the buttons.';
 
   @override
   String get coachMoneyPhotoTitle => 'Receipt photo';
@@ -4676,4 +4676,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String evNoteFromUser(String note, String time) {
     return 'Set the time to $time from what you told us: ‘$note’';
   }
+
+  @override
+  String get calWeekCopyShort => 'Last week';
 }

@@ -524,12 +524,18 @@ class _TimeGridState extends State<TimeGrid> {
                 icon: const Icon(Icons.chevron_left),
                 onPressed: widget.onPrev,
               ),
+              // 머리 오른쪽에 글자 붙은 버튼(지난주 가져오기)이 오면 자리가 좁다 — 범위는
+              // 한 줄로 두고 넘치면 줄인다(여러 줄로 접히면 격자가 밀려 넘쳤다).
               Expanded(
-                child: Text(
-                  range,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    range,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

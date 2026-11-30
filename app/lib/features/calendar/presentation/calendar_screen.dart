@@ -221,9 +221,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     selected: _selected,
                     colorOf: colorOf,
                     // 보이는 날들의 지난주 일정을 같은 요일·시각으로(앱 일정만).
-                    headerAction: IconButton(
-                      tooltip: l.calWeekCopy,
-                      icon: const Icon(Icons.copy_all_outlined),
+                    // 아이콘만으로는 뜻을 몰랐다(11-30 사용자 테스트) — 글자를 붙인다.
+                    headerAction: _WeekCopyButton(
                       onPressed: () =>
                           WeekCopySheet.show(context, days: days, events: list),
                     ),
@@ -905,6 +904,56 @@ class _MenuRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 주·3일 시간표 머리의 '지난주 가져오기' 버튼 — 아이콘에 짧은 글자를 붙인다. 머리줄의
+/// 날짜 범위가 밀려나지 않게 좁은 폭·큰 글자에서는 글자를 줄여 넣는다.
+class _WeekCopyButton extends StatelessWidget {
+  const _WeekCopyButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    // 좁은 휴대폰(360 아래)에서는 버튼 폭을 줄인다. 글자는 1.3배까지만 키운다(머리 높이 고정).
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Tooltip(
+        message: l.calWeekCopy,
+        excludeFromSemantics: true,
+        child: Semantics(
+          button: true,
+          label: l.calWeekCopy,
+          excludeSemantics: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: narrow ? 104 : 132),
+            child: TextButton.icon(
+              key: const Key('week-copy'),
+              onPressed: onPressed,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              icon: const Icon(Icons.content_copy_rounded, size: 16),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  l.calWeekCopyShort,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

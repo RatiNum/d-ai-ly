@@ -2104,7 +2104,7 @@
   "coachCalPhotoTitle": "Timetable or poster photo",
   "coachCalPhotoBody": "Pick a class timetable or event poster and it reads the events and shows a preview. Save only the ones you want.",
   "coachMoneyPlusTitle": "A budget you just tap",
-  "coachMoneyPlusBody": "+ opens spending. Pick a category and set the amount with the +1k and +10k buttons. Switch to income with the chips on top.",
+  "coachMoneyPlusBody": "Tap + to log spending. Pick a spending category and set the amount with the buttons.",
   "coachMoneyPhotoTitle": "Receipt photo",
   "coachMoneyPhotoBody": "Pick a receipt photo and it reads the shop, amount and date into your spending. For card payment texts, copy and paste them into the input bar.",
   "coachHeroTitle": "Today at a glance, and your mood",
@@ -2165,5 +2165,6 @@
   "evSrcUserNote": "Set from what you told us: ‘{note}’",
   "@evSrcUserNote": {"placeholders": {"note": {"type": "String"}}},
   "evNoteFromUser": "Set the time to {time} from what you told us: ‘{note}’",
-  "@evNoteFromUser": {"placeholders": {"note": {"type": "String"}, "time": {"type": "String"}}}
+  "@evNoteFromUser": {"placeholders": {"note": {"type": "String"}, "time": {"type": "String"}}},
+  "calWeekCopyShort": "Last week"
 }

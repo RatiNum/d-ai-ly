@@ -20,8 +20,7 @@ import '../../menu/widgets/app_menu.dart';
 import 'archived_goals_screen.dart';
 import 'saving_allocation_screen.dart';
 import '../../../shared/layout.dart';
-import '../../quick/quick_entry.dart';
-import '../../../shared/quick/quick_kind_bar.dart';
+import '../widgets/goal_quick_sheet.dart';
 
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
@@ -73,7 +72,8 @@ class GoalsScreen extends ConsumerWidget {
               subtitle: l.goalsEmptySub,
               // Things 3 식 빈 상태: 안내에서 끝내지 않고 첫 행동으로 직행.
               actionLabel: l.emptyCtaAddGoal,
-              onAction: () => openQuickEntry(context, QuickEntryKind.goal),
+              // 목표만 만드는 자리라 종류 칩 줄 없이 목표 시트만 연다(11-30 사용자 테스트).
+              onAction: () => GoalQuickSheet.show(context, showKindBar: false),
             );
           }
           return ListView(

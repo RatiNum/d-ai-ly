@@ -2647,7 +2647,7 @@
   "coachCalPhotoTitle": "시간표·포스터 사진",
   "coachCalPhotoBody": "수업 시간표나 행사 포스터 사진을 고르면 일정을 읽어 미리 보여 줘요. 넣을 것만 골라 저장해요.",
   "coachMoneyPlusTitle": "누르기만 하는 가계부",
-  "coachMoneyPlusBody": "+를 누르면 지출로 열려요. 분류를 고르고 +1천·+1만 버튼으로 금액을 맞추면 끝이에요. 수입은 위쪽 칩에서 바꿔요.",
+  "coachMoneyPlusBody": "+를 눌러 지출을 기록할 수 있어요. 지출 분류(카테고리)를 고르고 버튼으로 금액을 맞추면 끝이에요.",
   "coachMoneyPhotoTitle": "영수증 사진",
   "coachMoneyPhotoBody": "영수증 사진을 고르면 가게·금액·날짜를 읽어 지출로 기록해요. 카드 결제 문자는 복사해서 입력창에 붙여 넣으면 돼요.",
   "coachHeroTitle": "오늘 요약과 기분",
@@ -2708,5 +2708,6 @@
   "evSrcUserNote": "알려 준 ‘{note}’대로 정했어요",
   "@evSrcUserNote": {"placeholders": {"note": {"type": "String"}}},
   "evNoteFromUser": "알려 준 ‘{note}’대로 시각을 {time}(으)로 정했어요",
-  "@evNoteFromUser": {"placeholders": {"note": {"type": "String"}, "time": {"type": "String"}}}
+  "@evNoteFromUser": {"placeholders": {"note": {"type": "String"}, "time": {"type": "String"}}},
+  "calWeekCopyShort": "지난주 가져오기"
 }

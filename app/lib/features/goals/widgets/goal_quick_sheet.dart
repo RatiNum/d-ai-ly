@@ -31,13 +31,21 @@ import 'plan_conditions.dart';
 /// (오프라인·사용 한도·실패) 시트를 닫지 않고 사유를 알리며, 고른 것을 들고 폼으로 가 계획 없이
 /// 만들 수 있다. 기간을 고르지 않으면 마감 없이 둔다 — 기본 기간은 템플릿의 길이뿐이다.
 class GoalQuickSheet extends ConsumerStatefulWidget {
-  const GoalQuickSheet({super.key});
+  const GoalQuickSheet({super.key, this.showKindBar = true});
+
+  /// 맨 위의 종류 칩 줄(지출·수입·일정·알람·목표)을 보일지. 목표 탭 빈 화면의 '첫 목표
+  /// 만들기'처럼 목표를 만들려고 연 곳에서는 감춘다 — 다른 종류 칩이 보이면 이 시트도
+  /// 목표 설정인지 헷갈렸다(11-30 사용자 테스트).
+  final bool showKindBar;
 
   /// 시트를 띄운다. 계획이 나오면 시트를 닫고 확정 시트를 띄우며, 확정하면 '… 목표를
   /// 만들었어요'를 알린다. '자세히 입력'·'직접 입력'은 목표 폼을(고른 것을 채워) 띄운다. 맨 위
   /// 칩 줄로 다른 종류를 고르면 시트를 닫고 그 종류를 돌려준다(여는 쪽이 이어서 연다 —
   /// openQuickEntry).
-  static Future<QuickSwitch?> show(BuildContext context) async {
+  static Future<QuickSwitch?> show(
+    BuildContext context, {
+    bool showKindBar = true,
+  }) async {
     // 시트가 닫힌 뒤에 쓸 것들은 미리 잡아 둔다.
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
@@ -47,7 +55,7 @@ class GoalQuickSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => const GoalQuickSheet(),
+      builder: (_) => GoalQuickSheet(showKindBar: showKindBar),
     );
     if (result is QuickSwitch) return result;
     if (!context.mounted) return null;
@@ -351,8 +359,10 @@ class _GoalQuickSheetState extends ConsumerState<GoalQuickSheet> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          const QuickKindBar(current: QuickEntryKind.goal),
+          if (widget.showKindBar) ...[
+            const SizedBox(height: 8),
+            const QuickKindBar(current: QuickEntryKind.goal),
+          ],
           const SizedBox(height: 16),
           Flexible(
             child: SingleChildScrollView(

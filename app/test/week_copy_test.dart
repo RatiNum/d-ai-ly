@@ -378,6 +378,11 @@ void main() {
       tester,
     ) async {
       await pump(tester);
+      // 아이콘만으로는 뜻을 몰랐다(11-30 사용자 테스트) — 글자가 함께 보인다.
+      expect(
+        find.descendant(of: button(), matching: find.text('지난주 가져오기')),
+        findsOneWidget,
+      );
       await tester.tap(button());
       await tester.pumpAndSettle();
       final sheet = find.byType(WeekCopySheet);
