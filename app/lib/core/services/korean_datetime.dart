@@ -619,7 +619,82 @@ String? koreanTitleFallback(String text) {
   t = t.replaceAll(_titleTailChat, '');
   t = t.replaceAll(RegExp(r'[,.!~]'), ' ');
   t = t.replaceAll(RegExp(r'\s+'), ' ').trim();
+  t = _stripTitleTalk(t);
   return t.isEmpty ? null : t;
+}
+
+/// 일정 제목 앞의 때 부사('아까', '방금', '이따가') — 언제인지는 날짜·시각 칸이 맡는다.
+final _titleLeadAdverb = RegExp(
+  r'^(?:아까\s*전에|아까|방금|좀\s*이따가?|이따가?|조금\s*(?:전|이따)에?|금방|나중에)(?:\s+|$)',
+);
+
+/// 일정 제목 앞의 때 말과 토씨('저녁에 카페', '점심에 엄마랑 밥') — 때는 시각 칸이 맡는다.
+/// '저녁 식사'처럼 토씨 없이 붙은 때 말은 이름의 일부라 둔다. 날짜·시각 말을 걷고 남은
+/// 토씨('아침 저녁으로 약' → '으로 약')도 뗀다.
+final _titleLeadWhen = RegExp(
+  r'^(?:(?:아침|점심|저녁|밤|새벽|오전|오후|낮)\s*(?:에는|에|엔|까지|부터|쯤)'
+  r'|으로|에는|에|엔|까지|부터|쯤)(?:\s+|$)',
+);
+
+/// 일정 제목 끝의 서술어(띄어 쓴 것) — '카페 갔다왔어', '미용실 가야 돼', '운동 했어'.
+/// 제목은 명사구라 서술어를 떼어 낸다. '가기'·'제출' 같은 명사형은 그대로 둔다.
+final _titlePredicate = RegExp(
+  r'\s+(?:'
+  r'(?:갔다|다녀)\s*(?:왔|옴|와)[가-힣]*|갔[가-힣]*|감|들렀[가-힣]*|들렸[가-힣]*|왔[가-힣]*'
+  r'|가야(?:\s*(?:돼|되|해|함|됨|하|지)[가-힣]*)?|갈\s*(?:거|게|래|예정|까)[가-힣]*'
+  r'|가려고[가-힣]*|간다[가-힣]*|가요|가'
+  r'|해야(?:\s*(?:돼|되|해|함|됨|하|지)[가-힣]*)?|했[가-힣]*|할\s*(?:거|게|래|예정|까)[가-힣]*'
+  r'|하려고[가-힣]*|한다[가-힣]*|먹었[가-힣]*|마셨[가-힣]*|봤[가-힣]*'
+  r')\s*$',
+);
+
+/// 붙여 쓴 끝난 일의 서술어 — '카페갔다왔어', '운동했어'. 이 꼴로 끝나는 명사는 없다.
+final _titlePredicateAttached = RegExp(
+  r'(?<=[가-힣])(?:갔다\s*왔|다녀\s*왔|했|갔)(?:어요|어|음|다|네|지|당)$',
+);
+
+/// 제목에서 때 부사와 서술어를 떼어 낸다('아까 카페 갔다왔어' → '카페'). 서술어를 뗐으면
+/// 그 앞 낱말의 '에'·'에서'도 뗀다('카페에 갔다왔어' → '카페'). 남는 게 없으면 빈 문자열.
+String _stripTitleTalk(String title) {
+  var t = title.trim();
+  for (var prev = ''; prev != t;) {
+    prev = t;
+    t = t.replaceFirst(_titleLeadAdverb, '').replaceFirst(_titleLeadWhen, '');
+    t = t.trim();
+  }
+  final before = t;
+  t = t.replaceFirst(_titlePredicate, '');
+  t = t.replaceFirst(_titlePredicateAttached, '');
+  if (t != before) {
+    t = t.replaceFirst(RegExp(r'(?<=[가-힣])(?:에서|에)$'), '');
+  }
+  return t.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// 때 부사와 서술어를 뗀 말(규칙 파서의 지출 품목 등). 남는 게 없으면 원래 말.
+String stripTitleTalk(String text) {
+  final s = _stripTitleTalk(text);
+  return s.isEmpty ? text.trim() : s;
+}
+
+/// 모델이 준 일정 제목을 다듬는다 — 문장을 그대로 옮긴 제목('아까 카페 갔다왔어')이
+/// 화면에 그대로 남던 문제(11-27 사용자 테스트 피드백). 다듬을 게 없으면 null.
+///
+/// - 제목이 문장 전체이고 문장에 날짜·시각 말이 있으면 [koreanTitleFallback] 처럼
+///   그 말을 걷는다('오늘 저녁에 팀 회식' → '팀 회식'). 날짜·시각 말이 없는 문장이면
+///   '저녁 식사'의 '저녁'처럼 이름의 일부일 수 있어 걷지 않는다.
+/// - 앞의 때 부사('아까')와 끝의 서술어('갔다왔어')를 뗀다.
+/// 남는 게 없으면 원래 제목을 둔다(null).
+String? tidyEventTitle(String title, String text) {
+  final t = title.trim();
+  if (t.isEmpty) return null;
+  String flat(String s) => s.replaceAll(RegExp(r'\s+'), '');
+  final whole = flat(t) == flat(text);
+  final when = countKoreanDateExprs(text) > 0 || countKoreanTimeExprs(text) > 0;
+  final out = whole && when
+      ? (koreanTitleFallback(t) ?? '')
+      : _stripTitleTalk(t);
+  return out.isEmpty || out == t ? null : out;
 }
 
 /// 멀티 의도 문장을 의도 단위로 자른다 — 오프라인 체인용.

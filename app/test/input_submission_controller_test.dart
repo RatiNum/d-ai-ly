@@ -304,9 +304,10 @@ void main() {
       expect(e['outcome'], 'backendDone');
       final raw = (e['raw']! as List).single as Map;
       expect((raw['arguments'] as Map)['time'], '19:00');
-      // 문장에 없는 시각은 검증이 지웠다 — 원본(raw)은 그대로 남는다.
+      // 모델이 지어낸 19:00 은 검증이 지우고 '저녁'의 기본 시각 18:00 을 넣었다 —
+      // 원본(raw)은 그대로 남는다.
       final call = (e['calls']! as List).single as Map;
-      expect((call['arguments'] as Map).containsKey('time'), isFalse);
+      expect((call['arguments'] as Map)['time'], '18:00');
       expect(e['notes'], isNotEmpty);
     });
 

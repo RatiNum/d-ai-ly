@@ -418,6 +418,7 @@ class _ItemLine extends StatelessWidget {
     EvidenceSource.clock => Icons.schedule_rounded,
     EvidenceSource.ampmGuess ||
     EvidenceSource.ampmCue ||
+    EvidenceSource.partOfDay ||
     EvidenceSource.ruleFilled => Icons.rule_rounded,
     EvidenceSource.learned => Icons.school_outlined,
     EvidenceSource.userNote => Icons.lightbulb_outline,
@@ -610,6 +611,9 @@ class _Fmt {
         return [if (span != null) computed(''), plain(l.evSrcLearned)];
       case EvidenceSource.userNote:
         return [plain(l.evSrcUserNote(i.note ?? ''))];
+      case EvidenceSource.partOfDay:
+        if (span == null) return [plain(l.evSrcPartOfDay(''))];
+        return [quoted(l.evSrcPartOfDay('\u0001'), span)];
       case EvidenceSource.categoryCue:
         return [quoted(l.evSrcCategoryCue('\u0001'), i.cue!)];
       case EvidenceSource.usualLength:
@@ -693,6 +697,8 @@ class _Fmt {
         return l.evNoteZeroAmount;
       case NoteKind.timeFromNote:
         return l.evNoteFromUser(n.before ?? '', time(n.after));
+      case NoteKind.partOfDayTime:
+        return l.evNotePartOfDay(n.before ?? '', time(n.after));
     }
   }
 }

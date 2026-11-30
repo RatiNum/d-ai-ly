@@ -16,6 +16,7 @@ import '../../../core/services/verification_note.dart';
 import '../../exhibit/data/exhibit_probe.dart';
 import '../../insights/data/interaction_repository.dart';
 import 'backend_harmonizer.dart';
+import 'part_of_day_rules.dart';
 import 'user_note_rules.dart';
 import 'user_notes.dart';
 import 'clarification.dart';
@@ -284,12 +285,19 @@ class InputSubmissionController {
         text,
         correcting == null ? await UserNotes.texts() : const [],
       );
-      final calls = noted.calls;
+      // 그래도 시각이 없고 때 말만 있으면('오늘 저녁까지') 그 때의 기본 시각을 넣는다.
+      final timed = applyPartOfDayTimes(noted.calls, text);
+      final calls = timed.calls;
       _final = calls;
-      _noteEvidence(text, EvidenceOrigin.server, [
-        ...harmonized.notes,
-        ...noted.notes,
-      ]);
+      _noteEvidence(
+        text,
+        EvidenceOrigin.server,
+        supersedeRemovedTimes([
+          ...harmonized.notes,
+          ...noted.notes,
+          ...timed.notes,
+        ], timed.notes),
+      );
       await apply(calls);
       // 프리미엄 기능(회고·패턴 분석)의 재료. 기기 안에만 쌓이고, 실패해도
       // 방금 사용자가 한 작업에는 영향이 없다. 고치기 말은 새 입력이 아니라 남기지 않는다
@@ -386,7 +394,15 @@ class InputSubmissionController {
     final noted = applyNoteTimes(funcs, text, await UserNotes.texts());
     funcs = noted.calls;
     notes.addAll(noted.notes);
-    _noteEvidence(text, origin, notes);
+    // 때 말의 기본 시각('저녁' → 18:00)도 서버 경로와 같다.
+    final timed = applyPartOfDayTimes(funcs, text);
+    funcs = timed.calls;
+    notes.addAll(timed.notes);
+    // 문장을 그대로 옮긴 일정 제목('아까 카페 갔다왔어')은 서버 경로처럼 다듬는다.
+    final tidied = tidyCalendarTitles(funcs, text);
+    funcs = tidied.calls;
+    notes.addAll(tidied.notes);
+    _noteEvidence(text, origin, supersedeRemovedTimes(notes, timed.notes));
     // 기기 경로는 지출 분류를 비워 두는 일이 많다 — 문장 낱말로 채운다(10-06 확인 리허설).
     funcs = fillExpenseCategories(funcs, text);
     _final = funcs;

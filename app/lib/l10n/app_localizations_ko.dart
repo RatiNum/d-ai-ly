@@ -4506,4 +4506,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get calWeekCopyShort => '지난주 가져오기';
+
+  @override
+  String evSrcPartOfDay(String phrase) {
+    return '‘$phrase’의 기본 시각이에요(아침 8시·점심 12시·저녁 6시)';
+  }
+
+  @override
+  String evNotePartOfDay(String word, String time) {
+    return '시각 없이 ‘$word’이라고만 해서 기본 시각 $time(으)로 넣었어요';
+  }
+
+  @override
+  String get fixAllDay => '종일로';
+
+  @override
+  String get fixAllDayDone => '종일 일정으로 바꿨어요';
 }

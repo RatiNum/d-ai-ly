@@ -80,7 +80,7 @@ class AppliedRecord {
   final RecordChange? change;
 
   /// 저장 직후 고친 값(날짜·분류)으로 바꾼 사본. [clearCategory] 면 분류를,
-  /// [clearEnd] 면 끝 시각(과 평소 길이 표시)을 비운다.
+  /// [clearEnd] 면 끝 시각(과 평소 길이 표시)을, [clearTime] 이면 시각을 비운다.
   AppliedRecord copyWith({
     String? date,
     String? time,
@@ -88,12 +88,13 @@ class AppliedRecord {
     String? category,
     bool clearCategory = false,
     bool clearEnd = false,
+    bool clearTime = false,
   }) => AppliedRecord(
     kind: kind,
     id: id,
     title: title,
     date: date ?? this.date,
-    time: time ?? this.time,
+    time: clearTime ? null : (time ?? this.time),
     endTime: clearEnd ? null : endTime,
     usualMinutes: clearEnd ? null : usualMinutes,
     amount: amount,

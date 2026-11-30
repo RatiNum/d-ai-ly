@@ -2166,5 +2166,11 @@
   "@evSrcUserNote": {"placeholders": {"note": {"type": "String"}}},
   "evNoteFromUser": "Set the time to {time} from what you told us: ‘{note}’",
   "@evNoteFromUser": {"placeholders": {"note": {"type": "String"}, "time": {"type": "String"}}},
-  "calWeekCopyShort": "Last week"
+  "calWeekCopyShort": "Last week",
+  "evSrcPartOfDay": "Default time for “{phrase}” (morning 8, lunch 12, evening 6)",
+  "@evSrcPartOfDay": {"placeholders": {"phrase": {"type": "String"}}},
+  "evNotePartOfDay": "Only “{word}” was given, so the default time {time} was used",
+  "@evNotePartOfDay": {"placeholders": {"word": {"type": "String"}, "time": {"type": "String"}}},
+  "fixAllDay": "Make all day",
+  "fixAllDayDone": "Changed to all day"
 }

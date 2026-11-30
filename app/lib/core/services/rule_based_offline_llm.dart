@@ -264,6 +264,9 @@ class RuleBasedOfflineLlm implements OnDeviceLlm {
     final tail = trailingKoreanAmount(t);
     if (tail == null) return null;
     var item = tail.head.replaceFirst(RegExp(r'^(오늘|어제|그저께|그제)\s*'), '').trim();
+    // '아까 카페 갔다왔어 4500원' — 때 부사와 서술어는 품목이 아니다(품목이 '갔다왔어'가
+    // 되던 것). 걷고 남는 게 없으면 그대로 둔다.
+    item = stripTitleTalk(item);
     final today = ymd(now ?? DateTime.now());
     if (ownDate != null && ownDate.compareTo(today) > 0) return null;
     // 쓴 시각이 앞에 붙은 메모('어제 3시에 커피 4500원', '오늘 오후 2시 점심 9000원') —

@@ -71,7 +71,18 @@ class _Calendar extends CalendarRepository {
     int? alarmYn,
     String? repeat,
     String? memo,
-  }) async => updates.add({'id': id, 'date': date, 'time': time});
+  }) async => updates.add({
+    'id': id,
+    'date': date,
+    'time': time,
+    if (clearTime) 'clearTime': true,
+  });
+
+  final ends = <(int, String?)>[];
+
+  @override
+  Future<void> setEndTime(int id, String? endTime) async =>
+      ends.add((id, endTime));
 }
 
 void main() {
@@ -237,6 +248,62 @@ void main() {
       expect(fix.withRecord(next).isEmpty, isTrue);
       expect(clockLabel('19:00', korean: true), '오후 7:00');
       expect(clockLabel('09:30', korean: false), '9:30 AM');
+    });
+  });
+
+  group('종일로 칩', () {
+    AppliedRecord evening({String? end}) => AppliedRecord(
+      kind: 'calendar',
+      id: 9,
+      title: '보고서 제출',
+      date: _t,
+      time: '18:00',
+      endTime: end,
+      usualMinutes: end == null ? null : 60,
+    );
+
+    test('때 말로 앱이 넣은 시각인 일정에만 띄운다', () {
+      final fix = QuickFix.from(
+        [evening()],
+        '오늘 저녁까지 보고서 제출',
+        today: _today,
+        partOfDayTime: '18:00',
+      )!;
+      expect(fix.allDay, isTrue);
+      expect(fix.suggestTime, isNull);
+      // 사용자가 말한 시각(저장 시각이 기본 시각과 다르다)이나 기본 시각이 없으면 띄우지 않는다.
+      expect(
+        QuickFix.from(
+          [_event(_t)],
+          '오늘 3시 회의',
+          today: _today,
+          partOfDayTime: '18:00',
+        )?.allDay,
+        anyOf(isNull, isFalse),
+      );
+      expect(
+        QuickFix.from([evening()], '오늘 저녁 6시 보고서 제출', today: _today)?.allDay,
+        anyOf(isNull, isFalse),
+      );
+    });
+
+    test('누르면 시각과 끝 시각을 비우고 칩이 사라진다', () async {
+      final cal = _Calendar();
+      final service = RecordCorrectionService(
+        calendar: cal,
+        expenses: _Expenses(),
+      );
+      final fix = QuickFix.from(
+        [evening(end: '19:00')],
+        '오늘 저녁까지 보고서 제출',
+        today: _today,
+        partOfDayTime: '18:00',
+      )!;
+      final next = await service.clearTime(fix.record);
+      expect((next.time, next.endTime, next.usualMinutes), (null, null, null));
+      expect(cal.updates.single['clearTime'], isTrue);
+      expect(cal.ends.single, (9, null));
+      expect(fix.withRecord(next).allDay, isFalse);
     });
   });
 }

@@ -7837,6 +7837,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'지난주 가져오기'**
   String get calWeekCopyShort;
+
+  /// No description provided for @evSrcPartOfDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'‘{phrase}’의 기본 시각이에요(아침 8시·점심 12시·저녁 6시)'**
+  String evSrcPartOfDay(String phrase);
+
+  /// No description provided for @evNotePartOfDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'시각 없이 ‘{word}’이라고만 해서 기본 시각 {time}(으)로 넣었어요'**
+  String evNotePartOfDay(String word, String time);
+
+  /// No description provided for @fixAllDay.
+  ///
+  /// In ko, this message translates to:
+  /// **'종일로'**
+  String get fixAllDay;
+
+  /// No description provided for @fixAllDayDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'종일 일정으로 바꿨어요'**
+  String get fixAllDayDone;
 }
 
 class _AppLocalizationsDelegate

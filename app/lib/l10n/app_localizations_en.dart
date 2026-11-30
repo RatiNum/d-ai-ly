@@ -4679,4 +4679,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get calWeekCopyShort => 'Last week';
+
+  @override
+  String evSrcPartOfDay(String phrase) {
+    return 'Default time for “$phrase” (morning 8, lunch 12, evening 6)';
+  }
+
+  @override
+  String evNotePartOfDay(String word, String time) {
+    return 'Only “$word” was given, so the default time $time was used';
+  }
+
+  @override
+  String get fixAllDay => 'Make all day';
+
+  @override
+  String get fixAllDayDone => 'Changed to all day';
 }

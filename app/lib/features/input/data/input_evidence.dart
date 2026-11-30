@@ -89,6 +89,9 @@ enum EvidenceSource {
   /// 사용자가 근거 보기에서 알려 준 말([EvidenceItem.cue])로 채웠다.
   userNote,
 
+  /// 때 말('저녁')의 기본 시각(아침 8시·점심 12시·저녁 6시)을 넣었다.
+  partOfDay,
+
   /// 분류를 문장의 낱말로 골랐다('점심' → 식비).
   categoryCue,
 
@@ -489,6 +492,19 @@ class _Builder {
       }
     }
     if (span == null) {
+      // 때 말의 기본 시각('저녁' → 18:00) — 그 낱말에 밑줄을 긋는다.
+      for (final n in notes) {
+        if (n.kind != NoteKind.partOfDayTime || n.after != time) continue;
+        final word = periodSpans(
+          text,
+        ).where((p) => p.text == n.before).firstOrNull;
+        return EvidenceItem(
+          EvidenceField.time,
+          time,
+          EvidenceSource.partOfDay,
+          span: word == null ? null : mark(word, EvidenceSpanKind.time),
+        );
+      }
       // 알려 준 습관으로 채운 시각 — 그 말을 함께 보인다.
       for (final n in notes) {
         if (n.kind == NoteKind.timeFromNote && n.after == time) {

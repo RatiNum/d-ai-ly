@@ -737,6 +737,11 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
                 .where((n) => n.kind == NoteKind.inventedTimeRemoved)
                 .map((n) => n.before)
                 .firstOrNull,
+            // 때 말로 앱이 넣은 기본 시각 — '종일로' 칩으로 바로 되돌린다.
+            partOfDayTime: logic.notes
+                .where((n) => n.kind == NoteKind.partOfDayTime)
+                .map((n) => n.after)
+                .firstOrNull,
           ),
         );
       }
@@ -1331,6 +1336,13 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
               label: l.fixSetTime(clockLabel(time, korean: _korean)),
               onPressed: () => _setTime(fix, time),
             ),
+          if (fix.allDay)
+            AssistChip(
+              key: const Key('fix-all-day'),
+              icon: Icons.event_available_outlined,
+              label: l.fixAllDay,
+              onPressed: () => _clearTime(fix),
+            ),
         ],
       ),
     );
@@ -1383,6 +1395,26 @@ class _BottomInputBarState extends ConsumerState<BottomInputBar>
       showAppSnack(messenger, l.fixTimeSet(label), replace: true);
     } catch (e) {
       debugPrint('quick fix (time) error: $e');
+      showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
+    }
+  }
+
+  /// 종일로 칩 — 때 말('저녁')로 앱이 넣은 기본 시각을 비워 종일 일정으로 둔다.
+  Future<void> _clearTime(QuickFix fix) async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final r = fix.record;
+    try {
+      final next = await container
+          .read(recordCorrectionServiceProvider)
+          .clearTime(r);
+      _refreshAfterFix(container, r, next);
+      final rest = fix.withRecord(next);
+      if (mounted) _setFix(rest.isEmpty ? null : rest);
+      showAppSnack(messenger, l.fixAllDayDone, replace: true);
+    } catch (e) {
+      debugPrint('quick fix (all day) error: $e');
       showAppSnack(messenger, l.errorMsg, tone: SnackTone.error, replace: true);
     }
   }

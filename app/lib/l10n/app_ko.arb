@@ -2709,5 +2709,11 @@
   "@evSrcUserNote": {"placeholders": {"note": {"type": "String"}}},
   "evNoteFromUser": "알려 준 ‘{note}’대로 시각을 {time}(으)로 정했어요",
   "@evNoteFromUser": {"placeholders": {"note": {"type": "String"}, "time": {"type": "String"}}},
-  "calWeekCopyShort": "지난주 가져오기"
+  "calWeekCopyShort": "지난주 가져오기",
+  "evSrcPartOfDay": "‘{phrase}’의 기본 시각이에요(아침 8시·점심 12시·저녁 6시)",
+  "@evSrcPartOfDay": {"placeholders": {"phrase": {"type": "String"}}},
+  "evNotePartOfDay": "시각 없이 ‘{word}’이라고만 해서 기본 시각 {time}(으)로 넣었어요",
+  "@evNotePartOfDay": {"placeholders": {"word": {"type": "String"}, "time": {"type": "String"}}},
+  "fixAllDay": "종일로",
+  "fixAllDayDone": "종일 일정으로 바꿨어요"
 }

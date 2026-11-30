@@ -193,6 +193,16 @@ harmonizeBackendCallsWithNotes(
       }
     }
 
+    // 문장을 그대로 옮긴 제목('아까 카페 갔다왔어')은 명사구로 다듬는다(11-27 피드백).
+    if (name == 'add_calendar' && args['title'] is String) {
+      final title = args['title'] as String;
+      final tidy = tidyEventTitle(title, aligned ? segments[i] : text);
+      if (tidy != null) {
+        args['title'] = tidy;
+        note(NoteKind.titleFixed, before: title, after: tidy);
+      }
+    }
+
     if (name == 'add_calendar' || name == 'set_alarm') {
       if (single && timeCount == 1 && args['ampm_inferred'] == null) {
         final intent = name == 'set_alarm'
@@ -247,6 +257,43 @@ List<VerificationNote> relativeTimeNotes(
         after: (after[i]['arguments'] as Map?)?['time'] as String?,
       ),
 ];
+
+/// 기기 경로(기기 모델·규칙 파서)의 일정 제목도 서버 경로와 같은 규칙으로 다듬는다
+/// ([tidyEventTitle]). 호출 수·순서는 그대로이고, 바꾼 제목마다 [NoteKind.titleFixed].
+({List<Map<String, dynamic>> calls, List<VerificationNote> notes})
+tidyCalendarTitles(List<Map<String, dynamic>> calls, String text) {
+  final segments = intentSegments(text);
+  final aligned = calls.length > 1 && segments.length == calls.length;
+  final notes = <VerificationNote>[];
+  final out = <Map<String, dynamic>>[];
+  for (var i = 0; i < calls.length; i++) {
+    final c = calls[i];
+    final args = c['arguments'];
+    final title = args is Map ? args['title'] : null;
+    final tidy = c['name'] == 'add_calendar' && title is String
+        ? tidyEventTitle(title, aligned ? segments[i] : text)
+        : null;
+    if (tidy == null) {
+      out.add(c);
+      continue;
+    }
+    notes.add(
+      VerificationNote(
+        NoteKind.titleFixed,
+        call: i,
+        fn: 'add_calendar',
+        subject: tidy,
+        before: title as String,
+        after: tidy,
+      ),
+    );
+    out.add({
+      ...c,
+      'arguments': {...(args as Map), 'title': tidy},
+    });
+  }
+  return (calls: out, notes: notes);
+}
 
 List<Map<String, dynamic>> _retargetAmountless(
   List<Map<String, dynamic>> calls,

@@ -30,6 +30,7 @@ class QuickFix {
     required this.recategorize,
     this.clearEnd = false,
     this.suggestTime,
+    this.allDay = false,
   });
 
   final AppliedRecord record;
@@ -47,15 +48,20 @@ class QuickFix {
   /// 종일로 저장된 일정에만 띄운다.
   final String? suggestTime;
 
+  /// '종일로' 칩을 띄우는가 — 시각 없이 때 말만 있어 앱이 기본 시각('저녁' → 18:00)을
+  /// 넣은 일정만. 누르면 시각(과 끝 시각)을 비운다.
+  final bool allDay;
+
   /// 띄울 칩이 하나도 없는가.
   bool get isEmpty =>
-      !moveDay && !recategorize && !clearEnd && suggestTime == null;
+      !moveDay && !recategorize && !clearEnd && suggestTime == null && !allDay;
 
   static QuickFix? from(
     List<AppliedRecord> applied,
     String text, {
     required DateTime today,
     String? removedTime,
+    String? partOfDayTime,
   }) {
     if (applied.length != 1) return null;
     final r = applied.single;
@@ -65,6 +71,7 @@ class QuickFix {
     final bool moveDay;
     final bool recategorize;
     var clearEnd = false;
+    var allDay = false;
     String? suggestTime;
     switch (r.kind) {
       case 'expense':
@@ -81,6 +88,7 @@ class QuickFix {
             RegExp(r'^\d{2}:\d{2}$').hasMatch(removedTime)) {
           suggestTime = removedTime;
         }
+        allDay = partOfDayTime != null && r.time == partOfDayTime;
       default:
         return null;
     }
@@ -90,6 +98,7 @@ class QuickFix {
       recategorize: recategorize,
       clearEnd: clearEnd,
       suggestTime: suggestTime,
+      allDay: allDay,
     );
     return fix.isEmpty ? null : fix;
   }
@@ -108,6 +117,7 @@ class QuickFix {
     recategorize: recategorize,
     clearEnd: clearEnd && r.endTime != null,
     suggestTime: r.time == null ? suggestTime : null,
+    allDay: allDay && r.time != null,
   );
 
   static DateTime _shift(DateTime d, int days) =>
@@ -148,6 +158,15 @@ class RecordCorrectionService {
     ExhibitProbe.corrected('set_time', {'target': r.kind, 'to': time});
     await calendar.updateEvent(r.id!, time: time);
     return r.copyWith(time: time);
+  }
+
+  /// 앱이 넣은 기본 시각을 비워 종일 일정으로 둔다('종일로' 칩). 끝 시각도 함께 비운다.
+  Future<AppliedRecord> clearTime(AppliedRecord r) async {
+    UsabilityProbe.corrected();
+    ExhibitProbe.corrected('all_day', {'target': r.kind, 'from': r.time});
+    await calendar.updateEvent(r.id!, clearTime: true);
+    if (r.endTime != null) await calendar.setEndTime(r.id!, null);
+    return r.copyWith(clearTime: true, clearEnd: true);
   }
 
   /// 평소 길이로 채운 끝 시각을 뺀다(시작 시각만 남는다).

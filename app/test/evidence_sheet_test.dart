@@ -129,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('회식: 결과 알림의 링크로 시트를 열면 밑줄과 지운 시각이 보인다', (tester) async {
+  testWidgets('회식: 결과 알림의 링크로 시트를 열면 밑줄과 저녁의 기본 시각이 보인다', (tester) async {
     await pump(
       tester,
       _done([
@@ -141,12 +141,14 @@ void main() {
     );
     await submit(tester, '이번주 금욜 저녁 회식 있음');
 
-    // 시각은 저장되지 않았다(종일).
-    expect(calendar.events.values.single['time'], isNull);
+    // 모델이 지어낸 19:00 대신 '저녁'의 기본 시각 18:00 으로 저장했다.
+    expect(calendar.events.values.single['time'], '18:00');
     expect(find.text('근거 보기'), findsOneWidget);
     // 버튼 자리는 그대로 되돌리기다.
     expect(find.byType(SnackBarAction), findsOneWidget);
     expect(find.text('되돌리기'), findsOneWidget);
+    // 앱이 정한 시각이라 '종일로' 칩으로 바로 되돌릴 수 있다.
+    expect(find.byKey(const Key('fix-all-day')), findsOneWidget);
 
     await tester.tap(find.text('근거 보기'));
     await tester.pumpAndSettle();
@@ -154,20 +156,23 @@ void main() {
     expect(find.text('어떻게 이해했나요'), findsOneWidget);
     expect(_underlined(tester), [
       ('이번주 금요일', TextDecorationStyle.solid),
-      ('저녁', TextDecorationStyle.wavy),
+      ('저녁', TextDecorationStyle.double),
       ('회식', TextDecorationStyle.dotted),
     ]);
     // 입력 정규화가 '금욜'을 폈다 — 친 문장을 먼저 밝힌다.
     expect(find.byKey(const ValueKey('evidence-typed')), findsOneWidget);
     expect(find.text('문장에 맞춰 바로잡은 것'), findsOneWidget);
     expect(
-      find.text(keepAll('문장에 없는 시각(오후 7:00)이 붙어 있어서 지우고 종일 일정으로 저장했어요')),
+      find.text(keepAll('시각 없이 ‘저녁’이라고만 해서 기본 시각 오후 6:00(으)로 넣었어요')),
       findsOneWidget,
     );
-    // 시각 칸은 종일, 그 출처는 '비웠어요'.
-    expect(find.text('종일'), findsOneWidget);
+    // 지운 기록은 같은 일정에 겹쳐 보이지 않는다.
     expect(
-      find.text(keepAll('문장에 시각이 없어서 비웠어요'), findRichText: true),
+      find.textContaining(keepAll('지우고 종일 일정으로'), findRichText: true),
+      findsNothing,
+    );
+    expect(
+      find.textContaining(keepAll('의 기본 시각이에요'), findRichText: true),
       findsOneWidget,
     );
   });
